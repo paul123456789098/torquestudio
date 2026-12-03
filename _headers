@@ -13,3 +13,7 @@
   Cache-Control: public, max-age=604800
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/email/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
