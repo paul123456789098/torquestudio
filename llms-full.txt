@@ -104,7 +104,7 @@ Product companies and consumer brands that need a lot of design at a steady pace
 One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel and come back in one working day if simple and within three if complex, each with up to three rounds of revisions. Depending on your plan, one, two or three requests are in progress at the same time. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
 
 **How much does it cost?**
-One flat monthly fee, no hourly meter, no hidden extras. Three plans, and the difference is how many requests we work on at the same time. Ignition, one at a time: €2,000 a month, or €1,800 a month paid quarterly (€5,400 per quarter). Cruise, two at a time: €3,500 a month, or €3,150 a month paid quarterly (€9,450 per quarter). Full Throttle, three at a time: €4,500 a month, or €4,050 a month paid quarterly (€12,150 per quarter). Paying quarterly saves 10%. On a 20-minute call we look at what a normal month looks like for you and pick the plan. The fee stays flat until you change plans.
+One flat monthly fee, no hourly meter, no hidden extras. Three plans, and the difference is how many requests we work on at the same time. Ignition, one at a time: €2,000 a month, or €1,800 a month paid quarterly (€5,400 per quarter). Cruise, two at a time: €3,500 a month, or €3,150 a month paid quarterly (€9,450 per quarter). Enterprise, three at a time: €4,500 a month, or €4,050 a month paid quarterly (€12,150 per quarter). Paying quarterly saves 10%. On a 20-minute call we look at what a normal month looks like for you and pick the plan. The fee stays flat until you change plans.
 
 **What exactly do I get?**
 Design every week, not a single file: ad creatives, social media, presentations and pitch decks, AI visuals and video, and campaign landing pages, all built on one system. You own everything once paid, source files included. Logos, rebrands and print are not part of the subscription.
@@ -128,7 +128,7 @@ Your first month comes with a guarantee. If you feel it's not working, you can s
 Yes. The subscription is month to month. Give us two weeks' notice to pause or cancel, and your unused working days are saved for later.
 
 **Do you build full company websites?**
-Yes, as a separate project outside the subscription: from €3,000. A full company website is designed, built, launched and hosted by us, and the final price depends on the number of pages, functionality and content, so it does not take time away from your monthly queue. Campaign landing pages for ads, launches and events are included in our top plan, Full Throttle.
+Yes, as a separate project outside the subscription: from €3,000. A full company website is designed, built, launched and hosted by us, and the final price depends on the number of pages, functionality and content, so it does not take time away from your monthly queue. Campaign landing pages for ads, launches and events are included from Cruise.
 
 **What if we're in a different time zone?**
 We work async in Slack, so you don't need to be online at the same time. Our working hours are 10:00 to 18:00 CET, Monday to Friday, and we follow the Spanish holiday calendar, so you always know in advance when we're off.
