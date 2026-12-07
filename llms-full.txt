@@ -1,6 +1,6 @@
-# Torque Studio – Marketing design subscription for startups and growing teams
+# Torque Studio – Marketing design subscription for iGaming and SaaS teams
 
-> All your marketing design. One subscription. Design subscription for startups and growing teams. On your team, not on your payroll: landing pages, decks, ads and social, designed by a senior team with agency and in-house experience. Simple requests delivered in one working day, complex ones within three.
+> Marketing design subscription for iGaming and SaaS teams that ship campaigns every week. Landing pages designed, built and launched, plus ads, promos, social and decks, from a senior team that led design production inside a global betting brand and a SaaS product company. Simple requests delivered in one working day, complex ones within three.
 
 Based in Barcelona, Spain · working with clients in the EU, UK & US. Design subscription in Spain: https://torquestudio.es/design-subscription-spain (Español: https://torquestudio.es/es/suscripcion-diseno-espana).
 
@@ -25,7 +25,7 @@ From first call to a steady weekly flow of design.
 
 A Senior Designer who owns the thinking, a Head of Operations who owns the deadlines, and a production engine that does the work of a team. Fewer meetings, faster iterations, one team responsible for the whole picture.
 1. **We talk**: One call about what you are building and where it has to go. We look at your website before we meet, so we start with ideas, not small talk.
-2. **We think**: Research, references, the idea. You get a direction with a point of view, not a mood board, and usually more than one to choose from.
+2. **We aim**: A senior designer sets the idea and the rules for your brand, usually with more than one direction to choose from. Research on your competitors' ads tells us where to aim.
 3. **The engine runs**: AI does the heavy production inside the rules we set: variants, formats, sizes. Every piece passes through our hands before it reaches yours.
 4. **It keeps running**: Simple requests come back in one working day, complex ones within three.
 
@@ -98,7 +98,7 @@ Why it works: when a product is honest, the best marketing is a clear explanatio
 Every type of marketing design your team needs – landing pages, decks, ads, social, AI visuals. Requests run one at a time or in parallel, depending on your plan. Logos, full rebrands and print aren’t included.
 
 **Who is this for?**
-Product companies and consumer brands that need a lot of design at a steady pace: launches, campaigns, ads, decks, all speaking one visual language. If you need a single logo or a full rebrand, an agency will serve you better.
+Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better.
 
 **How does the subscription work?**
 One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel and come back in one working day if simple and within three if complex, each with up to three rounds of revisions. Depending on your plan, one, two or three requests are in progress at the same time. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
@@ -116,7 +116,7 @@ No. Every piece is designed by a senior designer. We use AI to move faster – f
 You’ll know before it happens. Every request has a date, and we flag any risk in Slack the same day – with a new date and the reason.
 
 **What do you need from me to start?**
-One conversation: what you sell, who buys it, where you want to be in a year, and what you already have. Bring your brand book, logo files and fonts if you have them. After the call you get the plan and the monthly fee in writing, and we start within 48 hours.
+One conversation: what you sell, who buys it, where you want to be in a year, and what you already have. Bring your brand book, logo files and fonts if you have them. After the call you get the plan and the monthly fee in writing. Week one goes into your design system, then your requests start flowing.
 
 **What if I don't like the first direction?**
 You will see several directions early, not one finished thing at the end. Choosing between real options is the point of the process, and changing course early costs nothing.
@@ -125,7 +125,7 @@ You will see several directions early, not one finished thing at the end. Choosi
 Your first month comes with a guarantee. If you feel it's not working, you can stop right away, and we refund the remaining working days.
 
 **Can I pause or cancel?**
-Yes. The subscription is month to month. Give us two weeks' notice to pause or cancel, and your unused working days are saved for later.
+Yes. The subscription is month to month. Give us two weeks' notice to pause or cancel. If you pause mid-month, the paid working days you have not used wait for you when you return.
 
 **Do you build full company websites?**
 Yes, as a separate project outside the subscription: from €3,000. A full company website is designed, built, launched and hosted by us, and the final price depends on the number of pages, functionality and content, so it does not take time away from your monthly queue. Campaign landing pages for ads, launches and events are included from Cruise.
