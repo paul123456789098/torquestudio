@@ -158,7 +158,8 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  function frame(k){var f=doc.createElement('iframe'),o={w:null,f:f};f.className='tq-fr';f.setAttribute('title',NAMES[k]);f.setAttribute('allow','autoplay');o.ready=new Promise(function(res,rej){o.res=res;setTimeout(function(){rej(new Error('slow'))},(window.__TQWAIT||20000))});o.ready.catch(function(){});f.src=URLS[k]+'?sw='+(CFG.v||'1')+'#tqsw';doc.body.appendChild(f);return o}
  H.ready=function(win){for(var k in H.wins){var o=H.wins[k];if(o.f&&o.f.contentWindow===win){o.w=win;o.res&&o.res()}}};
  H.warm=function(k){if(!H.wins[k]&&!H.busy)H.wins[k]=frame(k)};
- H.go=function(k,push){if(H.busy||k===H.cur||!URLS[k])return Promise.resolve(false);H.busy=true;var O=H.wins[H.cur],N=H.wins[k],prep;
+ H.go=function(k,push){if(H.busy&&k!==H.cur&&URLS[k]){/* a click while the last change is still landing: run it right after */if(H.nextRes)H.nextRes(false);H.next=k;return new Promise(function(r){H.nextRes=r})}
+  if(H.busy||k===H.cur||!URLS[k])return Promise.resolve(false);H.busy=true;var O=H.wins[H.cur],N=H.wins[k],prep;
   if(!N){N=H.wins[k]=frame(k);prep=N.ready}else if(!N.w)prep=N.ready;else prep=Promise.resolve().then(function(){return N.w.__TQSWAPI.rehold()});
   var tA=performance.now();dbg('loading '+k);
   return prep.then(function(){dbg('ready '+k+' in '+Math.round(performance.now()-tA)+'ms');var oa=O.w.__TQSWAPI,na=N.w.__TQSWAPI,g=na.geom(),ti=KEYS.indexOf(k),same=(H.cur!=='a'&&k!=='a');
@@ -168,7 +169,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
     if(N.f){N.f.style.opacity=1;N.f.style.pointerEvents='auto'}else root.classList.remove('tq-hid');
     if(O.f){O.f.style.opacity=0;O.f.style.pointerEvents='none'}else root.classList.add('tq-hid');
     var p=na.arrive(same);oa.rest();H.cur=k;try{if(!N.t)N.t=N.w.document.title;doc.title=N.t;if(push!==false)history.pushState({tq:k},'',URLS[k])}catch(e){}
-    try{(N.f?N.w:window).focus()}catch(e){}return p}).then(function(){H.busy=false;dbg('done '+k+' load+turn '+Math.round(performance.now()-tA)+'ms');return true})}).catch(function(e){if(DBG){dbg('FAIL '+k+' '+(e&&e.message||e));return false}location.href=URLS[k]})};
+    try{(N.f?N.w:window).focus()}catch(e){}return p}).then(function(){H.busy=false;if(H.next){var nk=H.next,nr=H.nextRes;H.next=null;H.nextRes=null;if(nk!==H.cur)setTimeout(function(){H.go(nk).then(nr)},0);else nr(false)}dbg('done '+k+' load+turn '+Math.round(performance.now()-tA)+'ms');return true})}).catch(function(e){if(DBG){dbg('FAIL '+k+' '+(e&&e.message||e));return false}location.href=URLS[k]})};
  addEventListener('popstate',function(){var k=keyOf(location.pathname);if(k&&k!==H.cur){if(H.busy)location.reload();else H.go(k,false)}else if(!k)location.reload()});
  return H}
 
