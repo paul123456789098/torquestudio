@@ -115,7 +115,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
    return run(T0+OUT,function(t){var u=seg(t,T0,OUT),e=ioC(u);TG.sp=HP*u*u;TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,60,T0+OUT-60)))})},
   reset:function(){TG.sp=0;TG.x=0;TG.y=0;ksc=1;LT=null;bgK(1);chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
 /* the size of the two letters is matched only while the letter is close to edge-on, so it never reads as a zoom */
-function ss2(u){var x=Math.max(0,Math.min(1,(u-.72)/.28));return x*x*(3-2*x)}
+function ss2(u){var x=Math.max(0,Math.min(1,(u-.86)/.14));return x*x*(3-2*x)}
 
 /* ---------- the general page: its letter is a separate canvas over the page ---------- */
 function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById('heroCompose'),base=null,m0='';
