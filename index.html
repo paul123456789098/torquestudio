@@ -67,7 +67,17 @@
 #reviews .pvc-dots b:focus-visible{outline:2px solid rgba(255,138,60,.85);outline-offset:4px}
 @media(max-width:880px){#reviews{padding:72px 16px 0}#reviews .rv-fq{column-count:1}#reviews .rv-feat{padding:24px}#reviews .rv-stacks{grid-template-columns:1fr;gap:56px}#reviews .rv-deck{max-width:80%;margin:0 auto!important}}
 @media (prefers-reduced-motion:reduce){#reviews .rv-sl{transition:none}}
-/* /rv:css */</style>
+/* /rv:css *//* ab:css */@media(min-width:881px){
+#about .about-plaque{padding:clamp(14px,1.5vw,20px)}
+#about .about-h{font-size:clamp(1.8rem,3.4vw,2.7rem)}
+#about .duo-intro{padding-top:clamp(14px,1.8vw,26px)}
+#about .duo .resume-top{display:grid;grid-template-columns:clamp(150px,15vw,220px) minmax(0,1fr);align-items:center;text-align:left;gap:clamp(16px,2vw,30px);padding:0 0 clamp(18px,2vw,26px)}
+#about .duo .resume-bust{order:-1;width:100%;margin:0}
+#about .duo .resume-id{max-width:none}
+#about .resume-name{font-size:clamp(1.6rem,2.5vw,2.3rem)}
+#about .resume-role{margin-top:7px;font-size:.95rem}
+#about .resume-lead{margin-top:12px;font-size:.98rem;line-height:1.5}
+}/* /ab:css */</style>
 </head>
 <body class="loading">
 <a href="#main" class="skip">Skip to content</a>
