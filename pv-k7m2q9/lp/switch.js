@@ -5,9 +5,10 @@
 var CFG=window.__TQSW||{},KEYS=['a','g','s'],NAMES={a:'All',g:'iGaming',s:'SaaS'},self=Math.max(0,KEYS.indexOf(CFG.self)),URLS=CFG.urls||{},HP=Math.PI/2,doc=document,root=doc.documentElement;
 var RM=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* where each page keeps its letter, as parts of the screen: centre x, centre y, height */
-var MOB=innerWidth<=880,POS=MOB?{a:[.5,.245,.3],g:[.5,.44,.22],s:[.5,.44,.22]}:{a:[.497,.433,.424],g:[.677,.474,.613],s:[.502,.482,.58]};
-try{KEYS.forEach(function(k){var v=JSON.parse(localStorage.getItem('tqsw_p_'+k)||'0');if(v&&Math.abs(v[3]-innerWidth)<40&&Math.abs(v[4]-innerHeight)<60)POS[k]=v})}catch(e){}
-function keep(c){if(!c)return;try{localStorage.setItem('tqsw_p_'+KEYS[self],JSON.stringify([c[0]/innerWidth,c[1]/innerHeight,POS[KEYS[self]][2],innerWidth,innerHeight]))}catch(e){}}
+var MOB=innerWidth<=880,DPOS={a:[.497,.433,.424],g:[.677,.474,.613],s:[.502,.482,.58]},MPOS={a:[.5,.245,.3],g:[.5,.44,.22],s:[.5,.44,.22]};
+/* where each page keeps its letter, as parts of the window: centre x, centre y, height. Read at the moment of use, never at load: a page in a frame can start at a size it does not keep */
+var POS={};KEYS.forEach(function(k){Object.defineProperty(POS,k,{get:function(){return(innerWidth<=880?MPOS:DPOS)[k]}})});
+function keep(){}
 
 /* ---------- the capsule ---------- */
 var css='.tqsw{position:absolute;left:clamp(16px,3.84vw,58px);z-index:30;height:46px;border-radius:46px;display:flex;align-items:center;background:#ffffff06;border:1px solid rgba(255,255,255,.2);box-shadow:0 1px #ffffff47 inset,0 -1px #ffffff0d inset,0 30px 60px -42px #000000d9;-webkit-backdrop-filter:blur(11px) saturate(1.4);backdrop-filter:blur(11px) saturate(1.4);touch-action:none;pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}'+
