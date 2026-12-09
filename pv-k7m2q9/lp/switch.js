@@ -34,11 +34,12 @@ var ND=6,FS='precision highp float;uniform vec2 r;uniform float t,d,e,ws;uniform
 ' vec3 col=mix(vec3(.50,.10,.02),vec3(.80,.31,.05),smoothstep(0.,.35,k));col=mix(col,vec3(.98,.60,.20),smoothstep(.3,.8,k));col=mix(col,vec3(1.,.82,.55),smoothstep(.8,1.,k)*.6);\n'+
 ' vec3 n=normalize(vec3(vec2(gx,gy)*(1.-dp)*1.5,.8));float sp=pow(max(dot(n,normalize(vec3(-.3,-.66,.69))),0.),9.)*(1.-smoothstep(.45,.95,dp))*smoothstep(0.,.12,dp);col+=vec3(1.,.86,.62)*sp*.26;\n'+
 ' float gl=exp(-max(s,0.)/6.5)*.34;vec3 o=col*in_+vec3(.95,.42,.08)*gl*(1.-in_);float al=in_*.97+gl*(1.-in_)*.9;gl_FragColor=vec4(o,al);}';
-var U={},W=0,H=46,D=Math.min(3,devicePixelRatio||1),L=[],R0=H/2-5,ok=false;
+var GR=false,U={},W=0,H=46,D=Math.min(3,devicePixelRatio||1),L=[],R0=H/2-5,ok=false;
 function sh(t,x){var o=g.createShader(t);g.shaderSource(o,x);g.compileShader(o);return o}
-function glInit(){if(!g)return;var pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.bindAttribLocation(pr,0,'p');g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS)){g=null;return}
+function glInit(){if(!g)return;var pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.bindAttribLocation(pr,0,'p');g.linkProgram(pr);var px=g.getExtension('KHR_parallel_shader_compile'),pn=0;
+ (function fin(){if(px&&pn++<300&&!g.getProgramParameter(pr,px.COMPLETION_STATUS_KHR))return setTimeout(fin,16);if(!g.getProgramParameter(pr,g.LINK_STATUS)){g=null;lay();return}
  g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
- ['r','t','d','e','ws','b','hv','dA','an'].forEach(function(n){U[n]=g.getUniformLocation(pr,n)});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)}
+ ['r','t','d','e','ws','b','hv','dA','an'].forEach(function(n){U[n]=g.getUniformLocation(pr,n)});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);GR=true})()}
 function lay(){W=sw.offsetWidth;if(!W)return;H=sw.offsetHeight||46;R0=H/2-5;cv.width=W*D;cv.height=H*D;L=bs.map(function(b){return{x:b.offsetLeft+b.offsetWidth/2,w:Math.max(2,b.offsetWidth/2-R0-3)}});
  if(!g){bs.forEach(function(b,i){b.style.color=i===want?'#fff':'rgba(255,255,255,.62)';b.style.background=i===want?'radial-gradient(closest-side,#e0871fcc,#e0871f00)':''})}}
 var hd={x:0,v:0},tl={x:0,v:0},hw=0,q=0,qv=0,E=0,DR=[],last=-1e9,hov=-1,hk=0,hx=0,drag=null,press=0,dnf=0,NAP=false,seed=7,B={lo:0,hi:0,R:R0,ws:0},dA=new Float32Array(ND*4),AN=new Float32Array(ND),vis=true;
@@ -63,7 +64,7 @@ function draw(t){var i,o;for(i=0;i<ND;i++){o=DR[i];dA[i*4]=o?o.x:0;dA[i*4+1]=o?o
  g.viewport(0,0,cv.width,cv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(U.r,W,H);g.uniform1f(U.t,t%1000);g.uniform1f(U.d,D);g.uniform1f(U.e,E);g.uniform1f(U.ws,B.ws);
  g.uniform4f(U.b,B.lo,B.hi,B.R*(1+.025*Math.sin(t*1.7)),q);g.uniform4fv(U.dA,dA);g.uniform1fv(U.an,AN);g.uniform4f(U.hv,ed+h_*(6+hk*15),hk*6.6,ed-h_*4,hk*4.2);g.drawArrays(g.TRIANGLES,0,3);
  var c0=(B.lo+B.hi)/2,hf=(B.hi-B.lo)/2+B.R;bs.forEach(function(b,i){var c=1-Math.min(1,Math.max(0,(Math.abs(c0-L[i].x)-hf*.35)/(hf*.9)));b.style.color='rgba(255,255,255,'+Math.min(1,.62+.38*c+(hov===i?.3:0)).toFixed(2)+')'})}
-var tkl=0;function tick(now){requestAnimationFrame(tick);if(!ok||!g||!vis||NAP||doc.hidden||window.__SWM){tkl=0;return}var t=now/1000,dt=Math.min(.033,tkl?t-tkl:.016);tkl=t;var n=Math.max(1,Math.round(dt/.008)),i;for(i=0;i<n;i++)sim(dt/n);draw(t)}
+var tkl=0;function tick(now){requestAnimationFrame(tick);if(!ok||!g||!GR||!vis||NAP||doc.hidden||window.__SWM){tkl=0;return}var t=now/1000,dt=Math.min(.033,tkl?t-tkl:.016);tkl=t;var n=Math.max(1,Math.round(dt/.008)),i;for(i=0;i<n;i++)sim(dt/n);draw(t)}
 function xy(e){return e.clientX-sw.getBoundingClientRect().left}
 function near(x){var b=0;L.forEach(function(l,i){if(Math.abs(l.x-x)<Math.abs(L[b].x-x))b=i});return b}
 function warm(i){var h=host();if(i!==self&&h&&h.warm)try{h.warm(KEYS[i])}catch(e){}}
@@ -110,6 +111,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
  /* the first look is fully on the graphics card: nothing is left to prepare when the letter first shows */
  function hot(){return new Promise(function(res){var n=0;(function f(){if((window.TQ&&window.TQ.hot)||n++>90)return res();setTimeout(f,100)})()})}
  return{
+  first:function(){return eng().then(hot)},
   settled:function(){return eng().then(function(){return new Promise(function(res){var last=-1,same=0,n=0;(function f(){var w=window.TQ&&window.TQ.warm;if(w===last)same++;else{same=0;last=w}if(same>=4||n++>40)return res();setTimeout(f,400)})()})})},
   hold:function(){root.classList.add('tq-arr');sw.style.visibility='hidden';TG.hide=0;TG.warm=1;TG.turn=-1;TG.x=0;TG.y=0;ksc=1;bgK(0);LT={m:'hold',t0:0};chrome().forEach(function(e){e.style.opacity='0'})},
   /* waiting: draw the letter a few times unseen so the card has everything, then hide it and stop drawing until called */
@@ -119,7 +121,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   show:function(){TG.hide=0},
   geom:function(){var c=ctr()||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight];return[c[0],c[1],POS[KEYS[self]][2]*innerHeight]},
   sleep:function(v){if(window.TQ)window.TQ.off=!!v},
-  in_:function(same){if(window.TQ)window.TQ.off=false;LT={m:'in',t0:clock()};TG.hide=0;sw.style.visibility='';rv(0,0);var ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});if(!same)dimEls(ch,0,1,80,360);arrive(ls,LD,LS,22);
+  in_:function(same){if(window.TQ){window.TQ.off=false;window.TQ.seen=1}LT={m:'in',t0:clock()};TG.hide=0;sw.style.visibility='';rv(0,0);var ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});if(!same)dimEls(ch,0,1,80,360);arrive(ls,LD,LS,22);
    return run(Math.max(SW,LD+ls.length*LS+620),function(t){TG.turn=-Math.max(0,2-turnAt(SW+t));bgK(1)}).then(function(){TG.turn=0;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn()})},
   out:function(to,g,same){var T=window.TQ;if(T&&T.rot){T.rot.vy=0}var w=wpp()||0,c0=ctr(),me=c0||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS[KEYS[self]][2]*innerHeight);
    root.classList.add('tq-see');bgA(0);leave(lines(),0,30,-22);if(!same)dimEls(chrome(),1,0,40,300);LT={m:'out',t0:clock()};
@@ -149,6 +151,7 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
  function pose(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.set(base[0],base[1],q.rotation.z);q.rotation.y=base[1]+(-getD()*HP-yawOf(q))}
  var lastR=null;setInterval(function(){var q=q3();if(!q||window.__tgh)return;var r=[q.rotation.x,q.rotation.y];if(lastR&&Math.abs(r[0]-lastR[0])<.002&&Math.abs(r[1]-lastR[1])<.002)base=r;lastR=r},400);
  return{
+  first:function(){return settle(700)},
   settled:function(){return settle(1500)},
   hold:function(){window.__tqp=1;window.__tqz=0;SLP=false;all('.hero-title .w').forEach(function(e){e.style.transition='none'});root.classList.add('tq-arr');sw.style.visibility='hidden';setLight('0');chrome().forEach(function(e){e.style.opacity='0'});if(cvs){cvs.style.opacity='0';cvs.style.transform=''}},
   /* waiting: draw the letter a few times unseen in its edge-on pose, then stop all drawing of this page until called */
@@ -185,6 +188,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  function wait(N){return Promise.race([N.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('slow'))},window.__TQWAIT||20000)})])}
  H.ready=function(win){for(var k in H.wins){var o=H.wins[k];if(o.f&&o.f.contentWindow===win){o.w=win;o.prep=Promise.resolve();o.res&&o.res()}}};
  /* a pointer on a capsule button: load that page, or if it is loaded, put it in its waiting state now, so the click starts moving at once */
+ H.paint=function(win){var o=null,k;for(k in H.wins)if(H.wins[k].f&&H.wins[k].f.contentWindow===win)o=H.wins[k];if(!o||H.busy)return Promise.resolve();o.f.style.opacity='0.004';return raf(12).then(function(){o.f.style.opacity='0'})};
  function prepOf(N){return N.prep||(N.prep=Promise.resolve().then(function(){return N.w.__TQSWAPI.rehold()}))}
  H.warm=function(k){if(H.busy||k===H.cur||!URLS[k])return;var N=H.wins[k];if(!N){H.wins[k]=frame(k);return}if(N.w)try{prepOf(N)}catch(e){}};
  /* the other two pages are loaded quietly once this one has settled, one after the other, so a click never has to wait for a page or share the moment with its loading */
@@ -229,7 +233,7 @@ function start(){var m=mountIt();glInit();lay();if(!W)return;hd.x=tl.x=L[want].x
  function yc(e){var y=0,h=e.offsetHeight;while(e){y+=e.offsetTop;e=e.offsetParent}return y+h/2}
  function place(){var c=doc.querySelector('.cs #cats')||doc.querySelector('.cs');if(!c||m===doc.body||sw.classList.contains('tqsw-m'))return;sw.style.bottom='21px';var a=c.getBoundingClientRect(),b=sw.getBoundingClientRect();if(innerWidth>880&&a.left<b.right+14&&a.width>0){sw.style.bottom='92px';return}if(a.width&&c.offsetHeight)sw.style.bottom=Math.round(21+yc(sw)-yc(c))+'px'}
  addEventListener('resize',function(){var k=innerWidth<=880;if(k!==MOB){MOB=k;m=mountIt();hd.x=tl.x=0}lay();if(L[want]&&!hd.x){hd.x=tl.x=L[want].x;hw=L[want].w}place();alignHome()});setTimeout(place,400);setTimeout(place,2500);alignHome();[300,1200,3000].forEach(function(t){setTimeout(alignHome,t)});
- if(EMB&&root.classList.contains('tq-arr')){NAP=true;page.hold();page.held().then(function(){try{window.parent.__TQHOST.ready(window)}catch(e){}});
+ if(EMB&&root.classList.contains('tq-arr')){var PH=window.parent.__TQHOST;page.first().then(function(){root.classList.remove('tq-arr');return PH.paint?PH.paint(window):0}).then(function(){NAP=true;page.hold();return page.held()}).then(function(){try{PH.ready(window)}catch(e){}});
   /* inside a frame: links to other pages belong to the window on top */
   doc.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.closest('.tqsw')||e.defaultPrevented)return;var u;try{u=new URL(a.href,location.href)}catch(_){return}
    if(u.origin+u.pathname===location.origin+location.pathname)return;e.preventDefault();if(a.target==='_blank')window.open(u.href,'_blank','noopener');else window.top.location.href=u.href})}
