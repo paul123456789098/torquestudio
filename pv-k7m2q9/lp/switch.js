@@ -221,8 +221,10 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  return H}
 
 function guard(e){if(busy&&!(e.target.closest&&e.target.closest('.tqsw'))){e.stopPropagation();e.preventDefault()}}['click','pointerdown','mousedown'].forEach(function(n){addEventListener(n,guard,true)});
+/* phones go to the next page directly: loading it in a frame on top of the running one would keep two 3D pages in memory at once */
+var TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function pick(i){if(busy||!ok)return;want=i;if(i===self)return;var url=URLS[KEYS[i]];if(!url)return;busy=true;hov=-1;var h=host();
- if(h&&!RM){h.go(KEYS[i]).then(function(r){if(r===false){busy=false;want=self}});return}
+ if(h&&!RM&&!TOUCH){h.go(KEYS[i]).then(function(r){if(r===false){busy=false;want=self}});return}
  setTimeout(function(){location.href=url},RM?0:240)}
 
 function mountIt(){var mob=innerWidth<=880,nav=mob&&doc.querySelector('header.nav,#nav,.nav'),m=nav||(CFG.mount&&doc.querySelector(CFG.mount))||doc.body;sw.classList.toggle('tqsw-m',!!nav);sw.style.top=sw.style.bottom=sw.style.right='';
