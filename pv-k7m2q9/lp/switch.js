@@ -84,9 +84,8 @@ function arrive(els,t0,st,y,d){els.forEach(function(e,n){an(e,[{translate:'0 '+y
 function clearAn(){ANI.forEach(function(a){try{a.cancel()}catch(e){}});ANI=[]}
 function run(dur,fn){return new Promise(function(res){var t0=clock();(function f(){var t=clock()-t0;fn(Math.min(t,dur));if(t<dur)requestAnimationFrame(f);else res()})()})}
 function all(q,r){return [].slice.call((r||doc).querySelectorAll(q))}
-var XF=90,EA=440,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
-function turnAt(t){return 2*sm(Math.max(0,Math.min(1,t/TURN)))}/* 0 at rest, 1 edge-on (the swap), 2 at rest on the new page */
-function flat(d){return Math.max(.015,sm(Math.max(0,Math.min(1,d/.42))))}
+var EA=440,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
+function turnAt(t){return 2*ioC(Math.max(0,Math.min(1,t/TURN)))}/* 0 at rest, 1 edge-on (the swap), 2 at rest on the new page */
 function slide(u){return(1-Math.cos(Math.PI*Math.max(0,Math.min(1,u))))/2}
 /* One change, element by element, no zoom and no fade of the page as a whole, and never a dark screen:
    the new page waits under the old one with its letter and words hidden. While the old page's words and lines leave and its letter turns away edge-on
@@ -101,12 +100,12 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
  TG.sp=0;TG.turn=0;TG.x=0;TG.y=0;
  function bgK(k){BK=k;try{var u=window.TQ.dbg.bg.material.uniforms;u.uK.value=k;if(u.uA)u.uA.value=BA}catch(e){}}function bgA(a){BA=a;bgK(BK)}function rv(x,y,r,s){try{var u=window.TQ.dbg.bg.material.uniforms.uRv;if(!u)return;var c=glc(),k=c&&c.width?c.width/innerWidth:1;u.value.set(x*k,(innerHeight-y)*k,r==null?-1:r*k,(s||1)*k)}catch(e){}}
  function wpp(){if(!cam||!rig)return 0;var d=cam.position.distanceTo(rig.position);return 2*d*Math.tan(cam.fov*Math.PI/360)/(cam.zoom||1)/innerHeight}
- var act0=0;TG.pre=function(r,word,c){rig=r;cam=c;sv.length=0;bgK(BK);var act=(TG.turn||LT||ksc!==1||(TG.zs!=null&&TG.zs!==1)||TG.hide||TG.hid||TG.x||TG.y)?1:0,sa=act||act0;act0=act;if(TG.hide){r.visible=false;TG.hid=1}else if(TG.hid){r.visible=true;TG.hid=0}var zs=TG.zs==null?1:TG.zs;if(ksc!==1||zs!==1){sv.push([r,r.scale.clone()]);r.scale.multiplyScalar(ksc);r.scale.z*=zs;r.updateMatrixWorld(true)}
+ var act0=0;TG.pre=function(r,word,c){rig=r;cam=c;sv.length=0;bgK(BK);var act=(TG.turn||LT||ksc!==1||TG.hide||TG.hid||TG.x||TG.y)?1:0,sa=act||act0;act0=act;if(TG.hide){r.visible=false;TG.hid=1}else if(TG.hid){r.visible=true;TG.hid=0}if(ksc!==1){sv.push([r,r.scale.x]);r.scale.multiplyScalar(ksc);r.updateMatrixWorld(true)}
   if(TG.turn){var Q=r.quaternion,V=r.position.constructor,n=new V(0,0,1).applyQuaternion(Q),v=new V().subVectors(c.position,r.position),th=wrapA(Math.atan2(n.x,n.z)-Math.atan2(v.x,v.z)),f=TG.turn;if(f>0&&!TG.D){TG.D=th>=0?1:-1;setD(TG.D)}var D=f>0?(TG.D||1):getD(),d=f>=0?f*(D*HP-th):-f*(-D*HP-th);Q.premultiply(new Q.constructor().setFromAxisAngle(new V(0,1,0),d));r.updateMatrixWorld(true)}
   if(LT){var ch=word.children.length?word.children[word.children.length-1].children:[],o=ch.slice().sort(function(a,b){return Math.abs(a.position.x-r.position.x)-Math.abs(b.position.x-r.position.x)}),n=o.length,t=clock()-LT.t0,w=wpp(),i,a,y,u,m;
    for(i=0;i<n;i++){if(LT.m==='in'){u=seg(t,WD+i*WS,620);a=sm(Math.min(1,u*1.8));y=-46*(1-outQ(u))}else if(LT.m==='hold'){a=0;y=0}else{u=seg(t,(n-1-i)*28,220);a=1-sm(u);y=30*inC(u)}
     m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&(a>.004||TG.warm);if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}return sa};
- TG.post=function(){for(var i=0;i<sv.length;i++)sv[i][0].scale.copy(sv[i][1])};
+ TG.post=function(){for(var i=0;i<sv.length;i++)sv[i][0].scale.setScalar(sv[i][1])};
  function eng(){return new Promise(function(res){if(window.TQ&&window.TQ.ready)return res();doc.addEventListener('tq:ready',function(){res()},{once:true})})}
  function frames(n){return new Promise(function(r){(function f(){if(n--<=0)return r();requestAnimationFrame(f)})()})}
  /* the first look is fully on the graphics card: nothing is left to prepare when the letter first shows */
@@ -114,7 +113,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
  return{
   first:function(){return eng().then(hot)},
   settled:function(){return eng().then(function(){return new Promise(function(res){var last=-1,same=0,n=0;(function f(){var w=window.TQ&&window.TQ.warm;if(w===last)same++;else{same=0;last=w}if(same>=4||n++>40)return res();setTimeout(f,400)})()})})},
-  hold:function(){root.classList.add('tq-arr');sw.style.visibility='hidden';TG.hide=0;TG.warm=1;TG.turn=-1;TG.zs=.015;TG.x=0;TG.y=0;ksc=1;bgK(0);LT={m:'hold',t0:0};chrome().forEach(function(e){e.style.opacity='0.004'})},
+  hold:function(){root.classList.add('tq-arr');sw.style.visibility='hidden';TG.hide=0;TG.warm=1;TG.turn=-1;TG.x=0;TG.y=0;ksc=1;bgK(0);LT={m:'hold',t0:0};chrome().forEach(function(e){e.style.opacity='0.004'})},
   /* waiting: draw the letter a few times unseen so the card has everything, then hide it and stop drawing until called */
   held:function(){return eng().then(hot).then(function(){if(window.TQ)window.TQ.off=false;bgK(0);return frames(3)}).then(function(){TG.hide=1;TG.warm=0;return frames(2)}).then(function(){if(window.TQ&&root.classList.contains('tq-arr')&&TG.hide)window.TQ.off=true})},
   glow:function(){if(window.TQ)window.TQ.off=false;TG.hide=1;TG.warm=0;var p=POS[KEYS[self]],x=p[0]*innerWidth,y=p[1]*innerHeight,dg=Math.hypot(innerWidth,innerHeight);bgK(0);rv(x,y,0,dg*.5);
@@ -124,11 +123,11 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   sleep:function(v){if(window.TQ)window.TQ.off=!!v},
   early:function(same){if(E1)return;if(window.TQ){window.TQ.off=false;window.TQ.seen=1;window.TQ.quiet=performance.now()+9000}LT={m:'in',t0:clock()};var ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});if(!same)dimEls(ch,.004,1,80,360);arrive(ls,LD,LS,22);E1={t:clock(),end:Math.max(LD+ls.length*LS+620,WD+6*WS+620)}},
   in_:function(same){if(!E1)this.early(same);TG.hide=0;sw.style.visibility='';rv(0,0);var left=Math.max(SW,E1.end-(clock()-E1.t));
-   return run(left,function(t){var k=turnAt(SW+t);TG.turn=-Math.max(0,2-k);TG.zs=flat(k-1);bgK(1)}).then(function(){E1=null;TG.turn=0;TG.zs=1;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn();if(window.TQ)window.TQ.quiet=performance.now()+1600})},
+   return run(left,function(t){TG.turn=-Math.max(0,2-turnAt(SW+t));bgK(1)}).then(function(){E1=null;TG.turn=0;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn();if(window.TQ)window.TQ.quiet=performance.now()+1600})},
   out:function(to,g,same){var T=window.TQ;if(T&&T.rot){T.rot.vy=0}var w=wpp()||0,c0=ctr(),me=c0||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS[KEYS[self]][2]*innerHeight);
    bgA(0);leave(lines(),0,30,-22);if(!same)dimEls(chrome(),1,0,40,300);LT={m:'out',t0:clock()};
-   return run(SW,function(t){var u=seg(t,0,SW),e=slide(u);TG.turn=turnAt(t);TG.zs=flat(1-turnAt(t));TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,0,SW*.92)))})},
-  reset:function(){E1=null;TG.zs=1;TG.sp=0;TG.turn=0;TG.D=0;TG.x=0;TG.y=0;TG.hide=0;TG.warm=0;ksc=1;LT=null;BA=1;bgK(1);sw.style.visibility='';rv(0,0);chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
+   return run(SW,function(t){var u=seg(t,0,SW),e=slide(u);TG.turn=turnAt(t);TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,0,SW*.92)))})},
+  reset:function(){E1=null;TG.sp=0;TG.turn=0;TG.D=0;TG.x=0;TG.y=0;TG.hide=0;TG.warm=0;ksc=1;LT=null;BA=1;bgK(1);sw.style.visibility='';rv(0,0);chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
 /* the size of the two letters is matched only while the letter is close to edge-on, so it never reads as a zoom */
 function setD(d){try{window.top.__TQD=d}catch(e){}}function getD(){try{return window.top.__TQD||1}catch(e){return 1}}
 function wrapA(a){return((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI}
@@ -150,8 +149,7 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
  function setLight(v){light().forEach(function(e){e.style.opacity=v})}
  function loaded(){var L=doc.querySelector('.loader');return !L||L.classList.contains('done')||getComputedStyle(L).display==='none'}
  function settle(ms){return new Promise(function(res){var n=0;(function f(){if((loaded()&&q3())||n++>75)return setTimeout(res,ms);setTimeout(f,200)})()})}
- var Z0=null;function zs(q,v){if(!q)return;if(Z0==null)Z0=q.scale.z;q.scale.z=Z0*v}
- function pose(q){zs(q,.015);if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.set(base[0],base[1],q.rotation.z);q.rotation.y=base[1]+(-getD()*HP-yawOf(q))}
+ function pose(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.set(base[0],base[1],q.rotation.z);q.rotation.y=base[1]+(-getD()*HP-yawOf(q))}
  var lastR=null;setInterval(function(){var q=q3();if(!q||window.__tgh)return;var r=[q.rotation.x,q.rotation.y];if(lastR&&Math.abs(r[0]-lastR[0])<.002&&Math.abs(r[1]-lastR[1])<.002)base=r;lastR=r},400);
  return{
   first:function(){return settle(700)},
@@ -167,13 +165,13 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
   in_:function(){if(!E1)this.early();SLP=false;window.__tqz=0;var me=this;return ready3().then(function(q){var lt=light(),ch=chrome();if(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.y=base[1]-HP;q.rotation.x=base[0]}
     var y0=0;if(q){var sy=q.rotation.y,sx=q.rotation.x;q.rotation.set(base[0],base[1],q.rotation.z);var tb=yawOf(q);y0=-getD()*HP-tb;q.rotation.y=base[1]+y0}
     sw.style.visibility='';if(cvs)cvs.style.opacity='';lt.forEach(function(e){e.style.opacity=''});var left=Math.max(SW,E1.end-(clock()-E1.t));
-    return run(left,function(t){var qq=q3()||q,k=turnAt(SW+t);if(qq){qq.rotation.y=base[1]+y0*Math.max(0,2-k);zs(qq,flat(k-1))}}).then(function(){E1=null;if(q){q.rotation.y=base[1];zs(q,1)}window.__tgh=0;all('.hero-foot,.hero-hint').forEach(function(e){e.style.animation='none';e.style.opacity='1'});window.__tqp=0;setTimeout(alignHome,0);var wt=all('.hero-title .w');wt.forEach(function(e){e.style.transition='none'});root.classList.remove('tq-arr');clearAn();wt.forEach(function(e){getComputedStyle(e).opacity});requestAnimationFrame(function(){wt.forEach(function(e){e.style.transition=''})})})})},
+    return run(left,function(t){var qq=q3()||q;if(qq)qq.rotation.y=base[1]+y0*Math.max(0,2-turnAt(SW+t))}).then(function(){E1=null;if(q)q.rotation.y=base[1];window.__tgh=0;all('.hero-foot,.hero-hint').forEach(function(e){e.style.animation='none';e.style.opacity='1'});window.__tqp=0;setTimeout(alignHome,0);var wt=all('.hero-title .w');wt.forEach(function(e){e.style.transition='none'});root.classList.remove('tq-arr');clearAn();wt.forEach(function(e){getComputedStyle(e).opacity});requestAnimationFrame(function(){wt.forEach(function(e){e.style.transition=''})})})})},
   out:function(to,g){window.__tqp=1;var q=q3(),me=ctr()||[POS.a[0]*innerWidth,POS.a[1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS.a[2]*innerHeight),from=0,tgt=0,fx=0;
    if(q){window.__tgh=1;from=q.rotation.y;fx=q.rotation.x;if(base==null)base=[fx,from];var yw=yawOf(q),D=yw>=0?1:-1;setD(D);tgt=from+(D*HP-yw)}
    m0=cvs?getComputedStyle(cvs).transform:'none';if(m0==='none')m0='';leave(lines().reverse(),0,30,-22);leave(words().reverse(),0,30,-30);dimEls(light(),1,0,0,SW*.92,'cubic-bezier(.45,0,.55,1)');dimEls(chrome(),1,0,40,300);
-   return run(SW,function(t){var u=seg(t,0,SW),e=slide(u),qq=q3()||q;if(qq){qq.rotation.y=from+(tgt-from)*turnAt(t);zs(qq,flat(1-turnAt(t)))}
+   return run(SW,function(t){var u=seg(t,0,SW),e=slide(u),qq=q3()||q;if(qq){qq.rotation.y=from+(tgt-from)*turnAt(t)}
     if(cvs)cvs.style.transform='translate('+(dx*e).toFixed(1)+'px,'+(dy*e).toFixed(1)+'px) '+m0+' scale('+(1+(r-1)*ss2(u)).toFixed(4)+')'})},
-  reset:function(){E1=null;var q=q3();if(q&&base)q.rotation.y=base[1];if(q&&Z0!=null)zs(q,1);window.__tgh=0;window.__tqp=0;window.__tqz=0;if(cvs){cvs.style.transform='';cvs.style.opacity=''}setLight('');sw.style.visibility='';chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
+  reset:function(){E1=null;var q=q3();if(q&&base)q.rotation.y=base[1];window.__tgh=0;window.__tqp=0;window.__tqz=0;if(cvs){cvs.style.transform='';cvs.style.opacity=''}setLight('');sw.style.visibility='';chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
 
 var page=null,EMB=false;try{EMB=window.parent!==window&&!!window.parent.__TQHOST}catch(e){EMB=false}
 function host(){try{return EMB?window.parent.__TQHOST:window.__TQHOST}catch(e){return null}}
@@ -212,7 +210,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
   return prep.then(function(){N.prep=null;window.__TQB=1;dbg('ready '+k+' in '+Math.round(performance.now()-tA)+'ms');var oa=O.w.__TQSWAPI,na=N.w.__TQSWAPI,g=na.geom(),ti=KEYS.indexOf(k),same=(H.cur!=='a'&&k!=='a');
    /* the new page goes under the old one: the old one dissolves to show the new light growing */
    if(N.f){N.f.style.visibility='visible';N.f.style.zIndex=O.f?(+O.f.style.zIndex||2147483000)-1:-1;N.f.style.opacity=1}else hideTop(false);
-   na.glow();var shT=setTimeout(function(){na.show()},Math.max(0,SW-40)*SL),eT=setTimeout(function(){try{na.early(same)}catch(e){}},Math.max(0,SW-EA)*SL);
+   na.glow();var shT=0,eT=setTimeout(function(){try{na.early(same)}catch(e){}},Math.max(0,SW-EA)*SL);
    return oa.leave(ti,g,same).then(function(){clearTimeout(shT);clearTimeout(eT);try{na.early(same)}catch(e){}na.show()}).then(function(){
     /* the swap: one frame, at edge-on, with the old light already gone and the new one in place */
     if(N.f){N.f.style.zIndex=2147483000+(++H.z);N.f.style.pointerEvents='auto';N.f.removeAttribute('inert')}
