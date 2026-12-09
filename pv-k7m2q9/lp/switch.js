@@ -245,12 +245,12 @@ var SCSS='@property --sa{syntax:"<angle>";initial-value:0deg;inherits:false}@key
  '@media(prefers-reduced-motion:reduce){.tq-snd:before,.tq-snd:after,.tq-snd.on .bars i{animation:none}}';
 function showSnd(on){if(!sbtn||CFG.self==='a')return;sbtn.classList.toggle('on',on);sbtn.setAttribute('aria-pressed',on?'true':'false');var l=sbtn.querySelector('.lbl');if(l)l.textContent=on?'Sound on':'Sound off'}
 window.__TQSND=showSnd;
-var FXN={g:['slots','live','table','poker','jackpot','lottery','sport','spin','stop'],s:['feature','site','pitch','chart','chat','stack']}[CFG.self]||null;
+/* the only short sounds: the drum of the concepts on the iGaming page (the letter changes stay silent) */
+var FXN={g:['spin','stop']}[CFG.self]||null;
 function fxu(n){return SBASE+'fx/'+CFG.self+'-'+n+'.mp3'}
 function here(){var m=SM();return m&&m.cur===CFG.self?m:null}
 function EMBQ(){return document.documentElement.classList.contains('tq-arr')}
-if(FXN){/* one letter sound at a time: a fast scroll through several looks sounds only the look it stops on */
- var LKT=0,LKH=null;document.addEventListener('tq:look',function(ev){var d=ev.detail||{},k=FXN[d.i];if(!d.user||!k||k==='spin'||k==='stop'||EMBQ())return;clearTimeout(LKT);LKT=setTimeout(function(){var m=here();if(!m)return;LKH&&LKH.stop(.08);LKH=m.fx(fxu(k))},110)});
+if(FXN){
  var SPL=null,SPT=0;window.__TQFX={spin:function(){var m=here();if(!m)return;if(!SPL)SPL=m.fx(fxu('spin'),{loop:2.05,fadeIn:.06,v:.75});clearTimeout(SPT);SPT=setTimeout(function(){SPL&&SPL.stop(.2);SPL=null},4200)},
   stop:function(last){var m=here();if(!m)return;m.fx(fxu('stop'));if(last&&SPL){SPL.stop(.12);SPL=null;clearTimeout(SPT)}}}}
 function mkSnd(){
