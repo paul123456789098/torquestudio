@@ -84,7 +84,7 @@ function arrive(els,t0,st,y,d){els.forEach(function(e,n){an(e,[{translate:'0 '+y
 function clearAn(){ANI.forEach(function(a){try{a.cancel()}catch(e){}});ANI=[]}
 function run(dur,fn){return new Promise(function(res){var t0=clock();(function f(){var t=clock()-t0;fn(Math.min(t,dur));if(t<dur)requestAnimationFrame(f);else res()})()})}
 function all(q,r){return [].slice.call((r||doc).querySelectorAll(q))}
-var EA=300,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
+var EA=440,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
 function turnAt(t){return 2*ioC(Math.max(0,Math.min(1,t/TURN)))}/* 0 at rest, 1 edge-on (the swap), 2 at rest on the new page */
 function slide(u){return(1-Math.cos(Math.PI*Math.max(0,Math.min(1,u))))/2}
 /* One change, element by element, no zoom and no fade of the page as a whole, and never a dark screen:
