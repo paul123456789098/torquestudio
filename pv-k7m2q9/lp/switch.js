@@ -101,14 +101,14 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   if(TG.turn){var Q=r.quaternion,V=r.position.constructor,n=new V(0,0,1).applyQuaternion(Q),v=new V().subVectors(c.position,r.position),th=wrapA(Math.atan2(n.x,n.z)-Math.atan2(v.x,v.z)),f=TG.turn;if(f>0&&!TG.D){TG.D=th>=0?1:-1;setD(TG.D)}var D=f>0?(TG.D||1):getD(),d=f>=0?f*(D*HP-th):-f*(-D*HP-th);Q.premultiply(new Q.constructor().setFromAxisAngle(new V(0,1,0),d));r.updateMatrixWorld(true)}
   if(LT){var ch=word.children.length?word.children[word.children.length-1].children:[],o=ch.slice().sort(function(a,b){return Math.abs(a.position.x-r.position.x)-Math.abs(b.position.x-r.position.x)}),n=o.length,t=clock()-LT.t0,w=wpp(),i,a,y,u,m;
    for(i=0;i<n;i++){if(LT.m==='in'){u=seg(t,90+i*70,640);a=sm(Math.min(1,u*1.8));y=-46*(1-outQ(u))}else if(LT.m==='hold'){a=0;y=0}else{u=seg(t,30+(n-1-i)*46,300);a=1-sm(u);y=30*inC(u)}
-    m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&a>.004;if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}};
+    m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&(a>.004||TG.warm);if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}};
  TG.post=function(){for(var i=0;i<sv.length;i++)sv[i][0].scale.setScalar(sv[i][1])};
  function eng(){return new Promise(function(res){if(window.TQ&&window.TQ.ready)return res();doc.addEventListener('tq:ready',function(){res()},{once:true})})}
  function frames(n){return new Promise(function(r){(function f(){if(n--<=0)return r();requestAnimationFrame(f)})()})}
  return{
-  hold:function(){root.classList.add('tq-arr');sw.style.visibility='hidden';TG.hide=1;TG.turn=-1;TG.x=0;TG.y=0;ksc=1;bgK(0);LT={m:'hold',t0:0};chrome().forEach(function(e){e.style.opacity='0'})},
+  hold:function(){root.classList.add('tq-arr');sw.style.visibility='hidden';TG.hide=0;TG.warm=1;TG.turn=-1;TG.x=0;TG.y=0;ksc=1;bgK(0);LT={m:'hold',t0:0};chrome().forEach(function(e){e.style.opacity='0'})},
   held:function(){return eng().then(function(){if(window.TQ)window.TQ.off=false;bgK(0);return frames(3)})},
-  glow:function(){var p=POS[KEYS[self]],x=p[0]*innerWidth,y=p[1]*innerHeight,dg=Math.hypot(innerWidth,innerHeight),el=glc();bgK(0);
+  glow:function(){TG.hide=1;TG.warm=0;var p=POS[KEYS[self]],x=p[0]*innerWidth,y=p[1]*innerHeight,dg=Math.hypot(innerWidth,innerHeight),el=glc();bgK(0);
    return run(GL,function(t){var u=seg(t,0,GL);bgK(sm(Math.min(1,u*1.25)));if(el)mask(el,x,y,dg*1.1*outQ(u),dg*.5)}).then(function(){if(el)mask(el)})},
   show:function(){TG.hide=0},
   geom:function(){var c=ctr()||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight];return[c[0],c[1],POS[KEYS[self]][2]*innerHeight]},
@@ -118,7 +118,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   out:function(to,g,same){var T=window.TQ;if(T&&T.rot){T.rot.vy=0}var w=wpp()||0,c0=ctr(),me=c0||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS[KEYS[self]][2]*innerHeight);
    root.classList.add('tq-see');bgA(0);leave(lines(),0,45,-22);if(!same)dimEls(chrome(),1,0,140,360);LT={m:'out',t0:clock()};
    return run(T0+OUT,function(t){var u=seg(t,T0,OUT),e=ioC(u);TG.turn=u*u;TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,60,T0+OUT-60)))})},
-  reset:function(){TG.sp=0;TG.turn=0;TG.D=0;TG.x=0;TG.y=0;TG.hide=0;ksc=1;LT=null;BA=1;bgK(1);root.classList.remove('tq-see');sw.style.visibility='';if(glc())mask(glc());chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
+  reset:function(){TG.sp=0;TG.turn=0;TG.D=0;TG.x=0;TG.y=0;TG.hide=0;TG.warm=0;ksc=1;LT=null;BA=1;bgK(1);root.classList.remove('tq-see');sw.style.visibility='';if(glc())mask(glc());chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
 /* the size of the two letters is matched only while the letter is close to edge-on, so it never reads as a zoom */
 function setD(d){try{window.top.__TQD=d}catch(e){}}function getD(){try{return window.top.__TQD||1}catch(e){return 1}}
 function wrapA(a){return((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI}
