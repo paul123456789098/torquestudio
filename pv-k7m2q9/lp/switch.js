@@ -252,7 +252,8 @@ function here(){var m=SM();return m&&m.cur===CFG.self?m:null}
 function EMBQ(){return document.documentElement.classList.contains('tq-arr')}
 if(FXN){
  var SPL=null,SPT=0;window.__TQFX={spin:function(){var m=here();if(!m)return;if(!SPL)SPL=m.fx(fxu('spin'),{loop:2.05,fadeIn:.06,v:.75});clearTimeout(SPT);SPT=setTimeout(function(){SPL&&SPL.stop(.2);SPL=null},4200)},
-  stop:function(last){var m=here();if(!m)return;m.fx(fxu('stop'));if(last&&SPL){SPL.stop(.12);SPL=null;clearTimeout(SPT)}}}}
+  stop:function(last){var m=here();if(!m)return;m.fx(fxu('stop'));if(last&&SPL){SPL.stop(.12);SPL=null;clearTimeout(SPT)}},
+  halt:function(){if(SPL){SPL.stop(.15);SPL=null;clearTimeout(SPT)}}}}
 function mkSnd(){
  if(CFG.self==='a'){sbtn=doc.getElementById('sndBtn');/* the general page keeps its own switch: tell the rest of the site when it is used */if(sbtn)sbtn.addEventListener('click',function(){setTimeout(function(){var m=SM();if(m)m.fromHome()},0)})}
  else{var st=doc.createElement('style');st.textContent=SCSS;doc.head.appendChild(st);var b=doc.createElement('button');b.type='button';b.className='tq-snd';b.setAttribute('aria-pressed','false');b.innerHTML='<span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="lbl">Sound off</span>';
