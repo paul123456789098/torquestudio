@@ -190,7 +190,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  var st=doc.createElement('style');st.textContent='html.tq-hid{overflow:hidden!important}html.tq-hid body>*:not(.tq-fr):not(.tq-base){opacity:.004!important;pointer-events:none!important}html.tq-hid body>header,html.tq-hid body>#sndBtn{visibility:hidden!important}.tq-base{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-2;background:#070504;pointer-events:none}.tq-fr{position:fixed;left:0;top:0;width:100%;height:100%;border:0;opacity:.004;pointer-events:none;z-index:2147483000;background:transparent;color-scheme:dark}';doc.head.appendChild(st);
  function frame(k){var f=doc.createElement('iframe'),o={w:null,f:f};f.className='tq-fr';f.setAttribute('title',NAMES[k]);f.setAttribute('allow','autoplay');f.setAttribute('inert','');o.ready=new Promise(function(res){o.res=res});f.src=URLS[k]+'?sw='+(CFG.v||'1')+'#tqsw';doc.body.appendChild(f);return o}
  function wait(N){return Promise.race([N.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('slow'))},window.__TQWAIT||20000)})])}
- H.ready=function(win){for(var k in H.wins){var o=H.wins[k];if(o.f&&o.f.contentWindow===win){o.w=win;o.prep=Promise.resolve();o.res&&o.res()}}};
+ H.ready=function(win){for(var k in H.wins){var o=H.wins[k];if(o.f&&o.f.contentWindow===win){o.w=win;o.prep=Promise.resolve();o.res&&o.res()}}try{window.__SM&&window.__SM.wake(false)}catch(e){}};
  /* a pointer on a capsule button: load that page, or if it is loaded, put it in its waiting state now, so the click starts moving at once */
  H.paint=function(win){var o=null,k;for(k in H.wins)if(H.wins[k].f&&H.wins[k].f.contentWindow===win)o=H.wins[k];if(!o||H.busy)return Promise.resolve();return raf(12)};
  /* the general page, when it is the one hidden: kept painted the same way, and out of reach of the keyboard and screen readers */
@@ -252,26 +252,30 @@ function mkSnd(){
   doc.body.appendChild(b);sbtn=b;showSnd(sndOn())}
  /* a click or key anywhere on any page lets the browser start the sound */
  ['pointerdown','keydown','touchend'].forEach(function(n){addEventListener(n,function(){var m=SM();if(m)m.wake(true)},true)})}
-function mkSM(){var M={on:sndOn(),cur:CFG.self,ctx:null,out:null,tr:{}},TRK={a:location.origin+'/ambient.mp3',g:SBASE+'snd/g.mp3',s:SBASE+'snd/s.mp3'};
+function mkSM(){var M={on:sndOn(),cur:CFG.self,ctx:null,out:null,tr:{}},SV=/[?&]snd=2/.test(location.search)?2:1,/* each loop file carries one second of its own end before it and one second of its start after it: the loop runs between those seconds, so it has no seam whatever the decoder does with the file edges; g evens out loudness with the general page's background */
+ LP={g1:[27,2.042],g2:[21.5,1.365],s1:[25.999592,1.245],s2:[23.64,1.245]},TA={u:location.origin+'/ambient.mp3',len:0,g:1},TRK={a:TA,g:{u:SBASE+'snd/g'+SV+'.mp3',len:LP['g'+SV][0],g:LP['g'+SV][1]},s:{u:SBASE+'snd/s'+SV+'.mp3',len:LP['s'+SV][0],g:LP['s'+SV][1]}};
  function C(){if(!M.ctx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{M.ctx=new A();M.out=M.ctx.createGain();M.out.connect(M.ctx.destination)}catch(e){M.ctx=null;return null}}return M.ctx}
  function win(k){var H=window.__TQHOST;if(H&&H.wins[k]&&H.wins[k].w)return H.wins[k].w;return k===CFG.self?window:null}
  function homeEng(){var w=win('a'),S=w&&w.__SND;return S&&S.s&&S.a&&S.s.state==='running'?S:null}
  function trk(k){return M.tr[k]||(M.tr[k]={g:null,src:null,ld:null})}
- function load(k){var t=trk(k);if(!t.ld)t.ld=fetch(TRK[k]).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(b){return new Promise(function(res,rej){C().decodeAudioData(b,res,rej)})});return t.ld}
+ function load(k){var t=trk(k);if(!t.ld)t.ld=fetch(TRK[k].u).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(b){return new Promise(function(res,rej){C().decodeAudioData(b,res,rej)})});return t.ld}
  function lvl(k,v){var c=C();if(!c)return;var t=trk(k);if(!t.g){t.g=c.createGain();t.g.gain.value=0;t.g.connect(M.out)}
-  t.g.gain.cancelScheduledValues(c.currentTime);t.g.gain.setTargetAtTime(v,c.currentTime,.5);
-  if(v>0&&!t.src&&!t.busy){t.busy=1;load(k).then(function(b){t.busy=0;if(t.src)return;var x=c.createBufferSource();x.buffer=b;x.loop=true;x.connect(t.g);x.start();t.src=x},function(){t.busy=0;t.ld=null;if(TRK[k]!==TRK.a){TRK[k]=TRK.a;lvl(k,v)}})}}
+  t.g.gain.cancelScheduledValues(c.currentTime);t.g.gain.setTargetAtTime(v*TRK[k].g,c.currentTime,.5);
+  if(v>0&&!t.src&&!t.busy){t.busy=1;load(k).then(function(b){t.busy=0;if(t.src)return;var x=c.createBufferSource(),T=TRK[k];x.buffer=b;x.loop=true;if(T.len&&b.duration>T.len+1.5){x.loopStart=1;x.loopEnd=1+T.len}x.connect(t.g);x.start(0,T.len?1:0);t.src=x},function(){t.busy=0;t.ld=null;if(TRK[k]!==TA){TRK[k]=TA;lvl(k,v)}})}}
  /* the general page plays its own background and its interaction sounds; it is heard only while it is on screen */
  function apply(){var c=C(),H=homeEng(),own=CFG.self==='a'||!!H;
   if(H)try{H.a.gain.cancelScheduledValues(H.s.currentTime);H.a.gain.setTargetAtTime(M.on&&M.cur==='a'?1:0,H.s.currentTime,.5)}catch(e){}
   if(!c||c.state!=='running')return;['a','g','s'].forEach(function(x){var v=M.on&&x===M.cur&&!(x==='a'&&own)?VOL:0;if(v||M.tr[x])lvl(x,v)})}
- M.go=function(k){M.cur=k;apply()};
+ var LA=0;function apply0(){LA=performance.now();apply()}
+ /* the general page's own sound starts by itself in its frame: keep it in step with the page on screen */
+ setInterval(function(){if(performance.now()-LA<2500)return;var H=homeEng(),c=M.ctx;if(H){var d=M.on&&M.cur==='a'?1:0;if(Math.abs(H.a.gain.value-d)>.05)apply0()}if(c&&c.state==='running'&&M.tr.a&&M.tr.a.src&&H&&M.tr.a.g.gain.value>.01)apply0()},1500);
+ M.go=function(k){M.cur=k;apply0()};
  M.toggle=function(){M.set(!M.on)};
  M.set=function(v){M.on=v;try{if(v)localStorage.removeItem(SKEY);else localStorage.setItem(SKEY,'off')}catch(e){}
   var w=win('a'),S=w&&w.__SND;if(S&&S.btn&&!!S.on!==v)try{S.btn.click()}catch(e){}M.wake(true);M.sync()};
  M.fromHome=function(){M.on=sndOn();M.wake(true);M.sync()};
  M.sync=function(){var H=window.__TQHOST,ws=H?Object.keys(H.wins).map(function(k){return H.wins[k].w}):[window];ws.forEach(function(w){try{w&&w.__TQSND&&w.__TQSND(M.on)}catch(e){}})};
- M.wake=function(g){var c=C();if(c&&c.state==='suspended'&&g)c.resume().then(apply,function(){});apply();setTimeout(apply,80)};
+ var PRE=0;M.wake=function(g){var c=C();if(!PRE&&c&&g){PRE=1;/* fetch and decode the other pages' sound while nothing is moving, not during a change */setTimeout(function(){['g','s'].forEach(function(k){if(!window.__TQB)load(k).catch(function(){trk(k).ld=null})})},4000)}if(c&&c.state==='suspended'&&g)c.resume().then(apply0,function(){});apply0();setTimeout(apply,80)};
  return M}
 
 function start(){var m=mountIt();glInit();lay();if(!W)return;hd.x=tl.x=L[want].x;hw=L[want].w;if(g)sim(.001);ok=true;
