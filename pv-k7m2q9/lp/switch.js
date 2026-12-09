@@ -249,7 +249,8 @@ var FXN={g:['slots','live','table','poker','jackpot','lottery','sport','spin','s
 function fxu(n){return SBASE+'fx/'+CFG.self+'-'+n+'.mp3'}
 function here(){var m=SM();return m&&m.cur===CFG.self?m:null}
 function EMBQ(){return document.documentElement.classList.contains('tq-arr')}
-if(FXN){document.addEventListener('tq:look',function(ev){var d=ev.detail||{},m=here(),k=FXN[d.i];if(d.user&&m&&k&&k!=='spin'&&k!=='stop'&&!EMBQ())m.fx(fxu(k))});
+if(FXN){/* one letter sound at a time: a fast scroll through several looks sounds only the look it stops on */
+ var LKT=0,LKH=null;document.addEventListener('tq:look',function(ev){var d=ev.detail||{},k=FXN[d.i];if(!d.user||!k||k==='spin'||k==='stop'||EMBQ())return;clearTimeout(LKT);LKT=setTimeout(function(){var m=here();if(!m)return;LKH&&LKH.stop(.08);LKH=m.fx(fxu(k))},110)});
  var SPL=null,SPT=0;window.__TQFX={spin:function(){var m=here();if(!m)return;if(!SPL)SPL=m.fx(fxu('spin'),{loop:2.05,fadeIn:.06,v:.75});clearTimeout(SPT);SPT=setTimeout(function(){SPL&&SPL.stop(.2);SPL=null},4200)},
   stop:function(last){var m=here();if(!m)return;m.fx(fxu('stop'));if(last&&SPL){SPL.stop(.12);SPL=null;clearTimeout(SPT)}}}}
 function mkSnd(){
