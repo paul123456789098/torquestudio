@@ -84,8 +84,8 @@ function arrive(els,t0,st,y,d){els.forEach(function(e,n){an(e,[{translate:'0 '+y
 function clearAn(){ANI.forEach(function(a){try{a.cancel()}catch(e){}});ANI=[]}
 function run(dur,fn){return new Promise(function(res){var t0=clock();(function f(){var t=clock()-t0;fn(Math.min(t,dur));if(t<dur)requestAnimationFrame(f);else res()})()})}
 function all(q,r){return [].slice.call((r||doc).querySelectorAll(q))}
-var EA=440,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
-function turnAt(t){return 2*ioC(Math.max(0,Math.min(1,t/TURN)))}/* 0 at rest, 1 edge-on (the swap), 2 at rest on the new page */
+var XF=90,EA=440,TURN=1040,SW=TURN/2,WD=60,WS=55,LS=50,LD=WD+2*WS;
+function turnAt(t){return 2*sm(Math.max(0,Math.min(1,t/TURN)))}/* 0 at rest, 1 edge-on (the swap), 2 at rest on the new page */
 function slide(u){return(1-Math.cos(Math.PI*Math.max(0,Math.min(1,u))))/2}
 /* One change, element by element, no zoom and no fade of the page as a whole, and never a dark screen:
    the new page waits under the old one with its letter and words hidden. While the old page's words and lines leave and its letter turns away edge-on
@@ -125,7 +125,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   in_:function(same){if(!E1)this.early(same);TG.hide=0;sw.style.visibility='';rv(0,0);var left=Math.max(SW,E1.end-(clock()-E1.t));
    return run(left,function(t){TG.turn=-Math.max(0,2-turnAt(SW+t));bgK(1)}).then(function(){E1=null;TG.turn=0;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn();if(window.TQ)window.TQ.quiet=performance.now()+1600})},
   out:function(to,g,same){var T=window.TQ;if(T&&T.rot){T.rot.vy=0}var w=wpp()||0,c0=ctr(),me=c0||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS[KEYS[self]][2]*innerHeight);
-   bgA(0);leave(lines(),0,30,-22);if(!same)dimEls(chrome(),1,0,40,300);LT={m:'out',t0:clock()};
+   bgA(0);if(glc())an(glc(),[{opacity:1},{opacity:0}],{duration:XF,delay:SW-XF,easing:'linear'});leave(lines(),0,30,-22);if(!same)dimEls(chrome(),1,0,40,300);LT={m:'out',t0:clock()};
    return run(SW,function(t){var u=seg(t,0,SW),e=slide(u);TG.turn=turnAt(t);TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,0,SW*.92)))})},
   reset:function(){E1=null;TG.sp=0;TG.turn=0;TG.D=0;TG.x=0;TG.y=0;TG.hide=0;TG.warm=0;ksc=1;LT=null;BA=1;bgK(1);sw.style.visibility='';rv(0,0);chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
 /* the size of the two letters is matched only while the letter is close to edge-on, so it never reads as a zoom */
@@ -168,7 +168,7 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
     return run(left,function(t){var qq=q3()||q;if(qq)qq.rotation.y=base[1]+y0*Math.max(0,2-turnAt(SW+t))}).then(function(){E1=null;if(q)q.rotation.y=base[1];window.__tgh=0;all('.hero-foot,.hero-hint').forEach(function(e){e.style.animation='none';e.style.opacity='1'});window.__tqp=0;setTimeout(alignHome,0);var wt=all('.hero-title .w');wt.forEach(function(e){e.style.transition='none'});root.classList.remove('tq-arr');clearAn();wt.forEach(function(e){getComputedStyle(e).opacity});requestAnimationFrame(function(){wt.forEach(function(e){e.style.transition=''})})})})},
   out:function(to,g){window.__tqp=1;var q=q3(),me=ctr()||[POS.a[0]*innerWidth,POS.a[1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS.a[2]*innerHeight),from=0,tgt=0,fx=0;
    if(q){window.__tgh=1;from=q.rotation.y;fx=q.rotation.x;if(base==null)base=[fx,from];var yw=yawOf(q),D=yw>=0?1:-1;setD(D);tgt=from+(D*HP-yw)}
-   m0=cvs?getComputedStyle(cvs).transform:'none';if(m0==='none')m0='';leave(lines().reverse(),0,30,-22);leave(words().reverse(),0,30,-30);dimEls(light(),1,0,0,SW*.92,'cubic-bezier(.45,0,.55,1)');dimEls(chrome(),1,0,40,300);
+   m0=cvs?getComputedStyle(cvs).transform:'none';if(m0==='none')m0='';if(cvs)an(cvs,[{opacity:1},{opacity:0}],{duration:XF,delay:SW-XF,easing:'linear'});leave(lines().reverse(),0,30,-22);leave(words().reverse(),0,30,-30);dimEls(light(),1,0,0,SW*.92,'cubic-bezier(.45,0,.55,1)');dimEls(chrome(),1,0,40,300);
    return run(SW,function(t){var u=seg(t,0,SW),e=slide(u),qq=q3()||q;if(qq){qq.rotation.y=from+(tgt-from)*turnAt(t)}
     if(cvs)cvs.style.transform='translate('+(dx*e).toFixed(1)+'px,'+(dy*e).toFixed(1)+'px) '+m0+' scale('+(1+(r-1)*ss2(u)).toFixed(4)+')'})},
   reset:function(){E1=null;var q=q3();if(q&&base)q.rotation.y=base[1];window.__tgh=0;window.__tqp=0;window.__tqz=0;if(cvs){cvs.style.transform='';cvs.style.opacity=''}setLight('');sw.style.visibility='';chrome().forEach(function(e){e.style.opacity=''});clearAn();root.classList.remove('tq-arr')}}}
@@ -210,7 +210,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
   return prep.then(function(){N.prep=null;window.__TQB=1;dbg('ready '+k+' in '+Math.round(performance.now()-tA)+'ms');var oa=O.w.__TQSWAPI,na=N.w.__TQSWAPI,g=na.geom(),ti=KEYS.indexOf(k),same=(H.cur!=='a'&&k!=='a');
    /* the new page goes under the old one: the old one dissolves to show the new light growing */
    if(N.f){N.f.style.visibility='visible';N.f.style.zIndex=O.f?(+O.f.style.zIndex||2147483000)-1:-1;N.f.style.opacity=1}else hideTop(false);
-   na.glow();var shT=setTimeout(function(){na.show()},Math.max(0,SW-45)*SL),eT=setTimeout(function(){try{na.early(same)}catch(e){}},Math.max(0,SW-EA)*SL);
+   na.glow();var shT=setTimeout(function(){na.show()},Math.max(0,SW-XF-20)*SL),eT=setTimeout(function(){try{na.early(same)}catch(e){}},Math.max(0,SW-EA)*SL);
    return oa.leave(ti,g,same).then(function(){clearTimeout(shT);clearTimeout(eT);try{na.early(same)}catch(e){}na.show()}).then(function(){
     /* the swap: one frame, at edge-on, with the old light already gone and the new one in place */
     if(N.f){N.f.style.zIndex=2147483000+(++H.z);N.f.style.pointerEvents='auto';N.f.removeAttribute('inert')}
