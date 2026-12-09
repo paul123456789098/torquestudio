@@ -149,7 +149,7 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
  function setLight(v){light().forEach(function(e){e.style.opacity=v})}
  function loaded(){var L=doc.querySelector('.loader');return !L||L.classList.contains('done')||getComputedStyle(L).display==='none'}
  function settle(ms){return new Promise(function(res){var n=0;(function f(){if((loaded()&&q3())||n++>75)return setTimeout(res,ms);setTimeout(f,200)})()})}
- function pose(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.set(base[0],base[1],q.rotation.z);q.rotation.y=base[1]+(-getD()*HP-yawOf(q))}
+ function pose(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.set(base[0],base[1],q.rotation.z);q.rotation.y=base[1]+(getD()*HP-yawOf(q))}
  var lastR=null;setInterval(function(){var q=q3();if(!q||window.__tgh)return;var r=[q.rotation.x,q.rotation.y];if(lastR&&Math.abs(r[0]-lastR[0])<.002&&Math.abs(r[1]-lastR[1])<.002)base=r;lastR=r},400);
  return{
   first:function(){return settle(700)},
@@ -163,11 +163,11 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
   sleep:function(v){SLP=!!v},
   early:function(){if(E1)return;SLP=false;var ws=words(),ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});dimEls(ch,0,1,80,360);arrive(ws,WD,WS,46);arrive(ls,LD,LS,22);E1={t:clock(),end:Math.max(WD+ws.length*WS+620,LD+ls.length*LS+620)}},
   in_:function(){if(!E1)this.early();SLP=false;window.__tqz=0;var me=this;return ready3().then(function(q){var lt=light(),ch=chrome();if(q){if(base==null)base=[q.rotation.x,q.rotation.y];window.__tgh=1;q.rotation.y=base[1]-HP;q.rotation.x=base[0]}
-    var y0=0;if(q){var sy=q.rotation.y,sx=q.rotation.x;q.rotation.set(base[0],base[1],q.rotation.z);var tb=yawOf(q);y0=-getD()*HP-tb;q.rotation.y=base[1]+y0}
+    var y0=0;if(q){var sy=q.rotation.y,sx=q.rotation.x;q.rotation.set(base[0],base[1],q.rotation.z);var tb=yawOf(q);y0=getD()*HP-tb;q.rotation.y=base[1]+y0}
     sw.style.visibility='';if(cvs)cvs.style.opacity='';lt.forEach(function(e){e.style.opacity=''});var left=Math.max(SW,E1.end-(clock()-E1.t));
     return run(left,function(t){var qq=q3()||q;if(qq)qq.rotation.y=base[1]+y0*Math.max(0,2-turnAt(SW+t))}).then(function(){E1=null;if(q)q.rotation.y=base[1];window.__tgh=0;all('.hero-foot,.hero-hint').forEach(function(e){e.style.animation='none';e.style.opacity='1'});window.__tqp=0;setTimeout(alignHome,0);var wt=all('.hero-title .w');wt.forEach(function(e){e.style.transition='none'});root.classList.remove('tq-arr');clearAn();wt.forEach(function(e){getComputedStyle(e).opacity});requestAnimationFrame(function(){wt.forEach(function(e){e.style.transition=''})})})})},
   out:function(to,g){window.__tqp=1;var q=q3(),me=ctr()||[POS.a[0]*innerWidth,POS.a[1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS.a[2]*innerHeight),from=0,tgt=0,fx=0;
-   if(q){window.__tgh=1;from=q.rotation.y;fx=q.rotation.x;if(base==null)base=[fx,from];var yw=yawOf(q),D=yw>=0?1:-1;setD(D);tgt=from+(D*HP-yw)}
+   if(q){window.__tgh=1;from=q.rotation.y;fx=q.rotation.x;if(base==null)base=[fx,from];var yw=yawOf(q),D=yw>=0?1:-1;setD(-D);tgt=from+(D*HP-yw)}
    m0=cvs?getComputedStyle(cvs).transform:'none';if(m0==='none')m0='';leave(lines().reverse(),0,30,-22);leave(words().reverse(),0,30,-30);dimEls(light(),1,0,0,SW*.92,'cubic-bezier(.45,0,.55,1)');dimEls(chrome(),1,0,40,300);
    return run(SW,function(t){var u=seg(t,0,SW),e=slide(u),qq=q3()||q;if(qq){qq.rotation.y=from+(tgt-from)*turnAt(t)}
     if(cvs)cvs.style.transform='translate('+(dx*e).toFixed(1)+'px,'+(dy*e).toFixed(1)+'px) '+m0+' scale('+(1+(r-1)*ss2(u)).toFixed(4)+')'})},
