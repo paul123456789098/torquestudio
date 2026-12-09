@@ -189,7 +189,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
     if(O.f){O.f.style.opacity=0;O.f.style.pointerEvents='none'}else root.classList.add('tq-hid');
     var p=na.arrive(same);oa.rest();H.cur=k;try{if(!N.t)N.t=N.w.document.title;doc.title=N.t;if(push!==false)history.pushState({tq:k},'',URLS[k])}catch(e){}
     try{(N.f?N.w:window).focus()}catch(e){}return p}).then(function(){H.busy=false;if(H.next){var nk=H.next,nr=H.nextRes;H.next=null;H.nextRes=null;if(nk!==H.cur)setTimeout(function(){H.go(nk).then(nr)},0);else nr(false)}dbg('done '+k+' load+turn '+Math.round(performance.now()-tA)+'ms');return true})}).catch(function(e){if(DBG){dbg('FAIL '+k+' '+(e&&e.message||e));return false}location.href=URLS[k]})};
- addEventListener('popstate',function(){var k=keyOf(location.pathname);if(k&&k!==H.cur){if(H.busy)location.reload();else H.go(k,false)}else if(!k)location.reload()});
+ addEventListener('popstate',function(){var k=keyOf(location.pathname);if(k&&k!==H.cur){if(H.busy)location.reload();else H.go(k,false)}else if(!k&&H.cur!=='a')location.reload()/* the general page keeps its own addresses for sections, cases and blog posts: leave those to it */});
  return H}
 
 function guard(e){if(busy&&!(e.target.closest&&e.target.closest('.tqsw'))){e.stopPropagation();e.preventDefault()}}['click','pointerdown','mousedown'].forEach(function(n){addEventListener(n,guard,true)});
