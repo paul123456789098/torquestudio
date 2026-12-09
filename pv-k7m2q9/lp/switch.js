@@ -128,6 +128,8 @@ function ss2(u){var x=Math.max(0,Math.min(1,(u-.86)/.14));return x*x*(3-2*x)}
 
 /* ---------- the general page: its letter is a separate canvas over the page ---------- */
 function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById('heroCompose'),base=null,m0='';
+ /* the opening loader keeps two graphics contexts alive after it is gone; with three pages loaded the browser drops the oldest ones (the background light), so release them */
+ (function trim(){var L=doc.querySelector('.loader');if(L&&!L.classList.contains('done')&&getComputedStyle(L).display!=='none')return setTimeout(trim,800);setTimeout(function(){[['ldFluid','webgl'],['loader3d','webgl2']].forEach(function(a){var c=doc.getElementById(a[0]);if(!c)return;try{var g=c.getContext(a[1]),x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}})},1500)})();
  function q3(){var h=window.__H;return h&&h.q&&h.q.children&&h.q.children.length?h.q:null}
  function words(){if(!comp)return[];var r=comp.getBoundingClientRect(),c=r.left+r.width/2;return all('.hero-title .w',comp).sort(function(a,b){var p=a.getBoundingClientRect(),s=b.getBoundingClientRect();return Math.abs(p.left+p.width/2-c)-Math.abs(s.left+s.width/2-c)})}
  function lines(){return all('.hero-hint').concat(all('.hero-foot'))}
