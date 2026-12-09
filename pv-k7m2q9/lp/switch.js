@@ -121,8 +121,8 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   show:function(){TG.hide=0},
   geom:function(){var c=ctr()||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight];return[c[0],c[1],POS[KEYS[self]][2]*innerHeight]},
   sleep:function(v){if(window.TQ)window.TQ.off=!!v},
-  in_:function(same){if(window.TQ){window.TQ.off=false;window.TQ.seen=1}LT={m:'in',t0:clock()};TG.hide=0;sw.style.visibility='';rv(0,0);var ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});if(!same)dimEls(ch,0,1,80,360);arrive(ls,LD,LS,22);
-   return run(Math.max(SW,LD+ls.length*LS+620),function(t){TG.turn=-Math.max(0,2-turnAt(SW+t));bgK(1)}).then(function(){TG.turn=0;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn()})},
+  in_:function(same){if(window.TQ){window.TQ.off=false;window.TQ.seen=1;window.TQ.quiet=performance.now()+9000}LT={m:'in',t0:clock()};TG.hide=0;sw.style.visibility='';rv(0,0);var ls=lines(),ch=chrome();ch.forEach(function(e){e.style.opacity=''});if(!same)dimEls(ch,0,1,80,360);arrive(ls,LD,LS,22);
+   return run(Math.max(SW,LD+ls.length*LS+620),function(t){TG.turn=-Math.max(0,2-turnAt(SW+t));bgK(1)}).then(function(){TG.turn=0;LT=null;bgK(1);root.classList.remove('tq-arr');clearAn();if(window.TQ)window.TQ.quiet=performance.now()+1600})},
   out:function(to,g,same){var T=window.TQ;if(T&&T.rot){T.rot.vy=0}var w=wpp()||0,c0=ctr(),me=c0||[POS[KEYS[self]][0]*innerWidth,POS[KEYS[self]][1]*innerHeight],dx=g[0]-me[0],dy=g[1]-me[1],r=g[2]/(POS[KEYS[self]][2]*innerHeight);
    bgA(0);leave(lines(),0,30,-22);if(!same)dimEls(chrome(),1,0,40,300);LT={m:'out',t0:clock()};
    return run(SW,function(t){var u=seg(t,0,SW),e=slide(u);TG.turn=turnAt(t);TG.x=dx*w*e;TG.y=-dy*w*e;ksc=1+(r-1)*ss2(u);bgK(1-sm(seg(t,0,SW*.92)))})},
