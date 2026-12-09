@@ -246,7 +246,7 @@ var SCSS='@property --sa{syntax:"<angle>";initial-value:0deg;inherits:false}@key
 function showSnd(on){if(!sbtn||CFG.self==='a')return;sbtn.classList.toggle('on',on);sbtn.setAttribute('aria-pressed',on?'true':'false');var l=sbtn.querySelector('.lbl');if(l)l.textContent=on?'Sound on':'Sound off'}
 window.__TQSND=showSnd;
 /* the only short sounds: the drum of the concepts on the iGaming page (the letter changes stay silent) */
-var FXN={g:['spin','stop']}[CFG.self]||null;
+var FXN=null;
 function fxu(n){return SBASE+'fx/'+CFG.self+'-'+n+'.mp3'}
 function here(){var m=SM();return m&&m.cur===CFG.self?m:null}
 function EMBQ(){return document.documentElement.classList.contains('tq-arr')}
