@@ -183,8 +183,6 @@ Every type of marketing design your team needs – landing pages, decks, ads, so
 **Who is this for?**
 Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better. We also work with marketing and creative agencies as a white-label design team: your clients, your brand, our production.
 
-**Do you work with agencies?**
-Yes. Agencies use Torque as a white-label design team behind their own client work: ads, social, decks, landing pages and AI video, delivered under your name. Agency plans cover several client brands in one subscription, and we agree the terms on a call. No filming – we work with the footage and assets you provide.
 
 **How does the subscription work?**
 One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one or two requests are in progress at the same time, more on Enterprise. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
@@ -215,6 +213,9 @@ Yes. The subscription is month to month. Give us two weeks' notice to pause or c
 
 **Do you build full company websites?**
 Yes, as a separate project outside the subscription: from €3,000. A full company website is designed, built, launched and hosted by us, and the final price depends on the number of pages, functionality and content, so it does not take time away from your monthly queue. Campaign landing pages for ads, launches and events are included from Cruise.
+
+**Do you work with agencies?**
+Yes. Agencies use Torque as a white-label design team behind their own client work: ads, social, decks, landing pages and AI video, delivered under your name. Agency plans cover several client brands in one subscription, and we agree the terms on a call. No filming – we work with the footage and assets you provide.
 
 **What if we're in a different time zone?**
 We work async in Slack, so you don't need to be online at the same time. Our working hours are 10:00 to 18:00 CET, Monday to Friday, and we follow the Spanish holiday calendar, so you always know in advance when we're off.
