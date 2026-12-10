@@ -20,8 +20,8 @@ var css='.tqsw{position:absolute;left:clamp(16px,3.84vw,58px);z-index:30;height:
 var stl=doc.createElement('style');stl.textContent=css;doc.head.appendChild(stl);
 var sw=doc.createElement('nav'),cv=doc.createElement('canvas');sw.className='tqsw';sw.setAttribute('aria-label','Audience');sw.appendChild(cv);
 var bs=KEYS.map(function(k,i){var a=doc.createElement('a');a.href=URLS[k]||'#';a.textContent=NAMES[k];a.draggable=false;if(i===self)a.setAttribute('aria-current','page');sw.appendChild(a);return a});
-var want=self,busy=false,g=null;
-try{g=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})}catch(e){}
+var want=self,busy=false,g=null,TCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
+if(!TCH)try{g=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})}catch(e){}
 var ND=6,FS='precision highp float;uniform vec2 r;uniform float t,d,e,ws;uniform vec4 b,hv;uniform vec4 dA[6];uniform float an[6];\n'+
 'float sg(vec2 p,vec2 a,vec2 c,float w){vec2 pa=p-a,ba=c-a;float h=clamp(dot(pa,ba)/max(dot(ba,ba),.0001),0.,1.);return length(pa-ba*h)-w;}\n'+
 'float sm(float x,float y,float k){float u=clamp(.5+.5*(y-x)/k,0.,1.);return mix(y,x,u)-k*u*(1.-u);}\n'+
@@ -35,14 +35,14 @@ var ND=6,FS='precision highp float;uniform vec2 r;uniform float t,d,e,ws;uniform
 ' vec3 col=mix(vec3(.50,.10,.02),vec3(.80,.31,.05),smoothstep(0.,.35,k));col=mix(col,vec3(.98,.60,.20),smoothstep(.3,.8,k));col=mix(col,vec3(1.,.82,.55),smoothstep(.8,1.,k)*.6);\n'+
 ' vec3 n=normalize(vec3(vec2(gx,gy)*(1.-dp)*1.5,.8));float sp=pow(max(dot(n,normalize(vec3(-.3,-.66,.69))),0.),9.)*(1.-smoothstep(.45,.95,dp))*smoothstep(0.,.12,dp);col+=vec3(1.,.86,.62)*sp*.26;\n'+
 ' float gl=exp(-max(s,0.)/6.5)*.34;vec3 o=col*in_+vec3(.95,.42,.08)*gl*(1.-in_);float al=in_*.97+gl*(1.-in_)*.9;gl_FragColor=vec4(o,al);}';
-var GR=false,U={},W=0,H=46,D=Math.min(3,devicePixelRatio||1),L=[],R0=H/2-5,ok=false;
+var GR=false,U={},W=0,H=46,D=Math.min(1.5,devicePixelRatio||1),L=[],R0=H/2-5,ok=false;
 function sh(t,x){var o=g.createShader(t);g.shaderSource(o,x);g.compileShader(o);return o}
 function glInit(){if(!g)return;var pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.bindAttribLocation(pr,0,'p');g.linkProgram(pr);var px=g.getExtension('KHR_parallel_shader_compile'),pn=0;
  (function fin(){if(px&&pn++<300&&!g.getProgramParameter(pr,px.COMPLETION_STATUS_KHR))return setTimeout(fin,16);if(!g.getProgramParameter(pr,g.LINK_STATUS)){g=null;lay();return}
  g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
  ['r','t','d','e','ws','b','hv','dA','an'].forEach(function(n){U[n]=g.getUniformLocation(pr,n)});g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);GR=true})()}
 function lay(){W=sw.offsetWidth;if(!W)return;H=sw.offsetHeight||46;R0=H/2-5;cv.width=W*D;cv.height=H*D;L=bs.map(function(b){return{x:b.offsetLeft+b.offsetWidth/2,w:Math.max(2,b.offsetWidth/2-R0-3)}});
- if(!g){bs.forEach(function(b,i){b.style.color=i===want?'#fff':'rgba(255,255,255,.62)';b.style.background=i===want?'radial-gradient(closest-side,#e0871fcc,#e0871f00)':''})}}
+ if(!g){bs.forEach(function(b,i){b.style.color=i===want?'#fff':'rgba(255,255,255,.62)';if(!TCH)b.style.background=i===want?'radial-gradient(closest-side,#e0871fcc,#e0871f00)':''})}}
 var hd={x:0,v:0},tl={x:0,v:0},hw=0,q=0,qv=0,E=0,DR=[],last=-1e9,hov=-1,hk=0,hx=0,drag=null,press=0,dnf=0,NAP=false,seed=7,B={lo:0,hi:0,R:R0,ws:0},dA=new Float32Array(ND*4),AN=new Float32Array(ND),vis=true;
 function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
 function sim(dt){var tx=drag!=null?drag:L[want].x,tw=L[want].w,pv=hd.v,i,o;
@@ -65,7 +65,8 @@ function draw(t){var i,o;for(i=0;i<ND;i++){o=DR[i];dA[i*4]=o?o.x:0;dA[i*4+1]=o?o
  g.viewport(0,0,cv.width,cv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(U.r,W,H);g.uniform1f(U.t,t%1000);g.uniform1f(U.d,D);g.uniform1f(U.e,E);g.uniform1f(U.ws,B.ws);
  g.uniform4f(U.b,B.lo,B.hi,B.R*(1+.025*Math.sin(t*1.7)),q);g.uniform4fv(U.dA,dA);g.uniform1fv(U.an,AN);g.uniform4f(U.hv,ed+h_*(6+hk*15),hk*6.6,ed-h_*4,hk*4.2);g.drawArrays(g.TRIANGLES,0,3);
  var c0=(B.lo+B.hi)/2,hf=(B.hi-B.lo)/2+B.R;bs.forEach(function(b,i){var c=1-Math.min(1,Math.max(0,(Math.abs(c0-L[i].x)-hf*.35)/(hf*.9)));b.style.color='rgba(255,255,255,'+Math.min(1,.62+.38*c+(hov===i?.3:0)).toFixed(2)+')'})}
-var tkl=0;function tick(now){requestAnimationFrame(tick);if(!ok||!g||!GR||!vis||NAP||doc.hidden||window.__SWM){tkl=0;return}var t=now/1000,dt=Math.min(.033,tkl?t-tkl:.016);tkl=t;var n=Math.max(1,Math.round(dt/.008)),i;for(i=0;i<n;i++)sim(dt/n);draw(t)}
+var tkl=0,TK=0;function wake(){if(!TK&&g&&vis&&!doc.hidden)TK=requestAnimationFrame(tick)}
+function tick(now){if(!g||!vis||doc.hidden){TK=0;tkl=0;return}TK=requestAnimationFrame(tick);if(!ok||!GR||NAP||window.__SWM){tkl=0;return}var t=now/1000,dt=Math.min(.033,tkl?t-tkl:.016);tkl=t;var n=Math.max(1,Math.round(dt/.008)),i;for(i=0;i<n;i++)sim(dt/n);draw(t)}
 function xy(e){return e.clientX-sw.getBoundingClientRect().left}
 function near(x){var b=0;L.forEach(function(l,i){if(Math.abs(l.x-x)<Math.abs(L[b].x-x))b=i});return b}
 function warm(i){var h=host();if(i!==self&&h&&h.warm)try{h.warm(KEYS[i])}catch(e){}}
@@ -204,8 +205,9 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  /* the general page, when it is the one hidden: kept painted the same way, and out of reach of the keyboard and screen readers */
  function hideTop(v){root.classList.toggle('tq-hid',v);[].forEach.call(doc.body.children,function(e){if(e.classList.contains('tq-fr')||e.classList.contains('tq-base'))return;if(v)e.setAttribute('inert','');else e.removeAttribute('inert')})}
  function prepOf(N){return N.prep||(N.prep=Promise.resolve().then(function(){return N.w.__TQSWAPI.rehold()}))}
- H.warm=function(k){if(H.busy||k===H.cur||!URLS[k])return;var N=H.wins[k];if(!N){H.wins[k]=frame(k);return}if(N.w)try{prepOf(N)}catch(e){}};
- /* the other two pages are loaded quietly once this one has settled, one after the other, so a click never has to wait for a page or share the moment with its loading */
+ function drop(keep){for(var x in H.wins){var o=H.wins[x];if(o&&o.f&&x!==H.cur&&x!==keep){try{o.f.remove()}catch(e){}delete H.wins[x]}}}
+ H.warm=function(k){if(H.busy||k===H.cur||!URLS[k])return;var N=H.wins[k];if(!N){drop(k);H.wins[k]=frame(k);return}if(N.w)try{prepOf(N)}catch(e){}};
+ /* not called any more: another page loads only when the pointer comes to its button or it is clicked (see H.warm) */
  function free(){return new Promise(function(r){(function f(){if(!H.busy)return r();setTimeout(f,400)})()})}
  H.preload=function(){var c=navigator.connection;if(c&&c.saveData)return;var ks=KEYS.filter(function(k){return k!==CFG.self&&URLS[k]}),p=page.settled();
   ks.forEach(function(k){p=p.then(free).then(function(){if(!H.wins[k])H.wins[k]=frame(k);return H.wins[k].ready.then(function(){return new Promise(function(r){setTimeout(r,500)})},function(){})})})};
@@ -213,7 +215,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
  function reprep(){if(H.busy)return;KEYS.forEach(function(x){var o=H.wins[x];if(x!==H.cur&&o&&o.w&&!o.prep)try{prepOf(o)}catch(e){}})}
  H.go=function(k,push){if(H.busy&&k!==H.cur&&URLS[k]){/* a click while the last change is still landing: run it right after */if(H.nextRes)H.nextRes(false);H.next=k;return new Promise(function(r){H.nextRes=r})}
   if(H.busy||k===H.cur||!URLS[k])return Promise.resolve(false);H.busy=true;var O=H.wins[H.cur],N=H.wins[k],prep;
-  if(!N)N=H.wins[k]=frame(k);prep=N.w?prepOf(N):wait(N);
+  if(!N){drop(k);N=H.wins[k]=frame(k)}prep=N.w?prepOf(N):wait(N);
   var tA=performance.now();dbg('loading '+k);
   return prep.then(function(){N.prep=null;window.__TQB=1;try{window.__SM&&window.__SM.go(k)}catch(e){}dbg('ready '+k+' in '+Math.round(performance.now()-tA)+'ms');var oa=O.w.__TQSWAPI,na=N.w.__TQSWAPI,g=na.geom(),ti=KEYS.indexOf(k),same=(H.cur!=='a'&&k!=='a');
    /* the new page goes under the old one: the old one dissolves to show the new light growing */
@@ -305,10 +307,10 @@ function mkSM(){var M={on:sndOn(),cur:CFG.self,ctx:null,out:null,tr:{}},/* one b
 
 function start(){var m=mountIt();glInit();lay();if(!W)return;hd.x=tl.x=L[want].x;hw=L[want].w;if(g)sim(.001);ok=true;
  page=CFG.self==='a'?home():landing();mkSnd();if(window.top===window)window.__SM=mkSM();
- if(!EMB&&window.top===window&&innerWidth>880&&!RM){window.__TQHOST=mkHost();window.__TQHOST.preload()}
+ if(!EMB&&window.top===window&&innerWidth>880&&!RM){window.__TQHOST=mkHost()}
  dbg('start host='+!!window.__TQHOST+' rm='+RM+' w='+innerWidth+'x'+innerHeight+' emb='+EMB+' gl='+!!g);
  if(DBG&&/tqdbg=go/.test(location.search)&&window.__TQHOST)setTimeout(function(){window.__TQHOST.go(CFG.self==='g'?'s':'g',false)},2500);
- if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(sw);
+ if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[e.length-1].isIntersecting;wake()}).observe(sw);doc.addEventListener('visibilitychange',wake);
  function yc(e){var y=0,h=e.offsetHeight;while(e){y+=e.offsetTop;e=e.offsetParent}return y+h/2}
  function sndPlace(){if(!sbtn||CFG.self==='a')return;var r;if(sw.classList.contains('tqsw-m')||innerWidth<=880){/* phones: a round icon in the top bar, just left of the page switch */r=sw.getBoundingClientRect();if(!r.height){sbtn.style.right=sbtn.style.bottom=sbtn.style.top='';return}sbtn.style.bottom='auto';sbtn.style.top=Math.round(r.top+r.height/2-sbtn.offsetHeight/2)+'px';sbtn.style.right=Math.round(innerWidth-r.left+8)+'px';return}sbtn.style.top='';r=sw.getBoundingClientRect();if(!r.height)return;sbtn.style.right=Math.round(r.left)+'px';sbtn.style.bottom=Math.round(innerHeight-(r.top+r.height/2)-sbtn.offsetHeight/2)+'px'}
  function place(){var c=doc.querySelector('.cs #cats')||doc.querySelector('.cs');if(!c||m===doc.body||sw.classList.contains('tqsw-m'))return;sw.style.bottom='21px';var a=c.getBoundingClientRect(),b=sw.getBoundingClientRect();if(innerWidth>880&&a.left<b.right+14&&a.width>0){sw.style.bottom='92px';return}if(a.width&&c.offsetHeight)sw.style.bottom=Math.round(21+yc(sw)-yc(c))+'px'}
@@ -319,7 +321,7 @@ function start(){var m=mountIt();glInit();lay();if(!W)return;hd.x=tl.x=L[want].x
    if(u.origin+u.pathname===location.origin+location.pathname)return;e.preventDefault();if(a.target==='_blank')window.open(u.href,'_blank','noopener');else window.top.location.href=u.href})}
  else root.classList.remove('tq-arr');
  addEventListener('pageshow',function(e){if(e.persisted){busy=false;want=self;page&&page.reset()}});
- requestAnimationFrame(tick)}
+ wake()}
 function snap(){want=self;busy=false;hov=-1;drag=null;DR.length=0;if(L[self]){hd.x=tl.x=L[self].x;hd.v=tl.v=0;hw=L[self].w}}
 window.__TQSWAPI={page:function(){return page},pick:function(i){pick(i)},sim:sim,draw:draw,state:function(){return{busy:busy,want:want,ok:ok,W:W}},
  geom:function(){return page.geom()},
