@@ -8,7 +8,7 @@ Torque Studio is a design studio on subscription, run by Pavlo Lobodiuk (Founder
 
 ## Pages by industry
 
-- [Design for iGaming](https://torquestudio.es/design-for-igaming/): A design subscription for casinos, sportsbooks, game studios and affiliates. From €1,800 a month. What you can request: Promo banners, Key visuals, CRM and social, Landing pages, Video and motion, Ad variants, Design system.
+- [Design for iGaming](https://torquestudio.es/design-for-igaming/): A design subscription for casinos, sportsbooks, game studios and affiliates. From €1,800 a month. What you can request: Promo banners, Key visuals, Email and social, Landing pages, Video and motion, Ad variants, Design system.
 - [Design for SaaS](https://torquestudio.es/design-for-saas/): A design subscription for SaaS and B2B tech teams. From €1,800 a month. What you can request: Feature launches, Landing pages, Pitch decks, Product visuals, Social and email, Video and motion, Design system.
 
 ## Services ("Everything your marketing runs on")

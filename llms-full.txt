@@ -49,7 +49,7 @@ Promo creative for every slot, table, bet, stake, pot, ticket and match. Categor
 
 - **Promo banners**: Promo banners and bonus art. On every plan.
 - **Key visuals**: Game and campaign key visuals. On every plan.
-- **CRM and social**: CRM, email and social visuals. On every plan.
+- **Email and social**: Retention emails, push banners and social posts. On every plan.
 - **Landing pages**: Campaign landing pages: designed, built, launched and hosted. From the Cruise plan.
 - **Video and motion**: AI video for launches and promos, motion design and animated banners. From the Cruise plan.
 - **Ad variants**: Ad variants for A/B tests. On every plan.
