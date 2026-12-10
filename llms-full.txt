@@ -183,7 +183,6 @@ Every type of marketing design your team needs – landing pages, decks, ads, so
 **Who is this for?**
 Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better. We also work with marketing and creative agencies as a white-label design team: your clients, your brand, our production.
 
-
 **How does the subscription work?**
 One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one or two requests are in progress at the same time, more on Enterprise. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
 
