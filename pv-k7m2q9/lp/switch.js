@@ -105,6 +105,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   if(LT){var ch=word.children.length?word.children[word.children.length-1].children:[],o=ch.slice().sort(function(a,b){return Math.abs(a.position.x-r.position.x)-Math.abs(b.position.x-r.position.x)}),n=o.length,t=clock()-LT.t0,w=wpp(),i,a,y,u,m;
    for(i=0;i<n;i++){if(LT.m==='in'){u=seg(t,WD+i*WS,620);a=sm(Math.min(1,u*1.8));y=-46*(1-outQ(u))}else if(LT.m==='hold'){a=0;y=0}else{u=seg(t,(n-1-i)*28,220);a=1-sm(u);y=30*inC(u)}
     m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&(a>.004||TG.warm);if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}mfit(r,c);return sa};
+
 /* phones: the page text sits right above and right below the letter, wherever the letter lands on this screen */
  var MF=0,MT=-1,MB=-1;function mfit(r,c){if(innerWidth>880||!c||++MF%10||!r.visible)return;var V=r.position.constructor,p=new V(),lo=9,hi=-9;
   r.traverseVisible(function(o){if(!o.isMesh||!o.geometry)return;var b;if(o.isInstancedMesh){if(!o.boundingBox)o.computeBoundingBox();b=o.boundingBox}else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b=o.geometry.boundingBox}if(!b||!isFinite(b.min.y))return;
