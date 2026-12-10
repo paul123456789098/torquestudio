@@ -223,7 +223,7 @@ H.wins[CFG.self]={w:window,f:null,t:doc.title};
     /* the swap: one frame, at edge-on, with the old light already gone and the new one in place */
     if(N.f){N.f.style.zIndex=2147483000+(++H.z);N.f.style.pointerEvents='auto';N.f.removeAttribute('inert')}
     if(O.f){O.f.style.opacity='';O.f.style.pointerEvents='none';O.f.setAttribute('inert','')}else hideTop(true);
-    var p=na.arrive(same);oa.rest();H.cur=k;try{if(!N.t)N.t=N.w.document.title;doc.title=N.t;if(push!==false)history.pushState({tq:k},'',URLS[k])}catch(e){}
+    var p=na.arrive(same);oa.rest();H.cur=k;try{var aw=N.f?N.w:window;if(!aw.__tqActive){aw.__tqActive=1;aw.dispatchEvent(new Event('tq:active'))}}catch(e){}try{if(!N.t)N.t=N.w.document.title;doc.title=N.t;if(push!==false)history.pushState({tq:k},'',URLS[k])}catch(e){}
     try{(N.f?N.w:window).focus()}catch(e){}return p}).then(function(){H.busy=false;window.__TQB=0;setTimeout(reprep,450);if(H.next){var nk=H.next,nr=H.nextRes;H.next=null;H.nextRes=null;if(nk!==H.cur)setTimeout(function(){H.go(nk).then(nr)},0);else nr(false)}dbg('done '+k+' load+turn '+Math.round(performance.now()-tA)+'ms');return true})}).catch(function(e){window.__TQB=0;if(DBG){dbg('FAIL '+k+' '+(e&&e.message||e));return false}location.href=URLS[k]})};
  addEventListener('popstate',function(){var k=keyOf(location.pathname);if(k&&k!==H.cur){if(H.busy)location.reload();else H.go(k,false)}else if(!k&&H.cur!=='a')location.reload()/* the general page keeps its own addresses for sections, cases and blog posts: leave those to it */});
  return H}
