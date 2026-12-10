@@ -6,6 +6,11 @@ Based in Barcelona, Spain · working with clients in the EU, UK & US. Design sub
 
 Torque Studio is a design studio on subscription, run by Pavlo Lobodiuk (Founder · Senior Designer) and Anastasiia Odiehova (Head of Operations), for iGaming and SaaS marketing teams: a senior designer who owns the thinking, a head of operations who runs the queue and the deadlines, and an AI production engine that does the volume inside rules set by hand. Every piece is reviewed before it ships. Simple requests come back in one working day, complex ones within three. Three plans, by how many requests are in progress at the same time: Ignition (one, €2,000 a month, or €1,800 a month billed quarterly), Cruise (two, €3,500 a month, or €3,150 a month billed quarterly), Enterprise (three, €4,500 a month, or €4,050 a month billed quarterly); quarterly billing saves 10%. The fee stays flat until the plan changes. Full company websites are a separate project, from €3,000 depending on pages, functionality and content.
 
+## Pages by industry
+
+- [Design for iGaming](https://torquestudio.es/design-for-igaming/): A design subscription for casinos, sportsbooks, game studios and affiliates. From €1,800 a month. What you can request: Promo banners, Key visuals, CRM and social, Landing pages, Video and motion, Ad variants, Design system.
+- [Design for SaaS](https://torquestudio.es/design-for-saas/): A design subscription for SaaS and B2B tech teams. From €1,800 a month. What you can request: Feature launches, Landing pages, Pitch decks, Product visuals, Social and email, Video and motion, Design system.
+
 ## Services ("Everything your marketing runs on")
 
 - **Campaign landing pages**: Single pages for ads, launches and events. Designed, built, launched and hosted, no developer needed.

@@ -37,6 +37,85 @@ Every request gets a date the moment you send it. You see where it sits in the q
 - Weekly report every Friday
 - One person accountable for every deadline
 
+## Design for iGaming
+
+URL: https://torquestudio.es/design-for-igaming/
+
+A design subscription for casinos, sportsbooks, game studios and affiliates. From €1,800 a month.
+
+Promo creative for every slot, table, bet, stake, pot, ticket and match. Categories: Slots, Live casino, Table games, Poker, Jackpots, Lottery, Sportsbook.
+
+### What you can request
+
+- **Promo banners**: Promo banners and bonus art. On every plan.
+- **Key visuals**: Game and campaign key visuals. On every plan.
+- **CRM and social**: CRM, email and social visuals. On every plan.
+- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. On the Full Throttle plan.
+- **Video and motion**: AI video for launches and promos, motion design and animated banners. From the Cruise plan.
+- **Ad variants**: Ad variants for A/B tests. From the Cruise plan.
+- **Design system**: Built in week one. Every request after that builds on it. On every plan.
+
+### Pricing
+
+One flat monthly fee. Unlimited requests in your queue, month to month.
+
+- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): For operators that need steady promo design every week. One task in progress at a time. Promo banners and bonus art; Game and campaign key visuals; CRM, email and social visuals; AI visuals included; Monthly competitor brief.
+- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): For teams with active campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video for launches and promos; Motion design and animated banners; Ad variants for A/B tests.
+- **Full Throttle** (€4,500 a month, or €4,050 a month billed quarterly, €12,150 per quarter): Your own design department. Three tasks in progress at the same time. Everything in Cruise, plus: Campaign landing pages: designed, built, launched and hosted; Priority response within 4 working hours.
+
+Leave with two weeks’ notice. First month guarantee: stop, and the remaining working days are refunded. Three revision rounds on every request. All rights and source files are yours once paid.
+
+### Selected concepts
+
+Self-initiated concepts by Torque Studio. Not commissioned by the brands shown.
+
+- Lamplight (Slot studio): https://torquestudio.es/lamplight/
+- Formula Spin (Game provider)
+- Booming Games (Slots provider)
+- LuckyStreak (Live dealer provider)
+- Spillehallen (Online casino, Denmark)
+- TxODDS (Sportsbook data)
+
+## Design for SaaS
+
+URL: https://torquestudio.es/design-for-saas/
+
+A design subscription for SaaS and B2B tech teams. From €1,800 a month.
+
+Design for every feature, site, pitch, chart, chat and stack. Categories: Feature launches, Landing pages, Pitch decks, Product visuals, Social and email, Design systems.
+
+### What you can request
+
+- **Feature launches**: Launch key visuals, announcement posts, changelog and release banners. On every plan.
+- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. On the Full Throttle plan.
+- **Pitch decks**: Investor and sales decks, presentation slides. On every plan.
+- **Product visuals**: AI visuals: product shots and campaign imagery, ad creatives. On every plan.
+- **Social and email**: Social media visuals, email and web banners, ad variants for A/B tests. On every plan.
+- **Video and motion**: AI video for product and launches, motion design, animated banners. From the Cruise plan.
+- **Design system**: Built in week one. Every request after that builds on it. On every plan.
+
+### Pricing
+
+One flat monthly fee. Unlimited requests in your queue, month to month.
+
+- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): For teams that need steady design every week. One task in progress at a time. Social media visuals; Ad creatives; Presentation slides; Email and web banners; AI visuals included; Monthly competitor brief.
+- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): For teams with active marketing and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: product and launch videos; Motion design and animated banners; Ad variants for A/B tests.
+- **Full Throttle** (€4,500 a month, or €4,050 a month billed quarterly, €12,150 per quarter): Your own design department. Three tasks in progress at the same time. Everything in Cruise, plus: Campaign landing pages: designed, built, launched and hosted; Priority response within 4 working hours.
+
+Leave with two weeks’ notice. First month guarantee: stop, and the remaining working days are refunded. Three revision rounds on every request. All rights and source files are yours once paid.
+
+### Selected concepts
+
+Self-initiated concepts by Torque Studio. Not commissioned by the brands shown.
+
+- Sonde (Observability platform): https://torquestudio.es/sonde/
+- Spiko (Fintech treasury)
+- Cloverstone (AI consultancy)
+- Causa Prima (Finance AI agents)
+- Opply (CPG operations platform)
+- Vera Health (Clinical AI)
+- Domain Money (Wealth management)
+
 ## Services: everything your marketing runs on
 
 Which of these run in parallel depends on your plan.

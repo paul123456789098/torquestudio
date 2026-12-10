@@ -6,65 +6,86 @@ User-agent: *
 Allow: /
 
 # --- AI assistants / LLM crawlers: explicitly allowed to read & index ---
+# /lp/site/ holds concept sites made for other brands, shown inside /design-for-igaming/ and /design-for-saas/: not for indexing or training
 User-agent: GPTBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /lp/site/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /lp/site/
 
 User-agent: anthropic-ai
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /lp/site/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /lp/site/
 
 User-agent: CCBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Applebot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Bytespider
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Amazonbot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: cohere-ai
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Meta-ExternalAgent
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Meta-ExternalFetcher
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Diffbot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: YouBot
 Allow: /
+Disallow: /lp/site/
 
 User-agent: Timpibot
 Allow: /
+Disallow: /lp/site/
 
 # LLM-readable summary and structured data
 # /llms.txt  /llms-full.txt

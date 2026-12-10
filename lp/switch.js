@@ -3,6 +3,7 @@
    the letter T turns away edge-on, the next page opens with its letter turning in. */
 (function(){
 var SBASE=((doc0=document.currentScript)&&doc0.src||'').replace(/[^\/]*$/,''),doc0,CFG=window.__TQSW||{},KEYS=['a','g','s'],NAMES={a:'All',g:'iGaming',s:'SaaS'},self=Math.max(0,KEYS.indexOf(CFG.self)),URLS=CFG.urls||{},HP=Math.PI/2,doc=document,root=doc.documentElement;
+[].forEach.call(doc.querySelectorAll('.tqsw-pre'),function(n){n.remove()});
 var RM=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* where each page keeps its letter, as parts of the screen: centre x, centre y, height */
 var MOB=innerWidth<=880,DPOS={a:[.497,.433,.424],g:[.677,.474,.613],s:[.502,.482,.58]},MPOS={a:[.5,.245,.3],g:[.5,.44,.22],s:[.5,.44,.22]};
