@@ -50,20 +50,22 @@ Promo creative for every slot, table, bet, stake, pot, ticket and match. Categor
 - **Promo banners**: Promo banners and bonus art. On every plan.
 - **Key visuals**: Game and campaign key visuals. On every plan.
 - **CRM and social**: CRM, email and social visuals. On every plan.
-- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. On the Enterprise plan.
+- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. From the Cruise plan.
 - **Video and motion**: AI video for launches and promos, motion design and animated banners. From the Cruise plan.
-- **Ad variants**: Ad variants for A/B tests. From the Cruise plan.
+- **Ad variants**: Ad variants for A/B tests. On every plan.
 - **Design system**: Built in week one. Every request after that builds on it. On every plan.
 
 ### Pricing
 
 One flat monthly fee. Unlimited requests in your queue, month to month.
 
-- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): For operators that need steady promo design every week. One task in progress at a time. Promo banners and bonus art; Game and campaign key visuals; CRM, email and social visuals; AI visuals included; Monthly competitor brief.
-- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): For teams with active campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video for launches and promos; Motion design and animated banners; Ad variants for A/B tests.
-- **Enterprise** (€4,500 a month, or €4,050 a month billed quarterly, €12,150 per quarter): Your own design department. Three tasks in progress at the same time. Everything in Cruise, plus: Campaign landing pages: designed, built, launched and hosted; Priority response within 4 working hours.
+- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): Static design. For teams that need ads, social and decks every week. One task in progress at a time. Social media visuals; Ad creatives and A/B variants; Presentations and pitch decks; Email and web banners; AI visuals: product shots and campaign imagery; Monthly competitor brief. Video, motion and landing pages are on Cruise.
+- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): Static + video + landing pages. For teams running campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: up to 60 seconds a month; Motion design and animated banners; Campaign landing pages: one new page a month, designed, built, launched and hosted; Monthly ad fatigue check in your ad account; Bi-weekly 30-minute call.
+- **Enterprise** (priced on a call): Custom. For more than one brand, or more than Cruise covers. Choose Enterprise if you need any of these: More than one brand; Three or more tasks in progress at once; More than 60 seconds of video a month; More than one new landing page a month. Includes priority response within 4 working hours.
 
-Leave with two weeks’ notice. First month guarantee: stop, and the remaining working days are refunded. Three revision rounds on every request. All rights and source files are yours once paid.
+Leave with two weeks’ notice. One brand per plan. Markets and languages of the same brand are included. Three revision rounds on every request. All rights and source files are yours once paid.
+
+A 2-week pilot is available for €900: a design system, a competitor teardown and a full week of static design on Ignition, credited to the first month if the client continues. Torque also works with marketing and creative agencies as a white-label design team, on separate agency plans agreed on a call.
 
 ### Selected concepts
 
@@ -87,7 +89,7 @@ Design for every feature, site, pitch, chart, chat and stack. Categories: Featur
 ### What you can request
 
 - **Feature launches**: Launch key visuals, announcement posts, changelog and release banners. On every plan.
-- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. On the Enterprise plan.
+- **Landing pages**: Campaign landing pages: designed, built, launched and hosted. From the Cruise plan.
 - **Pitch decks**: Investor and sales decks, presentation slides. On every plan.
 - **Product visuals**: AI visuals: product shots and campaign imagery, ad creatives. On every plan.
 - **Social and email**: Social media visuals, email and web banners, ad variants for A/B tests. On every plan.
@@ -98,11 +100,13 @@ Design for every feature, site, pitch, chart, chat and stack. Categories: Featur
 
 One flat monthly fee. Unlimited requests in your queue, month to month.
 
-- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): For teams that need steady design every week. One task in progress at a time. Social media visuals; Ad creatives; Presentation slides; Email and web banners; AI visuals included; Monthly competitor brief.
-- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): For teams with active marketing and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: product and launch videos; Motion design and animated banners; Ad variants for A/B tests.
-- **Enterprise** (€4,500 a month, or €4,050 a month billed quarterly, €12,150 per quarter): Your own design department. Three tasks in progress at the same time. Everything in Cruise, plus: Campaign landing pages: designed, built, launched and hosted; Priority response within 4 working hours.
+- **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): Static design. For teams that need ads, social and decks every week. One task in progress at a time. Social media visuals; Ad creatives and A/B variants; Presentations and pitch decks; Email and web banners; AI visuals: product shots and campaign imagery; Monthly competitor brief. Video, motion and landing pages are on Cruise.
+- **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): Static + video + landing pages. For teams running campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: up to 60 seconds a month; Motion design and animated banners; Campaign landing pages: one new page a month, designed, built, launched and hosted; Monthly ad fatigue check in your ad account; Bi-weekly 30-minute call.
+- **Enterprise** (priced on a call): Custom. For more than one brand, or more than Cruise covers. Choose Enterprise if you need any of these: More than one brand; Three or more tasks in progress at once; More than 60 seconds of video a month; More than one new landing page a month. Includes priority response within 4 working hours.
 
-Leave with two weeks’ notice. First month guarantee: stop, and the remaining working days are refunded. Three revision rounds on every request. All rights and source files are yours once paid.
+Leave with two weeks’ notice. One brand per plan. Markets and languages of the same brand are included. Three revision rounds on every request. All rights and source files are yours once paid.
+
+A 2-week pilot is available for €900: a design system, a competitor teardown and a full week of static design on Ignition, credited to the first month if the client continues. Torque also works with marketing and creative agencies as a white-label design team, on separate agency plans agreed on a call.
 
 ### Selected concepts
 
@@ -118,7 +122,7 @@ Self-initiated concepts by Torque Studio. Not commissioned by the brands shown.
 
 ## Services: everything your marketing runs on
 
-Which of these run in parallel depends on your plan.
+Your plan decides which of these you get and how many run in parallel.
 
 - **Campaign landing pages**: Single pages for ads, launches and events. Designed, built, launched and hosted, no developer needed.
 - **Ad creatives**: Several versions to test, not one pretty version.
@@ -177,16 +181,19 @@ Why it works: when a product is honest, the best marketing is a clear explanatio
 Every type of marketing design your team needs – landing pages, decks, ads, social, AI visuals. Requests run one at a time or in parallel, depending on your plan. Logos, full rebrands and print aren’t included.
 
 **Who is this for?**
-Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better.
+Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better. We also work with marketing and creative agencies as a white-label design team: your clients, your brand, our production.
+
+**Do you work with agencies?**
+Yes. Agencies use Torque as a white-label design team behind their own client work: ads, social, decks, landing pages and AI video, delivered under your name. Agency plans cover several client brands in one subscription, and we agree the terms on a call. No filming – we work with the footage and assets you provide.
 
 **How does the subscription work?**
-One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one, two or three requests are in progress at the same time. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
+One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one or two requests are in progress at the same time, more on Enterprise. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
 
 **How much does it cost?**
-One flat monthly fee, no hourly meter, no hidden extras. Three plans, and the difference is how many requests we work on at the same time. Ignition, one at a time: €2,000 a month, or €1,800 a month paid quarterly (€5,400 per quarter). Cruise, two at a time: €3,500 a month, or €3,150 a month paid quarterly (€9,450 per quarter). Enterprise, three at a time: €4,500 a month, or €4,050 a month paid quarterly (€12,150 per quarter). Paying quarterly saves 10%. On a 20-minute call we look at what a normal month looks like for you and pick the plan. The fee stays flat until you change plans.
+One flat monthly fee, no hourly meter, no hidden extras. The plans differ by the kind of work. Ignition covers static design – social, ads, decks, banners and AI visuals – one task at a time: €2,000 a month, or €1,800 a month paid quarterly. Cruise adds AI video up to 60 seconds a month, motion design and one new campaign landing page a month, two tasks at a time: €3,500 a month, or €3,150 a month paid quarterly. Enterprise is for more than one brand or more volume than Cruise covers, and we price it on a call. Paying quarterly saves 10%. Not ready to commit? Start with a 2-week pilot for €900, credited to your first month.
 
 **What exactly do I get?**
-Design every week, not a single file: ad creatives, social media, presentations and pitch decks, AI visuals and video, and campaign landing pages, all built on one system. You own everything once paid, source files included. Logos, rebrands and print are not part of the subscription.
+Design every week, not a single file: ad creatives, social media, presentations and pitch decks, AI visuals, and AI video and campaign landing pages on Cruise, all built on one system. You own everything once paid, source files included. Logos, rebrands and print are not part of the subscription.
 
 **Is this AI-generated design?**
 No. Every piece is designed by a senior designer. We use AI to move faster – for drafts, variations and visuals – but a person makes every decision and signs off every file.
@@ -200,8 +207,8 @@ One conversation: what you sell, who buys it, where you want to be in a year, an
 **What if I don't like the first direction?**
 You will see several directions early, not one finished thing at the end. Choosing between real options is the point of the process, and changing course early costs nothing.
 
-**What if it's not a fit?**
-Your first month comes with a guarantee. If you feel it's not working, you can stop right away, and we refund the remaining working days.
+**Can we try before we subscribe?**
+Yes. Start with a 2-week pilot for €900. In week one we build your design system and break down three competitors. In week two you get a full week on Ignition: add static requests to your queue – ads, social, decks or banners – and we work through them one at a time. If you continue, the €900 counts toward your first month on any plan. If you don't, you keep every finished design, source files included.
 
 **Can I pause or cancel?**
 Yes. The subscription is month to month. Give us two weeks' notice to pause or cancel. If you pause mid-month, the paid working days you have not used wait for you when you return.
