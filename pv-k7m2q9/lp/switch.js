@@ -104,7 +104,7 @@ function landing(){var lines=function(){return all('.st h1,.st .about').concat(a
   if(TG.turn){var Q=r.quaternion,V=r.position.constructor,n=new V(0,0,1).applyQuaternion(Q),v=new V().subVectors(c.position,r.position),th=wrapA(Math.atan2(n.x,n.z)-Math.atan2(v.x,v.z)),f=TG.turn;if(f>0&&!TG.D){TG.D=th>=0?1:-1;setD(TG.D)}var D=f>0?(TG.D||1):getD(),d=f>=0?f*(D*HP-th):-f*(-D*HP-th);Q.premultiply(new Q.constructor().setFromAxisAngle(new V(0,1,0),d));r.updateMatrixWorld(true)}
   if(LT){var ch=word.children.length?word.children[word.children.length-1].children:[],o=ch.slice().sort(function(a,b){return Math.abs(a.position.x-r.position.x)-Math.abs(b.position.x-r.position.x)}),n=o.length,t=clock()-LT.t0,w=wpp(),i,a,y,u,m;
    for(i=0;i<n;i++){if(LT.m==='in'){u=seg(t,WD+i*WS,620);a=sm(Math.min(1,u*1.8));y=-46*(1-outQ(u))}else if(LT.m==='hold'){a=0;y=0}else{u=seg(t,(n-1-i)*28,220);a=1-sm(u);y=30*inC(u)}
-    m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&(a>.004||TG.warm);if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}mfit(r,c);return sa};
+    m=o[i].children[0]&&o[i].children[0].material;if(m&&m.uniforms&&m.uniforms.uA)m.uniforms.uA.value*=a;o[i].visible=o[i].visible&&(a>.004||TG.warm);if(y){o[i].position.y+=y*w;o[i].updateMatrixWorld(true)}}}return sa};
 
 /* phones: the page text sits right above and right below the letter, wherever the letter lands on this screen */
  var MF=0,MT=-1,MB=-1;function mfit(r,c){if(innerWidth>880||!c||++MF%10||!r.visible)return;var V=r.position.constructor,p=new V(),lo=9,hi=-9;
