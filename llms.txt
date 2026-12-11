@@ -38,7 +38,6 @@ Concept projects – self-initiated work that shows how we think and build.
 
 ## Blog
 
-- [AI product visuals for restaurants: are they good enough?](https://torquestudio.es/blog/ai-product-visuals-restaurants): AI product visuals for restaurants work for ads and delivery apps when built on real dish photos. Where AI helps, where it misleads, and EU rules.
 - [Is There a Design Subscription for iGaming and Betting Brands?](https://torquestudio.es/blog/design-subscription-for-igaming): Yes. A design subscription for iGaming covers promo banners, bonus art, campaign landing pages and A/B creatives with fixed dates. Here is when it fits.
 - [Design subscription vs freelancer vs agency: which fits you?](https://torquestudio.es/blog/design-subscription-vs-freelancer-vs-agency): Design subscription vs freelancer vs agency: compare cost, speed, quality and management load, and see which fits a growing product company in 2026.
 - [How to write a design brief the designer gets right first time](https://torquestudio.es/blog/how-to-write-a-design-brief): How to write a design brief that works: the 8 fields every brief needs, a copy-ready template, and the mistakes that cause extra revision rounds.
