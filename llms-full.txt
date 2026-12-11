@@ -345,7 +345,7 @@ Good fits:
 
 - Presentations and pitch decks for B2B partners, affiliates or investors
 
-Here is an example of how a weekend football promo could flow through a subscription. On Monday, the marketing team submits a request for a hero banner, four ad sizes and a landing page. The designer builds on the existing design system, so colours, type and offer layouts are already defined. Banners arrive the same day. The landing page, as a more complex request, arrives within 3 working days, ready before the fixture.
+Here is an example of how a weekend football promo could flow through a subscription. On Monday, the marketing team submits a request for a hero banner, four ad sizes and a landing page. The designer builds on the existing design system, so colours, type and offer layouts are already defined. Banners arrive the same day. The landing page, as a more complex request, arrives within 3 working days. On Cruise, one new landing page a month is included; for a page every week, Enterprise is the fit.
 
 ### How fast can a design subscription deliver betting promos?
 
@@ -411,7 +411,7 @@ For the first requests, see how to write a design brief.
 
 ### How we do it at Torque
 
-Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. I lead design and have worked on marketing for a top-tier global betting brand. Our scope covers campaign landing pages, promo and ad banners, social visuals, presentations, and AI visuals and video. Week one of every subscription goes into building the client's design system. Anastasiia, our Head of Operations, owns the queue: every request gets a date, status updates go out daily in Slack, and clients receive a report every Friday. Each request includes 3 revision rounds, and we work 10:00–18:00 CET, Monday to Friday. I build landing pages in HTML myself, so clients do not need a developer to launch them. We also accept payment in crypto.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. I lead design and have worked on marketing for a top-tier global betting brand. Our scope covers campaign landing pages, promo and ad banners, social visuals, presentations, and AI visuals and video (landing pages and video on Cruise). Week one of every subscription goes into building the client's design system. Anastasiia, our Head of Operations, owns the queue: every request gets a date, status updates go out daily in Slack, and clients receive a report every Friday. Each request includes 3 revision rounds, and we work 10:00–18:00 CET, Monday to Friday. I build landing pages in HTML myself, so clients do not need a developer to launch them. We also accept payment in crypto.
 
 ### FAQ
 
@@ -573,7 +573,7 @@ Many growing companies end up with a mix: a design subscription for the monthly 
 
 ### How we do it at Torque
 
-Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. The first week of every subscription goes into building the client's design system, and every later request (landing pages, presentations and pitch decks, ad banners, social visuals, AI visuals and video) builds on it. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML himself, so clients don't need a developer. Each request includes 3 revision rounds, communication runs in Slack, and Anastasiia Odiehova, Head of Operations, owns the queue and deadlines. Branding and print are outside the scope, and full company websites are a separate one-off project.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. The first week of every subscription goes into building the client's design system, and every later request (landing pages, presentations and pitch decks, ad banners, social visuals, AI visuals and video) builds on it. Landing pages and video are included on Cruise. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML himself, so clients don't need a developer. Each request includes 3 revision rounds, communication runs in Slack, and Anastasiia Odiehova, Head of Operations, owns the queue and deadlines. Branding and print are outside the scope, and full company websites are a separate one-off project.
 
 ### FAQ
 
@@ -1047,7 +1047,7 @@ Even then, keep a dedicated landing page for each paid campaign. The website bui
 
 ### How we do it at Torque
 
-Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. Torque Studio designs campaign landing pages as part of a design subscription. The first week of a subscription is spent building the client's design system, so every landing page, ad banner and social visual that follows shares the same fonts, colours and components. Pavlo Lobodiuk builds landing pages in HTML himself, so clients don't need a developer to launch them. Full company websites are not part of the design subscription; Torque Studio handles them as a separate one-off project. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. Torque Studio designs campaign landing pages as part of a design subscription. On Cruise, one new landing page a month is included. The first week of a subscription is spent building the client's design system, so every landing page, ad banner and social visual that follows shares the same fonts, colours and components. Pavlo Lobodiuk builds landing pages in HTML himself, so clients don't need a developer to launch them. Full company websites are not part of the design subscription; Torque Studio handles them as a separate one-off project. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
 
 ### FAQ
 
