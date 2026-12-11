@@ -255,7 +255,7 @@ Anastasiia Odiehova
 
 ## Blog
 
-- [Design subscription vs in-house designer: what's cheaper in 2026?](https://torquestudio.es/blog/design-subscription-vs-in-house-designer): Should you hire an in-house designer or use a design subscription? Compare real 2026 costs, speed, quality and fit, plus when a subscription is wrong.
+- [In-house designer vs design subscription for SaaS and iGaming teams: real costs in 2026](https://torquestudio.es/blog/design-subscription-vs-in-house-designer): Hiring a marketing designer for a SaaS or iGaming team? Compare the real 2026 cost of an in-house hire with a design subscription, and see when each fits.
 
 ## Blog article: Is There a Design Subscription for iGaming and Betting Brands?
 
@@ -411,7 +411,7 @@ For the first requests, see how to write a design brief.
 
 ### How we do it at Torque
 
-Torque Studio is a Barcelona-based senior design team that works on a monthly subscription for product companies and consumer brands, including iGaming. I lead design and have worked on marketing for a top-tier global betting brand. Our scope covers campaign landing pages, promo and ad banners, social visuals, presentations, and AI visuals and video. Week one of every subscription goes into building the client's design system. Anastasiia, our Head of Operations, owns the queue: every request gets a date, status updates go out daily in Slack, and clients receive a report every Friday. Each request includes 3 revision rounds, and we work 10:00–18:00 CET, Monday to Friday. I build landing pages in HTML myself, so clients do not need a developer to launch them. We also accept payment in crypto.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. I lead design and have worked on marketing for a top-tier global betting brand. Our scope covers campaign landing pages, promo and ad banners, social visuals, presentations, and AI visuals and video. Week one of every subscription goes into building the client's design system. Anastasiia, our Head of Operations, owns the queue: every request gets a date, status updates go out daily in Slack, and clients receive a report every Friday. Each request includes 3 revision rounds, and we work 10:00–18:00 CET, Monday to Friday. I build landing pages in HTML myself, so clients do not need a developer to launch them. We also accept payment in crypto.
 
 ### FAQ
 
@@ -437,15 +437,15 @@ No. It means every type of marketing design in scope can go through one subscrip
 
 Pavlo Lobodiuk, founder and lead designer at Torque Studio, has 10+ years of senior design experience inside large corporate structures, including a top-tier global betting brand, and uses AI tooling in his daily workflow.
 
-Last updated: 25.11.2026
+Last updated: 11.12.2026
 
-## Blog article: Design subscription vs freelancer vs agency: which fits you?
+## Blog article: Design subscription vs freelancer vs agency for SaaS and iGaming marketing teams
 
 https://torquestudio.es/blog/design-subscription-vs-freelancer-vs-agency · 17 Nov 2026 · Pavlo Lobodiuk
 
-Design subscription vs freelancer vs agency: compare cost, speed, quality and management load, and see which fits a growing product company in 2026.
+Design subscription vs freelancer vs agency: compare cost, speed and management load for a SaaS or iGaming marketing team in 2026.
 
-For a growing product company with a steady flow of marketing design, a design subscription is usually the best fit. Use a freelancer for one-off, clearly scoped tasks, and an agency for big strategic projects such as a rebrand or a full campaign concept. In the design subscription vs freelancer vs agency decision, the deciding factor is not the hourly rate but how often you need design and who manages the work.
+For a SaaS or iGaming marketing team with a steady flow of design requests, a design subscription is usually the best fit. Use a freelancer for one-off, clearly scoped tasks, and an agency for big strategic projects such as a rebrand or a full campaign concept. In the design subscription vs freelancer vs agency decision, the deciding factor is not the hourly rate but how often you need design and who manages the work.
 
 ### Key takeaways
 
@@ -521,7 +521,9 @@ Good examples:
 
 - A full company website built as one project.
 
-Agencies are less efficient for the everyday work: the banner resize, the sales deck update, the landing page for next week's webinar. Each small request still goes through account management, and the cost per request reflects that. Many marketing teams end up paying agency rates for work that does not need agency thinking.
+Agencies are less efficient for the everyday work: the banner resize, the promo for this weekend's fixture, the landing page for next week's webinar. Each small request still goes through account management, and the cost per request reflects that. Many marketing teams end up paying agency rates for work that does not need agency thinking.
+
+In iGaming there is one more variant, the niche iGaming agency. It is strong for a full rebrand or game art and is priced per project, so it has the same weak spot for weekly promo work.
 
 ### When is a design subscription the right choice?
 
@@ -529,7 +531,7 @@ A design subscription is the right choice when you have recurring marketing desi
 
 Typical signs:
 
-- You need several pieces every month: landing pages, pitch decks, ad banners, social visuals.
+- You need several pieces every month: promo banners and bonus art, campaign landing pages, ad creatives for A/B tests, pitch decks.
 
 - Your marketing director spends hours managing freelancers instead of marketing.
 
@@ -571,7 +573,7 @@ Many growing companies end up with a mix: a design subscription for the monthly 
 
 ### How we do it at Torque
 
-Torque Studio runs a design subscription for product companies and consumer brands. The first week of every subscription goes into building the client's design system, and every later request (landing pages, presentations and pitch decks, ad banners, social visuals, AI visuals and video) builds on it. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML himself, so clients don't need a developer. Each request includes 3 revision rounds, communication runs in Slack, and Anastasiia Lobodiuk, Head of Operations, owns the queue and deadlines. Branding and print are outside the scope, and full company websites are a separate one-off project.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. The first week of every subscription goes into building the client's design system, and every later request (landing pages, presentations and pitch decks, ad banners, social visuals, AI visuals and video) builds on it. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML himself, so clients don't need a developer. Each request includes 3 revision rounds, communication runs in Slack, and Anastasiia Odiehova, Head of Operations, owns the queue and deadlines. Branding and print are outside the scope, and full company websites are a separate one-off project.
 
 ### FAQ
 
@@ -594,14 +596,14 @@ Ask what is in scope and what is not, how many revision rounds each request incl
 
 Pavlo Lobodiuk is the founder and lead designer of Torque Studio, with 10+ years of senior design work inside large corporate structures.
 
-Last updated: 17.11.2026
+Last updated: 11.12.2026
 
 
-## Blog article: How to write a design brief the designer gets right first time
+## Blog article: How to write a design brief for a promo or a product launch (iGaming and SaaS examples)
 
 https://torquestudio.es/blog/how-to-write-a-design-brief · 10 Nov 2026 · Anastasiia Odiehova
 
-How to write a design brief that works: the 8 fields every brief needs, a copy-ready template, and the mistakes that cause extra revision rounds.
+How to write a design brief for a betting promo or a SaaS launch: the 8 fields every brief needs, two filled-in examples and the mistakes that cost revisions.
 
 To write a design brief the designer gets right the first time, answer eight things in writing before work starts: the goal, the audience, the key message, every format and size, the content, the references, the deadline, and the one person who approves. Most revision rounds are not caused by bad design. They are caused by information that was missing from the brief and arrived later as feedback. This guide on how to write a design brief gives you the fields, a template and the mistakes to avoid.
 
@@ -629,11 +631,11 @@ Design requests usually go wrong because key information is missing at the start
 
 The pattern I see most often in a design queue:
 
-- A request arrives as one line in a chat: "Can we get a banner for the launch?"
+- A request arrives as one line in a chat: "Can we get a banner for Saturday's match?"
 
 - The designer makes reasonable assumptions about size, message and tone.
 
-- The first draft goes to three people. One wants a different headline, one wants a different product photo, one asks for Instagram story and LinkedIn formats too.
+- The first draft goes to three people. One wants a different headline, one wants a different product photo, one asks for the affiliate sizes and a Spanish version too.
 
 - The second round fixes the first round's feedback and reveals new disagreements.
 
@@ -645,21 +647,21 @@ A design brief should include eight fields. Each one answers a question the desi
 
 Field | Question it answers | Weak example | Strong example |
 
-Goal | What should this piece achieve? | "Promote the launch" | "Get demo bookings from the launch ad campaign" |
+Goal | What should this piece achieve? | "Promote the launch" | SaaS: "Get demo bookings from the launch ad campaign"; iGaming: "Get first deposits from the weekend welcome offer" |
 
-Audience | Who will see it, and what do they already know? | "Our customers" | "Marketing directors at mid-size e-commerce brands who haven't heard of us" |
+Audience | Who will see it, and what do they already know? | "Our customers" | SaaS: "Heads of marketing at B2B SaaS companies who haven't heard of us"; iGaming: "Sports bettors in Spain who already have an account elsewhere" |
 
-Key message | What is the one thing they should remember? | "We're the best" | "Set up in one day, no developer needed" |
+Key message | What is the one thing they should remember? | "We're the best" | SaaS: "Set up in one day, no developer needed"; iGaming: "Double your first deposit before Saturday's match" |
 
-Formats and sizes | Where will it appear, in which sizes and languages? | "Social banner" | "LinkedIn 1200×627, Instagram story 1080×1920, EN and ES" |
+Formats and sizes | Where will it appear, in which sizes and languages? | "Social banner" | SaaS: "LinkedIn 1200×627, landing page hero, EN and DE"; iGaming: "Homepage hero, app banner, six affiliate sizes, EN and ES" |
 
-Content | What text, images, logos and data must appear? | "Use the usual stuff" | "Headline and CTA below, product screenshot attached, logo from the brand folder" |
+Content | What text, images, logos and data must appear? | "Use the usual stuff" | "Headline and CTA below, product screenshot attached, logo from the brand folder, bonus terms and 18+ mark from the compliance folder" |
 
 References | What should it look like, or not look like? | none | "Like our last webinar banner; avoid stock photos of people" |
 
 Deadline | When is the final version needed, and when is it used? | "ASAP" | "Final by Thursday 12:00, campaign starts Monday" |
 
-Approver | Who gives the final yes? | "The team" | "Head of Marketing (one named person), final decision" |
+Approver | Who gives the final yes? | "The team" | "Head of Marketing (one named person), final decision"; Compliance signs off the offer before the brief goes to design, not after |
 
 If you only have time for three fields, write the goal, the formats and the approver. These three prevent most rework.
 
@@ -697,6 +699,7 @@ Content attached (copy, images, logo, data):
 References (and what to take from each):
 Final file needed by:        Goes live on:
 Approver (one name):
+Legal elements that must appear (18+ mark, terms, disclaimers):
 Anything that must not appear:
 The last line matters more than it looks. "No people in the image", "don't mention price" or "avoid our old logo" saves a full round of revisions.
 
@@ -734,7 +737,7 @@ A fixed number of revision rounds helps too. When each round is limited, teams t
 
 ### How we do it at Torque
 
-At Torque Studio, every request arrives through Slack and goes into one queue, which Anastasiia Odiehova, Head of Operations, owns together with the deadlines. Each request includes 3 revision rounds, and every design builds on the client's design system, which Torque Studio creates in the first week of the subscription. Working hours are 10:00–18:00 CET, Monday to Friday.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. At Torque Studio, every request arrives through Slack and goes into one queue, which Anastasiia Odiehova, Head of Operations, owns together with the deadlines. Each request includes 3 revision rounds, and every design builds on the client's design system, which Torque Studio creates in the first week of the subscription. Working hours are 10:00–18:00 CET, Monday to Friday.
 
 ### FAQ
 
@@ -760,14 +763,14 @@ Yes, but treat it as a new decision, not a small comment. Tell the designer what
 
 Author: Anastasiia Odiehova, Head of Operations at Torque Studio, who owns the design queue and deadlines and sees every brief before work begins.
 
-Last updated: 10.11.2026
+Last updated: 11.12.2026
 
 
-## Blog article: Can AI replace a designer? AI in a design workflow in 2026
+## Blog article: AI in design for iGaming and SaaS marketing: what's faster, what still needs a human
 
 https://torquestudio.es/blog/ai-in-design-workflow · 3 Nov 2026 · Pavlo Lobodiuk
 
-Can AI replace a designer for marketing materials? Where AI in a design workflow is faster, where a human still decides, plus EU labelling rules for 2026.
+Can AI replace a designer for iGaming promos and SaaS campaigns? Where AI is faster, where a human still decides, and the EU labelling rules for 2026.
 
 No, AI cannot replace a designer for marketing materials in 2026, but it does replace a large share of the manual production work. AI in a design workflow is fast at variations, image exploration, resizing and motion drafts; it is still weak at judging what is right for your brand, your audience and your campaign goal. The teams getting the most from AI use it to produce more options, and a senior designer to decide which one ships.
 
@@ -789,7 +792,7 @@ AI can replace parts of a designer's job, not the job itself. It can generate a 
 
 Survey data supports this split. In Figma's 2025 AI report, designers most often used AI for asset creation (31%), and fewer than half of respondents said AI made them better at their job. In other words, AI makes output faster. It does not make judgment better.
 
-The risk for marketing teams is a specific one. A generated image that is 90% right looks finished. The remaining 10%, a wrong product detail, distorted hands, an off-brand colour, a headline that breaks on mobile, is exactly what a customer notices.
+The risk for marketing teams is a specific one. A generated image that is 90% right looks finished. The remaining 10%, a wrong bonus amount, a missing 18+ mark, a product screenshot with invented interface details, a headline that breaks on mobile, is exactly what a customer notices.
 
 ### What is AI faster at in a design workflow?
 
@@ -799,7 +802,9 @@ Task | What AI does well | What still needs a human |
 
 Image exploration | Dozens of concepts, moods and scenes in minutes | Choosing the one that fits the brand and message |
 
-Product visuals | Backgrounds, lighting, lifestyle scenes | Checking product accuracy, labels, colours |
+Promo and bonus art | Scenes, characters and backgrounds for an offer | Offer amount, terms, 18+ mark, brand fit |
+
+Product visuals for SaaS | Mockup scenes and device frames around a real screenshot | The interface itself, because AI invents buttons, numbers and menus |
 
 Banner resizing | Adapting one layout to many formats | Fixing hierarchy where the format breaks it |
 
@@ -821,7 +826,7 @@ A human designer is still needed for decisions that depend on context the AI doe
 
 - Hierarchy. On every piece, the eye should land on one thing first. AI often produces images that are attractive but say nothing in particular.
 
-- Accuracy. Product details, logos, prices and claims must be correct. AI tools still invent details, especially in small text, logos and product labels.
+- Accuracy. Bonus amounts and terms, product screenshots, logos, prices and claims must be correct. AI tools still invent details, especially in small text, logos and product labels.
 
 - Format reality. A visual that works at full size often fails as a small mobile banner. A designer checks every format, not just the hero.
 
@@ -877,7 +882,7 @@ A useful rule: the more people will see it and the longer it stays live, the mor
 
 ### How we do it at Torque
 
-Torque Studio uses AI in its design workflow for AI visuals and video, image exploration, variations and motion drafts, as part of a design subscription. Pavlo Lobodiuk, founder and lead designer, has 10+ years of senior design work inside large corporate structures and builds AI tooling into the workflow. AI output is refined inside the client's design system, which Torque Studio builds in the first week of every subscription, so AI visuals match the landing pages, decks and banners around them. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. Torque Studio uses AI in its design workflow for AI visuals and video, image exploration, variations and motion drafts, as part of a design subscription. Pavlo Lobodiuk, founder and lead designer, has 10+ years of senior design work inside large corporate structures and builds AI tooling into the workflow. AI output is refined inside the client's design system, which Torque Studio builds in the first week of every subscription, so AI visuals match the landing pages, decks and banners around them. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
 
 ### FAQ
 
@@ -903,16 +908,18 @@ Start from a design system and treat AI output as raw material, not final artwor
 
 Author: Pavlo Lobodiuk, founder and lead designer at Torque Studio, with 10+ years of senior design work inside large corporate structures and a workflow built on AI tooling.
 
-Last updated: 03.11.2026
+Last updated: 11.12.2026
 
 
-## Blog article: Landing page vs website for a campaign: which do you need?
+## Blog article: Landing page vs full website: what a SaaS launch or a casino promo actually needs
 
 https://torquestudio.es/blog/landing-page-vs-website-campaign · 26 Oct 2026 · Pavlo Lobodiuk
 
-Landing page vs website for a campaign: when one focused page beats a new site, what each costs in time, and how to decide before your launch date.
+Landing page vs website for a campaign: what a SaaS feature launch or a casino promo actually needs, how long each takes, and how to decide before the date.
 
 For almost every campaign, you need a landing page, not a new website. A campaign has one audience, one offer and one action, and a single focused page built for that action converts better and launches faster than a multi-page site. Build or rebuild a full website only when the problem is your company's whole online presence, not one campaign. In the landing page vs website for campaign decision, the question to ask is: "What is the one thing a visitor from this ad should do?"
+
+For a SaaS team that means one page for a feature launch, a webinar or a free-trial campaign. For an iGaming operator it means one page for a bonus, a tournament or a big fixture.
 
 ### Key takeaways
 
@@ -952,7 +959,7 @@ Use this table to decide:
 
 Situation | Landing page | New website |
 
-Launching one product, offer or event | Yes | No |
+Launching one feature, bonus offer, tournament or event | Yes | No |
 
 Paid ads, email or social campaign with one goal | Yes | No |
 
@@ -998,19 +1005,21 @@ If your campaign date is fixed, this table usually makes the decision for you. S
 
 ### What should a campaign landing page include?
 
-A campaign landing page should include only what the visitor needs to take one action: a clear promise, proof, and a single call to action. Here is a structure that works for most product companies and consumer brands:
+A campaign landing page should include only what the visitor needs to take one action: a clear promise, proof, and a single call to action. Here is a structure that works for most SaaS and iGaming campaigns:
 
 - Headline that matches the ad. Same promise, same words where possible.
 
 - One sentence on who it's for and what they get.
 
-- Primary call to action above the fold, such as "Book a demo" or "Shop the launch".
+- Primary call to action above the fold, such as "Book a demo" or "Claim the bonus".
 
-- Product visual or short video that shows the thing, not a stock photo.
+- Product screenshot, game visual or short video that shows the thing, not a stock photo.
 
 - Three to five benefits, each tied to a real problem.
 
 - Proof: reviews, client logos you have permission to use, numbers you can back up.
+
+- Terms and age mark. For gambling offers, show the key bonus terms and the 18+ mark next to the offer, as the rules of your market require.
 
 - Short FAQ answering the top objections, such as price, delivery or contract terms.
 
@@ -1038,7 +1047,7 @@ Even then, keep a dedicated landing page for each paid campaign. The website bui
 
 ### How we do it at Torque
 
-Torque Studio designs campaign landing pages as part of a design subscription. The first week of a subscription is spent building the client's design system, so every landing page, ad banner and social visual that follows shares the same fonts, colours and components. Pavlo Lobodiuk builds landing pages in HTML himself, so clients don't need a developer to launch them. Full company websites are not part of the design subscription; Torque Studio handles them as a separate one-off project. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. Torque Studio designs campaign landing pages as part of a design subscription. The first week of a subscription is spent building the client's design system, so every landing page, ad banner and social visual that follows shares the same fonts, colours and components. Pavlo Lobodiuk builds landing pages in HTML himself, so clients don't need a developer to launch them. Full company websites are not part of the design subscription; Torque Studio handles them as a separate one-off project. Each request includes 3 revision rounds, and communication runs in Slack, 10:00–18:00 CET, Monday to Friday.
 
 ### FAQ
 
@@ -1064,16 +1073,16 @@ Redirect it to a relevant page or keep it live if it still converts. Before you 
 
 Author: Pavlo Lobodiuk, founder and lead designer at Torque Studio, with 10+ years of senior design work inside large corporate structures, who builds campaign landing pages in HTML himself.
 
-Last updated: 26.10.2026
+Last updated: 11.12.2026
 
 
-## Blog article: Design subscription vs in-house designer: what's cheaper in 2026?
+## Blog article: In-house designer vs design subscription for SaaS and iGaming teams: real costs in 2026
 
 https://torquestudio.es/blog/design-subscription-vs-in-house-designer · 21 Oct 2026 · Pavlo Lobodiuk
 
-Should you hire an in-house designer or use a design subscription? Compare real 2026 costs, speed, quality and fit, plus when a subscription is wrong.
+Hiring a marketing designer for a SaaS or iGaming team? Compare the real 2026 cost of an in-house hire with a design subscription, and see when each fits.
 
-Hire an in-house designer if you need one person fully embedded in your company, covering branding, print, product UX and daily ad-hoc work. Use a design subscription if you need a steady flow of senior marketing design, such as landing pages, pitch decks, ad banners and social visuals, without the fixed cost, recruiting time and management load of a hire. In 2026 the true cost of an in-house designer is well above the salary once taxes, recruiting, tools and management time are added. So compare total cost, not salary against a subscription fee.
+Hire an in-house designer if you need one person fully embedded in your company, covering branding, print, product UX and daily ad-hoc work. Use a design subscription if you need a steady flow of senior marketing design, such as promo banners, campaign landing pages, ad creatives and pitch decks, without the fixed cost, recruiting time and management load of a hire. In 2026 the true cost of an in-house designer is well above the salary once taxes, recruiting, tools and management time are added. So compare total cost, not salary against a subscription fee.
 
 ### Key takeaways
 
@@ -1175,11 +1184,11 @@ If three or more of these apply, a design subscription will likely feel too narr
 
 ### When is a design subscription the better choice?
 
-A design subscription is the better choice when you need consistent, senior-level marketing design on a recurring basis but not a full-time employee. This is the most common situation for product companies and consumer brands running ongoing campaigns.
+A design subscription is the better choice when you need consistent, senior-level marketing design on a recurring basis but not a full-time employee. This is the most common situation for SaaS marketing teams and iGaming operators running ongoing campaigns.
 
 Choose a subscription if:
 
-- Your demand comes in waves, such as launch months and quieter months.
+- Your demand comes in waves, such as release months for a SaaS product or the sports calendar for a betting brand.
 
 - Your work is mostly marketing output: campaign landing pages, sales decks, ad banners, social visuals, AI visuals and video.
 
@@ -1189,7 +1198,7 @@ Choose a subscription if:
 
 - You don't have a developer free to build landing pages from design files, and your provider can build them.
 
-A practical example: a consumer brand launching a product needs a landing page, a set of ad banners in multiple sizes, social visuals and an investor or retail deck, all in four weeks. Hiring takes longer than the launch window. A subscription can start immediately and then scale down after launch.
+Two practical examples. A SaaS company closes a funding round and opens a designer vacancy. Hiring takes around two months, but the launch campaign needs a landing page, ad creatives and a sales deck now. An iGaming operator runs promos around the sports calendar: banners in several sizes, bonus art and a landing page for each big fixture, every week. In both cases a subscription starts in days and scales down when the load drops.
 
 ### How do you decide between a design subscription and an in-house designer?
 
@@ -1213,7 +1222,7 @@ Many teams end up with a hybrid: a design subscription for marketing output, and
 
 ### How we do it at Torque
 
-Torque Studio is a Barcelona-based design subscription for product companies and consumer brands. Our scope covers campaign landing pages, presentations and pitch decks, marketing and ad banners, social visuals, and AI visuals and video. We don't do branding or print, and full company websites are a separate one-off project. The first week of every subscription is spent building the client's design system, and every later request builds on it. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML, so clients don't need a developer. Anastasiia, Head of Operations, owns the queue and deadlines. Each request includes 3 revision rounds, and we work in Slack, 10:00–18:00 CET, Monday to Friday.
+Torque Studio is a Barcelona-based design subscription for iGaming and SaaS marketing teams. Our scope covers campaign landing pages, presentations and pitch decks, marketing and ad banners, social visuals, and AI visuals and video. We don't do branding or print, and full company websites are a separate one-off project. The first week of every subscription is spent building the client's design system, and every later request builds on it. Pavlo Lobodiuk, founder and lead designer, builds landing pages in HTML, so clients don't need a developer. Anastasiia, Head of Operations, owns the queue and deadlines. Each request includes 3 revision rounds, and we work in Slack, 10:00–18:00 CET, Monday to Friday.
 
 ### FAQ
 
@@ -1239,4 +1248,4 @@ Yes, and many teams do. A subscription can handle campaign and marketing output 
 
 Author: Pavlo Lobodiuk, founder and lead designer at Torque Studio, with 10+ years of senior design work inside large corporate structures and a workflow built on AI tooling.
 
-Last updated: 21.10.2026
+Last updated: 11.12.2026
