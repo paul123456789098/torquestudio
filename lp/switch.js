@@ -235,7 +235,22 @@ function guard(e){if(busy&&!(e.target.closest&&e.target.closest('.tqsw'))){e.sto
 var TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function pick(i){if(busy||!ok)return;want=i;if(i===self)return;var url=URLS[KEYS[i]];if(!url)return;busy=true;hov=-1;var h=host();
  if(h&&!RM&&!TOUCH){h.go(KEYS[i]).then(function(r){if(r===false){busy=false;want=self}});return}
+ try{sessionStorage.setItem('tq_swin',String(Date.now()))}catch(e){}
  setTimeout(function(){location.href=url},RM?0:240)}
+
+/* phones: once the page has stood still for a moment, the other two pages and what their first screen needs are fetched into the
+   browser's cache (each page lists those files in window.__TQPF; the general page names its scripts and fonts as preloads), so a change
+   of page reads from the cache instead of the network. Not on save-data or 2G connections. */
+if(TOUCH&&!EMB)(function(){var Q=0,D=0;['touchstart','touchmove','scroll'].forEach(function(n){addEventListener(n,function(){Q=performance.now()},{passive:true})});
+ function get(u){return fetch(u,{credentials:'same-origin'}).then(function(r){return r.ok?r.arrayBuffer():null},function(){return null})}
+ function run(){if(D)return;var c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')))return;var w=performance.now()-Q;if(w<1500)return setTimeout(run,1600-w);D=1;
+  var L=[];KEYS.forEach(function(k,i){if(i!==self&&URLS[k])L.push(new URL(URLS[k],location.href).href)});
+  (function next(){var u=L.shift();if(!u)return;fetch(u,{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(h){var S=[],m;
+    h.replace(/<link rel="modulepreload" href="([^"]+)"/g,function(_,x){S.push(x)});
+    h.replace(/<link rel="preload" href="([^"]+)" as="font"/g,function(_,x){S.push(x)});
+    m=h.match(/window\.__TQPF=(\[[^\]]*\])/);if(m)try{S=S.concat(JSON.parse(m[1]))}catch(e){}
+    return S.reduce(function(p,x){return p.then(function(){return get(new URL(x,u).href)})},Promise.resolve())}).catch(function(){}).then(function(){setTimeout(next,300)})})()}
+ function arm(){setTimeout(run,3000)}if(doc.readyState==='complete')arm();else addEventListener('load',arm)})();
 
 function mountIt(){var mob=innerWidth<=880,nav=mob&&doc.querySelector('header.nav,#nav,.nav'),m=nav||(CFG.mount&&doc.querySelector(CFG.mount))||doc.body;sw.classList.toggle('tqsw-m',!!nav);sw.style.top=sw.style.bottom=sw.style.right='';
   if(nav)sw.style.right=(CFG.self==='a'?62:12)+'px';else if(m!==doc.body)sw.style.bottom='21px';else sw.style.top='calc(100svh - 67px)';if(sw.parentNode!==m)m.appendChild(sw);return m}
