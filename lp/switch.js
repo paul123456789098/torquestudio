@@ -235,7 +235,7 @@ function guard(e){if(busy&&!(e.target.closest&&e.target.closest('.tqsw'))){e.sto
 var TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function pick(i){if(busy||!ok)return;want=i;if(i===self)return;var url=URLS[KEYS[i]];if(!url)return;busy=true;hov=-1;var h=host();
  if(h&&!RM&&!TOUCH){h.go(KEYS[i]).then(function(r){if(r===false){busy=false;want=self}});return}
- try{sessionStorage.setItem('tq_swin',String(Date.now()))}catch(e){}
+ try{sessionStorage.setItem('tq_swin',String(Date.now()));sessionStorage.setItem('tq_swt',String(Date.now()))}catch(e){}
  setTimeout(function(){location.href=url},RM?0:240)}
 
 /* phones: once the page has stood still for a moment, the other two pages and what their first screen needs are fetched into the
@@ -251,6 +251,25 @@ if(TOUCH&&!EMB)(function(){var Q=0,D=0;['touchstart','touchmove','scroll'].forEa
     m=h.match(/window\.__TQPF=(\[[^\]]*\])/);if(m)try{S=S.concat(JSON.parse(m[1]))}catch(e){}
     return S.reduce(function(p,x){return p.then(function(){return get(new URL(x,u).href)})},Promise.resolve())}).catch(function(){}).then(function(){setTimeout(next,300)})})()}
  function arm(){setTimeout(run,3000)}if(doc.readyState==='complete')arm();else addEventListener('load',arm)})();
+
+/* diagnostics, only when asked for (?tqdiag in the address, kept for the session; ?tqdiag=0 turns it off): a small panel that shows on
+   the phone itself where the time of a page change goes - tap to new page, the page's own download, first paint, poster, engine, model, 3D ready */
+(function(){var on;try{var q=location.search;if(/[?&]tqdiag=0/.test(q))sessionStorage.removeItem('tqdiag');else if(/[?&]tqdiag/.test(q))sessionStorage.setItem('tqdiag','1');on=sessionStorage.getItem('tqdiag')}catch(e){}if(!on)return;
+ var T0=performance.timeOrigin||(performance.timing&&performance.timing.navigationStart)||0,tap=0;try{tap=+sessionStorage.getItem('tq_swt')||0;sessionStorage.removeItem('tq_swt')}catch(e){}
+ var box=doc.createElement('pre');box.style.cssText='position:fixed;left:6px;bottom:6px;z-index:2147483647;margin:0;padding:6px 8px;max-width:94vw;font:10px/1.4 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.8);border-radius:6px;pointer-events:none;white-space:pre-wrap';
+ var rd=0,slow=0,last=0,frames=0;(function f(t){if(last&&t-last>50)slow++;last=t;frames++;if(t<20000)requestAnimationFrame(f)})(performance.now());
+ function ms(x){return x==null||isNaN(x)||x<=0?'-':Math.round(x)+''}
+ function sz(e){return e.transferSize===0&&e.decodedBodySize>0?'cache':Math.round((e.transferSize||e.encodedBodySize||0)/1024)+'KB'}
+ function res(rx){var a=performance.getEntriesByType('resource').filter(function(r){return rx.test(r.name)});return a.length?a.map(function(e){return ms(e.responseEnd)+'ms '+sz(e)}).join(' + '):'-'}
+ function draw(){var n=performance.getEntriesByType('navigation')[0]||{},p=performance.getEntriesByType('paint'),fcp=(p.filter(function(x){return x.name==='first-contentful-paint'})[0]||{}).startTime,
+  post=doc.getElementById('tqPost'),gl=doc.getElementById('gl');if(!rd&&(window.TQ&&window.TQ.ready||doc.body.classList.contains('ready')))rd=performance.now();
+  box.textContent=['page '+location.pathname+(tap?'   tap>nav '+ms(T0-tap)+'ms':''),
+   'html '+ms(n.responseEnd)+'ms '+(n.responseEnd?sz(n):'')+'   dom '+ms(n.domContentLoadedEventEnd)+'   paint '+ms(fcp),
+   'poster '+(post?(post.complete&&post.naturalWidth?'shown':'loading'):'none')+'   engine '+res(/app\.js\?v=/),
+   'model '+res(/\/glb\//)+'   3D ready '+(rd?ms(rd):'...')+(gl&&gl.clientWidth?'   dpr '+(gl.width/gl.clientWidth).toFixed(2):''),
+   'slow frames '+slow+'/'+frames+'   '+innerWidth+'x'+innerHeight+' @'+devicePixelRatio].join('\n')}
+ function mount(){doc.body.appendChild(box);draw();var k=setInterval(function(){draw();if(performance.now()>25000)clearInterval(k)},250)}
+ if(doc.body)mount();else addEventListener('DOMContentLoaded',mount)})();
 
 function mountIt(){var mob=innerWidth<=880,nav=mob&&doc.querySelector('header.nav,#nav,.nav'),m=nav||(CFG.mount&&doc.querySelector(CFG.mount))||doc.body;sw.classList.toggle('tqsw-m',!!nav);sw.style.top=sw.style.bottom=sw.style.right='';
   if(nav)sw.style.right=(CFG.self==='a'?62:12)+'px';else if(m!==doc.body)sw.style.bottom='21px';else sw.style.top='calc(100svh - 67px)';if(sw.parentNode!==m)m.appendChild(sw);return m}
