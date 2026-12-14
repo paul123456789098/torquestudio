@@ -27,7 +27,7 @@ A Lead Designer who owns the thinking, a Head of Operations who owns the deadlin
 1. **We talk**: One call about what you are building and where it has to go. We look at your website before we meet, so we start with ideas, not small talk.
 2. **We aim**: A senior designer sets the idea and the rules for your brand, usually with more than one direction to choose from. Research on your competitors' ads tells us where to aim.
 3. **The engine runs**: AI does the heavy production inside the rules we set: variants, formats, sizes. Every piece passes through our hands before it reaches yours.
-4. **It keeps running**:
+4. **It keeps running**: Add requests to your queue anytime.
 
 ## Deadlines are a system, not a promise
 
@@ -57,7 +57,7 @@ Promo creative for every slot, table, bet, stake, pot, ticket and match. Categor
 
 ### Pricing
 
-One flat monthly fee. Unlimited requests in your queue, month to month.
+One flat monthly fee. Add requests to your queue anytime, month to month.
 
 - **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): Static design. For teams that need ads, social and decks every week. One task in progress at a time. Social media visuals; Ad creatives and A/B variants; Presentations and pitch decks; Email and web banners; AI visuals: product shots and campaign imagery; Monthly competitor brief. Video, motion and landing pages are on Cruise.
 - **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): Static + video + landing pages. For teams running campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: up to 60 seconds a month; Motion design and animated banners; Campaign landing pages: one new page a month, designed, built, launched and hosted; Monthly ad fatigue check in your ad account; Bi-weekly 30-minute call.
@@ -98,7 +98,7 @@ Design for every feature, site, pitch, chart, chat and stack. Categories: Featur
 
 ### Pricing
 
-One flat monthly fee. Unlimited requests in your queue, month to month.
+One flat monthly fee. Add requests to your queue anytime, month to month.
 
 - **Ignition** (€2,000 a month, or €1,800 a month billed quarterly, €5,400 per quarter): Static design. For teams that need ads, social and decks every week. One task in progress at a time. Social media visuals; Ad creatives and A/B variants; Presentations and pitch decks; Email and web banners; AI visuals: product shots and campaign imagery; Monthly competitor brief. Video, motion and landing pages are on Cruise.
 - **Cruise** (€3,500 a month, or €3,150 a month billed quarterly, €9,450 per quarter): Static + video + landing pages. For teams running campaigns and launches. Two tasks in progress at the same time. Everything in Ignition, plus: AI video: up to 60 seconds a month; Motion design and animated banners; Campaign landing pages: one new page a month, designed, built, launched and hosted; Monthly ad fatigue check in your ad account; Bi-weekly 30-minute call.
@@ -184,31 +184,31 @@ Every type of marketing design your team needs – landing pages, decks, ads, so
 Marketing teams in iGaming and SaaS that ship campaigns every week: promos, launches, ads and decks, all in one visual language. If you need a single logo or a full rebrand, an agency will serve you better. We also work with marketing and creative agencies as a white-label design team: your clients, your brand, our production.
 
 **How does the subscription work?**
-One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one or two requests are in progress at the same time, more on Enterprise. Pavlo owns every design decision, Anastasiia runs the queue and the deadlines.
+One flat monthly fee covers a senior designer, a head of operations and a production engine. In the first week we build your design system. After that, your requests go into a queue in your private Slack channel, each with up to three rounds of revisions. Depending on your plan, one or two requests are in progress at the same time, more on Enterprise. Alongside the queue we read your competitors’ ads and your market every month and turn what we find into ideas for your next requests – how deep depends on your plan. Pavlo owns every design decision, Anastasiia runs the queue, the deadlines and the research.
+
+**What if a deadline slips?**
+You’ll know before it happens. Every request has a date, and we flag any risk in Slack the same day – with a new date and the reason.
 
 **How much does it cost?**
 One flat monthly fee, no hourly meter, no hidden extras. The plans differ by the kind of work. Ignition covers static design – social, ads, decks, banners and AI visuals – one task at a time: €2,000 a month, or €1,800 a month paid quarterly. Cruise adds AI video up to 60 seconds a month, motion design and one new campaign landing page a month, two tasks at a time: €3,500 a month, or €3,150 a month paid quarterly. Enterprise is for more than one brand or more volume than Cruise covers, and we price it on a call. Paying quarterly saves 10%. Not ready to commit? Start with a 2-week pilot for €900, credited to your first month.
 
 **What exactly do I get?**
-Design every week, not a single file: ad creatives, social media, presentations and pitch decks, AI visuals, and AI video and campaign landing pages on Cruise, all built on one system. You own everything once paid, source files included. Logos, rebrands and print are not part of the subscription.
+Design every week, not a single file: ad creatives, social media, presentations and pitch decks, AI visuals, and AI video and campaign landing pages on Cruise, all built on one system. On top of the design, research that tells us what to make next: a competitor brief every month on every plan and ad fatigue checks in your ad account from Cruise. You own everything once paid, source files included. Logos, rebrands and print are not part of the subscription.
 
 **Is this AI-generated design?**
 No. Every piece is designed by a senior designer. We use AI to move faster – for drafts, variations and visuals – but a person makes every decision and signs off every file.
 
-**What if a deadline slips?**
-You’ll know before it happens. Every request has a date, and we flag any risk in Slack the same day – with a new date and the reason.
-
 **What do you need from me to start?**
 One conversation: what you sell, who buys it, where you want to be in a year, and what you already have. Bring your brand book, logo files and fonts if you have them. After the call you get the plan and the monthly fee in writing. Week one goes into your design system, then your requests start flowing.
 
-**What if I don't like the first direction?**
+**What if I don’t like the first direction?**
 You will see several directions early, not one finished thing at the end. Choosing between real options is the point of the process, and changing course early costs nothing.
 
 **Can we try before we subscribe?**
-Yes. Start with a 2-week pilot for €900. In week one we build your design system and break down three competitors. In week two you get a full week on Ignition: add static requests to your queue – ads, social, decks or banners – and we work through them one at a time. If you continue, the €900 counts toward your first month on any plan. If you don't, you keep every finished design, source files included.
+Yes. Start with a 2-week pilot for €900. In week one we build your design system and break down three competitors. In week two you get a full week on Ignition: add static requests to your queue – ads, social, decks or banners – and we work through them one at a time. If you continue, the €900 counts toward your first month on any plan. If you don’t, you keep every finished design, source files included.
 
 **Can I pause or cancel?**
-Yes. The subscription is month to month. Give us two weeks' notice to pause or cancel. If you pause mid-month, the paid working days you have not used wait for you when you return.
+Yes. The subscription is month to month. Give us two weeks’ notice to pause or cancel. If you pause mid-month, the paid working days you have not used wait for you when you return.
 
 **Do you build full company websites?**
 Yes, as a separate project outside the subscription: from €3,000. A full company website is designed, built, launched and hosted by us, and the final price depends on the number of pages, functionality and content, so it does not take time away from your monthly queue. Campaign landing pages for ads, launches and events are included from Cruise.
@@ -216,8 +216,8 @@ Yes, as a separate project outside the subscription: from €3,000. A full compa
 **Do you work with agencies?**
 Yes. Agencies use Torque as a white-label design team behind their own client work: ads, social, decks, landing pages and AI video, delivered under your name. Agency plans cover several client brands in one subscription, and we agree the terms on a call. No filming – we work with the footage and assets you provide.
 
-**What if we're in a different time zone?**
-We work async in Slack, so you don't need to be online at the same time. Our working hours are 10:00 to 18:00 CET, Monday to Friday, and we follow the Spanish holiday calendar, so you always know in advance when we're off.
+**What if we’re in a different time zone?**
+We work async in Slack, so you don’t need to be online at the same time. Our working hours are 10:00 to 18:00 CET, Monday to Friday, and we follow the Spanish holiday calendar, so you always know in advance when we’re off.
 
 ## Experience
 
@@ -248,8 +248,8 @@ Anastasiia Odiehova
 
 - Brand: Torque Studio, a two-person design studio on subscription.
 - Type: single-page studio site with six embedded concept projects.
-- Audience: product companies and consumer brands that need a lot of design at a steady pace.
-- Languages: English, Ukrainian.
+- Audience: marketing teams in iGaming and SaaS that ship campaigns every week.
+- Languages: English, plus one page in Spanish: https://torquestudio.es/es/suscripcion-diseno-espana
 - Structured data: Schema.org JSON-LD (Person x2, WebSite, ProfilePage, FAQPage) embedded in the homepage.
 - Machine files: /llms.txt (summary), /llms-full.txt (this file), /sitemap.xml, /robots.txt.
 
@@ -263,7 +263,7 @@ https://torquestudio.es/blog/design-subscription-for-igaming · 25 Nov 2026 · P
 
 Yes. A design subscription for iGaming covers promo banners, bonus art, campaign landing pages and A/B creatives with fixed dates. Here is when it fits.
 
-Yes. A design subscription for iGaming gives operators and studios a senior design team on a monthly plan for recurring marketing work: promo banners, bonus art, campaign landing pages and creatives for A/B tests. When we checked search results in November 2026, we found no design subscription built specifically for iGaming. Most betting brands still choose between niche iGaming agencies, an in-house team and freelancers, and a subscription is a fourth option that fits some teams well and others not at all.
+Yes. A design subscription for iGaming gives operators and studios a senior design team on a monthly plan for recurring marketing work: promo banners, bonus art, campaign landing pages and creatives for A/B tests. Most betting brands still choose between niche iGaming agencies, an in-house team and freelancers, and a subscription is a fourth option that fits some teams well and others not at all.
 
 ### Key takeaways
 
@@ -416,7 +416,7 @@ Torque Studio is a Barcelona-based design subscription for iGaming and SaaS mark
 ### FAQ
 
 **Is there a design subscription specifically for iGaming brands?**
-When we reviewed search results in November 2026, we found no design subscription positioned specifically for iGaming. Niche iGaming agencies and general marketing subscriptions exist, but they work differently. Torque Studio offers a design subscription that covers the core marketing design needs of betting and casino brands.
+Yes. Torque Studio offers a design subscription that covers the core marketing design needs of betting and casino brands.
 
 **What iGaming design work does a subscription cover?**
 A subscription typically covers promo banners, bonus art, campaign landing pages, ad creatives for A/B tests, social visuals, AI visuals and video, and presentations. It does not usually cover brand identity, game art or print. Full websites are generally handled as separate projects.
