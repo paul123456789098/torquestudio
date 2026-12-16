@@ -981,7 +981,8 @@ window.TQPV={open:open,close:close,go:go,gate:gate,isOpen:function(){return isOp
 </script><script>(function(){function p(){var k=document.querySelector('.ck');if(!k||innerWidth<=880)return;var s=document.querySelector('.tq-snd'),b=112;if(s){var r=s.getBoundingClientRect();if(r.height&&r.right>innerWidth-430)b=Math.max(b,Math.round(innerHeight-r.top+12))}k.style.bottom=b+'px'}addEventListener('resize',p);[300,1300,2700].forEach(function(t){setTimeout(p,t)})})();</script><script>try{if(window.parent===window&&(/[?&]diag\b/.test(location.search)||sessionStorage.getItem('tq_diag'))){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script><script>/* Speed guard v2 (INP), 16 Dec 2026. 1) A click or key press holds the moving background for 0.1 s, so the answer is drawn first.
  2) On a weak computer the glass blur (backdrop-filter: blur) of the plates is the heaviest part of every frame. Tier "flat": plates draw no backdrop
  filter; the nav (frame on the first screen, pill later) keeps its own glass. Turned on before the first click when the browser has no hardware WebGL (software renderer),
- when frames at rest are slower than 30 ms (remembered 3 days), or after two clicks answered in 300 ms or more (this visit only).
+ when frames at rest are slower than 30 ms in two samples in a row, or after two clicks answered in 300 ms or more.
+ Decided on every visit, nothing is remembered (a busy strong computer must not stay flat).
  ?glass=full / ?glass=lite / ?glass=flat force a tier. The tier goes to Clarity as tag 'glass'. */
 !function(){var D=document.documentElement,Q=location.search,K="tq_glass";
 function q(){var t=performance.now()+100;window.__scrollQuiet>t||(window.__scrollQuiet=t)}
@@ -994,18 +995,17 @@ function walk(rs,acc){for(var i=0;i<rs.length;i++){var r=rs[i],a;try{if(r.select
 function flat(why,keep){if(window.__tqFlat)return;window.__tqFlat=why;lite();var acc=[];for(var i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,acc)}catch(e){}}
 acc.push("html.tq-flat [style*=backdrop-filter]:not(#nav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}");
 var st=document.createElement("style");st.id="tqFlat";st.textContent=acc.join("\n");document.head.appendChild(st);D.classList.add("tq-flat");
-keep||function(){try{localStorage.setItem(K,"flat:"+Date.now())}catch(e){}}();tag("flat "+why)}
-var slow=0;
+tag("flat "+why)}
+var slow=0,hot=0;
 window.__tqFlatOn=flat;
 if(/[?&]glass=full\b/.test(Q)){try{localStorage.removeItem(K)}catch(e){}return tag("full url")}
 if(/[?&]glass=lite\b/.test(Q))return lite(),tag("lite url");
 if(/[?&]glass=flat\b/.test(Q))return flat("url",1);
-var v=null;try{v=localStorage.getItem(K)}catch(e){}
-var m=v&&/^(lite|flat):(\d+)$/.exec(v);if(m&&Date.now()-+m[2]<2592e5)return flat("remembered",1);
+try{localStorage.removeItem(K)}catch(e){}
 try{var c=document.createElement("canvas"),g=c.getContext("webgl",{failIfMajorPerformanceCaveat:!0}),r="";if(g){var x=g.getExtension("WEBGL_debug_renderer_info");r=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):"";var lc=g.getExtension("WEBGL_lose_context");lc&&lc.loseContext()}
 if(!g)return flat("no hardware webgl");if(/swiftshader|llvmpipe|softpipe|basic render|software/i.test(r))return flat("software "+r.slice(0,40))}catch(e){}
 tag("full");
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){e.interactionId&&e.duration>=300&&++slow>=2&&flat("slow taps "+Math.round(e.duration),1)})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}
-function sample(){if(window.__tqFlat)return;if(document.hidden||document.body.classList.contains("loading"))return void setTimeout(sample,1500);var ts=[],l=0;requestAnimationFrame(function f(t){l&&ts.push(t-l);l=t;ts.length<60&&!document.hidden?requestAnimationFrame(f):ts.length>=30&&(ts.sort(function(a,b){return a-b}),ts[ts.length>>1]>30&&flat("frames "+Math.round(ts[ts.length>>1])+"ms"))})}
+function sample(){if(window.__tqFlat)return;if(document.hidden||document.body.classList.contains("loading"))return void setTimeout(sample,1500);var ts=[],l=0;requestAnimationFrame(function f(t){l&&ts.push(t-l);l=t;ts.length<60&&!document.hidden?requestAnimationFrame(f):ts.length>=30&&(ts.sort(function(a,b){return a-b}),ts[ts.length>>1]>30?++hot>=2&&flat("frames "+Math.round(ts[ts.length>>1])+"ms"):hot=0)})}
 setTimeout(sample,2500),setTimeout(sample,1e4),setTimeout(sample,25e3)}();</script>
 <script>/* tap hold + slow-tap report (INP), 16 Dec 2026 */!function(){if(!/[?&]nohold\b/.test(location.search)){var h=function(e){var t=e.target;if(t&&t.closest&&t.closest("#heroGrab,#heroLogo3d,canvas#gl"))return;window.__tapHold=performance.now()+100};addEventListener("pointerdown",h,{capture:!0,passive:!0});addEventListener("keydown",h,{capture:!0,passive:!0})}try{var S={};new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(!e.interactionId||e.duration<300)return;var t=e.target,n=t&&t.tagName?(t.id?"#"+t.id:t.tagName.toLowerCase()+(t.classList&&t.classList[0]?"."+t.classList[0]:"")):"?";if(S[n])return;S[n]=1;var c=window.clarity;if(c){c("event","slow_tap");c("set","slow_tap",(window.__tqGlass||"?")+" | "+n+" "+Math.round(e.duration)+"ms wait"+Math.round(e.processingStart-e.startTime)+" js"+Math.round(e.processingEnd-e.processingStart))}})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}}();</script></body></html>
