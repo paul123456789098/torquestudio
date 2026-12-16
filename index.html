@@ -602,22 +602,36 @@ function B(e){var t=e.getBoundingClientRect();return n.indexOf(e)>=0?t.bottom:t.
 
 <script>!function(){var n=["metal","fire","stone","crystal","ice","glass","wood"];window.__tqOnStart=function(i){i<0||(window.__finishSound&&window.__finishSound(n[i],window.__tqUser?1:.6),window.__tqUser=!1)}}();
 </script>
-<nav class="tqsw-pre" aria-label="Audience" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"><a href="/" aria-current="page">All</a><a href="/design-for-igaming/">iGaming</a><a href="/design-for-saas/">SaaS</a></nav><script>try{if(window.parent===window&&(/[?&]diag\b/.test(location.search)||sessionStorage.getItem('tq_diag'))){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script><script>window.__TQSW={"self": "a", "urls": {"a": "/", "g": "/design-for-igaming/", "s": "/design-for-saas/"}, "v": "6497755c"}</script><script src="/lp/switch.js?v=6497755c" defer></script><script>/* Speed guard (INP). 1) A click or key press holds the moving background for 0.1 s, so the answer to the click is drawn first.
- 2) Liquid glass (SVG refraction under every glass plate) is the heaviest thing a frame draws. On a computer that cannot keep the page at a
- steady pace (frames slower than 30 ms at rest, or two clicks answered later than 0.5 s), the glass becomes the plain frosted glass the big
- plates already use. Remembered on that device for 7 days. ?glass=full / ?glass=lite force it. */
+<nav class="tqsw-pre" aria-label="Audience" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"><a href="/" aria-current="page">All</a><a href="/design-for-igaming/">iGaming</a><a href="/design-for-saas/">SaaS</a></nav><script>try{if(window.parent===window&&(/[?&]diag\b/.test(location.search)||sessionStorage.getItem('tq_diag'))){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script><script>window.__TQSW={"self": "a", "urls": {"a": "/", "g": "/design-for-igaming/", "s": "/design-for-saas/"}, "v": "6497755c"}</script><script src="/lp/switch.js?v=6497755c" defer></script><script>/* Speed guard v2 (INP), 16 Dec 2026. 1) A click or key press holds the moving background for 0.1 s, so the answer is drawn first.
+ 2) On a weak computer the glass blur (backdrop-filter: blur) of the plates is the heaviest part of every frame. Tier "flat": plates draw no backdrop
+ filter; the nav (frame on the first screen, pill later) keeps its own glass. Turned on before the first click when the browser has no hardware WebGL (software renderer),
+ when frames at rest are slower than 30 ms (remembered 3 days), or after two clicks answered in 300 ms or more (this visit only).
+ ?glass=full / ?glass=lite / ?glass=flat force a tier. The tier goes to Clarity as tag 'glass'. */
 !function(){var D=document.documentElement,Q=location.search,K="tq_glass";
 function q(){var t=performance.now()+100;window.__scrollQuiet>t||(window.__scrollQuiet=t)}
 window.__scrollMark&&(addEventListener("pointerdown",q,{capture:!0,passive:!0}),addEventListener("keydown",q,{capture:!0,passive:!0}));
-function lite(){if(window.__lgxLite)return;window.__lgxLite=1;try{localStorage.setItem(K,"lite:"+Date.now())}catch(e){}window.LGX&&LGX.lite&&LGX.lite()}
-if(/[?&]glass=full\b/.test(Q)){try{localStorage.removeItem(K)}catch(e){}return}
-if(/[?&]glass=lite\b/.test(Q))return lite();
+function tag(m){window.__tqGlass=m;try{window.clarity&&clarity("set","glass",m)}catch(e){}}
+function lite(){if(window.__lgxLite)return;window.__lgxLite=1;window.LGX&&LGX.lite&&LGX.lite()}
+function strip(v){return"none"}
+function sel(s){s=s.trim();return/^(html|:root)\b/.test(s)?s.replace(/^(html|:root)/,"html.tq-flat"):"html.tq-flat "+s}
+function walk(rs,acc){for(var i=0;i<rs.length;i++){var r=rs[i],a;try{if(r.selectorText!=null&&r.style){var v=r.style.getPropertyValue("backdrop-filter")||r.style.getPropertyValue("-webkit-backdrop-filter");if(v&&/blur|url/.test(v)){v=strip(v);var ss=r.selectorText.split(",").filter(function(x){return!/(^|\s|[>+~])(#nav|header)\b|\.nav(?![-\w])/.test(x)});ss.length&&acc.push(ss.map(sel).join(",")+"{-webkit-backdrop-filter:"+v+"!important;backdrop-filter:"+v+"!important}")}}else if(r.cssRules&&r.conditionText!=null){a=[];walk(r.cssRules,a);a.length&&acc.push((r.type===12?"@supports ":"@media ")+r.conditionText+"{"+a.join("")+"}")}}catch(e){}}}
+function flat(why,keep){if(window.__tqFlat)return;window.__tqFlat=why;lite();var acc=[];for(var i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,acc)}catch(e){}}
+acc.push("html.tq-flat [style*=backdrop-filter]:not(#nav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}");
+var st=document.createElement("style");st.id="tqFlat";st.textContent=acc.join("\n");document.head.appendChild(st);D.classList.add("tq-flat");
+keep||function(){try{localStorage.setItem(K,"flat:"+Date.now())}catch(e){}}();tag("flat "+why)}
+var slow=0;
+window.__tqFlatOn=flat;
+if(/[?&]glass=full\b/.test(Q)){try{localStorage.removeItem(K)}catch(e){}return tag("full url")}
+if(/[?&]glass=lite\b/.test(Q))return lite(),tag("lite url");
+if(/[?&]glass=flat\b/.test(Q))return flat("url",1);
 var v=null;try{v=localStorage.getItem(K)}catch(e){}
-if(v&&/^lite:\d+$/.test(v)&&Date.now()-+v.slice(5)<6048e5)return lite();
-if(!D.classList.contains("lgx-ready"))return;
-var slow=0;try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){e.interactionId&&e.duration>=500&&++slow>=2&&lite()})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}
-function sample(){if(window.__lgxLite)return;if(document.hidden||document.body.classList.contains("loading"))return void setTimeout(sample,2e3);var ts=[],l=0;requestAnimationFrame(function f(t){l&&ts.push(t-l);l=t;ts.length<90&&!document.hidden?requestAnimationFrame(f):ts.length>=30&&(ts.sort(function(a,b){return a-b}),ts[ts.length>>1]>30&&lite())})}
-setTimeout(sample,5e3),setTimeout(sample,15e3),setTimeout(sample,3e4)}();</script>
+var m=v&&/^(lite|flat):(\d+)$/.exec(v);if(m&&Date.now()-+m[2]<2592e5)return flat("remembered",1);
+try{var c=document.createElement("canvas"),g=c.getContext("webgl",{failIfMajorPerformanceCaveat:!0}),r="";if(g){var x=g.getExtension("WEBGL_debug_renderer_info");r=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):"";var lc=g.getExtension("WEBGL_lose_context");lc&&lc.loseContext()}
+if(!g)return flat("no hardware webgl");if(/swiftshader|llvmpipe|softpipe|basic render|software/i.test(r))return flat("software "+r.slice(0,40))}catch(e){}
+tag("full");
+try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){e.interactionId&&e.duration>=300&&++slow>=2&&flat("slow taps "+Math.round(e.duration),1)})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}
+function sample(){if(window.__tqFlat)return;if(document.hidden||document.body.classList.contains("loading"))return void setTimeout(sample,1500);var ts=[],l=0;requestAnimationFrame(function f(t){l&&ts.push(t-l);l=t;ts.length<60&&!document.hidden?requestAnimationFrame(f):ts.length>=30&&(ts.sort(function(a,b){return a-b}),ts[ts.length>>1]>30&&flat("frames "+Math.round(ts[ts.length>>1])+"ms"))})}
+setTimeout(sample,2500),setTimeout(sample,1e4),setTimeout(sample,25e3)}();</script>
 <script>!function(){var f=document.getElementById("contactForm");if(!f||f.__bf)return;f.__bf=1;
 var EP="https://formsubmit.co/ajax/hello@torquestudio.es",tg=f.querySelector(".bk-mode"),kn=tg&&tg.querySelector(".pr-knob"),bs=tg?[].slice.call(tg.querySelectorAll("button")):[];
 function knob(){var b=tg&&tg.querySelector("button.on");if(b&&kn&&b.offsetWidth){kn.style.width=b.offsetWidth+"px";kn.style.transform="translateX("+(b.offsetLeft-5)+"px)"}}
@@ -638,5 +652,5 @@ if(fm.elements._honey.value){fin(em);return}
 btn.disabled=true;btn.classList.add("busy");note.hidden=true;
 var ac=window.AbortController?new AbortController:null;ac&&setTimeout(function(){ac.abort()},15e3);fetch(EP,{method:"POST",signal:ac?ac.signal:void 0,headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({email:em,website:site,task:task,page:location.href.split("?")[0],_subject:"Brief from "+site,_template:"table",_captcha:"false"})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok||String(d.success)!=="true")throw 0})}).then(function(){ev("brief_sent");fin(em)}).catch(function(){note.innerHTML='Couldn’t send it from here. <a href="mailto:hello@torquestudio.es?subject='+encodeURIComponent("Brief from "+site)+'&body='+encodeURIComponent(task+"\n\n"+site)+'">Send the same brief by email</a> to hello@torquestudio.es.';note.hidden=false}).then(function(){btn.disabled=false;btn.classList.remove("busy")})});
 }();</script>
-<script>/* tap hold + slow-tap report (INP), 16 Dec 2026 */!function(){if(!/[?&]nohold\b/.test(location.search)){var h=function(e){var t=e.target;if(t&&t.closest&&t.closest("#heroGrab,#heroLogo3d,canvas#gl"))return;window.__tapHold=performance.now()+100};addEventListener("pointerdown",h,{capture:!0,passive:!0});addEventListener("keydown",h,{capture:!0,passive:!0})}try{var S={};new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(!e.interactionId||e.duration<300)return;var t=e.target,n=t&&t.tagName?(t.id?"#"+t.id:t.tagName.toLowerCase()+(t.classList&&t.classList[0]?"."+t.classList[0]:"")):"?";if(S[n])return;S[n]=1;var c=window.clarity;if(c){c("event","slow_tap");c("set","slow_tap",n+" "+Math.round(e.duration)+"ms wait"+Math.round(e.processingStart-e.startTime)+" js"+Math.round(e.processingEnd-e.processingStart))}})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}}();</script></body>
+<script>/* tap hold + slow-tap report (INP), 16 Dec 2026 */!function(){if(!/[?&]nohold\b/.test(location.search)){var h=function(e){var t=e.target;if(t&&t.closest&&t.closest("#heroGrab,#heroLogo3d,canvas#gl"))return;window.__tapHold=performance.now()+100};addEventListener("pointerdown",h,{capture:!0,passive:!0});addEventListener("keydown",h,{capture:!0,passive:!0})}try{var S={};new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(!e.interactionId||e.duration<300)return;var t=e.target,n=t&&t.tagName?(t.id?"#"+t.id:t.tagName.toLowerCase()+(t.classList&&t.classList[0]?"."+t.classList[0]:"")):"?";if(S[n])return;S[n]=1;var c=window.clarity;if(c){c("event","slow_tap");c("set","slow_tap",(window.__tqGlass||"?")+" | "+n+" "+Math.round(e.duration)+"ms wait"+Math.round(e.processingStart-e.startTime)+" js"+Math.round(e.processingEnd-e.processingStart))}})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}}();</script></body>
 </html>
