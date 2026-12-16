@@ -959,14 +959,14 @@ function build(i){
  var deck=D.length?'<div class="pvd-pin" id="pvdPin"><section class="pvd glass" id="pvd"><div class="pvd-head"><span class="pvd-eye">'+esc(x.deckEye||'Pitch deck')+'</span><span class="pvd-hint"><i></i>Scroll to browse &middot; click to open</span></div><div class="pvd-strip" id="pvdStrip">'+
   D.map(function(a,n){return '<figure class="pvd-item" tabindex="0" role="button" aria-label="'+nm+' slide '+(n+1)+'"><div class="pvd-ph"><img src="'+src(a)+'" alt="'+nm+' slide '+(n+1)+'" draggable="false"><span class="pvd-zoom glass"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 12v5h-5"/></svg></span></div></figure>'}).join('')+
   '</div><div class="pvc-dots pvd-dots" id="pvdDots">'+D.map(function(){return '<b></b>'}).join('')+'</div></section></div>':'';
- e.innerHTML='<div class="pv-anim"><div class="pv-bar"><a class="pv-back" id="pvBack" href="#work" aria-label="Back to the page"><span class="pv-back-ar" aria-hidden="true">←</span><span class="pv-back-t">Back to the page</span></a><a class="pv-cta glass" id="pvContact" href="https://torquestudio.es/#contact">Book a discovery call</a></div>'+
+ e.innerHTML='<div class="pv-anim"><div class="pv-bar"><a class="pv-back" id="pvBack" href="#work" aria-label="Back to the page"><span class="pv-back-ar" aria-hidden="true">←</span><span class="pv-back-t">Back to the page</span></a><a class="pv-cta glass" id="pvContact" href="#contact">Book a discovery call</a></div>'+
   '<div class="pv-wrap"><span class="pv-eye">'+esc(w[1])+' · Concept</span><h2 class="pv-title">'+nm+'</h2>'+(x.tag?'<div class="pv-tag">'+esc(x.tag)+'</div>':'')+(scope?'<div class="pv-scope">'+esc(scope)+'</div>':'')+live+
   (prose?'<div class="pv-body"><div class="pv-prose">'+prose+'</div></div>':'')+caro+deck+
   '<p class="pv-legal">Self-initiated concept by Torque Studio. Not commissioned by the brand shown.</p>'+
   '<a class="pv-next" id="pvNext" href="#work"><span class="pv-next-lab">Next concept</span><span class="pv-next-pill glass"><span class="pv-next-nm">'+esc(nx[0])+'</span><span class="pv-next-ar" aria-hidden="true">→</span></span></a></div></div>';
  e.scrollTop=0;
  carousel();deckStrip();liveSite(i);
- $('pvBack').addEventListener('click',function(ev){ev.preventDefault();close()});
+ $('pvBack').addEventListener('click',function(ev){ev.preventDefault();close()});$('pvContact').addEventListener('click',function(ev){ev.preventDefault();close();setTimeout(function(){var c=$('contact');if(!c)return;var y=Math.max(0,c.getBoundingClientRect().top+scrollY-40);try{scrollTo({top:y,behavior:'instant'})}catch(_){scrollTo(0,y)}},60)});
  $('pvNext').addEventListener('click',function(ev){ev.preventDefault();go((at+1)%W.length)});
  var sk=$('pvSkip');sk&&sk.addEventListener('click',function(){var b=e.querySelector('.pv-body')||$('pvc')||$('pvdPin');b&&e.scrollTo({top:b.getBoundingClientRect().top+e.scrollTop-28,behavior:RM?'auto':'smooth'})});
 }
