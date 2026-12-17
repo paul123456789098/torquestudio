@@ -3,8 +3,10 @@
    P1 fire sim: one sub-step per 60 Hz frame as designed (ceil(F/(1/60)) gave 2 at 60 fps by float rounding),
       and at most 2 sub-steps when frames are slow (no spiral: slower frame -> more passes -> slower frame).
    P2 liquid sim: at most 3 sub-steps a frame (what a 60 Hz frame needs); a slow frame no longer asks for up to 8.
-   P3 sharpness: the quality governor only ever lowered the pixel ratio (2 -> 1, for the whole visit).
-      It now raises it back, 0.25 at a time, after 6 s of fast frames (12 s right after a step down).
+   P3 sharpness and freezes: the quality governor lowered the pixel ratio in 0.25 steps (2 -> 1 in the first 13 s, never back).
+      Each step resizes the canvas, and that call alone blocked the page for 140-350 ms on an M5 (4 freezes on the first screen),
+      while the heavy looks hardly got faster (their cost is the simulation, not the pixels). Desktop now keeps the starting
+      ratio; phones make one step, straight to 1.5, once.
    P4 liquid: the 1.2M-cell grid is built in idle time after start, not in the frame the liquid look begins.
 usage: patch_home.py <in app.js> <out app.js>"""
 import sys
@@ -19,10 +21,8 @@ rep('Bt=Math.max(1,Math.ceil(F/(1/60))),Ae=F/Bt',
     'Bt=Math.max(1,Math.ceil((F=Math.min(F,1/30))*60-.05)),Ae=F/Bt', 'P1 fire substeps')
 rep('for(var E=Math.max(1,Math.ceil(s/.00625)),M=s/E',
     'for(var E=Math.max(1,Math.ceil((s=Math.min(s,.01875))/.00625)),M=s/E', 'P2 liquid substeps')
-rep('a.setPixelRatio(Math.min(Ee?2:innerWidth<=880?1.25:1.5,window.devicePixelRatio||1)),a.toneMapping=Rr',
-    'a.setPixelRatio(Math.min(Ee?2:innerWidth<=880?1.25:1.5,window.devicePixelRatio||1)),a.__pr0=a.getPixelRatio(),a.toneMapping=Rr', 'P3 remember start ratio')
 rep('if(xa=t,window.__tqManual==null&&e>0&&(At.ema+=(e-At.ema)*.05,At.t+=e,At.t>1.5&&At.ema>.024)){var o=a.getPixelRatio(),mn=innerWidth<=880?1.5:1;o>mn+.01&&(a.setPixelRatio(Math.max(mn,o-.25)),At.t=0,At.ema=.016)}',
-    'if(xa=t,window.__tqManual==null&&e>0&&(At.ema+=(e-At.ema)*.05,At.t+=e,At.u=At.ema<.0185?(At.u||0)+e:0,At.t>1.5&&At.ema>.024)){var o=a.getPixelRatio(),mn=innerWidth<=880?1.5:1;o>mn+.01&&(a.setPixelRatio(Math.max(mn,o-.25)),At.t=0,At.u=-6,At.ema=.016)}else if(window.__tqManual==null&&At.u>6&&a.__pr0&&a.getPixelRatio()<a.__pr0-.01){a.setPixelRatio(Math.min(a.__pr0,a.getPixelRatio()+.25)),At.u=0,At.t=0}', 'P3 governor recovers')
+    'if(xa=t,window.__tqManual==null&&e>0&&innerWidth<=880&&(At.ema+=(e-At.ema)*.05,At.t+=e,At.t>1.5&&At.ema>.024)){var o=a.getPixelRatio(),mn=1.5;o>mn+.01&&(a.setPixelRatio(mn),At.t=0,At.ema=.016)}', 'P3 governor: desktop keeps its ratio, phones step once')
 rep('window.__LIQ={u:R,cap:dt,src:er,drops:$e,sim:function(){return N}}',
     'window.__LIQ={u:R,cap:dt,src:er,drops:$e,sim:function(){return N},pre:function(){N||hr();try{var c0=a.getRenderTarget(),rt=new yt(4,4,{type:wt});a.setRenderTarget(rt);a.compileAsync?a.compileAsync(N.sc,N.cam).catch(function(){}):a.compile(N.sc,N.cam);a.setRenderTarget(c0)}catch(e){}}}', 'P4 export prebuild')
 rep('window.__tqDbg={mesh:T,scene:C,renderer:a},pr=!0',
