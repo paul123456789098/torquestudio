@@ -48,5 +48,15 @@ rep(',c.indexOf("liquid")>=0&&setTimeout(',
 #    getShaderInfoLog / getProgramInfoLog blocked the page for ~2.5 s over the first 24 s on an M5)
 rep('n.m&&!n.warmed||(',
     'n.m&&(!n.warmed||(n.kind==="fire"||n.kind==="crystal"||n.kind==="liquid")&&!window.__tqPreOk||n.kind==="fire"&&!window.__tqFireOk||n.kind==="liquid"&&!window.__tqLiqOk&&window.__tqLiqWait())||(', 'P9 gate look change on compiled shaders')
+# P10 no shader error logging in production: three.js asked the GPU for both shader logs and the program log of every new
+#     program (synchronous calls; each one waits for everything the GPU still has to do, up to 0.25 s per call here).
+rep('a=new zr({canvas:j,antialias:!0,alpha:!0})}catch{return}var Ee=',
+    'a=new zr({canvas:j,antialias:!0,alpha:!0})}catch{return}a.debug.checkShaderErrors=!1;var Ee=', 'P10 hero renderer')
+rep('a=new zr({canvas:j,antialias:!0,alpha:!0})}catch{return}a.setPixelRatio(Math.min(devic',
+    'a=new zr({canvas:j,antialias:!0,alpha:!0})}catch{return}a.debug.checkShaderErrors=!1,a.setPixelRatio(Math.min(devic', 'P10 loader renderer')
+# P11 the remaining synchronous step of a new program (reading its uniform list) is done in idle moments, one or two programs
+#     at a time and only once the background compile has finished, instead of inside the first frame that uses it.
+rep(',window.__tqFx=_,window.__tqBl=mt,',
+    ',function(){var W=new Set(),n0=0,run=function(){var ps=a.info.programs||[],c2=0;for(var i=0;i<ps.length&&c2<2;i++){var p=ps[i];if(W.has(p))continue;try{if(p.isReady&&!p.isReady())continue;p.getUniforms();p.getAttributes();W.add(p);c2++}catch(e){W.add(p)}}if(++n0<120)setTimeout(function(){window.requestIdleCallback?requestIdleCallback(run,{timeout:1500}):run()},500)};setTimeout(run,500)}(),window.__tqFx=_,window.__tqBl=mt,', 'P11 idle program warm-up')
 open(dst, 'w', encoding='utf-8').write(s)
 print('ok', len(s))
