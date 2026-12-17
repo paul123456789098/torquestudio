@@ -24,7 +24,7 @@ rep('for(var E=Math.max(1,Math.ceil(s/.00625)),M=s/E',
 rep('if(xa=t,window.__tqManual==null&&e>0&&(At.ema+=(e-At.ema)*.05,At.t+=e,At.t>1.5&&At.ema>.024)){var o=a.getPixelRatio(),mn=innerWidth<=880?1.5:1;o>mn+.01&&(a.setPixelRatio(Math.max(mn,o-.25)),At.t=0,At.ema=.016)}',
     'if(xa=t,window.__tqManual==null&&e>0&&innerWidth<=880&&(At.ema+=(e-At.ema)*.05,At.t+=e,At.t>1.5&&At.ema>.024)){var o=a.getPixelRatio(),mn=1.5;o>mn+.01&&(a.setPixelRatio(mn),At.t=0,At.ema=.016)}', 'P3 governor: desktop keeps its ratio, phones step once')
 rep('window.__LIQ={u:R,cap:dt,src:er,drops:$e,sim:function(){return N}}',
-    'window.__LIQ={u:R,cap:dt,src:er,drops:$e,sim:function(){return N},pre:function(){N||hr();try{var c0=a.getRenderTarget(),rt=new yt(4,4,{type:wt});a.setRenderTarget(rt);a.compileAsync?a.compileAsync(N.sc,N.cam).catch(function(){}):a.compile(N.sc,N.cam);a.setRenderTarget(c0)}catch(e){}}}', 'P4 export prebuild')
+    'window.__LIQ={u:R,cap:dt,src:er,drops:$e,sim:function(){return N},pre:function(){var ok=function(){window.__tqLiqOk=1};try{N||hr();var c0=a.getRenderTarget(),rt=new yt(4,4,{type:wt});a.setRenderTarget(rt);var pz=a.compileAsync?a.compileAsync(N.sc,N.cam):(a.compile(N.sc,N.cam),Promise.resolve());a.setRenderTarget(c0);pz.then(ok,ok)}catch(e){ok()}}}', 'P4 export prebuild')
 rep('window.__tqDbg={mesh:T,scene:C,renderer:a},pr=!0',
     'window.__tqDbg={mesh:T,scene:C,renderer:a},pr=!0,c.indexOf("liquid")>=0&&setTimeout(function(){var f=function(){try{window.__LIQ.pre()}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:4e3}):f()},7e3)', 'P4 schedule prebuild')
 
@@ -39,10 +39,14 @@ rep('return{render:function(L,oe,G,le){',
 #    the light (intensity 0 until the fire shows) changes the lighting setup, so every look warmed before it had to be
 #    compiled again at its first appearance (measured: 0.43 s freeze at the crystal look). Zero intensity adds nothing to a pixel.
 rep('o.t.forEach(function(x){try{a.initTexture(x)}catch{}}),Na(o),l})',
-    'o.t.forEach(function(x){try{a.initTexture(x)}catch{}}),i==="fire"&&!m&&(ga(t,!1),function(){try{if(a.compileAsync){var c0=a.getRenderTarget(),rt=new yt(4,4,{type:wt});a.setRenderTarget(rt);a.compileAsync(C,z).catch(function(){});a.setRenderTarget(c0);a.compileAsync(C,z).catch(function(){})}}catch(e){}}()),Na(o),l})', 'P7 fire controller before warming')
+    'o.t.forEach(function(x){try{a.initTexture(x)}catch{}}),i==="fire"&&!m&&(ga(t,!1),function(){var ok=function(){window.__tqFireOk=1};setTimeout(ok,9e3);try{if(a.compileAsync){var c0=a.getRenderTarget(),rt=new yt(4,4,{type:wt});a.setRenderTarget(rt);var p1=a.compileAsync(C,z);a.setRenderTarget(c0);Promise.all([p1,a.compileAsync(C,z)]).then(ok,ok)}else ok()}catch(e){ok()}}()),Na(o),l})', 'P7 fire controller before warming')
 # P8 start the background compiles right after the letter is ready.
 rep(',c.indexOf("liquid")>=0&&setTimeout(',
-    ',setTimeout(function(){try{_.pre();mt.pre()}catch(e){}},200),window.__tqFx=_,window.__tqBl=mt,c.indexOf("liquid")>=0&&setTimeout(', 'P8 schedule precompile')
+    ',setTimeout(function(){var ok=function(){window.__tqPreOk=1};setTimeout(ok,9e3);try{Promise.all([_.pre(),mt.pre()]).then(ok,ok)}catch(e){ok()}},200),window.__tqLiqWait=function(){if(!window.__tqLiqT){window.__tqLiqT=performance.now()+3e3;try{window.__LIQ.pre()}catch(e){window.__tqLiqOk=1}}return performance.now()<window.__tqLiqT},window.__tqFx=_,window.__tqBl=mt,c.indexOf("liquid")>=0&&setTimeout(', 'P8 schedule precompile')
 
+# P9 a look change starts only when the shaders it needs are compiled (they used to compile inside the frame:
+#    getShaderInfoLog / getProgramInfoLog blocked the page for ~2.5 s over the first 24 s on an M5)
+rep('n.m&&!n.warmed||(',
+    'n.m&&(!n.warmed||(n.kind==="fire"||n.kind==="crystal"||n.kind==="liquid")&&!window.__tqPreOk||n.kind==="fire"&&!window.__tqFireOk||n.kind==="liquid"&&!window.__tqLiqOk&&window.__tqLiqWait())||(', 'P9 gate look change on compiled shaders')
 open(dst, 'w', encoding='utf-8').write(s)
 print('ok', len(s))
