@@ -257,6 +257,154 @@ Anastasiia Odiehova
 
 - [In-house designer vs design subscription for SaaS and iGaming teams: real costs in 2026](https://torquestudio.es/blog/design-subscription-vs-in-house-designer): Hiring a marketing designer for a SaaS or iGaming team? Compare the real 2026 cost of an in-house hire with a design subscription, and see when each fits.
 
+## Blog article: Marketing design subscription in Europe: what should you check?
+
+https://torquestudio.es/blog/marketing-design-subscription-europe · 21 Dec 2026 · Anastasiia Odiehova
+
+Choosing a marketing design subscription in Europe? Check EU VAT invoicing, time zone overlap, language handling and data rules before you sign up.
+
+The right marketing design subscription in Europe for an iGaming or SaaS team is one that invoices you correctly under EU VAT rules, works during your business hours, and can lay out campaigns in every language you sell in, whether that is a promo for five betting markets or a product launch page in three languages. Most design subscriptions on the market are priced in US dollars and run on US or Asian schedules, so check those three things before you compare portfolios. Quality matters too, but a great designer who replies at 2 a.m. your time and sends an invoice your accountant cannot book will still slow your team down.
+
+### Key takeaways
+
+- In ManyPixels' Q4 2026 pricing index of 15 design subscription services, every plan is listed in dollars. Ask about currency and VAT before you sign.
+
+- For B2B services between two EU countries, the invoice must carry your VAT number and the words "reverse charge" (European Commission).
+
+- Time zone overlap decides how fast a request moves. A provider on CET shares a full working day with most EU teams; a US West Coast provider shares almost none.
+
+- A design subscription lays out your copy; it does not translate it. Check that multi-language versions of one asset count as one request or several.
+
+- Spain, and later the whole EU, are moving to mandatory e-invoicing, so a provider's invoicing setup is becoming a compliance question, not a detail.
+
+### How is a marketing design subscription in Europe different?
+
+A marketing design subscription is a flat monthly fee for ongoing design work, such as promo banners, campaign landing pages, ad creatives and pitch decks, delivered through a request queue. The model itself is the same everywhere. What changes for European companies is everything around the design: how you are invoiced, when the team is awake, and how many languages one campaign has to ship in.
+
+Most of the well-known providers were built for the US market. ManyPixels' Q4 2026 pricing index compares 15 services, and all of them publish prices in dollars. That does not make them a bad choice for a European company. It means the EU-specific questions are yours to ask, because the sales page usually will not answer them.
+
+### How should a design subscription invoice an EU company?
+
+A design subscription should invoice an EU company with a full, VAT-compliant invoice that your finance team can book without corrections. If the provider is in another EU country and you are a VAT-registered business, the reverse charge mechanism usually applies: the provider does not charge its local VAT, and you account for VAT in your own country.
+
+According to the European Commission's VAT invoicing rules, a full invoice includes:
+
+- Supplier's and customer's full names and addresses
+
+- Date of issue and a unique sequential invoice number
+
+- Description of the services
+
+- Your VAT identification number, when you are liable for the tax
+
+- The words "reverse charge" when the reverse charge applies
+
+Before signing, check your provider's VAT number in the EU's VIES database and ask for a sample invoice. If the provider sits outside the EU, the rules for importing services apply instead. Your accountant will tell you how that is reported in your country.
+
+Invoicing is also getting stricter. Spain approved Royal Decree 238/2026 for mandatory B2B e-invoicing under the Crea y Crece law in March 2026. According to the Spanish Tax Agency, the obligation starts on 6 October 2027 for companies with a turnover above €8 million and on 6 October 2028 for everyone else. At EU level, the ViDA package adopted on 11 March 2025 brings digital reporting for cross-border B2B transactions from 1 July 2030 (European Commission). A provider who sends a PDF from a template today may need new software tomorrow.
+
+### Which time zone should a European design subscription work in?
+
+A European design subscription should work in, or close to, your own time zone. The EU spans three main time zones: Western European Time in Portugal and Ireland (UTC+0), Central European Time in most countries (UTC+1), and Eastern European Time in Finland, Greece, the Baltics, Romania, Bulgaria and Cyprus (UTC+2). A provider on CET is at most one hour away from any of them.
+
+Here is why overlap matters in practice. In a subscription, a request moves forward through short loops: you brief, the designer asks a question, you answer, a draft comes back, you comment. Every loop that crosses a night costs you a day.
+
+| Provider location | Hours behind or ahead of Madrid (CET) | Shared hours in a 9:00 to 18:00 day | What a revision loop looks like |
+
+| Central Europe (CET) | 0 | Full day | Question at 11:00, answer by lunch |
+| UK, Ireland, Portugal | 1 hour behind | About 8 hours | Same day |
+| US East Coast | 6 hours behind | About 3 hours | Often next day |
+| US West Coast | 9 hours behind | Almost none | Next day, every time |
+| Southeast Asia | 6 to 7 hours ahead | About 2 to 3 hours | Next day for most comments |
+
+Offsets use standard time; they shift by an hour for a few weeks a year when daylight saving starts on different dates.
+
+Some providers advertise "24-hour turnaround" to make up for the gap. That can work for simple, well-briefed tasks. It works badly for a promo that has to be live before Saturday's fixture, or a launch page where the third round of feedback depends on what compliance or legal said this morning.
+
+### Does a design subscription handle multiple languages?
+
+A design subscription handles multiple languages at the layout level, not at the copy level. The designer places your approved text in each version; translating and localising that text is still your job, or your agency's.
+
+That distinction matters more in Europe than anywhere else. CSA Research surveyed 8,709 consumers in 29 countries in 2020 and found that 76% prefer to buy products with information in their own language, and 40% will never buy from websites in other languages. For an operator active in Spain, Germany and Sweden, or a SaaS company selling in Spain, Germany and France, one campaign is three campaigns.
+
+Ask the provider three questions:
+
+- Is a language version of an existing asset a new request, or part of the original one?
+
+- Does the design system include rules for longer text? German and French copy often runs longer than English (W3C).
+
+- Can the team work in your languages in Slack and briefs, or only in English?
+
+### What data and AI rules should you check before you sign?
+
+Check two things: how the provider handles your data, and how it labels AI-generated visuals. If the design work involves personal data, such as customer photos, testimonials with names or email lists for a newsletter design, the provider is processing that data on your behalf. Under Article 28 of the GDPR, that relationship needs a written contract, so ask for a data processing agreement.
+
+AI is the newer question. From 2 August 2026, the EU AI Act's transparency obligations require disclosure of AI-generated or manipulated images that would falsely appear authentic (Cooley, August 2026). If your provider uses AI for product visuals or video, ask how they mark AI content and who decides when a label is needed. A provider who cannot answer has not thought about it yet.
+
+### When is a European design subscription not the right fit?
+
+A design subscription is not the right fit when your design need is a one-off, when you need a new brand identity or print work, or when your team is spread from San Francisco to Singapore and needs someone online around the clock. It is also the wrong tool if your real bottleneck is translation or copywriting: a designer cannot fix copy that is not ready.
+
+| Your situation | Best fit | Why |
+
+| Steady flow of campaign assets in 1 to 3 EU markets | Design subscription in your time zone | Same-day loops, one invoice, one queue |
+| One rebrand or new visual identity | Branding agency | Strategy work, a fixed project |
+| Occasional small tasks, a few per quarter | Freelancer | No monthly commitment |
+| Global team needing coverage in all time zones | Large distributed provider or in-house team | Follows the sun |
+| Heavy print production | Print studio | Specialist knowledge of print |
+
+For a closer look at the other options, see design subscription vs in-house designer and freelancer, agency or design subscription.
+
+### How do you test a design subscription before committing?
+
+Test a design subscription with one real request from your current backlog, not a sample brief. Send something with a clear deadline, such as a promo banner set for a real fixture or a feature launch page in two languages, and track four things:
+
+- Response time: how long until the first question or confirmation arrives during your working day.
+
+- Invoice: does the first invoice pass your finance team without a correction.
+
+- Language handling: does the second language version keep the layout intact.
+
+- Revision quality: does each round address all comments, or do the same issues come back.
+
+A paid pilot is the cleanest way to run this test: a short, fixed-price period with real requests shows you all four things before you commit to a monthly plan.
+
+### How we do it at Torque
+
+Torque Studio is a design subscription for iGaming and SaaS marketing teams, based in Barcelona. We work 10:00 to 18:00 CET, Monday to Friday, price in euros and invoice from Spain. Communication runs in Slack, and I own the queue and the deadlines: about 60% of requests come back the same day, the rest within 3 working days. Week one goes to building the client's design system, and every later request builds on it. Language versions of the same brand stay inside the plan – for one iGaming client we shipped 6 ad sets in 4 languages within a month. Each request includes 3 revision rounds. Ignition covers static work: ad creatives, social posts and decks. Cruise adds AI video, motion design and one campaign landing page a month, built in HTML, so you do not need a developer. If you would rather test first, there is a paid 2-week pilot for €900. Torque Studio does not do branding or full websites inside the subscription.
+
+### FAQ
+
+**Do I pay VAT on a design subscription from another EU country?**
+If you are a VAT-registered business and the provider is in another EU country, the reverse charge usually applies. The provider invoices without its local VAT and adds the words "reverse charge", and you account for the VAT in your own return. Confirm the treatment with your accountant.
+
+**Is a US design subscription a problem for a European company?**
+Not by itself. The usual friction is time zone overlap, dollar pricing and invoices that do not match EU requirements. If your requests are simple and well briefed, a US provider can work well.
+
+**Can one subscription cover campaigns in several European languages?**
+Yes, at the layout level. The provider places your approved copy in each language version, but translation is usually not included. Ask upfront whether language versions count as separate requests.
+
+**Do I need a data processing agreement with my design provider?**
+If the provider handles personal data for you, such as customer photos, names or contact lists, Article 28 of the GDPR requires a written contract. If the work uses only your own brand assets and stock imagery, it often does not apply. Your data protection officer can confirm.
+
+**Do AI-generated visuals in my ads need a label in the EU?**
+Since 2 August 2026, the EU AI Act requires disclosure for AI-generated or manipulated images that would falsely appear authentic. Standard edits are treated differently from fully generated realistic scenes. Ask your provider how they flag AI content and check with your legal team.
+
+**How long until a new design subscription is fully productive?**
+Expect the first week to go to setup: brand assets, templates and a design system. From then on, requests should move faster because each one builds on the same foundation.
+
+Discovery call · 20 min
+Does a design subscription fit your calendar and markets?
+Book a short discovery call with Torque Studio, or start with the 2-week pilot for €900.
+
+Book a discovery call ↗
+
+20min
+
+Anastasiia Odiehova is Head of Operations at Torque Studio, where she owns the request queue, deadlines and client communication.
+
+Last updated: 21.12.2026
+
 ## Blog article: Is There a Design Subscription for iGaming and Betting Brands?
 
 https://torquestudio.es/blog/design-subscription-for-igaming · 25 Nov 2026 · Pavlo Lobodiuk
