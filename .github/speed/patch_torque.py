@@ -18,7 +18,18 @@ canvas back, ask if a shader linked) stops the page until the GPU catches up - 1
                 (checkShaderErrors): getProgramParameter up to 104 ms a call. Off, as on the home page since 16 Dec.
   T4 home       the loader's 3D letter compiled its shaders inside its first frame (one 674 ms callback at the end of
                 app.js). It compiles in the background first (compileAsync) and starts turning when ready.
-Nothing here changes what is drawn. Every patch is an exact, unique string replacement."""
+  T5 niche      the hero's shadow map was 4096 x 4096 and was redrawn on nearly every frame (measured: with that pass
+                skipped the first screen went from 73-82 to 82-97 frames a second on an M5, and the page's own governor
+                had already lowered the canvas from 1890 to 1285 px wide to keep up). It is 2048 x 2048 now with the
+                blur radius halved (7 -> 3.5 texels), so the shadow is as soft, over the same distance, as before; the
+                pass shades a quarter of the pixels. This is the one patch that can change pixels: shadow edges only.
+  T6 niche      the four 3D icons of "How it works" have their own WebGL context. It was created, sized and drawn for
+                the first time the moment the section came within 1800 px, i.e. in the middle of a scroll (measured on an
+                M5: 263-367 ms in getContext, then 235 ms in the render loop on the first frame). Now the context is
+                created in the first pause of the scroll (at most 2.4 s later, at once if the icons are already on screen),
+                and the first frame of all four icons is drawn right after their shaders are ready, before the icons are
+                switched on, so that work is no longer inside a scroll frame.
+Apart from T5 nothing here changes what is drawn. Every patch is an exact, unique string replacement."""
 import hashlib, os, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -67,6 +78,35 @@ for js, main, lut in (('design-for-igaming/app.js', 'at', 'gs=new Mr('), ('desig
     j = f.s.index(',32,32,32)', i) + len(',32,32,32)')
     f.s = f.s[:j] + ')' + f.s[j:]
     f.rep('}catch{return}h.toneMapping=' + main + '.toneMapping,', '}catch{return}h.debug.checkShaderErrors=!1,h.toneMapping=' + main + '.toneMapping,', 'T3 second renderer')
+    f.save()
+
+# T5 niche hero shadow
+for js in ('design-for-igaming/app.js', 'design-for-saas/app.js'):
+    f = File(js)
+    f.rep('.shadow.mapSize.set(4096,4096);', '.shadow.mapSize.set(2048,2048);', 'T5 shadow size')
+    f.rep('.shadow.radius=7;', '.shadow.radius=3.5;', 'T5 shadow radius')
+    f.save()
+
+# T6 niche icon renderer: create in a scroll pause, draw the first frame before switching on
+import re as _re
+for js in ('design-for-igaming/app.js', 'design-for-saas/app.js'):
+    f = File(js)
+    t = f.s
+    wm = _re.findall(r'(\w+)=e\.some\(Boolean\)\?1:0', t); assert len(wm) == 1, (js, 'T6 wm', wm)
+    wait = 'for(let w=0;w<16&&!%s&&performance.now()<(window.TQ&&window.TQ.quiet||0);w++)await new Promise(N=>setTimeout(N,150));' % wm[0]
+    a = _re.findall(r'let \w+,\w+;try\{\w+=document\.createElement\("canvas"\),\w+=new \w+\(\{canvas:\w+,antialias:!0,alpha:!0,powerPreference:"high-performance"\}\)\}catch\{return\}', t)
+    assert len(a) == 1, (js, 'T6 ctx', a)
+    f.rep(a[0], wait + a[0], 'T6 create in a pause')
+    b = _re.search(r'Promise\.all\((\w+)\.map\((\w+)=>(\w+)\.compileAsync\(\2\.sc,(\w+)\)\.catch\(\(\)=>\{\}\)\)\)\.then\(\(\)=>\{(\w+)=1\}\)', t)
+    c = _re.search(r'(\w+)\.copy\((\w+)\.value\),\2\.value\.set\(0,0,0\),\w+\.forEach\(', t)
+    d = _re.search(r'(\w+)\.setViewport\((\w+)\*(\w+),0,\3,\3\),\1\.setScissor\(\2\*\3,0,\3,\3\),\1\.render\((\w+)\.sc,(\w+)\)', t)
+    assert b and c and d, (js, 'T6 shape')
+    T, h, m, A = b.group(1), b.group(3), b.group(4), b.group(5); G, V = c.group(1), c.group(2); P = d.group(3)
+    assert d.group(1) == h and d.group(5) == m
+    warm = ('.then(async()=>{' + wait + 'try{' + G + '.copy(' + V + '.value),' + V + '.value.set(0,0,0),' + T + '.forEach((b,u)=>{' + h + '.setViewport(u*' + P + ',0,' + P + ',' + P + '),'
+            + h + '.setScissor(u*' + P + ',0,' + P + ',' + P + '),' + h + '.render(b.sc,' + m + ')}),' + V + '.value.copy(' + G + ')}catch{}' + A + '=1})')
+    old = b.group(0)
+    f.rep(old, old[:old.index('.then(')] + warm, 'T6 first frame early')
     f.save()
 
 for page, js in pages.items():
