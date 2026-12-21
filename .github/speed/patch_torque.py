@@ -29,6 +29,15 @@ canvas back, ask if a shader linked) stops the page until the GPU catches up - 1
                 created in the first pause of the scroll (at most 2.4 s later, at once if the icons are already on screen),
                 and the first frame of all four icons is drawn right after their shaders are ready, before the icons are
                 switched on, so that work is no longer inside a scroll frame.
+  T7 niche      three.js reads a shader's uniform and attribute tables the first time it draws with it, inside the frame
+                (getProgramParameter / getActiveUniform: a synchronous question to the GPU process; measured on an M5:
+                231 calls, 332 ms in total, 104 ms the longest). In the lab 15 of 26 shaders were first used inside a
+                frame, 14-23 s after they had been compiled. Now the tables are read where the shaders are compiled
+                ahead: under the loader for the first look, and one shader per idle moment for each later look.
+  T8 niche      every hero word builds its letters with a new material and disposes the old word's materials; when the
+                last one goes, three.js deletes the shader, and the next word compiles and links it again inside a frame
+                (lab: 2 links inside frames in 70 s, same shader both times). The letters' materials are no longer
+                disposed (they hold no textures; geometry still is), so the shader is compiled once.
 Apart from T5 nothing here changes what is drawn. Every patch is an exact, unique string replacement."""
 import hashlib, os, re
 
@@ -107,6 +116,26 @@ for js in ('design-for-igaming/app.js', 'design-for-saas/app.js'):
             + h + '.setScissor(u*' + P + ',0,' + P + ',' + P + '),' + h + '.render(b.sc,' + m + ')}),' + V + '.value.copy(' + G + ')}catch{}' + A + '=1})')
     old = b.group(0)
     f.rep(old, old[:old.index('.then(')] + warm, 'T6 first frame early')
+    f.save()
+
+# T7 niche: read shader tables where the shaders are compiled ahead; T8: keep the letters' shader
+for js in ('design-for-igaming/app.js', 'design-for-saas/app.js'):
+    f = File(js)
+    t = f.s
+    rd = _re.findall(r'\(async\(\)=>\{await \w+\.ready;', t); assert len(rd) == 1, (js, 'T7 ready', rd)
+    fc = _re.findall(r'try\{await (\w+)\.compileAsync\((\w+),(\w+)\)\}catch\{\}', t); assert len(fc) == 1, (js, 'T7 first', fc)
+    R = fc[0][0]
+    f.rep(rd[0], rd[0] + 'let __W=new Set,__pw=async y=>{for(let p of[...(' + R + '.info.programs||[])]){if(__W.has(p))continue;try{if(p.isReady&&!p.isReady())continue}catch{}y&&await y();'
+          'try{p.getUniforms(),p.getAttributes()}catch{}__W.add(p)}};', 'T7 helper')
+    cp = _re.findall(r'await \w+\("compiled"\),', t); assert len(cp) == 1, (js, 'T7 compiled', cp)
+    f.rep(cp[0], 'await __pw(),' + cp[0], 'T7 first look')
+    w = _re.search(r'try\{await (\w+)\.compileAsync\((\w+)\.g,\w+,\w+\)\}catch\{\}(await \w+\(\2\))', t); assert w and w.group(1) == R, (js, 'T7 warm')
+    idle = _re.findall(r'\(async\(\)=>\{let (\w+)=\(\)=>new Promise\(', t); assert len(idle) == 1, (js, 'T7 idle', idle)
+    old = w.group(0)
+    f.rep(old, old[:-len(w.group(3))] + 'await __pw(' + idle[0] + ');' + w.group(3), 'T7 later looks')
+    d = _re.findall(r'(\w)\.geometry&&\(\1\.geometry\.dispose\(\),\1\.material\.dispose\(\)\)', t); assert len(d) == 1, (js, 'T8', d)
+    v = d[0]
+    f.rep(v + '.geometry&&(' + v + '.geometry.dispose(),' + v + '.material.dispose())', v + '.geometry&&' + v + '.geometry.dispose()', 'T8 keep the letters shader')
     f.save()
 
 for page, js in pages.items():
