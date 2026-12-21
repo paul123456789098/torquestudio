@@ -38,6 +38,7 @@ Concept projects – self-initiated work that shows how we think and build.
 
 ## Blog
 
+- [Marketing design subscription in Europe: what should you check?](https://torquestudio.es/blog/marketing-design-subscription-europe): Choosing a marketing design subscription in Europe? Check EU VAT invoicing, time zone overlap, language handling and data rules before you sign up.
 - [Is There a Design Subscription for iGaming and Betting Brands?](https://torquestudio.es/blog/design-subscription-for-igaming): Yes. A design subscription for iGaming covers promo banners, bonus art, campaign landing pages and A/B creatives with fixed dates. Here is when it fits.
 - [Design subscription vs freelancer vs agency for SaaS and iGaming marketing teams](https://torquestudio.es/blog/design-subscription-vs-freelancer-vs-agency): Design subscription vs freelancer vs agency: compare cost, speed and management load for a SaaS or iGaming marketing team in 2026.
 - [How to write a design brief for a promo or a product launch (iGaming and SaaS examples)](https://torquestudio.es/blog/how-to-write-a-design-brief): How to write a design brief for a betting promo or a SaaS launch: the 8 fields every brief needs, two filled-in examples and the mistakes that cost revisions.

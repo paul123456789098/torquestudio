@@ -45,9 +45,15 @@
   </url>
   <url>
     <loc>https://torquestudio.es/blog/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://torquestudio.es/blog/marketing-design-subscription-europe</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://torquestudio.es/blog/design-subscription-for-igaming</loc>
