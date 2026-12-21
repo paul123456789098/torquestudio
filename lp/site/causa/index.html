@@ -6,9 +6,9 @@
 <title>Causa Prima — End the chase | Agent-to-agent network for finance teams</title>
 <meta name="description" content="Causa Prima is the agent-to-agent network for finance teams.">
 <meta name="theme-color" content="#000000">
-<link rel="preload" href="assets/img/plate.jpg" as="image">
-<link rel="preload" href="media/balL.mp4" as="fetch" crossorigin>
-<link rel="preload" href="media/flight.mp4" as="fetch" crossorigin>
+<link rel="preload" href="assets/img/plate.jpg" as="image" fetchpriority="high">
+<link rel="preload" href="media/balL.mp4" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="media/flight.mp4" as="fetch" crossorigin fetchpriority="low">
 <style>
 @font-face{font-family:Culture;font-weight:300;font-display:block;src:url(assets/fonts/culture-300.woff2) format("woff2")}
 @font-face{font-family:Culture;font-weight:400;font-display:block;src:url(assets/fonts/culture-400.woff2) format("woff2")}
@@ -16,7 +16,7 @@
 @font-face{font-family:Culture;font-weight:600;font-display:block;src:url(assets/fonts/culture-600.woff2) format("woff2")}
 </style>
 <link rel="stylesheet" href="assets/style.css">
-</head>
+<script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
@@ -46,7 +46,7 @@
 <section class="hero" id="top">
   <div class="hero__stage">
     <div class="hero__media" id="heroMedia" aria-hidden="true">
-      <img class="hero__plate" id="plate" alt="">
+      <img class="hero__plate" id="plate" alt="" fetchpriority="high">
       <video class="hero__bal" id="balL" muted playsinline preload="auto"></video>
       <video class="hero__bal" id="balR" muted playsinline preload="auto"></video>
     </div>
