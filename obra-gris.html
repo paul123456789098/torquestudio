@@ -11,6 +11,12 @@
 
 <script>document.documentElement.className+=" js";</script>
 <meta name="theme-color" content="#0a0b0c">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/e316bd8d32ac.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/08079de55c44.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/dc3a0c0e201e.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/849d8918efee.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/8b94792d545c.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/7d2692a95b42.woff2">
 
 <link rel="alternate" type="text/markdown" href="/llms.txt">
 
@@ -508,6 +514,12 @@ footer{max-width:calc(var(--maxw) + 2*clamp(16px,3vw,44px));margin:0 auto;paddin
   .hero-foot{opacity:1;transform:none}
   .reveal{opacity:1!important;transform:none!important}
 }
+
+/* Хром: подпись сцены — отдельный слой (will-change:opacity), за плашками внутри него пусто, и стекло у них считало пустоту:
+   четыре лишних прохода в каждом кадре ленты. Разница с выключенным — 2 из 255. В Сафари и Файрфоксе всё остаётся как было */
+@supports (backdrop-filter:blur(2px) url(#glassRefract)) and (not (-moz-appearance:none)) and (not (font:-apple-system-body)){
+  .scene-copy .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 <style id="embed-layer-fix">.scrim{z-index:3!important}.scene-copy{z-index:6!important}</style>
 <!-- tqc:css --><style id="tqc-css">
@@ -729,11 +741,12 @@ function buildSheet(svg){
   if(!svg) return function(){};
   var NS='http://www.w3.org/2000/svg';
   var items=[];
-  function node(tag,at,cls){ var n=document.createElementNS(NS,tag);
-    for(var k in at) n.setAttribute(k,at[k]); if(cls) n.setAttribute('class',cls);
-    svg.appendChild(n); return n; }
-  function path(d,cls,a,b){ var n=node('path',{d:d},cls); var len=n.getTotalLength()||1;
-    n.style.strokeDasharray=len; n.style.strokeDashoffset=len;
+  function make(tag,at,cls){ var n=document.createElementNS(NS,tag);
+    for(var k in at) n.setAttribute(k,at[k]); if(cls) n.setAttribute('class',cls); return n; }
+  function node(tag,at,cls){ return svg.appendChild(make(tag,at,cls)); }
+  /* длину меряем до вставки в документ: внутри него каждый замер заново раскладывал всю страницу */
+  function path(d,cls,a,b){ var n=make('path',{d:d},cls); var len=n.getTotalLength()||1;
+    n.style.strokeDasharray=len; n.style.strokeDashoffset=len; svg.appendChild(n);
     items.push({n:n,len:len,a:a,b:b}); return n; }
   function fade(n,a,b){ n.style.opacity=0; items.push({n:n,a:a,b:b,f:1}); return n; }
   function circ(cx,cy,r){ return 'M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0'; }
@@ -997,13 +1010,15 @@ addEventListener('pointermove',function(e){ PTR.x=e.clientX; PTR.y=e.clientY; },
     var r=worldEl.getBoundingClientRect();       /* кадр непрозрачный и накрывает лист целиком */
     return r.top<innerHeight*0.12 && r.bottom>innerHeight*0.88;
   }
-  var sraf=0;
-  function skick(){ if(!sraf && !reduce) sraf=requestAnimationFrame(draw); }
+  var sraf=0, stim=0;
+  function skick(){ if(!sraf && !stim && !reduce) sraf=requestAnimationFrame(draw); }
   function draw(now){
     sraf=0;
+    if(now-last<33){ skick(); return; }
     if(hidden()) return;          /* лист полностью закрыт кадром — цикл не крутим вовсе */
-    sraf=requestAnimationFrame(draw);
-    if(now-last<33) return; last=now;
+    /* лист рисуется раз в 33 мс: между рисованиями спим, а не будим страницу на каждом обновлении экрана */
+    stim=setTimeout(function(){ stim=0; skick(); },24);
+    last=now;
     warm += (warmT-warm)*0.05;
     ctx.clearRect(0,0,W,H);
 
@@ -1090,7 +1105,7 @@ sizeWorld(); addEventListener('resize',sizeWorld,{passive:true});
 world.innerHTML = '<div class="stage">'
  + '<div class="scene-frame" id="film">'
  +   '<canvas class="cam"></canvas>'
- +   '<video id="filmv" muted playsinline preload="auto" poster="'+(SCENES[0].still||'')+'"></video>'
+ +   '<video id="filmv" muted playsinline preload="auto"></video>'
  +   '<div class="scrim"></div>'
  + '</div>'
  + SCENES.map(function(s,i){
@@ -1106,13 +1121,12 @@ document.getElementById('rail').innerHTML = SCENES.map(function(s){
 }).join('');
 
 document.getElementById('rows').innerHTML = WORK.map(function(w,i){
-  var cov=COVERS[i];
   var vid=FLYS[i];
   var facts=w[9].map(function(f){ return '<dt>'+f[0]+'</dt><dd>'+f[1]+'</dd>'; }).join('');
   return '<article class="sheet reveal" tabindex="0" role="button" aria-expanded="false" aria-label="'+w[0]+'">'
    + '<div class="sheet-front glass">'
    + '<div class="sheet-vis" style="background-image:linear-gradient(140deg,'+w[5]+','+w[6]+')">'
-   +   '<b style="background-image:url('+cov+')"></b>'
+   +   '<b></b>'
    +   '<u>SHEET ' + ('0'+(i+1)).slice(-2) + '</u></div>'
    + '<div class="sheet-body"><h4>'+w[0]+'</h4>'
    +   '<div class="sheet-tb">'
@@ -1122,13 +1136,24 @@ document.getElementById('rows').innerHTML = WORK.map(function(w,i){
    +     '<div><span>Year</span><b>'+w[2]+' · '+w[4]+'</b></div>'
    +   '</div></div></div>'
    + '<div class="sheet-back glass">'
-   +   '<div class="bk-vis"><video muted loop playsinline preload="none" data-src="'+vid+'" poster="'+cov+'"></video>'
+   +   '<div class="bk-vis"><video muted loop playsinline preload="none" data-src="'+vid+'"></video>'
    +     '<span class="bk-tag">FLYOVER</span></div>'
    +   '<div class="bk-body"><h5>'+w[0]+'</h5>'
    +     '<dl class="bk-facts">'+facts+'</dl>'
    +     '<p>'+w[8]+'</p></div>'
    + '</div></article>';
 }).join('');
+
+/* обложки (1,3 МБ) лежат ниже ленты: на старте не спорят с её первыми кадрами. Ставятся, как только лента скачала
+   редкую сетку, или раньше, если до раздела осталось два с половиной экрана */
+var coversOn=false;
+function showCovers(){ if(coversOn) return; coversOn=true;
+  document.querySelectorAll('#rows .sheet').forEach(function(el,i){
+    el.querySelector('.sheet-vis b').style.backgroundImage='url('+COVERS[i]+')';
+    el.querySelector('.sheet-back video').poster=COVERS[i]; }); }
+(function(){ if(!window.IntersectionObserver){ showCovers(); return; }
+  var io=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })){ io.disconnect(); showCovers(); } },{rootMargin:'250% 0px'});
+  io.observe(document.getElementById('rows')); })();
 
 /* карточка раскрывается вниз: сверху облёт дроном, под ним описание */
 (function(){
@@ -1168,11 +1193,23 @@ document.getElementById('rows').innerHTML = WORK.map(function(w,i){
     if(el.__f==null) measure(el);
     el.style.height=(el.classList.contains('open')?el.__b:el.__f)+'px';
   }
-  function layout(){ host.querySelectorAll('.sheet').forEach(function(el){ measure(el); size(el); }); }
+  /* все карточки разом: записали, прочитали, записали. По одной браузер пересчитывал сетку восемнадцать раз за вызов */
+  function layout(){ var a=[].map.call(host.querySelectorAll('.sheet'),function(el){
+      return {el:el,f:el.querySelector('.sheet-front'),vis:el.querySelector('.bk-vis'),body:el.querySelector('.bk-body')}; });
+    a.forEach(function(o){ o.el.style.height=''; });
+    a.forEach(function(o){ o.el.__f=o.f.offsetHeight; });
+    a.forEach(function(o){ o.vis.style.height=o.el.__f+'px'; });
+    a.forEach(function(o){ o.el.__b=o.el.__f+o.body.offsetHeight; });
+    a.forEach(function(o){ size(o.el); }); }
   layout(); setTimeout(layout,400); setTimeout(layout,1200);
   addEventListener('load',layout);
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(layout);
   var rt; addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(layout,160); },{passive:true});
+  /* облёт в раскрытой карточке играет, только пока карточка на экране */
+  var eye=window.IntersectionObserver&&new IntersectionObserver(function(es){ es.forEach(function(e){
+    var el=e.target, v=el.querySelector('.sheet-back video'), b=e.boundingClientRect; if(!v||!v.src||!el.classList.contains('open')) return;
+    if(b.bottom<=0||b.top>=innerHeight) v.pause(); else if(v.paused){ var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); } }); });
+  if(eye) host.querySelectorAll('.sheet').forEach(function(el){ eye.observe(el); });
   host.addEventListener('click',function(e){ var el=e.target.closest('.sheet'); if(el) toggle(el); });
   host.addEventListener('keydown',function(e){
     if(e.key!=='Enter'&&e.key!==' ') return;
@@ -1363,95 +1400,152 @@ document.querySelectorAll('.scene-copy').forEach(function(el){ copies.push({el:e
 /* запасная камера собирается только если кадры не доехали — на старте её никто не строит */
 function camFor(i){ if(!cams[i]) cams[i]=makeCamera(camCanvas,SCENES[i].mood,i+1,i); return cams[i]; }
 
-/* на телефоне полный секвенс — это 14 МБ и 240 запросов по мобильной сети:
-   берём каждый второй кадр (разница в движении не читается) и держим меньше потоков */
-var FILM_MOB = matchMedia('(max-width:760px)').matches;
-var FILM={dir:'assets/frames/', count:241, pad:3, step:FILM_MOB?2:1, imgs:[], loaded:0, ok:false, last:-1, ctx:null, W:0,H:0,
+/* ---------------- лента кадров ----------------
+   Три правила, чтобы прокрутка не ждала:
+   1. Кадр скачивается один раз и лежит в памяти сжатым (8 МБ на всю ленту), повторных запросов нет.
+   2. Раскодирует отдельный поток и заранее. Главный поток только кладёт готовые пиксели на холст, и только когда кадр сменился.
+   3. Раскодированным держим окно вокруг текущего места: кадр весит 3,6 МБ, вся лента заняла бы 880.
+   Порядок загрузки: начало ленты, потом каждый восьмой кадр по всей длине, потом остальные от текущего места наружу. */
+var FILM_MOB = matchMedia('(max-width:760px)').matches;   /* на телефоне берём каждый второй кадр: разница в движении не читается */
+var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stopped:false, last:-1, lastReq:0, ctx:null, W:0,H:0,
   DPR:Math.min(devicePixelRatio||1,FILM_MOB?1:1.6)};
-FILM.wanted=function(i){ return FILM.step===1 || i%FILM.step===0 || i===FILM.count-1; };
 (function(){
   var cv=document.createElement('canvas'); cv.className='film'; filmEl.insertBefore(cv,filmEl.firstChild);
   FILM.cv=cv; FILM.ctx=cv.getContext('2d',{alpha:false});
-  function size(){ var r=cv.getBoundingClientRect(); if(!r.width) return;
+
+  var N=FILM.count, STEP=FILM.step, FW=1280, FH=712;       /* размер исходного кадра */
+  var SMALL=FILM_MOB||matchMedia('(pointer:coarse)').matches;
+  var AHEAD=SMALL?10:16, SPARE=SMALL?6:10;                 /* окно раскодированного: вперёд по ходу и запас вокруг */
+  var LOADS=FILM_MOB?4:6, DECODES=SMALL?2:3, COARSE=8;
+  var state=[], box=[], pix=[], busy=[], tries=[];         /* state: 0 не скачан, 1 качается, 2 лежит сжатым в box, 3 не вышло; pix — раскодированные */
+  var loading=0, decoding=0, wish=[], wished={}, dest=0, dir=1, far=false, asked=0, crop={x:0,w:0}, decode, thread=null, level=0;
+  for(var n=0;n<N;n++){ state.push(0); pix.push(null); busy.push(0); tries.push(0); }
+
+  /* скачиваем обычным запросом с низким приоритетом; сжатый кадр остаётся в box */
+  function fetchFrame(i){
+    fetch(FRAMES[i],{priority:'low'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); })
+      .then(function(b){ box[i]=b; got(i); },function(){ lost(i); });
+  }
+  /* раскодирование живёт в отдельном потоке; если он недоступен, та же функция работает в этом */
+  function decoder(post){
+    return function(m){
+      (m.w?createImageBitmap(m.b,m.x,0,m.w,m.h):createImageBitmap(m.b))
+        .then(function(p){ post({i:m.i,p:p,x:m.w?m.x:0,w:p.width},[p]); },function(){ post({i:m.i}); });
+    };
+  }
+  /* три ступени: отдельный поток; тот же код на странице; обычные картинки с decode() заранее (файл открыт с диска, старый браузер).
+     Ступень не справилась — всё, что ей отдали, уходит следующей */
+  function open(l){ level=l;
+    if(thread){ thread.onmessage=thread.onerror=null; thread.terminate(); thread=null; }
+    for(var i=0;i<N;i++) busy[i]=0; decoding=0;
+    function back(m){ if(level===l) ready(m); }                                       /* запоздавший ответ прежней ступени не в счёт */
+    if(l<2&&!window.createImageBitmap) level=l=2;
+    if(l===0) try{
+      thread=new Worker(URL.createObjectURL(new Blob(['var d=('+decoder+')(function(m,t){postMessage(m,t||[])});onmessage=function(e){d(e.data)}'],{type:'text/javascript'})));
+      thread.onmessage=function(e){ back(e.data); };
+      thread.onerror=function(){ open(1); work(); };
+      decode=function(m){ thread.postMessage(m); };
+      return;
+    }catch(e){ level=l=1; }
+    decode=l===1?decoder(back):function(m){
+      var im=m.b, put=function(){ back({i:m.i,p:im,x:0,w:im.width}); }, dec=function(){ if(im.decode) im.decode().then(put,put); else put(); };
+      if(im.tagName) dec(); else { im=new Image(); im.onload=dec; im.onerror=function(){ back({i:m.i}); }; im.src=URL.createObjectURL(m.b); } };
+  }
+  if(location.protocol==='file:'||!window.fetch) fetchFrame=function(i){ var im=new Image(); im.decoding='async';
+    im.onload=function(){ box[i]=im; got(i); }; im.onerror=function(){ lost(i); }; im.src=FRAMES[i]; };
+
+  /* на узком экране от кадра видна середина: раскодированным держим только её, это вчетверо меньше памяти */
+  function frame(){ var cw=FILM.W*FILM.DPR, ch=FILM.H*FILM.DPR, sc=Math.max(cw/FW,ch/FH);
+    return {cw:cw,ch:ch,sc:sc,x:(cw-FW*sc)/2,y:(ch-FH*sc)/2}; }
+  function setCrop(){ var g=frame(), need=g.cw/g.sc;
+    if(need>FW*0.7){ crop={x:0,w:0}; return; }
+    var x=Math.max(0,Math.floor((FW-need)/2)-4); crop={x:x,w:FW-2*x}; }
+  function fits(p){ return p.w>=FW || (crop.w>0 && p.x<=crop.x && p.x+p.w>=crop.x+crop.w); }
+
+  function size(){ var r=cv.getBoundingClientRect(); if(!r.width||(r.width===FILM.W&&r.height===FILM.H)) return;
     FILM.W=r.width; FILM.H=r.height; cv.width=r.width*FILM.DPR; cv.height=r.height*FILM.DPR;
-    FILM.last=-1; }
+    FILM.last=-1; setCrop(); if(decode){ work(); paint(); } }              /* холст после смены размера пуст: рисуем сразу, до показа */
   if(window.ResizeObserver) new ResizeObserver(size).observe(cv); else addEventListener('resize',size);
   size();
 
-  function name(i){ return FRAMES[i]; }
-  var queue=[], inFlight=0, MAX=FILM_MOB?4:6;
-  for(var i=0;i<FILM.count;i++){ FILM.imgs.push(null); }
-  /* сначала первые кадры (они же постер), дальше — от текущей позиции наружу:
-     на медленном канале нужный кадр приходит раньше соседних, картинка та же */
-  (function(){ var head=[],rest=[];
-    for(var i=0;i<FILM.count;i++){ if(!FILM.wanted(i)) continue; (i<16?head:rest).push(i); }
-    queue=head.concat(rest); })();
-  FILM.prioritise=function(idx){
-    if(queue.length<2) return;
-    queue.sort(function(a,b){ return Math.abs(a-idx)-Math.abs(b-idx); });
-  };
-  /* декодированный кадр весит мегабайты: держим окно вокруг текущей позиции,
-     остальное отпускаем — иначе 181 кадр кладёт вкладку на телефоне */
-  var KEEP=64;
-  FILM.trim=function(idx){
-    if(FILM.loaded<=KEEP) return;
-    for(var i=0;i<FILM.count;i++){
-      if(FILM.imgs[i] && Math.abs(i-idx)>KEEP/2){
-        FILM.imgs[i].src=''; FILM.imgs[i]=null; FILM.loaded--;
-        if(queue.indexOf(i)<0 && FILM.wanted(i)) queue.push(i);
-      }
-    }
-  };
+  function at(p){ var i=Math.round(p*(N-1)); return i-i%STEP; }
+  function drop(i){ var p=pix[i]; pix[i]=null; if(p&&p.p.close) p.p.close(); }
+
+  /* что понадобится: этот кадр, те, через которые пройдёт доводка (её путь известен наперёд), и соседи места, где она встанет */
+  function plan(p,to){
+    wish=[]; wished={};
+    function add(i){ if(i>=0&&i<N&&!wished[i]){ wished[i]=1; wish.push(i); } }
+    add(at(p)); dest=at(to); if(far) return;
+    for(var k=0,q=p-to;k<14&&Math.abs(q)>0.002;k++){ q*=reduce?0:0.84; add(at(to+q)); }
+    for(var s=0;s<=AHEAD;s++){ add(dest+dir*s*STEP); if(s%2===0) add(dest-dir*(s/2)*STEP); }
+  }
+  function keep(i){ return wished[i] || (!far && Math.abs(i-FILM.lastReq)<=SPARE*STEP); }
+  function sweep(){ for(var i=0;i<N;i++) if(pix[i]&&!keep(i)) drop(i); }
+
+  /* следующий кадр на загрузку */
+  function next(){
+    for(var j=0;j<wish.length;j++) if(state[wish[j]]===0&&(engaged||wish[j]<16)) return wish[j];
+    if(!engaged) return -1;
+    var best=-1, bs=1e9, i, d, c;
+    for(i=0;i<N;i+=STEP){ if(state[i]) continue;
+      d=(i-FILM.lastReq)*dir; c=(i%COARSE?1000:0)+(d<0?-d*1.5:d); if(c<bs){ bs=c; best=i; } }
+    if(bs>=1000) showCovers();                                                       /* редкая сетка на месте: очередь обложек работ */
+    return best;
+  }
+  function work(){
+    if(FILM.stopped) return;
+    for(var j=0,i;j<wish.length&&decoding<DECODES;j++){ i=wish[j];
+      if(state[i]===2&&!busy[i]&&!(pix[i]&&fits(pix[i]))){ busy[i]=1; decoding++; decode(crop.w?{i:i,b:box[i],x:crop.x,w:crop.w,h:FH}:{i:i,b:box[i]}); } }
+    while(loading<LOADS&&(i=next())>=0){ state[i]=1; loading++; fetchFrame(i); }
+  }
+  function got(i){ loading--; state[i]=2; FILM.good++; start(); work(); }
+  function lost(i){ loading--; state[i]=tries[i]++<2?0:3;
+    if(++FILM.dead>3&&!FILM.ok){ FILM.stopped=true; videoFallback(); return; }
+    work(); }
+  function ready(m){ var i=m.i; busy[i]=0; decoding--;
+    if(!m.p){ if(level<2) open(level+1); else state[i]=3; }
+    else if(!keep(i)){ if(m.p.close) m.p.close(); }
+    else { drop(i); pix[i]=m;
+      if(FILM.ok&&FILM.last!==FILM.lastReq&&!asked) asked=requestAnimationFrame(function(){ asked=0; paint(); }); }
+    start(); work(); }
+  function start(){ if(FILM.ok||FILM.stopped||FILM.good<8||near()<0) return;
+    FILM.ok=true; filmEl.classList.add('hasfilm'); paint(); kick(); }
+
+  /* ближайший раскодированный: пока точный кадр в пути, показываем соседа */
+  function near(){ var i=FILM.lastReq, a=-1;
+    for(var d=0;d<N;d++){ var l=pix[i-d], r=pix[i+d];
+      if(l){ if(fits(l)) return i-d; if(a<0) a=i-d; }
+      if(r){ if(fits(r)) return i+d; if(a<0) a=i+d; } }
+    return a; }
+  function paint(){
+    if(!FILM.W) return; var j=near(); if(j<0||j===FILM.last) return;                  /* кадр тот же — холст не трогаем */
+    FILM.last=j; var g=frame(), p=pix[j];
+    FILM.ctx.drawImage(p.p,g.x+p.x*g.sc,g.y,p.w*g.sc,FH*g.sc);
+  }
+
+  /* p — где лента сейчас, to — где она остановится */
+  FILM.draw=function(p,to){ var i=at(p), c=at(to);
+    if(i!==FILM.lastReq||c!==dest){
+      if(c!==i) dir=c>i?1:-1; else if(i!==FILM.lastReq) dir=i>FILM.lastReq?1:-1;
+      FILM.lastReq=i; plan(p,to); sweep(); work(); }
+    paint(); };
+  /* лента далеко за экраном: раскодированное отпускаем, при подходе раскодируется заново */
+  FILM.away=function(v,p){ if(v===far) return; far=v; FILM.lastReq=at(p); dir=FILM.lastReq>N/2?-1:1; plan(p,p); sweep(); work(); };
+
   /* phones: the first 16 frames (the opening) load first and alone; the other ~100 (≈3.5 MB) follow once those are in and the page
      has had a moment to settle, or right away at the first scroll/touch. The first screen isn't fighting a flood of downloads,
      and the film is still preloaded long before anyone reaches it */
   var engaged=!FILM_MOB;
-  if(!engaged){ var go=function(){ if(engaged) return; engaged=true; removeEventListener('scroll',go); removeEventListener('touchstart',go); pump(); };
+  if(!engaged){ var go=function(){ if(engaged) return; engaged=true; removeEventListener('scroll',go); removeEventListener('touchstart',go); work(); };
     addEventListener('scroll',go,{passive:true}); addEventListener('touchstart',go,{passive:true});
-    (function wait(){ if(engaged) return; if((FILM.good||0)>=8){ setTimeout(go,1500); return; } setTimeout(wait,300); })(); }
-  function pump(){
-    if(FILM.stopped) return;
-    while(inFlight<MAX && queue.length && (engaged || queue[0]<16)){
-      (function(i){ inFlight++;
-        var im=new Image(); im.decoding='async';
-        function ready(){ FILM.imgs[i]=im; FILM.loaded++; inFlight--;
-          FILM.good=(FILM.good||0)+1;
-          if(!FILM.ok && FILM.good>=8){ FILM.ok=true; filmEl.classList.add('hasfilm'); }
-          if(FILM.good<10 || i===0 || i===FILM.lastReq) kick();
-          pump(); }
-        im.onload=function(){ if(im.decode) im.decode().then(ready,ready); else ready(); };
-        im.onerror=function(){ inFlight--; FILM.dead=(FILM.dead||0)+1;
-          if(FILM.dead>3 && !FILM.ok){ FILM.stopped=true; queue.length=0; videoFallback(); }
-          else pump(); };
-        im.src=name(i);
-      })(queue.shift());
-    }
-  }
-  pump();
+    (function wait(){ if(engaged) return; if(FILM.good>=8){ setTimeout(go,1500); return; } setTimeout(wait,300); })(); }
 
-  FILM.draw=function(p){
-    var i=Math.round(p*(FILM.count-1));
-    if(i!==FILM.lastReq){ FILM.lastReq=i;
-      if(queue.length){ FILM.prioritise(i); pump(); }
-      FILM.trim(i); }
-    if(i===FILM.last) return;
-    var im=FILM.imgs[i], exact=!!im;
-    if(!im){ for(var d=1;d<FILM.count;d++){                  /* ещё не докачался — берём ближайший готовый */
-      if(FILM.imgs[i-d]){ im=FILM.imgs[i-d]; break; }
-      if(FILM.imgs[i+d]){ im=FILM.imgs[i+d]; break; } } }
-    if(!im||!FILM.W) return;
-    /* отметку ставим только на точном кадре: иначе настоящий,
-       догрузившись, будет отброшен как «уже нарисованный» */
-    FILM.last=exact?i:-1;
-    var c=FILM.ctx, cw=FILM.W*FILM.DPR, ch=FILM.H*FILM.DPR;
-    var sc=Math.max(cw/im.width, ch/im.height), w=im.width*sc, h=im.height*sc;
-    c.drawImage(im,(cw-w)/2,(ch-h)/2,w,h);
-  };
+  plan(0,0); open(location.protocol==='file:'?2:0); work();
 })();
 
 /* если кадров рядом нет (файл открыт не из своей папки) — играем тот же ролик из сети */
 function videoFallback(){
-  var src=SCENES[0].filmFallback || SCENES[0].src; if(!src||vid.__on) return; vid.__on=1;
+  var src=SCENES[0].filmFallback || SCENES[0].src; if(!src||vid.__on) return; vid.__on=1; vid.poster=SCENES[0].still||'';
   var done=false, url=null;
   if(src.slice(0,5)==='data:'){ done=true; vid.src=src; vid.load(); }
   else {
@@ -1490,7 +1584,7 @@ function tick(){
   if(Math.abs(d)>0.0003){ sp+=d*(reduce?1:0.16); need=true; } else sp=gp;
 
   if(onStage){
-    if(FILM.ok){ FILM.draw(sp); }
+    if(FILM.ok){ FILM.draw(sp,gp); }
     else if(filmReady){ if(!vid.seeking){ try{ vid.currentTime=sp*filmDur; }catch(e){} } }
     else {
       drift.x += ((PTR.x/innerWidth-0.5)-drift.x)*0.05;
@@ -1498,6 +1592,8 @@ function tick(){
       camFor(active).draw(Math.min(1,Math.max(0,pos-active)), drift);
     }
   }
+
+  FILM.away(r.bottom<-innerHeight*1.5, sp);
 
   copies.forEach(function(c,i){
     var local=pos-i, e=0;
@@ -1525,7 +1621,7 @@ function tick(){
 function kick(){ if(!raf) raf=requestAnimationFrame(tick); }
 addEventListener('scroll',kick,{passive:true});
 addEventListener('resize',kick,{passive:true});
-addEventListener('pointermove',kick,{passive:true});
+addEventListener('pointermove',function(){ if(!FILM.ok&&!filmReady) kick(); },{passive:true});   /* мышь ведёт только запасную камеру */
 kick();
 
 document.querySelectorAll('.rail a').forEach(function(a,i){
@@ -1554,7 +1650,7 @@ document.querySelectorAll('.rail a').forEach(function(a,i){
   addEventListener('resize',function(){ NARROW=matchMedia('(max-width:760px)').matches;
     if(!NARROW){ nav.style.removeProperty('--nav-pad'); nav.style.removeProperty('--nav-side');
       lastPad=-1; lastSide=-1; } },{passive:true});
-  var pe=-1, lastH=-1, lastR=-1, lastClip='', rq=0, lastGp=-1;
+  var pe=-1, lastH=-1, lastR=-1, lastClip='', rq=0, lastGp=-1, lastGl='';
   /* преломление на панели ведёт себя как дисторт: пока она схлопывается,
      первый экран плывёт буквами. матовость оставляем, смещение пикселей — нет */
   var REFRACT=false;
@@ -1609,7 +1705,9 @@ document.querySelectorAll('.rail a').forEach(function(a,i){
       inner.style.transform='translateY('+(-pe*9).toFixed(2)+'vh) scale('+(1-pe*0.07).toFixed(4)+')';
       var gap=H-pill, fade=(gap>150?1:Math.max(0,gap/150));
       inner.style.opacity=fade.toFixed(3);
-      if(hg){ hg.style.height=H+'px'; hg.style.borderRadius=R+'px'; hg.style.opacity=fade.toFixed(3); }
+      if(hg){ hg.style.height=H+'px'; hg.style.borderRadius=R+'px'; hg.style.opacity=fade.toFixed(3);
+        /* прозрачное стекло браузер всё равно считает, отдельным проходом в каждом кадре до конца страницы */
+        var gl=fade<0.0005?'none':''; if(gl!==lastGl){ lastGl=gl; hg.style.webkitBackdropFilter=gl; hg.style.backdropFilter=gl; } }
     }
 
     /* первый экран живёт внутри рамки — ничего не вылезает за стекло.
@@ -1726,7 +1824,7 @@ document.querySelectorAll('.sheet,.card').forEach(function(el){
     drop(); setTimeout(drop,600);
     function shift(){
       var H=b.offsetHeight; document.documentElement.style.setProperty('--tqc-h',H+'px');
-      var all=document.body.querySelectorAll('*');
+      var all=document.querySelectorAll('.field,.vig,.loader,.nav,.mobile,.heroglass,.stage,.rail'); /* everything fixed or sticky on this page; asking all 1100 elements for their style cost a phone 30 ms, three times */
       for(var i=0;i<all.length;i++){ var e=all[i]; if(e===b||b.contains(e)||e.__tqc) continue;
         var cs=getComputedStyle(e); if(cs.position!=='fixed'&&cs.position!=='sticky') continue;
         if(cs.top==='auto') continue; var r=e.getBoundingClientRect();
