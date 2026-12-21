@@ -10,6 +10,10 @@ boom, fspin, spiko, vera, opply
            wire, with the 3D library inside it) had arrived and run, and then one after another: environment first,
            model when that was processed. They are now preloaded from <head>, so they travel together with the page.
            The page's own fetch() picks the preloaded response up (same url, same mode): one download, not two.
+lucky, domain, spiko, opply
+       R1  on phones (screen narrower than 760 px) the 3D is drawn at 1.5 device pixels per css pixel, as boom, vera,
+           fspin and tx already do; these four drew at 2 (opply 1.75). That is 44% fewer pixels to shade every frame
+           (opply 27%). Desktop is unchanged. This is the one patch that changes the picture: slightly softer 3D on phones.
 causa  C1  the page fetched all five scrub videos (17.9 MB) at once, the moment it started, on every device, in
            parallel with the first screen's picture (plate.jpg, 597 KB, the largest paint) and the fonts.
            Now: the three films of the first screen start as before but at low network priority, the picture at high;
@@ -107,7 +111,19 @@ def diag():
         h.save()
 
 
-SITES = [causa, boom, fspin, spiko, vera, opply, diag]
+def dpr():
+    for site, old, new in (
+        ('lucky', 't.setPixelRatio(Math.min(window.devicePixelRatio,2)),t.outputColorSpace=', 't.setPixelRatio(Math.min(window.devicePixelRatio,innerWidth<760?1.5:2)),t.outputColorSpace='),
+        ('domain', 'e.setPixelRatio(Math.min(devicePixelRatio||1,2)),e.outputColorSpace=', 'e.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<760?1.5:2)),e.outputColorSpace='),
+        ('spiko', 'Xe.setPixelRatio(lv?.5:Math.min(devicePixelRatio,2))', 'Xe.setPixelRatio(lv?.5:Math.min(devicePixelRatio,innerWidth<760?1.5:2))'),
+        ('opply', 'setPixelRatio(ah?1:Math.min(window.devicePixelRatio,1.75))', 'setPixelRatio(ah?1:Math.min(window.devicePixelRatio,innerWidth<760?1.5:1.75))'),
+    ):
+        h = File(site + '/index.html')
+        h.rep(old, new, 'R1 phone pixel ratio')
+        h.save()
+
+
+SITES = [causa, boom, fspin, spiko, vera, opply, diag, dpr]
 
 if __name__ == '__main__':
     for f in SITES:
