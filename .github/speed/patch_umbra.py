@@ -156,7 +156,7 @@ window.Film=(function(){
   }
 
   /* src: address of the file; file: the answer to its request, if somebody has already made it */
-  function Film(src,file){
+  return function Film(src,file){
     var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,from=0,to=0,asked=0,dead='',tap=null,
         u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
     function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate(); if(tap) tap.cancel().catch(function(){});
@@ -203,15 +203,13 @@ window.Film=(function(){
     /* p: how much of the clip has gone by; reach: is its scene on the screen or about to be */
     this.to=function(p,reach){ u=p; near=reach; ask(); };
     this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ if(cv) place(); ratio=b.clientWidth/b.clientHeight; ask(); } };
-  }
-  Film.can=!!(window.VideoDecoder&&window.createImageBitmap&&window.fetch&&window.Worker&&location.protocol!=='file:');
-  return Film;
+  };
 })();
 </script>
 '''
-HEAD = '''<script>/* the film of the first screen is asked for here, right after the fonts; FILM below unpacks it */
-if(window.VideoDecoder&&window.fetch&&location.protocol!=='file:'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))
-  (window.heroFile=fetch('pmedia/dd51bd823b51.mp4')).catch(function(){});</script>
+HEAD = '''<script>/* can this browser unpack a film by itself (see FILM below)? If so, the film of the first screen is asked for here, right after the fonts */
+window.filmCan=!!(window.VideoDecoder&&window.createImageBitmap&&window.fetch&&window.Worker&&location.protocol!=='file:');
+if(filmCan&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) (window.heroFile=fetch('pmedia/dd51bd823b51.mp4')).catch(function(){});</script>
 '''
 
 P = []          # (what, old, new)
@@ -312,7 +310,7 @@ p('F1 the plain video is the way back', '''  /* One scrubber per clip. Each owns
     }
     this.load = function(){
       if (this.on) return; this.on = true;
-      if (!Film.can) return plain();
+      if (!window.filmCan) return plain();
       /* the file is on its way since the head of the page; the thread and the canvas wait for the first paint, so the words come first */
       requestAnimationFrame(function(){ requestAnimationFrame(function(){
         film = new Film(src, file); film.stand(el, again, plain); again();
