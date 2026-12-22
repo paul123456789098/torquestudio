@@ -85,9 +85,11 @@ j = File('assets/app.js')
 j.r('this.element.addEventListener("touchstart",this.onTouchStart,Bi),this.element.addEventListener("touchmove",this.onTouchMove,Bi),this.element.addEventListener("touchend",this.onTouchEnd,Bi)}on(',
     'this.element.addEventListener("touchstart",this.onTouchStart,{passive:!0}),this.element.addEventListener("touchmove",this.onTouchMove,{passive:!0}),this.element.addEventListener("touchend",this.onTouchEnd,{passive:!0})}on(', 'R')
 
-# L: ScrollTrigger's empty loop, and its poll while nothing scrolls (We is 0 once the end of a scroll has been announced)
+# L: ScrollTrigger's empty loop; its 250 ms poll only announces the end of a scroll, so it runs from the start of a scroll to its end
 j.r('Ul(),ef(),Tt.register(D)', 'Ul(),Tt.register(D)', 'L empty loop')
-j.r('xl=function(){return re()-We>34&&(bn||', 'xl=function(){return We&&re()-We>34&&(bn||', 'L poll')
+j.r('We||fr("scrollStart"),We=re())', 'We||fr("scrollStart"),We=re(),Zn||(Zn=setInterval(xl,250)))', 'L poll on')
+j.r('(We=0,fr("scrollEnd"))', '(We=0,clearInterval(Zn),Zn=0,fr("scrollEnd"))', 'L poll off')
+j.r('Zn=setInterval(xl,250),D.delayedCall(.5,', 'Zn=0,D.delayedCall(.5,', 'L no poll at start')
 
 HELP = r'''var tqFps=24,tqLenis=(q,T)=>{let on=1,idle=0,fresh=0,fd=1e3/60,A=q.animate,go=A.fromTo,tk=(r,d,f,m)=>{if(m===2)return;let t=r*1e3;fresh?(q.time=t-fd,fresh=0):q.time&&(fd=Math.min(50,Math.max(4,t-q.time)));q.raf(t);A.isRunning?idle=0:++idle>60&&(T.remove(tk),on=0)};A.fromTo=function(...a){go.apply(A,a);idle=0;on||(on=fresh=1,T.add(tk))};T.add(tk)};
 var tqOff=(e,v)=>e.classList.toggle("tq-off",v),tqAway=new IntersectionObserver(L=>L.forEach(e=>tqOff(e.target,!e.isIntersecting)),{rootMargin:"60px 0px"});
@@ -96,25 +98,26 @@ j.r('Wi.on("scroll",I.update),vt.ticker.add(s=>Wi.raf(s*1e3)),vt.ticker.lagSmoot
     'Wi.on("scroll",I.update),tqLenis(Wi,vt.ticker),vt.ticker.lagSmoothing(0));[".announce",".backed__rail",".verbs__stage"].forEach(s=>F(s)&&tqAway.observe(F(s)));', 'L Lenis, A')
 REEL = r"""/* A film by frames. Seeking a <video> empties the decoder and decodes again from the last key frame (4-12 frames) for every picture. Here the browser's own decoder (WebCodecs) gets only the frames
    between the last picture and the next one. While the film moves, a canvas lying exactly on the <video> shows them; when it stands, the <video> is put on the same frame and the canvas goes away.
+   The files do not say how their colours are coded, so the <video>'s own guess (it goes by the height) is read from it and given to the decoder.
    Any trouble, or no WebCodecs: the <video> is seeked, as before. ?seek in the address switches this off */
 var tqVD=!/[?&]seek\b/.test(location.search)&&navigator.userAgentData&&self.VideoDecoder&&self.EncodedVideoChunk?VideoDecoder.isConfigSupported({codec:"avc1.64001f",codedWidth:1280,codedHeight:720}).then(r=>r.supported,()=>!1):Promise.resolve(!1);
 var tqCut=ab=>{let d=new DataView(ab),B={},ty=o=>String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7)),w=(o,e)=>{for(let n;o+8<=e&&(n=d.getUint32(o))>7;o+=n){let t=ty(o);/^(moov|trak|mdia|minf|stbl)$/.test(t)?w(o+8,o+n):t==="stsd"?w(o+16,o+n):t==="avc1"?(B.w=d.getUint16(o+32),B.h=d.getUint16(o+34),w(o+86,o+n)):B[t]=o+8}};w(0,ab.byteLength);
   let U=(k,i)=>d.getUint32(B[k]+i*4),n=U("stsz",2),S=[],K=[],c=U("stco",1),r=U("stsc",1),a=0;if(U("stsz",1)||!B.avcC)throw 0;let ks=new Set;for(let i=0,m=U("stss",1);i<m;i++)ks.add(U("stss",2+i)-1);
   for(let k=0,p=0;k<c;k++){for(;a<r&&U("stsc",2+a*3)<=k+1;a++)p=U("stsc",3+a*3);for(let o=U("stco",2+k),i=0;i<p&&S.length<n;i++){let j=S.length;K.push(ks.has(j)?j:K[j-1]);S.push([o,U("stsz",3+j)]);o+=S[j][1]}}
   let x=B.avcC,z=d.getUint32(x-8)-8,D=new Uint8Array(ab,x,z).slice();return{S,K,w:B.w,h:B.h,cfg:{codec:"avc1."+[1,2,3].map(i=>D[i].toString(16).padStart(2,"0")).join(""),codedWidth:B.w,codedHeight:B.h,description:D,optimizeForLatency:!0}}};
-var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,cv=null,cx=null,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
+var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,wait=0,cv=null,cx=null,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
   stop=()=>{drop();q=[];last=-1;if(dec){let x=dec;dec=null;x.state!=="closed"&&x.close()}},
   fail=()=>{stop();++bad>2&&(R.dead=!0,R.hide())},
-  open=()=>{let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
-  feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}q.length&&(at=performance.now());last=b};
+  open=()=>{if(!m.cfg.colorSpace){let f=new VideoFrame(v);m.cfg.colorSpace=f.colorSpace.toJSON();f.close()}let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();wait=0;drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
+  feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}wait||(at=performance.now());last=b};
   R.style=(k,x)=>{cv&&(cv.style[k]=x)};R.on=()=>on;
   R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden");clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
   /* one step of the page's clock: draw what has come, ask for what is missing. b: the frame the <video> stands on. True while the wanted frame k is not on the canvas */
   R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||(cv=document.createElement("canvas"),cv.width=m.w,cv.height=m.h,cv.className=v.className,cv.setAttribute("aria-hidden","true"),cv.style.cssText=v.style.cssText,cx=cv.getContext("2d",{alpha:!1}),v.after(cv));cx.drawImage(f,0,0,m.w,m.h);shown=i;on||(on=!0,cv.style.visibility="")}drop()}
-    if(shown===k&&on)return!1;dec||open();let key=m.K[k];let w=q.length?performance.now()-at:0;if(w>1500){fail();return!0}
-    /* a decoder that keeps its last pictures back until it is asked: ask, and if it happens again leave this film to the <video> */
-    if(w>250&&last>=0){last=-1;dec.flush().catch(()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
-    if(q.includes(k)||q.length>10)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
+    if(shown===k&&on)return!1;dec||open();let key=m.K[k];/* nothing has come for 20 steps of the page and 400 ms: some decoders keep their last pictures back until they are asked. Ask; the second time leave this film to the <video> */
+    let w=q.length&&++wait>20?performance.now()-at:0;if(w>3e3){fail();return!0}
+    if(w>400&&last>=0){last=-1;wait=0;dec.flush().catch(()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
+    if(q.includes(k)||q.length>4)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
   return R};
 /* the film stands: the <video> goes to the frame on the canvas, and when that frame is on the screen the canvas is hidden */
 var tqSync=s=>{let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
