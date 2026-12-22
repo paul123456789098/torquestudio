@@ -378,7 +378,7 @@ rep(J, 'It=0;function head()', 'It=0,ed=!1;function off(){H&&Oe.classList.toggle
 rep(J, 'if(ue.classList.toggle("is-hidden",e),H){var r=ScrollTrigger.getById("stage");Oe.classList.toggle("is-off",e&&r&&t>r.end)}ue.classList.toggle("is-plate",t>60),It=t}},{passive:!0}),', 'ue.classList.toggle("is-hidden",ed=e),ue.classList.toggle("is-plate",t>60),It=t,off()}}addEventListener("scroll",head,{passive:!0}),')
 
 # ============================================================ 7. сборка страницы по частям
-# Было: всё собиралось одним куском, потом разметка пересчитывалась целиком до шести раз (DOMContentLoaded, следующий кадр, шрифты, load дважды).
+# Было: всё собиралось одним куском, потом разметка пересчитывалась целиком до пяти раз (DOMContentLoaded, следующий кадр, шрифты, load дважды).
 # Внутри рамки на /design-for-saas/ это 197-268 мс прямо во время прокрутки. Стало: первый экран сразу, остальное кусками с паузами, каждая сцена
 # измеряется один раз, сразу после своей сборки. Общий пересчёт бывает, только если размеры и правда изменились или шрифты опоздали
 rep(J, 'var o=function(t,e){return(e||document).querySelector(t)},T=', js('''
@@ -478,8 +478,9 @@ rep(H, 'html:not(.js) .screen{left:54vw;top:22vh}', 'html:not(.js) .screen{left:
 rep(H, '<link rel="preload" href="frames/d/f000.webp" as="image" media="(min-width:821px)">', '<link rel="preload" href="frames/d/f000.webp?v=%s" as="fetch" crossorigin media="(min-width:821px)">' % FV)
 rep(H, '<link rel="preload" href="frames/m/f000.webp" as="image" media="(max-width:820px)">', '<link rel="preload" href="frames/m/f000.webp?v=%s" as="fetch" crossorigin media="(max-width:820px)">' % FV)
 rep(H, '<script src="sonde.js" defer></script>', '<script src="sonde.js?v=%s" defer></script>' % V)
-# две стрелки качаются бесконечной анимацией и будили видеокарту на каждом обновлении экрана по всей странице, хотя видны только в разделе Product.
-# Пока их не видно, они стоят (класс is-away вешает раздел 7). Два класса в правиле нужны: .px-hint span описан ниже по файлу и иначе перебил бы паузу
+# две стрелки в разделе Product качаются бесконечной анимацией. Пока их не видно, они стоят (класс is-away вешают разделы 6 и 7). Лишних отрисовок
+# они за экраном не давали, это замерено; пауза нужна, чтобы там не считалось вообще ничего.
+# Два класса в правиле нужны: .px-hint span описан ниже по файлу и иначе перебил бы паузу
 rep(H, '@keyframes nudge{50%{transform:translate(6px)}}', '@keyframes nudge{50%{transform:translate(6px)}}.px-hint.is-away span,.play.is-away .slide-lab span{animation-play-state:paused}')
 
 if __name__ == '__main__':
