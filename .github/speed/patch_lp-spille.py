@@ -50,7 +50,7 @@ tqW=()=>{tqOn||(tqOn=tqZ=1,requestAnimationFrame(Ch))},
 /* a message, because chained timers are clamped to 4 ms */
 tqMc=new MessageChannel,tqMq=[],tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)});tqMc.port1.onmessage=()=>tqMq.shift()();
 /* wait for the driver without holding the page, then read the uniform tables one program at a time, so that no frame waits for a shader */
-var tqWarm=async()=>{let P=()=>[...qt.info.programs];for(;P().some(p=>!p.isReady());)await new Promise(r=>setTimeout(r,6));for(let p of P())await tqTick(),p.getUniforms(),p.getAttributes()};
+var tqWarm=async()=>{let P=()=>[...qt.info.programs],n=0;for(;P().some(p=>!p.isReady())&&n++<1500;)await new Promise(r=>setTimeout(r,6));for(let p of P())await tqTick(),p.getUniforms(),p.getAttributes()};
 /* the environment map's own three shaders, with a target of the kind it draws to */
 var tqEnv=async()=>{Cx._setSize(256);Cx._allocateTargets();let t=new Bn(1,1,{type:wr,format:Kt,colorSpace:Pt,depthBuffer:!1}),b=new Ct({name:"PMREM.Background",side:kt,depthWrite:!1,depthTest:!1}),c=new bt;qt.setRenderTarget(t);for(let o of [new nt(new Pi,b),Ph,new nt(Cx._lodPlanes[0],Cx._blurMaterial)])qt.compile(o,c);qt.setRenderTarget(null);await tqWarm();return()=>{b.dispose();t.dispose()}};
 /* textures one at a time */
@@ -74,12 +74,12 @@ return()=>{rn.updateMatrixWorld();Bi.updateWorldMatrix(!1,!1);_f.forEach((h,i)=>
 Mo=Mo.filter(({m:{emissive:e}})=>e.r+e.g+e.b>0);tqL=_o&&_o.material;
 /* covered pixels of the floor and the hall are not worth shading: the machine first */
 Lh.renderOrder=1;Sh.children.forEach(h=>{h.renderOrder=1});
-/* the rectangle, in real pixels, that the pulsing button and its glow can touch; the objects that reach into it get the second layer */
-var tqArea=()=>{if(!tqL)return{w:0};let W=Mn.width,H=Mn.height,a=[1e9,1e9,-1e9,-1e9],near=0,v=new C,V=rn.matrixWorldInverse,put=()=>{v.z>-.31&&(near=1);v.applyMatrix4(rn.projectionMatrix);a=[Math.min(a[0],v.x),Math.min(a[1],v.y),Math.max(a[2],v.x),Math.max(a[3],v.y)]},g=_o.geometry;g.boundingBox||g.computeBoundingBox();
+/* the rectangle, in real pixels, that the pulsing button and its glow can touch; the objects that reach into it (or come within a pixel of it) get the second layer. Measured by the drawing area, which can be a pixel larger than the canvas */
+var tqArea=()=>{if(!tqL)return{w:0};let p=qt.getPixelRatio(),W=Math.round(mi*p),H=Math.round(gi*p),a=[1e9,1e9,-1e9,-1e9],near=0,v=new C,V=rn.matrixWorldInverse,put=()=>{v.z>-.31&&(near=1);v.applyMatrix4(rn.projectionMatrix);a=[Math.min(a[0],v.x),Math.min(a[1],v.y),Math.max(a[2],v.x),Math.max(a[3],v.y)]},g=_o.geometry;g.boundingBox||g.computeBoundingBox();
 let b=[g.boundingBox.min,g.boundingBox.max];for(let k=0;k<8;k++)v.set(b[k&1].x,b[k>>1&1].y,b[k>>2].z).applyMatrix4(_o.matrixWorld).applyMatrix4(V),put();
 for(let h of _f)if(h.m===tqL)for(let k=0;k<4;k++)v.copy(h.sp.position).applyMatrix4(Bi.matrixWorld).applyMatrix4(V),v.x+=((k&1)-.5)*h.sp.scale.x,v.y+=((k>>1)-.5)*h.sp.scale.x,put();
 near&&(a=[-1,-1,1,1]);let x=Math.max(0,Math.floor((a[0]*.5+.5)*W)-2),y=Math.max(0,Math.floor((a[1]*.5+.5)*H)-2),X=Math.min(W,Math.ceil((a[2]*.5+.5)*W)+2),Y=Math.min(H,Math.ceil((a[3]*.5+.5)*H)+2);if(X<=x||Y<=y)return{w:0};
-let F=new hr().setFromProjectionMatrix(new Le().set(W/(X-x),0,0,(W-X-x)/(X-x),0,H/(Y-y),0,(H-Y-y)/(Y-y),0,0,1,0,0,0,0,1).multiply(rn.projectionMatrix).multiply(V));
+let l=x-1,m=X+1,n=y-1,o=Y+1,F=new hr().setFromProjectionMatrix(new Le().set(W/(m-l),0,0,(W-m-l)/(m-l),0,H/(o-n),0,(H-o-n)/(o-n),0,0,1,0,0,0,0,1).multiply(rn.projectionMatrix).multiply(V));
 let R=h=>{let g=h.geometry;if(!F.intersectsObject(h))return!1;if(h.isInstancedMesh)return!0;g.boundingBox||g.computeBoundingBox();return F.intersectsBox(g.boundingBox.clone().applyMatrix4(h.matrixWorld))};mn.traverse(h=>{(h.isMesh||h.isLight)&&(h.layers.mask=h.isLight||!h.frustumCulled||R(h)?3:1)});return{x,y,w:X-x,h:Y-y}};
 var tqPart=({x,y,w,h})=>{let p=qt.getPixelRatio();qt.setScissor(x/p,y/p,w/p,h/p);qt.setScissorTest(!0);rn.layers.mask=2;qt.render(mn,rn);rn.layers.mask=1;qt.setScissorTest(!1)};
 '''
