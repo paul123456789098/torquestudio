@@ -6,8 +6,9 @@ Nothing here changes what the page looks like or how it behaves. What each patch
     film came after 7 s, long after the ball had finished its entrance. Now one file at a time, in the order the page needs them:
     picture, left ball, flight, right ball, then the two lower films; a film whose section is on screen jumps the queue.
     Inside a frame on /design-for-saas/ the two lower films wait until the visitor touches the frame.
- P  picture. A portrait phone shows only the middle quarter of plate.jpg. plate-m.jpg and plate-s.jpg are the middle of the same file cut out
-    without re-encoding (same DCT blocks, whole 16 px blocks, 0 of 255 difference). The picture is named in the HTML, not by the script.
+ P  picture. A portrait phone shows only the middle quarter of plate.jpg. In plate-m.jpg and plate-s.jpg the middle (1088 and 896 px of 2400) is
+    the same file block by block, not re-encoded, and the sides that cannot be seen are flat: 597 -> 287 and 238 KB, same size in pixels, same
+    place on the screen, 0 of 255 difference (made by reports/lp-causa/keep-middle.c). The picture is named in the HTML, not by the script.
  S  seeks. The films run at 24 frames a second, but the page asked for a new position whenever it moved by 1/90 s: up to four seeks in a
     row landed on the frame already shown, and each one empties the decoder and decodes from the previous key frame (4-12 frames).
     A seek is made only when the frame changes, and once more when the film stands (Safari may leave the last one unpainted); the frame shown at
@@ -28,6 +29,8 @@ Nothing here changes what the page looks like or how it behaves. What each patch
     that on purpose), and Lenis registered blocking touch listeners although it never cancels a touch here.
 """
 import os
+for f in ('plate-m.jpg', 'plate-s.jpg'):
+    assert os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lp', 'site', 'causa', 'assets', 'img', f)), f + ': take it from the branch speed/lp-causa'
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lp', 'site', 'causa')
 
 
