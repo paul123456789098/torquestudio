@@ -18,7 +18,7 @@ START
     driver compiles in its own threads, the uniform tables are read one program at a time, and the first real draws (which
     make the driver finish a program) go two at a time, before the canvas is shown.
   6 the headline waited for all that, and for the whole script. Now it only waits for its fonts.
-  7 the recording of the balls (worker) does 40% less work for the same numbers, bit for bit.
+  7 the recording of the balls (worker) does about a third less work for the same numbers, bit for bit.
 LOAD
   8 six fonts (base64) and 920 KB of script sat in the page, fonts in front of the text. Now files: the page itself is 13 KB
     with gzip, the script compiles off the main thread, the faces of the first screen are preloaded. No jump: the menu and
@@ -177,7 +177,7 @@ _=performance.now();wr.ticker.add(()=>{let I=performance.now(),B=Math.min(.05,(I
 let re=r.camera.position,Ae=1e-5,sh=x||Math.abs(q-R.t)>1e-4||Math.abs(h.ry-R.ry)>1e-5;if(sh||Math.abs(re.x-R.x)>Ae||Math.abs(re.y-R.y)>Ae||Math.abs(re.z-R.z)>Ae||Math.abs(h.tgt.x-R.tx)>Ae||Math.abs(h.tgt.y-R.ty)>Ae||Math.abs(h.fov-R.fov)>1e-4)zn=0,/* a new size empties the canvas: so it is set right before drawing, not after (that showed one black frame) */zy&&(zy=0,r.renderer.setPixelRatio(y),c()),r.look(sh,s,a),Object.assign(R,{t:sh?q:R.t,x:re.x,y:re.y,z:re.z,tx:h.tgt.x,ty:h.tgt.y,tz:h.tgt.z,fov:h.fov,ry:sh?h.ry:R.ry}),x=!1,r.render(),window.__frames=(window.__frames||0)+1,M=M*.92+(performance.now()-I)*.08,M>30&&y>1&&(y=Math.max(1,y-.25),M=16,x=!0,zy=1),n.classList.contains("is-on")||requestAnimationFrame(()=>n.classList.add("is-on"));else zn++}),window.__world={S:r,rec:i,cur:h,W:nr,get dirty(){return x},set dirty(I){x=I}}})();
 ''').replace('@@NOISE@@', NOISE), '019286ed')
 
-# ------------------------------------------------------------------ the recording of the balls (in a worker): same numbers to the last bit, 40% less work
+# ------------------------------------------------------------------ the recording of the balls (in a worker): same numbers to the last bit, about a third less work
 old = cut(app, 'var T0=`', '`;wr.registerPlugin(Ze);'); w = old
 for a, b in [
     # neighbours: the ball's own place is kept in locals, rounded to float32 exactly as the array does
