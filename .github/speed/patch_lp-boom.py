@@ -162,15 +162,24 @@ LIB = r'''var tqAt=-1e9;addEventListener("scroll",()=>{tqAt=performance.now()},{
 var tqMc=new MessageChannel,tqMq=[];tqMc.port1.onmessage=()=>tqMq.shift()();var tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)});
 /* nothing heavy before the first paint of the text */
 var tqPaint=new Promise(r=>{requestAnimationFrame(()=>setTimeout(r,0));setTimeout(r,400)});
-/* one small background job at a time: in the idle part of a frame if enough of it is left, and held back a little while the page is being scrolled */
-var tqIdle=()=>new Promise(r=>{let k=0,w=0,ask=()=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,15),f=d=>{if(performance.now()-tqAt<160&&!w++)setTimeout(ask,120);else if(d&&!d.didTimeout&&d.timeRemaining()<4&&k++<6)ask();else r()};ask()});
+/* one small background job at a time: in the idle part of a frame if enough of it is left, held back a little while the page is being scrolled and altogether while things fly */
+var tqBusy=0,tqIdle=()=>new Promise(r=>{let k=0,w=0,ask=()=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,15),f=d=>{if(performance.now()<tqBusy)setTimeout(ask,150);else if(performance.now()-tqAt<160&&!w++)setTimeout(ask,120);else if(d&&!d.didTimeout&&d.timeRemaining()<4&&k++<6)ask();else r()};ask()});
 /* the lower scenes wait for the first screen, unless they are close to the window already */
 var tqGo,tqStage=new Promise(r=>{tqGo=r;setTimeout(r,12e3)}),tqGo2,tqReel=new Promise(r=>{tqGo2=r;setTimeout(r,16e3)});
-var tqNear=(el,after)=>{let n=0,p=new Promise(r=>{let o=new IntersectionObserver(e=>{if(e[e.length-1].isIntersecting)n=1,o.disconnect(),r()},{rootMargin:"150% 0px"});o.observe(el)}),f=()=>n?tqTick():tqIdle();f.go=Promise.race([p,after]);return f};
-/* compile in the driver's own threads, then read the uniform tables one program at a time, so that no frame waits for a shader; a job is [object, camera, target, scene with the lights] */
-var tqWarm=async(r,jobs,step=tqTick)=>{let w=new Set;for(let [o,c,t,s] of jobs){let a=r.getRenderTarget();r.setRenderTarget(t||null);r.compile(o,c,s||o).forEach(m=>w.add(m));r.setRenderTarget(a)}
+var tqNear=(el,after,margin)=>{let n=0,p=new Promise(r=>{let o=new IntersectionObserver(e=>{if(e[e.length-1].isIntersecting)n=1,o.disconnect(),r()},{rootMargin:margin});o.observe(el)}),f=()=>n?tqTick():tqIdle();f.go=Promise.race([p,after]);return f};
+/* compile in the driver's own threads, then read the uniform tables one program at a time, so that no frame waits for a shader; a job is [object, camera, target, scene with the lights]. The page's own part (building the shader text) is cut into pieces of a few milliseconds */
+var tqWarm=async(r,jobs,step=tqTick)=>{let w=new Set,t0=performance.now();for(let [o,c,t,s] of jobs){let L=[];o.traverse(k=>{k.material&&L.push(k)});for(let k of L){if(performance.now()-t0>4)await step(),t0=performance.now();let a=r.getRenderTarget();r.setRenderTarget(t||null);r.compile(k,c,s||o).forEach(m=>w.add(m));r.setRenderTarget(a)}}
   for(;[...w].some(m=>{let p=r.properties.get(m).currentProgram;return p&&!p.isReady()});)await new Promise(z=>setTimeout(z,10));
   for(let p of [...r.info.programs]){await step();p.getUniforms();p.getAttributes()}};
+/* the environment file (EXR) is decoded in a background thread by the loader's own functions, handed over as text; on the main thread it took 60-150 ms in one piece, twice */
+var tqHdr={},tqExr=b=>new Promise((y,n)=>{let F={El,hR,Is,lR,oR,a0,rR,fh,o0,Rs,bM,wM,zt,Ms},T={aR,iR,sR,eR,Gy,Yy,nR,Wy,l0,yr,ri,In,Qt,si,Pr,ki,gn},
+    s=Object.keys(F).map(k=>"var "+k+"="+F[k]).join(";\n")+";\nvar fs=Uint8Array,Ml=Uint16Array,pt=()=>{},P=({"+fd.prototype.parse+"}).parse;onmessage=e=>{Object.assign(self,e.data.T);let r=P.call({type:ri,outputFormat:In,part:0},e.data.b);postMessage({width:r.width,height:r.height,format:r.format,type:r.type,data:r.data},[r.data.buffer])}",
+    u=URL.createObjectURL(new Blob([s],{type:"text/javascript"})),w=new Worker(u),z=()=>{w.terminate();URL.revokeObjectURL(u)};w.onmessage=e=>{z();y(e.data)};w.onerror=e=>{z();n(e)};w.postMessage({b,T})}).catch(()=>new fd().parse(b));
+/* the prefilter of the environment, level by level */
+var tqGgx=async(r,o,a,step)=>{for(let s=1;s<o._lodMeshes.length;s++){await step();let c=r.autoClear;r.autoClear=!1;o._applyGGXFilter(a,s-1,s);r.autoClear=c;r.setRenderTarget(null)}a.scissorTest=!1,xl(a,0,0,a.width,a.height)};
+/* the studio room around the coins with numbers, same calls as fromScene, shaders ahead and one step at a time */
+var tqRoom=async(r,l,step)=>{let o=new mo(r);o._setSize(256);let a=o._allocateTargets(),c=new yn(90,1,.1,100),q=x=>new qt(o._lodMeshes[0].geometry,x);a.depthBuffer=!0;o._backgroundBox=new qt(new Ws,new ti({name:"PMREM.Background",side:ii,depthWrite:!1,depthTest:!1}));
+  await tqWarm(r,[[o._backgroundBox,c,a],[l,c,a],[q(o._blurMaterial),lh,a],[q(o._ggxMaterial),lh,a]],step).catch(()=>{});await step();o._sceneToCubeUV(l,.1,100,a,WT);r.setRenderTarget(null);await step();o._blur(a,0,0,.02);await tqGgx(r,o,a,step);o.dispose();return a.texture};
 /* textures go to the graphics card one by one, before the frame that needs them */
 var tqUp=async(r,list,step=tqTick)=>{for(let t of new Set(list))t&&(await step(),r.initTexture(t))};
 var tqMaps=o=>{let l=[];o.traverse(m=>{let k=m.material;if(k)for(let q in k)k[q]&&k[q].isTexture&&l.push(k[q])});return l};
@@ -298,7 +307,8 @@ def main():
     r('n.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<760?1.5:1.75)),', 'n.debug.checkShaderErrors=!1,n.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<760?1.5:1.75)),', 'S1 no status query')
     r('e(l,a/1e3),n=requestAnimationFrame(s)', 'e(l,a/1e3,!tqCov()),n=requestAnimationFrame(s)', 'D1 nothing is painted under the open menu')
     r('ca=!ca,I0.setAttribute("aria-expanded",ca)', 'ca=!ca,tqMenu=performance.now(),I0.setAttribute("aria-expanded",ca)', 'D1 menu clock')
-    r('async function pd(r,e="hdr_studio"){let t=await $y(e),i=new fd().parse(t),', 'var tqHdr={};async function pd(r,e="hdr_studio"){let t=await $y(e),i=tqHdr[e]||(tqHdr[e]=new fd().parse(t)),', 'S2 environment decoded once')
+    r('async function pd(r,e="hdr_studio"){let t=await $y(e),i=new fd().parse(t),s=', 'async function pd(r,e="hdr_studio",step=tqTick){let t=tqHdr[e]||(tqHdr[e]=$y(e).then(tqExr)),o=new mo(r);o._setSize(128);let a=o._allocateTargets();o._equirectMaterial=hy();let w=tqWarm(r,[o._equirectMaterial,o._ggxMaterial].map(z=>[new qt(o._lodMeshes[0].geometry,z),lh,a]),step).catch(()=>{}),i=await t,s=', 'S2 environment decoded once, in a background thread; its shaders ahead')
+    r('s.needsUpdate=!0;let o=new mo(r),a=o.fromEquirectangular(s);return o.dispose(),s.dispose(),a.texture}', 's.needsUpdate=!0;await w;await step();if(i.width===512)o._textureToCubeUV(s,a),r.setRenderTarget(null),await tqGgx(r,o,a,step);else a=o.fromEquirectangular(s);return o.dispose(),s.dispose(),a.texture}', 'S2 prefilter in steps')
     r('function jy(r){return new Promise(e=>{', 'var tqI={};function jy(r){return tqI[r]||(tqI[r]=new Promise(e=>{', 'L1 one image per cover')
     r('t.onerror=()=>e(null),t.src=Js[r]})}', 't.onerror=()=>e(null),t.src=Js[r]}))}', 'L1 end')
 
@@ -314,15 +324,15 @@ def main():
     r('()=>new Nl(Ge(Z,rt)))', '()=>new Nl(Ge(Z,rt)),[-1,0])', 'G1 dynamite')
     r('pe.meshes.forEach(ln=>{ln.count=Math.max(ln.count,Ke+1)})}', 'pe.meshes.forEach(ln=>{ln.count=Math.max(ln.count,Ke+1),ln.visible=!0}),tqD=!0}', 'G3 visible once thrown')
     r('function Oe(){let pe=r.clientWidth,Be=r.clientHeight;i.setSize(pe,Be,!1),', 'let sw=0,sh=0;function Oe(){let pe=r.clientWidth,Be=r.clientHeight;(pe!==sw||Be!==sh)&&i.setSize(sw=pe,sh=Be,!1),', 'D2 buffers only on a real change of size')
-    r('function se(pe){if(J||!b.visible)return;J=!0,qe();', 'function se(pe){if(J||!b.visible)return;J=!0,i.tqPre("full"),tqN=0,qe();', 'G2 full buffer is back before the blast')
+    r('function se(pe){if(J||!b.visible)return;J=!0,qe();', 'function se(pe){if(J||!b.visible)return;J=!0,tqBusy=performance.now()+2300,i.tqPre("full"),tqN=0,qe();', 'G2 full buffer is back before the blast')
     r('pn=new Et,Rt=new gi,jt=new K,vn=new K,Zt=new K,Kt=!1;Rl(r,', '''pn=new Et,Rt=new gi,jt=new K,vn=new K,Zt=new K,Kt=!1,tqD=!0,tqS=-1,tqN=0,gemR=.6,bandH=()=>4*Math.ceil(i.domElement.height*.3/4);
 /* the glass shows what is behind it: how high on the screen can that be. A sample lands at most .49 from the middle of a gem (every facet, 20 000 random turns) */
 let tqGlass=()=>{let q=i.tqB,n=0,k=a.projectionMatrix.elements[5]/2,H0=i.domElement.height;a.updateMatrixWorld();for(let t of mt)for(let y of t.bodies)jt.set(y.position.x,y.position.y,y.position.z).applyMatrix4(a.matrixWorldInverse),n=Math.max(n,.5-(k*jt.y+k*gemR)/jt.z);
   if(!n)return;n+=8/H0;tqN=n<.3?tqN+1:0;q.h=tqN>20?bandH():0;tqN===140&&q.full&&(q.full.dispose(),q.full=null);
   jt.set(0,-.3,0).applyEuler(S.rotation).multiply(b.scale).add(b.position).applyMatrix4(a.matrixWorldInverse);q.skip=.5-(k*jt.y-k*1.04*Math.max(b.scale.x,b.scale.y))/jt.z>n?T:null};
 /* one hidden frame with a piece of everything: vertex buffers, shadow shaders and driver states are made before the first real frame */
-await(async()=>{await W0;await tqWarm(i,[[s,a],...$e.filter(q=>q.kind!=="gem").flatMap(q=>q.meshes).map(q=>[q,a,RT,s])]);await tqUp(i,tqMaps(s));
-$e.forEach(q=>{q.meshes[0].setMatrixAt(0,pn.makeTranslation(0,1e4,0)),q.meshes[0].instanceMatrix.needsUpdate=!0,q.meshes.forEach(y=>{y.count=1,y.visible=!0})});I[0].visible=!0;i.render(s,a),i.clear(),i.tqPre("band",bandH())})().catch(q=>console.warn("warm-up",q));
+await(async()=>{await W0;let dm=new nf;dm.side=Ui;dm.map=T[0].material.map;let di=new Mr(Q[0].geo,dm,1);await tqWarm(i,[[s,a],...$e.filter(q=>q.kind!=="gem").flatMap(q=>q.meshes).map(q=>[q,a,RT,s]),[new qt(T[0].geometry,dm),h.shadow.camera,RT,s],[di,h.shadow.camera,RT,s]]);await tqUp(i,tqMaps(s));
+$e.forEach(q=>{q.meshes[0].setMatrixAt(0,pn.makeTranslation(0,1e4,0)),q.meshes[0].instanceMatrix.needsUpdate=!0,q.meshes.forEach(y=>{y.count=1,y.visible=!0})});I[0].visible=!0;i.render(s,a),i.clear(),i.tqPre("band",bandH()),Ln&&i.tqB.full&&(i.tqB.full.dispose(),i.tqB.full=null)})().catch(q=>console.warn("warm-up",q));
 I[0].visible=!1;$e.forEach(q=>q.meshes.forEach(y=>{y.count=0,y.visible=!1}));RT.dispose();
 Rl(r,''', 'S1 warm-up')
     r('je.step(1/60,pe,3);for(let Ke of $e){for(', 'je.step(1/60,pe,3);if(tqD||je.stepnumber!==tqS){tqD=!1,tqS=je.stepnumber;for(let Ke of $e){if(!Ke.bodies.length)continue;for(', 'G3 matrices only after a step')
@@ -330,13 +340,12 @@ Rl(r,''', 'S1 warm-up')
     r('ye.a*=.88),a.lookAt(c),Je&&i.render(s,a)}),', 'ye.a*=.88),a.lookAt(c),Je&&(B.visible=B.material.opacity>0,z.visible=z.material.opacity>0,H.forEach(q=>{q.visible=q.material.opacity>0}),tqGlass(),i.render(s,a))}),', 'G4 fully transparent smoke, ring and flash are not painted')
 
     # ---- reel
-    r('a=eS(),l=Cl(t),c=new ws;c.environment=await pd(l,"hdr_studio"),', 'a=eS(),NR=tqNear(e,tqStage),l=(await tqPaint,await tqTick(),Cl(t)),c=new ws;c.environment=await pd(l,"hdr_studio"),', 'S3 context early, the rest after the first screen')
-    r('d.position.set(-8,-2,-3),c.add(d);let p=await oa("glb_reelframe"),', 'd.position.set(-8,-2,-3),c.add(d);await NR.go;let p=await oa("glb_reelframe"),', 'S3 reel after the first screen')
+    r('a=eS(),l=Cl(t),c=new ws;c.environment=await pd(l,"hdr_studio"),', 'a=eS(),NR=tqNear(e,tqStage,"-5% 0px"),l=(await tqPaint,await tqTick(),Cl(t)),c=new ws;await NR.go;c.environment=await pd(l,"hdr_studio",NR),', 'S3 context early, the rest after the first screen')
     r('Me.material.envMapIntensity=2.4)});let b={body:', 'Me.material.envMapIntensity=2.4)});for(let Me of m.children)Me.traverse(Z=>{Z.isMesh&&tqSide(Z,tqSides[Me.name]||0)});let b={body:', 'G1 reel')
     r('I=await ES(!1),U=await ES(!0),', 'I=await ES(!1),U=(await NR(),await ES(!0)),', 'S3 two atlases in two pieces')
     r('l.setSize(Me,Z,!1),h.aspect=Me/Z,', '(Me!==rw||Z!==rh)&&(l.setSize(rw=Me,rh=Z,!1),last.length=0),h.aspect=Me/Z,', 'D2 reel size')
     r('let tt={w:10,h:6};function Ze(){', 'let tt={w:10,h:6},rw=0,rh=0,last=[];function Ze(){', 'D2 reel size state')
-    r('mt=!0}}),Rl(e,(Me,Z,Ge=!0)=>{if(m.updateMatrixWorld(),', 'mt=!0}});await tqWarm(l,[[c,h]],NR);await tqUp(l,[I.tex,U.tex,...tqMaps(c)],NR);await NR();l.render(c,h);let hOn=!1;Rl(e,(Me,Z,Ge=!0)=>{if(m.updateMatrixWorld(),', 'S3 reel warm-up')
+    r('mt=!0}}),Rl(e,(Me,Z,Ge=!0)=>{if(m.updateMatrixWorld(),', 'mt=!0}});await tqWarm(l,[[c,h]],NR);await tqUp(l,[I.tex,U.tex,...tqMaps(c)],NR);await NR();l.render(c,h);let hOn=!1,zl=0;t.addEventListener("webglcontextrestored",()=>{last.length=0});Rl(e,(Me,Z,Ge=!0)=>{Z-zl>.4&&(last.length=0),zl=Z;if(m.updateMatrixWorld(),', 'S3 reel warm-up')
     r('Ve.mat.map=X,Ve.mat.emissiveMap=X,Ve.mat.needsUpdate=!0)', 'Ve.mat.map=X,Ve.mat.emissiveMap=X)', 'G5 both atlases use the same shader')
     r('Ve.mesh.rotation.x=Ve.angle}),g&&mt&&!$e&&!O){', 'Ve.mesh.rotation.x=Ve.angle}),Ge=Ge&&tqMoved(last,[_.rotation.x,_.rotation.y,g?g.rotation.x:0,...D.flatMap(Ve=>[Ve.angle,Ve.mat.map===U.tex?1:0])]),g&&mt&&!$e&&!O){if(!hOn||Ge){hOn=!0;', 'G5 a reel at rest is not painted again')
     r('+46+"px",s.classList.add("on")}else s.classList.remove("on");Ge&&l.render(c,h)})', '+46+"px",s.classList.add("on")}}else hOn=!1,s.classList.remove("on");Ge&&l.render(c,h)})', 'G5 hint')
@@ -345,8 +354,9 @@ Rl(r,''', 'S1 warm-up')
     r('{filter:"blur(6px)"},{filter:"blur(0px)",duration:u*.85,ease:"power3.in"}', '{filter:"blur(6px)"},{filter:"blur(0px)",duration:u*.85,ease:"power3.in",clearProps:"filter"}', 'D3 no filter left on the nine strips once they stand')
 
     # ---- coins with numbers
-    r('s=Cl(e),o=new ws,a=new mo(s),l=new Ud,', 'NR=tqNear(r,tqReel),s=(await tqPaint,await tqTick(),await tqTick(),Cl(e)),o=new ws,a=new mo(s),l=new Ud,', 'S3 coins context')
-    r('u.position.set(600,200,-500),o.add(u);let d=await oa("glb_loot"),p=d.scene.getObjectByName("CoinBody"),', 'u.position.set(600,200,-500),o.add(u);await NR.go;let d=await oa("glb_big"),p=d.scene.getObjectByName("CoinBody");p.material=(await oa("glb_loot")).scene.getObjectByName("CoinLow").material;let ', 'S3 coins after the reel, L2 their model apart')
+    r('s=Cl(e),o=new ws,a=new mo(s),l=new Ud,', 'NR=tqNear(r,tqReel,"100% 0px"),s=(await tqPaint,await tqTick(),await tqTick(),Cl(e)),o=new ws,l=(await NR.go,await NR(),new Ud),', 'S3 coins: context early, the rest after the reel')
+    r('o.environment=a.fromScene(l,.02).texture,a.dispose(),o.environmentIntensity=1,', 'o.environment=await tqRoom(s,l,NR),o.environmentIntensity=1,', 'S2 room in steps')
+    r('u.position.set(600,200,-500),o.add(u);let d=await oa("glb_loot"),p=d.scene.getObjectByName("CoinBody"),', 'u.position.set(600,200,-500),o.add(u);let d=await oa("glb_big"),p=d.scene.getObjectByName("CoinBody");p.material=(await oa("glb_loot")).scene.getObjectByName("CoinLow").material;let ', 'S3 coins after the reel, L2 their model apart')
     r('M.rotation.x=Math.PI/2,b.add(M),o.add(b),{holder:b,', 'M.children.forEach(T=>tqSide(T,tqSides[T.name]||0)),M.rotation.x=Math.PI/2,b.add(M),o.add(b),{holder:b,', 'G1 big coins')
     r('function x(){let b=r.clientWidth,M=r.clientHeight;s.setSize(b,M,!1),', 'let cw=0,ch=0;function x(){let b=r.clientWidth,M=r.clientHeight;(b!==cw||M!==ch)&&s.setSize(cw=b,ch=M,!1),', 'D2 coins size')
     r('duration:.9,ease:"power3.out"})})),Rl(r,(b,M,T=!0)=>{g.forEach(', 'duration:.9,ease:"power3.out"})}));await tqWarm(s,[[o,h]],NR);await tqUp(s,tqMaps(o),NR);await NR();o.traverse(b=>{b.isMesh&&(b.frustumCulled=!1)}),s.render(o,h),o.traverse(b=>{b.isMesh&&(b.frustumCulled=!0)});Rl(r,(b,M,T=!0)=>{g.forEach(', 'S3 coins warm-up')
