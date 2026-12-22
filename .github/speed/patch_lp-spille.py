@@ -28,11 +28,13 @@ START
   S2 textures go to the graphics card one by one before the first frame, later ones (lobby, game screen, small screens)
      when they are ready and not inside a frame. The small screens were sent twice, the first time empty.
   S3 the nine pictures of the lobby screen were requested only after the model had arrived and had been parsed.
+  S4 the sign on top of the machine was extruded after the model had arrived; now while it is on its way.
 LOAD
   L1 the model carried texture coordinates for materials that have no texture; removed, everything else bit for bit.
      861 KB -> 742 KB, with the host's gzip 468 -> 423 KB.
 PAGE
   D1 the arrow hint of the first screen keeps swaying while it is off screen; now it is paused there.
+  D2 the counting prize built a new number format on every frame; now one is kept.
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
@@ -55,6 +57,8 @@ var tqWarm=async()=>{let P=()=>[...qt.info.programs],n=0;for(;P().some(p=>!p.isR
 var tqEnv=async()=>{Cx._setSize(256);Cx._allocateTargets();let t=new Bn(1,1,{type:wr,format:Kt,colorSpace:Pt,depthBuffer:!1}),b=new Ct({name:"PMREM.Background",side:kt,depthWrite:!1,depthTest:!1}),c=new bt;qt.setRenderTarget(t);for(let o of [new nt(new Pi,b),Ph,new nt(Cx._lodPlanes[0],Cx._blurMaterial)])qt.compile(o,c);qt.setRenderTarget(null);await tqWarm();return()=>{b.dispose();t.dispose()}};
 /* textures one at a time */
 var tqTex=async()=>{let s=new Set;mn.traverse(o=>{let m=o.material;if(m)for(let k of ["map","emissiveMap","alphaMap"])m[k]&&s.add(m[k])});for(let t of s)await tqTick(),t.version>0&&qt.initTexture(t)};
+/* the two extruded shapes of the sign on top do not need the model: worked out while it is on its way, one task each */
+var tqPill=(b,m)=>{let x=m/2,_=new Rs,I=b/2-x;return _.moveTo(-I,-x),_.lineTo(I,-x),_.absarc(I,0,x,-Math.PI/2,Math.PI/2,!1),_.lineTo(-I,x),_.absarc(-I,0,x,Math.PI/2,Math.PI*1.5,!1),_},tqSign=async()=>{await tqTick();let a=new yr(tqPill(.62-.02,.25-.02),{depth:.15,bevelEnabled:!0,bevelThickness:.012,bevelSize:.01,bevelSegments:8,curveSegments:48}),l=tqPill(.62,.25);l.holes.push(tqPill(.62-.05,.25-.05));await tqTick();return[a,new yr(l,{depth:.012,bevelEnabled:!0,bevelThickness:.006,bevelSize:.005,bevelSegments:8,curveSegments:64})]};
 /* parts that look the same get the same key: no light of their own, no texture, not see-through. Left out: the grill (its pattern follows its own coordinates) and every part that shares a plane with a part of another look, because there the last bit of its position decides which one is seen */
 var tqApart=["fascia","reelbezel","reelbezel_in","ticket","ticketlip","reelback","side","side001","spk","spk001"],tqSame=o=>{let m=o.material;if(!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||m.map||m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0||o.parent!==Lt||tqApart.includes(o.name))return m.uuid+"|"+Object.keys(o.geometry.attributes).sort();return[m.color.r,m.color.g,m.color.b,m.metalness,m.roughness,m.envMapIntensity,m.fog,m.side].join()};
 /* the part's vertices in the machine's coordinates; full floats, so that turning a part does not round its compact normals again */
@@ -164,6 +168,12 @@ def main():
     r('.then(t=>{e===i&&(Fs=t)})', '.then(t=>{e===i&&(t&&qt.initTexture(t),Fs=t)})', 'S2 game screen')
     r('let i=Nx.load(Xn.shadow),e=new nt(', 'let i=Nx.load(Xn.shadow,h=>{qt.initTexture(h);tqW()});tqT.push(i);let e=new nt(', 'R2 shadow texture arrives')
     r('requestAnimationFrame(Ch);document.documentElement.classList.add("ready")', 'tqWarm().then(tqTex).then(()=>requestAnimationFrame(Ch));document.documentElement.classList.add("ready")', 'S1 first frame')
+
+    r('Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'tqSg=tqSign(),Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'S4 sign while the model travels')
+    r('let c=new nt(new yr(t(r-.02,a-.02),{depth:.15,bevelEnabled:!0,bevelThickness:.012,bevelSize:.01,bevelSegments:8,curveSegments:48}),e);', 'let tqP=await tqSg,c=new nt(tqP[0],e);', 'S4 sign body')
+    r('let l=t(r,a);l.holes.push(t(r-.05,a-.05));let h=new nt(new yr(l,{depth:.012,bevelEnabled:!0,bevelThickness:.006,bevelSize:.005,bevelSegments:8,curveSegments:64}),new Ke(', 'let h=new nt(tqP[1],new Ke(', 'S4 sign rim')
+    r('Pr.textContent=o.toLocaleString("da-DK").replace(', 'Pr.textContent=tqNum.format(o).replace(', 'D2 one number format')
+    r('if(Pr){let i=Pr.textContent,', 'if(Pr){let tqNum=new Intl.NumberFormat("da-DK"),i=Pr.textContent,', 'D2 one number format')
 
     # ---- fewer draws
     r('o.position.set(0,n,s),Lt.add(o);', 'o.position.set(0,n,s),Lt.add(o),tqTop=o;', 'F1 the sign on top')
