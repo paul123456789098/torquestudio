@@ -33,6 +33,7 @@ LOAD
 PAGE
   D1 the scenes go on living under the open mobile menu, but are not painted.
   D2 canvases are re-allocated only when their size really changes.
+  D4 every move of the mouse over the bomb tried 25 000 triangles (2.6 ms of processor time here).
   D3 the nine strips of the 3x3 slot kept a zero blur for ever, an extra buffer each on every composed frame.
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
@@ -187,6 +188,8 @@ var tqUp=async(r,list,step=tqTick)=>{for(let t of new Set(list))t&&(await step()
 var tqMaps=o=>{let l=[];o.traverse(m=>{let k=m.material;if(k)for(let q in k)k[q]&&k[q].isTexture&&l.push(k[q])});return l};
 /* the models are drawn double-sided although most of them are closed: side 1 = the outside is made of front faces, -1 = of back faces. Only the hidden side is dropped, the shader stays the same */
 var tqSide=(m,v)=>{m.onBeforeRender=(a,b,c,d,k)=>{k.tqC=v};m.onBeforeShadow=(a,b,c,d,e,k)=>{k.tqC=v}},tqSides={BombBody:1,CoinLow:-1,CoinMarkLow:1,Seven:1,CoinBody:-1,CoinMark:1,CoinBeads:1,Lever:1,LeverBase:-1,ReelFrame:1,ReelLip:1,Rivets:1};
+/* is the pointer over the bomb: a ray through the ball that fits inside the closed body has certainly hit it, no need to try 25 000 triangles on every move of the mouse */
+var tqV=new K,tqBall=(ray,m,r)=>{let e=m.matrixWorld.elements,s=r*Math.min(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));return ray.distanceSqToPoint(tqV.set(e[12],e[13],e[14]))<s*s};
 /* the open mobile menu covers the whole window: the scenes go on living but are not painted */
 var tqCov=()=>ca&&performance.now()-tqMenu>900,tqMenu=0;
 /* true if anything moved by more than a hundredth of a pixel since the last painted frame */
@@ -340,6 +343,8 @@ Rl(r,''', 'S1 warm-up')
     r('je.step(1/60,pe,3);for(let Ke of $e){for(', 'je.step(1/60,pe,3);if(tqD||je.stepnumber!==tqS){tqD=!1,tqS=je.stepnumber;for(let Ke of $e){if(!Ke.bodies.length)continue;for(', 'G3 matrices only after a step')
     r('pn.compose(jt,Rt,vn);for(let lt of Ke.meshes)lt.setMatrixAt(gt,pn)}for(let gt of Ke.meshes)gt.instanceMatrix.needsUpdate=!0}a.position.copy(l),', 'pn.compose(jt,Rt,vn),Ke.meshes[0].setMatrixAt(gt,pn)}Ke.meshes[0].instanceMatrix.needsUpdate=!0}}a.position.copy(l),', 'G3 one upload')
     r('ye.a*=.88),a.lookAt(c),Je&&i.render(s,a)}),', 'ye.a*=.88),a.lookAt(c),Je&&(B.visible=B.material.opacity>0,z.visible=z.material.opacity>0,H.forEach(q=>{q.visible=q.material.opacity>0}),tqGlass(),i.render(s,a))}),', 'G4 fully transparent smoke, ring and flash are not painted')
+
+    r('ht=()=>b.visible&&Fe.intersectObjects(T,!1).length>0;', 'ht=()=>b.visible&&(tqBall(Fe.ray,T[0],.965)||Fe.intersectObjects(T,!1).length>0);', 'D4 pointer over the bomb')
 
     # ---- reel
     r('a=eS(),l=Cl(t),c=new ws;c.environment=await pd(l,"hdr_studio"),', 'a=eS(),NR=tqNear(e,tqStage,"-5% 0px"),l=(await tqPaint,await tqTick(),Cl(t)),c=new ws;await NR.go;c.environment=await pd(l,"hdr_studio",NR),', 'S3 context early, the rest after the first screen')
