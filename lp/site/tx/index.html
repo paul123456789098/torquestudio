@@ -256,7 +256,7 @@ body.menu-open .nav__burger span{background:#fff}
 <script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script></head>
 <body>
 <header class="nav" data-nav>
-  <a class="nav__logo" href="#top" aria-label="TxODDS"><img class="nav__w" src="x/595abb53d129.webp" alt="TxODDS logo" width="150" height="30"><img class="nav__b" src="x/4c0b1cfbcae4.webp" alt="" aria-hidden="true" width="150" height="30"></a>
+  <a class="nav__logo" href="#top" aria-label="TxODDS"><img class="nav__w" fetchpriority="high" src="x/595abb53d129.webp" alt="TxODDS logo" width="150" height="30"><img class="nav__b" src="x/4c0b1cfbcae4.webp" alt="" aria-hidden="true" width="150" height="30"></a>
   <nav class="nav__links" aria-label="Main">
     <a href="#products">Our Products</a><a href="#products" data-go="0">Tx LINE</a><a href="#years">About us</a><a href="#dev">Resources</a><a href="#events">Events</a><a href="#contact">Careers</a><a href="#contact">Contact</a>
   </nav>
@@ -280,6 +280,7 @@ body.menu-open .nav__burger span{background:#fff}
       <p class="lead">25 years of verified sports data, ultra-low-latency odds, and mission-critical trading infrastructure.</p>
       <a class="btn btn--coral" href="#contact">Get Started</a>
     </div>
+    <script>(function(d){var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!d.fonts||!window.Promise||location.hash||!n||n.type!=="navigate")return;var c=d.querySelector(".ch--a"),h=c.querySelector("[data-split]"),e=h.textContent.trim();h.setAttribute("aria-label",e);h.innerHTML=e.split(" ").map(function(t,i){return '<span class="w" aria-hidden="true" style="transition-delay:'+(.04*i).toFixed(2)+'s">'+t+"</span>"}).join(" ");var go=function(){if(c.style.opacity!=="")return;h.offsetWidth;c.style.opacity=1;c.style.transform=(innerWidth<820?"":"translateY(-46%)")+" translateY(0px)";c.classList.add("is-live","is-in")};Promise.race([Promise.all(["400 18px Barlow","600 17px Barlow","600 40px 'Barlow Semi Condensed'"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(go,go)})(document)</script>
 
     <div class="ch ch--b" data-ch="b" aria-hidden="true">
       <p class="mega"><b data-count="8">0</b><em>ms</em></p>

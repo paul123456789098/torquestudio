@@ -172,6 +172,7 @@ for a, b in [
 js(old, w)
 
 # ------------------------------------------------------------------ the page: no layout is read in every frame, nothing moves off screen
+js('function aE(n){let e=n.textContent.trim();', 'function aE(n){if(n.querySelector(".w"))return;let e=n.textContent.trim();')
 js('let e=lE.some(t=>{let i=t.getBoundingClientRect();return i.top<=40&&i.bottom>40});', 'let e=(tqD||(tqD=lE.map(t=>{let i=t.getBoundingClientRect();return[i.top+scrollY,i.bottom+scrollY]}))).some(t=>t[0]-n<=40&&t[1]-n>40);')
 js('E0=0,lE=[...document.querySelectorAll("[data-dark]")];', 'E0=0,lE=[...document.querySelectorAll("[data-dark]")],tqD=null;new ResizeObserver(()=>{tqD=null}).observe(document.body);')
 js('return i.innerHTML+=i.innerHTML,{row:i,dir:+t.dataset.marq,x:0}})', 'i.innerHTML+=i.innerHTML;let r={row:i,dir:+t.dataset.marq,x:0,w:0,on:!0};new ResizeObserver(()=>{r.w=0}).observe(i);new IntersectionObserver(q=>{r.on=q[q.length-1].isIntersecting},{rootMargin:"10% 0px"}).observe(t);return r})')
@@ -205,5 +206,16 @@ def page(old, new):
 
 page('<style>@font-face', pre + '\n<script src="app.js?v=' + APP_V + '" defer fetchpriority="high"></script>\n<style>@font-face')
 page('</style>\n<script>try{if(/[?&]diag', '/* the menu shows once its two faces are there, so its pill does not change width */\n.tq-f .nav__links,.tq-f .nav__cta{visibility:hidden}\n</style>\n<script>(function(d){var h=d.documentElement;if(!d.fonts||!window.Promise||innerWidth<=1100)return;h.classList.add("tq-f");var f=function(){h.classList.remove("tq-f")};Promise.race([Promise.all(["500 15px Barlow","600 15px Barlow"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(f,f)})(document)</script>\n<script>try{if(/[?&]diag')
+# ------------------------------------------------------------------ the headline does not wait for the script: the same words, delays, classes and styles the script sets at the top of the page, as soon as the faces are there.
+# Not after a reload or with an anchor: then the page may open further down, where this chapter is hidden, and the script decides as before
+page("""Get Started</a>
+    </div>
+
+    <div class="ch ch--b\"""", """Get Started</a>
+    </div>
+    <script>(function(d){var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!d.fonts||!window.Promise||location.hash||!n||n.type!=="navigate")return;var c=d.querySelector(".ch--a"),h=c.querySelector("[data-split]"),e=h.textContent.trim();h.setAttribute("aria-label",e);h.innerHTML=e.split(" ").map(function(t,i){return '<span class="w" aria-hidden="true" style="transition-delay:'+(.04*i).toFixed(2)+'s">'+t+"</span>"}).join(" ");var go=function(){if(c.style.opacity!=="")return;h.offsetWidth;c.style.opacity=1;c.style.transform=(innerWidth<820?"":"translateY(-46%)")+" translateY(0px)";c.classList.add("is-live","is-in")};Promise.race([Promise.all(["400 18px Barlow","600 17px Barlow","600 40px 'Barlow Semi Condensed'"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(go,go)})(document)</script>
+
+    <div class="ch ch--b\"""")
+page('<img class="nav__w" src=', '<img class="nav__w" fetchpriority="high" src=')
 open(D + 'index.html', 'w', encoding='utf-8', newline='').write(html)
 print('ok', len(html), len(app), faces)
