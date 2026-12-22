@@ -11,6 +11,8 @@ Nothing here changes what the page looks like or how it behaves. What each patch
  S  seeks. The films run at 24 frames a second, but the page asked for a new position whenever it moved by 1/90 s: up to four seeks in a
     row landed on the frame already shown, and each one empties the decoder and decodes from the previous key frame (4-12 frames).
     A seek is made only when the frame changes; the frame shown at every moment is the same.
+ W  Chromium only: while a film moves its frames come from the browser's decoder one after another (WebCodecs) instead of a seek for each;
+    when it stands, the <video> shows the same frame again. Everything else, and any failure, keeps seeking.
  L  loops. Three animation loops and a 250 ms poll ran for ever. Now they stop when nothing changes and start on the first event.
     At rest the ball kept swinging by 1e-10 of a pixel, and each change of sign swapped two full-screen films.
  M  measurements. Each frame of the first screen read the sizes of four labels between writing them (3-4 forced layouts).
@@ -70,6 +72,7 @@ c.r('background:rgba(252,252,251,.93);backdrop-filter:blur(18px);-webkit-backdro
     'background:rgba(252,252,251,.93);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 40px 80px -40px rgba(60,30,10,.6);font-size:13px;transition:opacity .5s,transform .7s var(--ease),backdrop-filter 0s .5s,-webkit-backdrop-filter 0s .5s;pointer-events:none}', 'B')
 c.r('.w.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}',
     '.w.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:opacity .5s,transform .7s var(--ease)}\n'
+    '.final__bg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform-origin:50% 60%}\n'
     '.tq-nb{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\n'
     '.tq-off,.tq-off *,.tq-off::before,.tq-off *::before{animation-play-state:paused!important}', 'B A')
 c.cut('.grain{position:fixed;', '\n/* photographed garden */', '', 'G')
@@ -86,21 +89,47 @@ j.r('this.element.addEventListener("touchstart",this.onTouchStart,Bi),this.eleme
 j.r('Ul(),ef(),Tt.register(D)', 'Ul(),Tt.register(D)', 'L empty loop')
 j.r('xl=function(){return re()-We>34&&(bn||', 'xl=function(){return We&&re()-We>34&&(bn||', 'L poll')
 
-HELP = r'''var tqLenis=(q,T)=>{let on=1,idle=0,fresh=0,fd=1e3/60,A=q.animate,go=A.fromTo,tk=(r,d,f,m)=>{if(m===2)return;let t=r*1e3;fresh?(q.time=t-fd,fresh=0):q.time&&(fd=Math.min(50,Math.max(4,t-q.time)));q.raf(t);A.isRunning?idle=0:++idle>60&&(T.remove(tk),on=0)};A.fromTo=function(...a){go.apply(A,a);idle=0;on||(on=fresh=1,T.add(tk))};T.add(tk)};
+HELP = r'''var tqFps=24,tqLenis=(q,T)=>{let on=1,idle=0,fresh=0,fd=1e3/60,A=q.animate,go=A.fromTo,tk=(r,d,f,m)=>{if(m===2)return;let t=r*1e3;fresh?(q.time=t-fd,fresh=0):q.time&&(fd=Math.min(50,Math.max(4,t-q.time)));q.raf(t);A.isRunning?idle=0:++idle>60&&(T.remove(tk),on=0)};A.fromTo=function(...a){go.apply(A,a);idle=0;on||(on=fresh=1,T.add(tk))};T.add(tk)};
 var tqOff=(e,v)=>e.classList.toggle("tq-off",v),tqAway=new IntersectionObserver(L=>L.forEach(e=>tqOff(e.target,!e.isIntersecting)),{rootMargin:"60px 0px"});
 '''
 j.r('Wi.on("scroll",I.update),vt.ticker.add(s=>Wi.raf(s*1e3)),vt.ticker.lagSmoothing(0));',
     'Wi.on("scroll",I.update),tqLenis(Wi,vt.ticker),vt.ticker.lagSmoothing(0));[".announce",".backed__rail",".verbs__stage"].forEach(s=>F(s)&&tqAway.observe(F(s)));', 'L Lenis, A')
-j.r('vt.registerPlugin(I);var F=(s,t=document)=>t.querySelector(s),', 'vt.registerPlugin(I);' + HELP + 'var F=(s,t=document)=>t.querySelector(s),', 'helpers')
+REEL = r"""/* A film by frames. Seeking a <video> empties the decoder and decodes again from the last key frame (4-12 frames) for every picture. Here the browser's own decoder (WebCodecs) gets only the frames
+   between the last picture and the next one. While the film moves, a canvas lying exactly on the <video> shows them; when it stands, the <video> is put on the same frame and the canvas goes away.
+   Any trouble, or no WebCodecs: the <video> is seeked, as before. ?seek in the address switches this off */
+var tqVD=!/[?&]seek\b/.test(location.search)&&navigator.userAgentData&&self.VideoDecoder&&self.EncodedVideoChunk?VideoDecoder.isConfigSupported({codec:"avc1.64001f",codedWidth:1280,codedHeight:720}).then(r=>r.supported,()=>!1):Promise.resolve(!1);
+var tqCut=ab=>{let d=new DataView(ab),B={},ty=o=>String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7)),w=(o,e)=>{for(let n;o+8<=e&&(n=d.getUint32(o))>7;o+=n){let t=ty(o);/^(moov|trak|mdia|minf|stbl)$/.test(t)?w(o+8,o+n):t==="stsd"?w(o+16,o+n):t==="avc1"?(B.w=d.getUint16(o+32),B.h=d.getUint16(o+34),w(o+86,o+n)):B[t]=o+8}};w(0,ab.byteLength);
+  let U=(k,i)=>d.getUint32(B[k]+i*4),n=U("stsz",2),S=[],K=[],c=U("stco",1),r=U("stsc",1),a=0;if(U("stsz",1)||!B.avcC)throw 0;let ks=new Set;for(let i=0,m=U("stss",1);i<m;i++)ks.add(U("stss",2+i)-1);
+  for(let k=0,p=0;k<c;k++){for(;a<r&&U("stsc",2+a*3)<=k+1;a++)p=U("stsc",3+a*3);for(let o=U("stco",2+k),i=0;i<p&&S.length<n;i++){let j=S.length;K.push(ks.has(j)?j:K[j-1]);S.push([o,U("stsz",3+j)]);o+=S[j][1]}}
+  let x=B.avcC,z=d.getUint32(x-8)-8,D=new Uint8Array(ab,x,z).slice();return{S,K,w:B.w,h:B.h,cfg:{codec:"avc1."+[1,2,3].map(i=>D[i].toString(16).padStart(2,"0")).join(""),codedWidth:B.w,codedHeight:B.h,description:D,optimizeForLatency:!0}}};
+var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,cv=null,cx=null,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
+  stop=()=>{drop();q=[];last=-1;if(dec){let x=dec;dec=null;x.state!=="closed"&&x.close()}},
+  fail=()=>{stop();++bad>2&&(R.dead=!0,R.hide())},
+  open=()=>{let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
+  feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}q.length&&(at=performance.now());last=b};
+  R.style=(k,x)=>{cv&&(cv.style[k]=x)};R.on=()=>on;
+  R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden");clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
+  /* one step of the page's clock: draw what has come, ask for what is missing. b: the frame the <video> stands on. True while the wanted frame k is not on the canvas */
+  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||(cv=document.createElement("canvas"),cv.width=m.w,cv.height=m.h,cv.className=v.className,cv.setAttribute("aria-hidden","true"),cv.style.cssText=v.style.cssText,cx=cv.getContext("2d",{alpha:!1}),v.after(cv));cx.drawImage(f,0,0,m.w,m.h);shown=i;on||(on=!0,cv.style.visibility="")}drop()}
+    if(shown===k&&on)return!1;dec||open();let key=m.K[k];let w=q.length?performance.now()-at:0;if(w>1500){fail();return!0}
+    /* a decoder that keeps its last pictures back until it is asked: ask, and if it happens again leave this film to the <video> */
+    if(w>250&&last>=0){last=-1;dec.flush().catch(()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
+    if(q.includes(k)||q.length>10)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
+  return R};
+/* the film stands: the <video> goes to the frame on the canvas, and when that frame is on the screen the canvas is hidden */
+var tqSync=s=>{let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
+var tqSty=(s,k,x)=>{s.el.style[k]=x,s.f&&s.f.style(k,x)};
+"""
+j.r('vt.registerPlugin(I);var F=(s,t=document)=>t.querySelector(s),', 'vt.registerPlugin(I);' + HELP + REEL + 'var F=(s,t=document)=>t.querySelector(s),', 'helpers')
 
 # L: sections entering and leaving wake the loop
-j.r('t.target===Ko&&(Ir.final=t.isIntersecting)}),{rootMargin:"10% 0px"});', 't.target===Ko&&(Ir.final=t.isIntersecting),tqGo()}),{rootMargin:"10% 0px"});', 'L')
+j.r('t.target===Ko&&(Ir.final=t.isIntersecting)}),{rootMargin:"10% 0px"});', 't.target===Ko&&(Ir.final=t.isIntersecting),t.isIntersecting||(t.target===Qo?[tu,eu,Tn]:t.target===ou?[Bo]:[Wo]).forEach(f=>f&&f.f&&f.f.on()&&tqSync(f)),tqGo()}),{rootMargin:"10% 0px"});', 'L')
 
 # F: one queue for all films. S: seek only to another frame, tell whether the film still has to move
-j.cut('function Cn(s,t,w){', 'var Jl=F("#plate");', r'''var tqQ=[],tqBusy=1,tqIn=self===top,tqFps=24,tqNext=()=>{if(tqBusy||!tqQ.length)return;let k=tqQ.findIndex(q=>q.now());if(k<0&&!(tqIn||tqQ[0].first))return;let q=tqQ.splice(k<0?0:k,1)[0];tqBusy=1;q.go().then(()=>{tqBusy=0;tqNext()})};
+j.cut('function Cn(s,t,w){', 'var Jl=F("#plate");', r'''var tqQ=[],tqBusy=1,tqIn=self===top,tqNext=()=>{if(tqBusy||!tqQ.length)return;let k=tqQ.findIndex(q=>q.now());if(k<0&&!(tqIn||tqQ[0].first))return;let q=tqQ.splice(k<0?0:k,1)[0];tqBusy=1;q.go().then(()=>{tqBusy=0;tqNext()})};
 tqIn||["pointermove","pointerdown","wheel","touchstart","keydown","scroll"].forEach(n=>addEventListener(n,()=>{tqIn||(tqIn=!0,tqNext())},{passive:!0,once:!0}));
-function Cn(s,t,now,first){if(!s||!t)return null;t.muted=!0,t.playsInline=!0,t.preload="auto";let i={el:t,t:0,cur:-1,k:-1,ready:!1},u=()=>{t.src=s,t.load()};return t.addEventListener("loadeddata",()=>{i.ready=!0,t.classList.add("is-ready"),tqGo()}),/^(media\/|\.\/|\/|https?:)/.test(s)?tqQ.push({now,first,go:()=>fetch(s,{priority:"low"}).then(e=>{if(!e.ok)throw 0;return e.arrayBuffer()}).then(e=>{t.src=URL.createObjectURL(new Blob([e],{type:"video/mp4"})),t.load()}).catch(u)}):(t.src=Pf(s,"video/mp4"),t.load()),i}
-function vs(s,t,i=.22,e=!1){if(!s||!s.ready||!s.el.duration)return 0;let d=s.el.duration-.05;s.t=wi(s.t,t,i);let r=e?Qe(s.t,0,d):Qe(s.t,0,.999)*d,m=Math.abs(r-s.cur)>1/90;if(m&&!s.el.seeking){let k=Math.floor(r*tqFps);k!==s.k&&(s.el.currentTime=Math.max(r,(k+.05)/tqFps),s.k=k),s.cur=r,m=!1}return Math.abs(t-s.t)*(e?1:d)<1e-4?(s.t=t,m):!0}''', 'F S')
+function Cn(s,t,now,first){if(!s||!t)return null;t.muted=!0,t.playsInline=!0,t.preload="auto";let i={el:t,t:0,cur:-1,k:-1,vk:-1,ready:!1},u=()=>{t.src=s,t.load()};return t.addEventListener("loadeddata",()=>{i.ready=!0,t.classList.add("is-ready"),tqGo()}),/^(media\/|\.\/|\/|https?:)/.test(s)?tqQ.push({now,first,go:()=>fetch(s,{priority:"low"}).then(e=>{if(!e.ok)throw 0;return e.arrayBuffer()}).then(e=>{t.src=URL.createObjectURL(new Blob([e],{type:"video/mp4"})),t.load();return tqVD.then(y=>{try{y&&(i.f=tqReel(e,t),i.vp=!0,i.vk<0&&(i.vk=0))}catch(x){}})}).catch(u)}):(t.src=Pf(s,"video/mp4"),t.load()),i}
+function vs(s,t,i=.22,e=!1){if(!s||!s.ready||!s.el.duration)return 0;s.f&&s.f.dead&&(s.f=null,s.cur=-1);let d=s.el.duration-.05;s.t=wi(s.t,t,i);let r=e?Qe(s.t,0,d):Qe(s.t,0,.999)*d,m=Math.abs(r-s.cur)>1/90,n=Math.abs(t-s.t)*(e?1:d)<1e-4,k=Math.floor(r*tqFps),b=!1;n&&(s.t=t);if(s.f){m&&(s.cur=r,s.k=k);(s.f.on()||s.vk!==s.k)&&(b=s.f.go(s.k,s.vk),n&&!b&&tqSync(s));return!n||b}m&&!s.el.seeking&&(k!==s.vk&&(s.el.currentTime=Math.max(r,(k+.05)/tqFps),s.vk=k),s.cur=r,m=!1);return!n||m}''', 'F S')
 j.r('dr.plate&&Jl&&(Jl.src=dr.plate);var tu=Cn(dr.balL,F("#balL")),eu=Cn(dr.balR,F("#balR")),Tn=Cn(dr.flight,F("#flightFilm")),Bo=Cn(dr.walk,F("#verbFilm"),Promise.all([tu,eu,Tn].map(x=>x&&x.p))),Wo=Cn(dr.dusk,F("#duskFilm"),Bo&&Bo.p),',
     'dr.plate&&Jl&&(Jl.src=dr.plate);var tu=Cn(dr.balL,F("#balL"),()=>!1,1),Tn=Cn(dr.flight,F("#flightFilm"),()=>Ir.hero&&E.p>.02,1),eu=Cn(dr.balR,F("#balR"),()=>Ir.hero&&E.touched,1),Bo=Cn(dr.walk,F("#verbFilm"),()=>Ir.verbs),Wo=Cn(dr.dusk,F("#duskFilm"),()=>Ir.final),'
     'tqStart=()=>{tqBusy&&(tqBusy=0,tqNext())};!Jl||Jl.complete?setTimeout(tqStart):["load","error"].forEach(n=>Jl.addEventListener(n,tqStart,{once:!0}));var ', 'F order')
@@ -119,7 +148,7 @@ j.r('setTimeout(()=>{E.touched||si.classList.add("is-on")},1600))}', 'setTimeout
 j.r('E.held>.35?su(!0):!e&&E.agreed&&(Math.abs(E.x)>.12||E.drag)&&su(!1)}function Df(){',
     'E.held>.35?su(!0):!e&&E.agreed&&(Math.abs(E.x)>.12||E.drag)&&su(!1);return E.intro||E.drag||!E.agreed||Math.abs(E.x)+Math.abs(E.v)+Math.abs(E.th)+Math.abs(E.thv)>1e-4}function Df(){', 'L ball at rest')
 j.r('s&&s.ready&&(s.el.style.opacity=1,t&&(t.el.style.opacity=0),vs(s,Lf(Math.abs(E.x)),.5,!0))}',
-    'return s&&s.ready&&(s.el.style.opacity=1,t&&(t.el.style.opacity=0),vs(s,Lf(Math.abs(E.x)),.5,!0))}', 'L')
+    'return s&&s.ready&&(tqSty(s,"opacity",1),t&&tqSty(t,"opacity",0),vs(s,Lf(Math.abs(E.x)),.5,!0))}', 'L')
 
 # M, B, A: labels
 j.r('function Af(s){let t=1-Ae(.02,.1,s),i=ge.clientWidth,e=ge.clientHeight,r=Yr(-1),n=Yr(1),o=(f,_)=>Math.min(f,e-_.offsetHeight-12),a=(f,_)=>Qe(f-_.offsetWidth*.5,8,i-_.offsetWidth-8);gs.style.transform=`translate(${a(r.x,gs)}px, ${o(r.y+22,gs)}px)`,ms.style.transform=`translate(${a(n.x,ms)}px, ${o(n.y+22,ms)}px)`,',
@@ -130,10 +159,10 @@ j.r('u&&ru.textContent!==u&&(ru.textContent=u);', 'u&&ru.textContent!==u&&(ru.te
 j.r('h.textContent!==p&&(h.textContent=p),Sn.classList.toggle("is-ok",c)}', 'h.textContent!==p&&(h.textContent=p,tqB=0),Sn.classList.toggle("is-ok",c);return!tqB}', 'M label text')
 
 # L: the page's loop
-j.cut('document.addEventListener("visibilitychange",()=>{qo=!document.hidden,', 'addEventListener("resize",()=>I.refresh());', r'''document.addEventListener("visibilitychange",()=>{qo=!document.hidden,tqGo()});var Go=0,tqR=0,tqN=0,tqDt=1/60,tqFresh=1;
+j.cut('document.addEventListener("visibilitychange",()=>{qo=!document.hidden,', 'addEventListener("resize",()=>I.refresh());', r'''document.addEventListener("visibilitychange",()=>{qo=!document.hidden,qo&&(Go=performance.now()),tqGo()});var Go=0,tqR=0,tqN=0,tqDt=1/60,tqFresh=1;
 /* the loop runs while something moves and two frames more; the first step after a stop is as long as an ordinary frame */
 function tqGo(){tqN=2,!tqR&&qo&&(tqR=1,tqFresh=1,requestAnimationFrame(cu))}
-function cu(s){tqR=0;if(!qo)return;let t=tqFresh?tqDt:Math.min(.05,Math.max(0,(s-Go)/1e3)),m=!1;tqFresh?tqFresh=0:t>.003&&(tqDt=t);Go=s;Ir.hero&&tqBox();Rf(t)&&(m=!0);if(Ir.hero){let i=E.p;i>.02&&!E.drag&&(E.x=wi(E.x,0,.12),E.v=0);let e=1-Ae(0,.08,i),a=E.pointerX*e,b=E.pointerY*e;E.px=wi(E.px,a,.05),E.py=wi(E.py,b,.05),Math.abs(E.px-a)+Math.abs(E.py-b)<1e-4?(E.px=a,E.py=b):m=!0,E.look.x=-E.px*22,E.look.y=-E.py*10,E.look.z=1.04,iu.style.transform=`translate3d(${E.look.x}px, ${E.look.y}px, 0) scale(${E.look.z})`;let r=Ae(.06,.12,i);Tn&&Tn.ready&&(Mf.style.opacity=r,vs(Tn,Ae(.1,.97,i))&&(m=!0)),iu.style.visibility=r>=1&&Tn&&Tn.ready?"hidden":"visible",r<1&&Df()&&(m=!0),Af(i)&&(m=!0);let n=Ae(0,.1,i);nu.style.opacity=1-n,nu.style.transform=`translate(-50%, ${-n*80}px)`;let o=Ae(.02,.1,i);ys.style.opacity=1-o,ys.style.translate=`0 ${o*60}px`,ys.classList.toggle("tq-nb",o>=1)}if(Ir.verbs&&Bo){let i=0;for(let r of[.25,.5,.75])i+=Ae(r-.1,r+.1,Vo.p)/3;vs(Bo,i)&&(m=!0);let e=Vo.p*4%1;Bo.el.style.transform=`scale(${1.02+.03*Math.sin(Math.PI*e)})`}if(Ir.final&&Wo){let i=Ko.getBoundingClientRect(),e=innerHeight,r=Qe(1-i.top/e,0,1.7)/1.7;vs(Wo,Ae(.1,1,r))&&(m=!0),Wo.el.style.transform=`scale(${wi(1,1.1,r)})`}(m||tqN-->0)&&(tqR=1,requestAnimationFrame(cu))}
+function cu(s){tqR=0;if(!qo)return;let t=tqFresh?tqDt:Math.min(.05,Math.max(0,(s-Go)/1e3)),m=!1;tqFresh?tqFresh=0:t>.003&&(tqDt=t);Go=s;Ir.hero&&tqBox();Rf(t)&&(m=!0);if(Ir.hero){let i=E.p;i>.02&&!E.drag&&(E.x=wi(E.x,0,.12),E.v=0);let e=1-Ae(0,.08,i),a=E.pointerX*e,b=E.pointerY*e;E.px=wi(E.px,a,.05),E.py=wi(E.py,b,.05),Math.abs(E.px-a)+Math.abs(E.py-b)<1e-4?(E.px=a,E.py=b):m=!0,E.look.x=-E.px*22,E.look.y=-E.py*10,E.look.z=1.04,iu.style.transform=`translate3d(${E.look.x}px, ${E.look.y}px, 0) scale(${E.look.z})`;let r=Ae(.06,.12,i);Tn&&Tn.ready&&(tqSty(Tn,"opacity",r),vs(Tn,Ae(.1,.97,i))&&(m=!0)),iu.style.visibility=r>=1&&Tn&&Tn.ready?"hidden":"visible",r<1&&Df()&&(m=!0),Af(i)&&(m=!0);let n=Ae(0,.1,i);nu.style.opacity=1-n,nu.style.transform=`translate(-50%, ${-n*80}px)`;let o=Ae(.02,.1,i);ys.style.opacity=1-o,ys.style.translate=`0 ${o*60}px`,ys.classList.toggle("tq-nb",o>=1)}if(Ir.verbs&&Bo){let i=0;for(let r of[.25,.5,.75])i+=Ae(r-.1,r+.1,Vo.p)/3;vs(Bo,i)&&(m=!0);let e=Vo.p*4%1;tqSty(Bo,"transform",`scale(${1.02+.03*Math.sin(Math.PI*e)})`)}if(Ir.final&&Wo){let i=Ko.getBoundingClientRect(),e=innerHeight,r=Qe(1-i.top/e,0,1.7)/1.7;vs(Wo,Ae(.1,1,r))&&(m=!0),tqSty(Wo,"transform",`scale(${wi(1,1.1,r)})`)}(m||tqN-->0)&&(tqR=1,requestAnimationFrame(cu))}
 tqGo(),tqFresh=0,Go=performance.now(),["scroll","wheel"].forEach(n=>addEventListener(n,tqGo,{passive:!0}));''', 'L loop')
 
 # R: on a touch screen a change of height alone (the address bar) leaves every trigger where it was
