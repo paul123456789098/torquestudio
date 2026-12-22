@@ -15,9 +15,9 @@ AT REST
   R3 the camera approaches its place for ever (a fraction of the rest in every frame). It is put there when less than
      0.00001 is left: 0.02 of a pixel.
 EVERY FULL FRAME (scroll, reels, drag)
-  F1 parts that look the same (18 chrome, 5 black lacquer, 5 lamp sockets, ...) each had a material of its own, so the
-     page's own merging step never joined them. Now one mesh per look: 97 draws -> 52 together with F2. The grill stays
-     apart (its pattern follows the part's own coordinates), buttons, lamps, reels and glass too (they move or change).
+  F1 parts that look the same (17 chrome, 4 black lacquer, 5 lamp sockets, ...) each had a material of its own, so the
+     page's own merging step never joined them. Now one mesh per look: 97 draws -> 54 together with F2. The grill stays
+     apart (its pattern follows the part's own coordinates), two parts that share a plane with others keep their place in the order, buttons, lamps, reels and glass too (they move or change).
   F2 the 16 glows are one mesh instead of 16 sprites: same positions, colours and blending.
   F4 only the camera moves on scroll, yet the position of every object was worked out again; now only when the machine is
      turned, a reel spins or a button is pressed.
@@ -82,8 +82,8 @@ var tqWarm=async()=>{let P=()=>[...qt.info.programs];for(;P().some(p=>!p.isReady
 var tqEnv=async()=>{Cx._setSize(256);Cx._allocateTargets();let t=new Bn(1,1,{type:wr,format:Kt,colorSpace:Pt,depthBuffer:!1}),b=new Ct({name:"PMREM.Background",side:kt,depthWrite:!1,depthTest:!1}),c=new bt;qt.setRenderTarget(t);for(let o of [new nt(new Pi,b),Ph,new nt(Cx._lodPlanes[0],Cx._blurMaterial)])qt.compile(o,c);qt.setRenderTarget(null);await tqWarm();return()=>{b.dispose();t.dispose()}};
 /* textures one at a time */
 var tqTex=async()=>{let s=new Set;mn.traverse(o=>{let m=o.material;if(m)for(let k of ["map","emissiveMap","alphaMap"])m[k]&&s.add(m[k])});for(let t of s)await tqTick(),t.version>0&&qt.initTexture(t)};
-/* parts that look the same get the same key. No light of their own, no texture, not see-through; the grill's pattern follows its own coordinates, so it is left out */
-var tqSame=o=>{let m=o.material,g=m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial&&m.name!=="grill"&&!m.transparent;if(!g||m.map||m.emissiveMap)return m.uuid+"|"+Object.keys(o.geometry.attributes).sort();if(m.emissive.r+m.emissive.g+m.emissive.b>0)return m.uuid;return[m.name==="paint",m.color.r,m.color.g,m.color.b,m.metalness,m.roughness,m.envMapIntensity,m.fog,m.side].join()};
+/* parts that look the same get the same key. No light of their own, no texture, not see-through; the grill's pattern follows its own coordinates, so it is left out; the inner bezel and the ticket lip touch other parts face to face and must stay after them */
+var tqSame=o=>{let m=o.material,g=m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial&&m.name!=="grill"&&!["reelbezel_in","ticketlip"].includes(o.name)&&!m.transparent;if(!g||m.map||m.emissiveMap)return m.uuid+"|"+Object.keys(o.geometry.attributes).sort();if(m.emissive.r+m.emissive.g+m.emissive.b>0)return m.uuid;return[m.name==="paint",m.color.r,m.color.g,m.color.b,m.metalness,m.roughness,m.envMapIntensity,m.fog,m.side].join()};
 /* the part's vertices in the machine's coordinates; full floats, so that turning a part does not round its compact normals again */
 var tqFlat=(g,m,uv)=>{let r=new St;for(let k of uv?["position","normal","uv"]:["position","normal"]){let a=g.attributes[k],n=a.itemSize,o=new Float32Array(a.count*n);for(let i=0;i<a.count;i++)for(let c=0;c<n;c++)o[i*n+c]=a.getComponent(i,c);r.setAttribute(k,new gt(o,n))}g.index&&r.setIndex(g.index.clone());return r.applyMatrix4(m)};
 '''
@@ -101,6 +101,8 @@ return()=>{rn.updateMatrixWorld();Bi.updateWorldMatrix(!1,!1);_f.forEach((h,i)=>
 Mo=Mo.filter(({m:{emissive:e}})=>e.r+e.g+e.b>0);tqL=_o&&_o.material;
 /* covered pixels of the floor and the hall are not worth shading: the machine first */
 Lh.renderOrder=1;Sh.children.forEach(h=>{h.renderOrder=1});
+/* where two parts share a plane the later one is seen: the same order as before (lacquer, chrome, then what lies on the chrome) */
+for(let [n,o] of [["merged_chrome",.1],["merged_inner",.2],["reelbezel_in",.2],["ticketlip",.3]])Lt.getObjectByName(n).renderOrder=o;
 /* the rectangle, in real pixels, that the pulsing button and its glow can touch; the objects that reach into it get the second layer */
 var tqArea=()=>{if(!tqL)return{w:0};let W=Mn.width,H=Mn.height,a=[1e9,1e9,-1e9,-1e9],near=0,v=new C,V=rn.matrixWorldInverse,put=()=>{v.z>-.31&&(near=1);v.applyMatrix4(rn.projectionMatrix);a=[Math.min(a[0],v.x),Math.min(a[1],v.y),Math.max(a[2],v.x),Math.max(a[3],v.y)]},g=_o.geometry;g.boundingBox||g.computeBoundingBox();
 let b=[g.boundingBox.min,g.boundingBox.max];for(let k=0;k<8;k++)v.set(b[k&1].x,b[k>>1&1].y,b[k>>2].z).applyMatrix4(_o.matrixWorld).applyMatrix4(V),put();
@@ -158,7 +160,7 @@ def main():
     r('Ih.needsUpdate=!0})();', 'Ih.needsUpdate=!0,qt.initTexture(Ih),tqW()})();', 'S2 small screens')
     r('Fx().then(i=>{Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'Fx().then(i=>{qt.initTexture(i),tqW(),Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'S2 lobby')
     r('.then(t=>{e===i&&(Fs=t)})', '.then(t=>{e===i&&(t&&qt.initTexture(t),Fs=t)})', 'S2 game screen')
-    r('let i=Nx.load(Xn.shadow),e=new nt(', 'let i=Nx.load(Xn.shadow,tqW);tqT.push(i);let e=new nt(', 'R2 shadow texture arrives')
+    r('let i=Nx.load(Xn.shadow),e=new nt(', 'let i=Nx.load(Xn.shadow,h=>{qt.initTexture(h);tqW()});tqT.push(i);let e=new nt(', 'R2 shadow texture arrives')
     r('requestAnimationFrame(Ch);document.documentElement.classList.add("ready")', 'tqWarm().then(tqTex).then(()=>requestAnimationFrame(Ch));document.documentElement.classList.add("ready")', 'S1 first frame')
 
     # ---- fewer draws
