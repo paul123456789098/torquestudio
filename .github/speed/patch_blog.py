@@ -48,22 +48,24 @@ FONTS = '\n<style>/* same rules as /fonts/fonts.css, here so that the first pain
 # ---------------------------------------------------------------- 1 glow
 GLOW = r'''<script>/* Soft glows. A blurred circle is still round, so its blur can be worked out once and written down as a plain radial gradient:
    the same picture without the blur filter, which is the most expensive thing on this page to draw. Without this script the css blur stays.
-   edge: where the shape ends, as a share of the box; sig: the blur in px; disc: a filled circle, otherwise a fade from the middle to the edge */
-window.TQ_GLOW=function(el,edge,sig,rgb,disc){
-  var w=el.offsetWidth; if(!w||el.tqW===w) return; el.tqW=w;
+   Each item: element, where its shape ends as a share of its box, blur in px, colour, 1 for a filled circle (else a fade from the middle to the edge) */
+window.TQ_GLOW=function(list){
   function I(x){ var t=x/3.75; /* exp(-x) times the Bessel function I0 */
     if(t<1){ t*=t; return Math.exp(-x)*(1+t*(3.5156229+t*(3.0899424+t*(1.2067492+t*(.2659732+t*(.0360768+t*.0045813)))))); }
     t=1/t; return (.39894228+t*(.01328592+t*(.00225319+t*(-.00157565+t*(.00916281+t*(-.02057706+t*(.02635537+t*(-.01647633+t*.00392377))))))))/Math.sqrt(x); }
-  var c=el.firstElementChild||el.appendChild(document.createElement('span')), R=w*edge, out=(disc?3:2.4)*sig, v=2*sig*sig, p=[];
-  for(var i=0;i<=32;i++){ var r=(R+out)*i/32, a=0;
-    for(var j=0;j<48;j++){ var s=R*(j+.5)/48; a+=(disc?1:1-s/R)*s*Math.exp(-(r-s)*(r-s)/v)*I(2*r*s/v); }
-    p.push('rgba('+rgb+','+(i<32?a*R/48/sig/sig:0).toFixed(4)+')'); }
-  var at='calc('+(50-edge*100)+'% - '+out+'px)', size='calc('+edge*200+'% + '+2*out+'px)';
-  c.style.cssText='position:absolute;left:'+at+';top:'+at+';width:'+size+';height:'+size+';background:radial-gradient(closest-side,'+p.join()+')';
-  el.style.background=el.style.filter='none';
+  list.map(function(q){ return q[0].offsetWidth; }).forEach(function(w,n){ /* all sizes are read before anything is written */
+    var q=list[n], el=q[0], edge=q[1], sig=q[2], disc=q[4]; if(!w||el.tqW===w) return; el.tqW=w;
+    var c=el.firstElementChild||el.appendChild(document.createElement('span')), R=w*edge, out=(disc?3:2.4)*sig, v=2*sig*sig, p=[];
+    for(var i=0;i<=32;i++){ var r=(R+out)*i/32, lo=Math.max(0,r-4*sig), h=(Math.min(R,r+4*sig)-lo)/12, a=0;
+      for(var j=0;j<=12;j++){ var s=lo+h*j; a+=(j%12?j%2?4:2:1)*(disc?1:1-s/R)*s*Math.exp(-(r-s)*(r-s)/v)*I(2*r*s/v); } /* Simpson's rule */
+      p.push('rgba('+q[3]+','+(i<32?a*h/3/sig/sig:0).toFixed(4)+')'); }
+    var at='calc('+(50-edge*100)+'% - '+out+'px)', size='calc('+edge*200+'% + '+2*out+'px)';
+    c.style.cssText='position:absolute;left:'+at+';top:'+at+';width:'+size+';height:'+size+';background:radial-gradient(closest-side,'+p.join()+')';
+    el.style.background=el.style.filter='none';
+  });
 };
 (function(){ var g=document.querySelectorAll('.ap-bg i'), t=0;
-  function f(){ t=0; TQ_GLOW(g[0],.62*Math.SQRT1_2,90,'198,99,32'); TQ_GLOW(g[1],.64*Math.SQRT1_2,90,'122,31,43'); }
+  function f(){ t=0; TQ_GLOW([[g[0],.62*Math.SQRT1_2,90,'198,99,32'],[g[1],.64*Math.SQRT1_2,90,'122,31,43']]); }
   f(); addEventListener('resize',function(){ if(!t) t=requestAnimationFrame(f); });
 })();</script>'''
 BG = '<div class="ap-bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>'
@@ -84,7 +86,7 @@ if(id!==cur){cur=id;items.forEach(function(li){li.classList.toggle('on',li.first
 addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(f);},{passive:true});new ResizeObserver(m).observe(d.body);
 /* the ring and the liquid of the closing call move only while they are on screen (or almost) */
 var call=d.querySelector('.rd-cta'),drops=call?call.querySelectorAll('.rd-orb i'):[],seen=0;
-function liquid(){TQ_GLOW(drops[0],.5,18,'255,122,31',1);TQ_GLOW(drops[1],.5,18,'168,51,26',1);TQ_GLOW(drops[2],.5,18,'255,196,106',1);}
+function liquid(){TQ_GLOW([[drops[0],.5,18,'255,122,31',1],[drops[1],.5,18,'168,51,26',1],[drops[2],.5,18,'255,196,106',1]]);}
 /* the turning part of its ring is a conic gradient, it looks the same at any size: the diagonal of the box is enough (it was 220% of the width) */
 var turn=call&&call.querySelector('.plaque-ring b');
 if(turn){new ResizeObserver(function(){turn.style.width=matchMedia('(max-width:880px)').matches?'':Math.ceil(Math.hypot(call.offsetWidth,call.offsetHeight))+2+'px';}).observe(call);}
@@ -119,11 +121,13 @@ def images(s):
                   '<img src="/lamplight/img/g-gold-alley.776cdd62.webp" srcset="/blog-a07-gold-alley-640.webp 640w, /lamplight/img/g-gold-alley.776cdd62.webp 960w" sizes="(max-width:700px) calc(92vw - 67px), (max-width:880px) 324px, 285px" alt="" width="960"')
     return s
 # article a07: the three banners far below bring three fonts of their own (56 KB), which loaded together with the first screen. Until the page has
-# loaded they are laid out only if they are near the screen; their size does not depend on what is inside, so nothing moves. Right after that
-# they are ordinary boxes again and the fonts come, long before anyone gets there.
+# loaded they are laid out only if they are near the screen; their size does not depend on what is inside, so nothing moves. Right after that the
+# three files are fetched, and when all are here the banners become ordinary boxes again, long before anyone gets there: every font that arrives
+# makes the browser lay out the whole article again, so they arrive together.
 LGV_OLD = '.lgv{margin:2.2em 0 0!important'
 LGV_NEW = '.lgv-b{content-visibility:auto}' + LGV_OLD
-LGV_JS = '''<script>addEventListener('load',function(){document.querySelectorAll('.lgv-b').forEach(function(b){b.style.contentVisibility='visible';});});</script>'''
+LGV_JS = '''<script>addEventListener('load',function(){function show(){document.querySelectorAll('.lgv-b').forEach(function(b){b.style.contentVisibility='visible';});}
+Promise.all(['kanit-700','kanit-500','prompt-400'].map(function(n){return fetch('/lamplight/fonts/'+n+'.woff2').then(function(r){return r.arrayBuffer();});})).then(show,show);});</script>'''
 def banners(s, f):
     if 'class="lgv"' not in s or LGV_JS in s: return s
     s = once(s, LGV_OLD, LGV_NEW, 'banner styles', f); i = s.index('</figure>', s.index('class="lgv"')) + len('</figure>')
@@ -195,11 +199,17 @@ arts = sorted('blog/' + x for x in os.listdir(os.path.join(ROOT, 'blog')) if x.e
 for f in arts: run(f, [fonts('/fonts/fonts.css', FOUR, NOTE), near, styles, glow, article, imgs, banners, ahead, trim_article])
 # /blog/: the same ring around the big card shows up under the cursor
 CARD_OLD = "var a=e.target.closest&&e.target.closest('[data-article]');if(a)location.href='/blog/'+a.getAttribute('data-article');});\n"
-CARD_NEW = CARD_OLD + '''/* the ring of the big card is seen only under the cursor. Its turning part is a conic gradient, it looks the same at any size: the diagonal
-   of the card is enough. It was 240% of the width, a layer of up to 2700x2700 px painted at the moment of the first hover */
-(function(){var c=document.querySelector('.bk'),b=c&&c.querySelector('.plaque-ring b');if(b)new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);})();
+CARD_NEW = CARD_OLD + '''/* the ring of the big card is seen only under the cursor: it turns while it is seen, until it has faded out. Its turning part is a conic
+   gradient, it looks the same at any size: the diagonal of the card is enough. It was 240% of the width, a layer of up to 2700x2700 px
+   painted at the moment of the first hover */
+(function(){var c=document.querySelector('.bk'),b=c&&c.querySelector('.plaque-ring b'),t;if(!b)return;
+new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);
+c.addEventListener('pointerenter',function(){clearTimeout(t);c.classList.add('turn');});
+c.addEventListener('pointerleave',function(){t=setTimeout(function(){c.classList.remove('turn');},700);});})();
 '''
-card = lambda s, f: once(s, CARD_OLD, CARD_NEW, 'card script', f)
+HOVER_OLD = '.bk:hover .plaque-ring{opacity:.9}'
+HOVER_NEW = HOVER_OLD + '.bk:not(:hover):not(.turn) .plaque-ring b{animation-play-state:paused}'
+card = lambda s, f: once(once(s, CARD_OLD, CARD_NEW, 'card script', f), HOVER_OLD, HOVER_NEW, 'card ring', f)
 run('blog/index.html', [card, fonts('/fonts/fonts.css', THREE, NOTE), near, glow, imgs, ahead, trim_page])
 for f in ('design-subscription-spain.html', 'es/suscripcion-diseno-espana.html'): run(f, [fonts('/fonts/fonts.css', FOUR), near, glow, trim_page])
 for f in ('legal.html', 'privacy.html'): run(f, [fonts('fonts/fonts.css', THREE), near])
