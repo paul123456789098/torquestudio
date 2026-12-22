@@ -888,7 +888,7 @@ var FPS=24;
 function frameAt(t){return Math.floor(t*FPS+.001);}
 function makeScrub(sec,v,mp4,webm,poster,onT,o){
   var dur=0,cur=0,tgt=0,vraf=0,dead=false,asked=-1,t=0,last=0;
-  var going=false,watch=false,seen=-1,still=0,fixed=-1,past=-1,beat=16,was=0;
+  var going=false,watch=false,seen=-1,still=0,fixed=-1,past=-1,beat=16,was=0,out=false;
   var runs='requestVideoFrameCallback' in v&&!!navigator.userAgentData;
   function drop(){if(dead)return;dead=true;if(onT)onT(1);
     o.still(function(){v.style.display='none';});if(o.ready)o.ready();}
@@ -934,14 +934,18 @@ function makeScrub(sec,v,mp4,webm,poster,onT,o){
     if(going||dead||document.hidden)return;
     if(vraf||v.seeking){rest();return;}
     past=-1;
-    if(runs&&Math.round(seen*FPS)!==frameAt(tgt)&&fixed!==tgt){fixed=tgt;asked=-1;}
+    if(runs&&!out&&Math.round(seen*FPS)!==frameAt(tgt)&&fixed!==tgt){fixed=tgt;asked=-1;}
     cur=tgt;show();
   }
   function ahead(m){return frameAt(tgt)>frameAt(m);}
   /* the aim is the middle of the wanted frame; the speed falls with the distance, as the easing of the seeks does:
-     about a fifth of the way in one frame of the display, more carefully where those frames are long */
+     about a fifth of the way in one frame of the display, more carefully where those frames are long.
+     Where decoding is slow the clock does not run away from the picture, and on the place it all but stands
+     until the wanted frame has come to the screen */
   function run(){
-    var rate=Math.min(10,Math.max(.5,((frameAt(tgt)+.5)/FPS-v.currentTime)*Math.min(18,200/beat)));
+    var m=v.currentTime*FPS,left=frameAt(tgt)+.5-m,late=seen<0?0:m-Math.round(seen*FPS);
+    var rate=left<.2?.0625:Math.min(10,Math.max(.5,left/FPS*Math.min(18,200/beat)));
+    if(late>4)rate=Math.max(.0625,rate*Math.max(0,12-late)/8);
     if(!going){going=true;past=seen=fixed=-1;clearTimeout(still);look();}
     if(Math.abs(rate-v.playbackRate)>rate*.04)v.playbackRate=rate;
     if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(e){
@@ -967,12 +971,17 @@ function makeScrub(sec,v,mp4,webm,poster,onT,o){
     show();
     if(cur!==tgt)kick();
   }
-  function read(){t=through(sec);}
+  function read(){t=through(sec);var r=sec.getBoundingClientRect();out=r.bottom<-60||r.top>innerHeight+60;}
   function write(){
     if(onT)onT(t);
     if(dead||!dur)return;
     tgt=t*dur*0.998;
-    if(tgt!==last||asked<0){last=tgt;kick();}
+    if(tgt===last&&asked>=0&&!(out&&cur!==tgt))return;
+    last=tgt;
+    if(!out)return kick();
+    /* nobody sees it: one seek to where it will be met again */
+    if(going)halt();
+    cur=tgt;show();
   }
   onScroll(read,write);
   return start;
