@@ -1190,7 +1190,7 @@ function showCovers(){ if(coversOn) return; coversOn=true; coversLeft=COVERS.len
     if(el.__f==null) measure(el);
     el.style.height=(el.classList.contains('open')?el.__b:el.__f)+'px';
   }
-  /* все карточки разом: записали, прочитали, записали. По одной браузер пересчитывал сетку восемнадцать раз за вызов */
+  /* все карточки разом: записали, прочитали, записали. По одной браузер пересчитывал сетку двенадцать раз за вызов */
   function layout(){ var a=[].map.call(host.querySelectorAll('.sheet'),function(el){
       return {el:el,f:el.querySelector('.sheet-front'),vis:el.querySelector('.bk-vis'),body:el.querySelector('.bk-body')}; });
     a.forEach(function(o){ o.el.style.height=''; });
@@ -1839,7 +1839,7 @@ document.querySelectorAll('.sheet,.card').forEach(function(el){
     drop(); setTimeout(drop,600);
     function shift(){
       var H=b.offsetHeight; document.documentElement.style.setProperty('--tqc-h',H+'px');
-      var all=document.querySelectorAll('.field,.vig,.loader,.nav,.mobile,.heroglass,.stage,.rail'); /* everything fixed or sticky on this page; asking all 1100 elements for their style cost a phone 30 ms, three times */
+      var all=document.querySelectorAll('.field,.vig,.loader,.nav,.mobile,.heroglass,.stage,.rail'); /* everything fixed or sticky on this page: no need to ask all 1100 elements for their style, three times */
       for(var i=0;i<all.length;i++){ var e=all[i]; if(e===b||b.contains(e)||e.__tqc) continue;
         var cs=getComputedStyle(e); if(cs.position!=='fixed'&&cs.position!=='sticky') continue;
         if(cs.top==='auto') continue; var r=e.getBoundingClientRect();
