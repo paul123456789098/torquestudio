@@ -23,8 +23,9 @@ EVERY FULL FRAME (scroll, reels, drag)
      turned, a reel spins or a button is pressed.
   F3 the floor and the hall were drawn before the machine that covers them; now after it, so covered pixels are not shaded.
 START
-  S1 the shaders were started ahead, but the first frame waited for them on the main thread. Now the page waits for the
-     driver without blocking and then reads the uniform tables one program at a time; the same for the environment map.
+  S1 the shaders were started after the model had arrived, and the first frame waited for them on the main thread. Now they
+     are built while the model is on its way, the page waits for the driver without blocking and reads the uniform tables
+     one program at a time; the same for the environment map.
   S2 textures go to the graphics card one by one before the first frame, later ones (lobby, game screen, small screens)
      when they are ready and not inside a frame; the lobby picture is put together right after the first frame, not before it. The small screens were sent twice, the first time empty.
   S3 the nine pictures of the lobby screen were requested only after the model had arrived and had been parsed.
@@ -43,6 +44,17 @@ import hashlib, json, os, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, '..', '..', 'lp', 'site', 'spille')
 
+# the three surfaces that add lines to the shader: moved into the library as they are, used by the model and by the look-ahead
+PAINT = r'''["#include <color_fragment>",`#include <color_fragment>
+diffuseColor.rgb *= mix(0.2, 1.0, smoothstep(0.1, 1.85, vWY));`]'''
+GRILL = r'''["#include <color_fragment>",`#include <color_fragment>
+vec2 gg = fract(vObj.xy * 230.0) - 0.5; float hole = 1.0 - smoothstep(0.24, 0.3, length(gg)); float fw = clamp(fwidth(vObj.x * 230.0), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.08, hole * (1.0 - fw) + 0.45 * fw);`]'''
+PANEL = r'''["#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+    float gy = clamp((vObj.y + 0.1) / 0.2, 0.0, 1.0);
+    vec3 base = mix(vec3(0.05, 0.62, 1.0), vec3(0.01, 0.06, 0.62), smoothstep(0.0, 1.0, gy));
+    float core = 1.0 - smoothstep(0.0, 0.32, abs(vObj.x) / 0.3) * 0.25;
+    totalEmissiveRadiance = base * core * 1.35 * uPow;`]'''
+
 LIB = r'''/* what is drawn and when */
 var tqOn=1,tqZ=0,tqD=1,tqN=0,tqS=[],tqA=null,tqV=-1,tqT=[],tqL=null,tqTop=null,
 /* a value the picture depends on: if it changed, the next frame is drawn in full */
@@ -59,6 +71,13 @@ var tqGo,tqFirst=new Promise(r=>{tqGo=r});
 var tqWarm=async()=>{let P=()=>[...qt.info.programs],n=0;for(;P().some(p=>!p.isReady())&&n++<1500;)await new Promise(r=>setTimeout(r,6));for(let p of P())await tqStep(),p.getUniforms(),p.getAttributes()};
 /* the environment map's own three shaders, with a target of the kind it draws to */
 var tqEnv=async()=>{Cx._setSize(256);Cx._allocateTargets();let t=new Bn(1,1,{type:wr,format:Kt,colorSpace:Pt,depthBuffer:!1}),b=new Ct({name:"PMREM.Background",side:kt,depthWrite:!1,depthTest:!1}),c=new bt;qt.setRenderTarget(t);for(let o of [new nt(new Pi,b),Ph,new nt(Cx._lodPlanes[0],Cx._blurMaterial)])qt.compile(o,c);qt.setRenderTarget(null);await tqWarm();return()=>{b.dispose();t.dispose()}};
+/* every kind of surface the machine will have, on an empty triangle: the driver builds their shaders while the model is on its way. The keys must match exactly, otherwise the shader is simply built again */
+var tqGlowM=t=>new $t({uniforms:{map:{value:t}},blending:rr,depthWrite:!1,transparent:!0,toneMapped:!1,
+vertexShader:"attribute vec3 tqM; attribute vec4 tqK; varying vec2 vT; flat varying vec4 vK; void main(){ vT = uv; vK = tqK; vec4 mvPosition = vec4( tqM, 1.0 ); mvPosition.xy += position.xy; gl_Position = projectionMatrix * mvPosition; }",
+fragmentShader:"uniform sampler2D map; varying vec2 vT; flat varying vec4 vK;\nvoid main(){ vec4 diffuseColor = vK; diffuseColor *= texture2D( map, vT ); vec3 outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>\n#include <colorspace_fragment>\n}"});
+var tqAhead=async()=>{let g=new St,s=new ur,t=new Ts(yo),L=[],a=m=>{m.fog=!1;L.push(m);s.add(new nt(g,m));return m};for(let [k,n] of [["position",3],["normal",3],["uv",2]])g.setAttribute(k,new gt(new Float32Array(3*n),n));
+a(new Ke);a(new Ke({side:Ft}));a(new Ke({emissiveMap:t}));a(new Ke({map:t,emissiveMap:t}));a(new Ke({transparent:!0}));fo(a(new Ke),tqPaint);fo(a(new Ke),tqGrill);fo(a(new Ke),tqPanel,{uPow:Nh});a(new Ct({alphaMap:t,transparent:!0}));a(tqGlowM(t));
+qt.compile(mn,rn);await tqTick();qt.compile(s,rn,mn);await tqWarm();return L};
 /* textures one at a time */
 var tqTex=async()=>{let s=new Set([Wx]);mn.traverse(o=>{let m=o.material;if(m)for(let k of ["map","emissiveMap","alphaMap"])m[k]&&s.add(m[k])});for(let t of s)t.version>0&&(await tqStep(),qt.initTexture(t))};
 /* the two extruded shapes of the sign on top do not need the model: worked out while it is on its way, one task each */
@@ -73,9 +92,7 @@ GLOW = r'''/* all glows in one draw: the sprite's own arithmetic, the centre in 
 var tqGlow=(()=>{let n=_f.length,g=new St,P=new Float32Array(n*12),U=new Float32Array(n*8),I=[],q=new gt(new Float32Array(n*12),3),c=new gt(new Float32Array(n*16),4),v=new C;q.usage=c.usage=35048;
 _f.forEach((h,i)=>{let s=h.sp.scale.x*.5;[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],k)=>{P.set([x*s,y*s,0],i*12+k*3);U.set([x*.5+.5,y*.5+.5],i*8+k*2)});let b=i*4;I.push(b,b+1,b+2,b,b+2,b+3)});
 g.setAttribute("position",new gt(P,3));g.setAttribute("uv",new gt(U,2));g.setAttribute("tqM",q);g.setAttribute("tqK",c);g.setIndex(I);
-let m=new nt(g,new $t({uniforms:{map:{value:Wx}},blending:rr,depthWrite:!1,transparent:!0,toneMapped:!1,
-vertexShader:"attribute vec3 tqM; attribute vec4 tqK; varying vec2 vT; flat varying vec4 vK; void main(){ vT = uv; vK = tqK; vec4 mvPosition = vec4( tqM, 1.0 ); mvPosition.xy += position.xy; gl_Position = projectionMatrix * mvPosition; }",
-fragmentShader:"uniform sampler2D map; varying vec2 vT; flat varying vec4 vK;\nvoid main(){ vec4 diffuseColor = vK; diffuseColor *= texture2D( map, vT ); vec3 outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>\n#include <colorspace_fragment>\n}"}));
+let m=new nt(g,tqGlowM(Wx));
 m.frustumCulled=!1;m.renderOrder=3;Bi.add(m);
 return()=>{rn.updateMatrixWorld();Bi.updateWorldMatrix(!1,!1);_f.forEach((h,i)=>{v.copy(h.sp.position).applyMatrix4(Bi.matrixWorld).applyMatrix4(rn.matrixWorldInverse);let {color:k,opacity:a}=h.sp.material;for(let j=0;j<4;j++)q.array.set([v.x,v.y,v.z],i*12+j*3),c.array.set([k.r,k.g,k.b,a],i*16+j*4)});q.needsUpdate=c.needsUpdate=!0}})();
 /* only what gives light changes its strength */
@@ -160,7 +177,10 @@ def main():
     r('"glb": "x/08e5ed735e5a.glb"', f'"glb": "{glb}"', 'L1 model')
 
     # ---- library
-    r('var Xn=window.__A;window.__dbg={};', 'var Xn=window.__A;window.__dbg={};' + LIB, 'library')
+    r('fo(n,' + PAINT + ')', 'fo(n,tqPaint)', 'S1 paint')
+    r('fo(n,' + GRILL + ')', 'fo(n,tqGrill)', 'S1 grill')
+    r('fo(u,' + PANEL + ',{uPow:Nh})', 'fo(u,tqPanel,{uPow:Nh})', 'S1 sign')
+    r('var Xn=window.__A;window.__dbg={};', 'var Xn=window.__A;window.__dbg={};' + LIB + 'var tqPaint=' + PAINT + ',tqGrill=' + GRILL + ',tqPanel=' + PANEL + ';', 'library')
 
     # ---- start
     r('antialias:!0,powerPreference:"high-performance"});qt.toneMapping=Rl;', 'antialias:!0,powerPreference:"high-performance",preserveDrawingBuffer:!0});qt.debug.checkShaderErrors=!1;qt.toneMapping=Rl;', 'R1 keep the buffer')
@@ -172,9 +192,9 @@ def main():
     r('Fx().then(i=>{Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'Fx().then(i=>{qt.initTexture(i),tqW(),Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'S2 lobby')
     r('.then(t=>{e===i&&(Fs=t)})', '.then(t=>{e===i&&(t&&qt.initTexture(t),Fs=t)})', 'S2 game screen')
     r('let i=Nx.load(Xn.shadow),e=new nt(', 'let i=Nx.load(Xn.shadow,h=>{qt.initTexture(h);tqW()});tqT.push(i);let e=new nt(', 'R2 shadow texture arrives')
-    r('requestAnimationFrame(Ch);document.documentElement.classList.add("ready")', 'tqWarm().then(tqTex).then(()=>requestAnimationFrame(Ch));document.documentElement.classList.add("ready")', 'S1 first frame')
+    r('requestAnimationFrame(Ch);document.documentElement.classList.add("ready")', 'tqPre.then(L=>tqWarm().then(()=>L.forEach(m=>m.dispose()))).then(tqTex).then(()=>requestAnimationFrame(Ch));document.documentElement.classList.add("ready")', 'S1 first frame')
 
-    r('Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'tqSg=tqSign(),Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'S4 sign while the model travels')
+    r('Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'tqPre=tqAhead(),tqSg=tqSign(),Vx=await new Promise((i,e)=>{fetch(Xn.glb)', 'S4 sign while the model travels')
     r('let c=new nt(new yr(t(r-.02,a-.02),{depth:.15,bevelEnabled:!0,bevelThickness:.012,bevelSize:.01,bevelSegments:8,curveSegments:48}),e);', 'let tqP=await tqSg,c=new nt(tqP[0],e);', 'S4 sign body')
     r('let l=t(r,a);l.holes.push(t(r-.05,a-.05));let h=new nt(new yr(l,{depth:.012,bevelEnabled:!0,bevelThickness:.006,bevelSize:.005,bevelSegments:8,curveSegments:64}),new Ke(', 'let h=new nt(tqP[1],new Ke(', 'S4 sign rim')
     r('Pr.textContent=o.toLocaleString("da-DK").replace(', 'Pr.textContent=tqNum.format(o).replace(', 'D2 one number format')
