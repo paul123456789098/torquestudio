@@ -252,7 +252,7 @@ body.menu-open .nav__burger span{background:#fff}
 /* the menu shows once its two faces are there, so its pill does not change width */
 .tq-f .nav__links,.tq-f .nav__cta{visibility:hidden}
 </style>
-<script>(function(d){var h=d.documentElement;if(!d.fonts||!window.Promise)return;h.classList.add("tq-f");var f=function(){h.classList.remove("tq-f")};Promise.race([Promise.all(["500 15px Barlow","600 15px Barlow"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(f,f)})(document)</script>
+<script>(function(d){var h=d.documentElement;if(!d.fonts||!window.Promise||innerWidth<=1100)return;h.classList.add("tq-f");var f=function(){h.classList.remove("tq-f")};Promise.race([Promise.all(["500 15px Barlow","600 15px Barlow"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(f,f)})(document)</script>
 <script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script></head>
 <body>
 <header class="nav" data-nav>

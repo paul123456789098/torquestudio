@@ -74,8 +74,8 @@ js(m.group(0), 'tE=new Uint8Array(65536)')
 js('var se={W:6.6,', r'''/* --- speed helpers (see .github/speed/patch_lp-tx.py) --- */
 /* let the browser breathe between two pieces of work; a message, because chained timers are clamped to 4 ms */
 var tqMc=new MessageChannel,tqMq=[];tqMc.port1.onmessage=()=>tqMq.shift()();var tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)});
-/* the four faces of the first screen; the headline starts to rise only when they are there, so nothing jumps */
-var tqFonts=Promise.race([Promise.all(["400 18px Barlow","500 15px Barlow","600 17px Barlow","600 40px 'Barlow Semi Condensed'"].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+/* the faces of the first screen (the fourth is the menu's, which phones do not show); the headline starts to rise only when they are there, so nothing jumps */
+var tqFonts=Promise.race([Promise.all(["400 18px Barlow","600 17px Barlow","600 40px 'Barlow Semi Condensed'",...innerWidth>1100?["500 15px Barlow"]:[]].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
 /* the scene is built after the headline has been painted */
 var tqPaint=tqFonts.then(()=>new Promise(r=>{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0)));setTimeout(r,400)}));
 /* rounded boxes of one material as one mesh: same corners, same triangle order, shared corners stored once. L: [geometry, its "segments", position, turn about z] */
@@ -204,6 +204,6 @@ def page(old, new):
 
 
 page('<style>@font-face', pre + '\n<script src="app.js?v=' + APP_V + '" defer fetchpriority="high"></script>\n<style>@font-face')
-page('</style>\n<script>try{if(/[?&]diag', '/* the menu shows once its two faces are there, so its pill does not change width */\n.tq-f .nav__links,.tq-f .nav__cta{visibility:hidden}\n</style>\n<script>(function(d){var h=d.documentElement;if(!d.fonts||!window.Promise)return;h.classList.add("tq-f");var f=function(){h.classList.remove("tq-f")};Promise.race([Promise.all(["500 15px Barlow","600 15px Barlow"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(f,f)})(document)</script>\n<script>try{if(/[?&]diag')
+page('</style>\n<script>try{if(/[?&]diag', '/* the menu shows once its two faces are there, so its pill does not change width */\n.tq-f .nav__links,.tq-f .nav__cta{visibility:hidden}\n</style>\n<script>(function(d){var h=d.documentElement;if(!d.fonts||!window.Promise||innerWidth<=1100)return;h.classList.add("tq-f");var f=function(){h.classList.remove("tq-f")};Promise.race([Promise.all(["500 15px Barlow","600 15px Barlow"].map(function(x){return d.fonts.load(x)})),new Promise(function(r){setTimeout(r,1500)})]).then(f,f)})(document)</script>\n<script>try{if(/[?&]diag')
 open(D + 'index.html', 'w', encoding='utf-8', newline='').write(html)
 print('ok', len(html), len(app), faces)
