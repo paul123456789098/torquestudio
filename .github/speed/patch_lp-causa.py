@@ -10,7 +10,8 @@ Nothing here changes what the page looks like or how it behaves. What each patch
     without re-encoding (same DCT blocks, whole 16 px blocks, 0 of 255 difference). The picture is named in the HTML, not by the script.
  S  seeks. The films run at 24 frames a second, but the page asked for a new position whenever it moved by 1/90 s: up to four seeks in a
     row landed on the frame already shown, and each one empties the decoder and decodes from the previous key frame (4-12 frames).
-    A seek is made only when the frame changes; the frame shown at every moment is the same.
+    A seek is made only when the frame changes, and once more when the film stands (Safari may leave the last one unpainted); the frame shown at
+    every moment is the same.
  W  Chromium only: while a film moves its frames come from the browser's decoder one after another (WebCodecs) and are shown as a stream by a second
     <video> lying on the first (0 pixels differ from the first on the same frame); a seek takes 430 ms in the lab, a frame 30. When the film stands,
     the first <video> shows the same frame again and the second goes away. Other browsers, and any failure, keep seeking.
@@ -112,16 +113,18 @@ var tqOk=0,tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown
   feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}wait||(at=performance.now());last=b};
   let make=()=>{let g=new MediaStreamTrackGenerator({kind:"video"});wr=g.writable.getWriter();cv=document.createElement("video");cv.muted=cv.playsInline=!0;cv.disableRemotePlayback=!0;cv.className=v.className;cv.setAttribute("aria-hidden","true");cv.style.cssText=v.style.cssText+";position:absolute;inset:0";cv.srcObject=new MediaStream([g]);v.after(cv)};
   R.style=(k,x)=>{cv&&(cv.style[k]=x)};R.on=()=>on;
+  /* nothing plays while the film stands: a playing <video> keeps the screen from going to sleep */
+  R.rest=()=>{clearTimeout(R.p);R.p=setTimeout(()=>cv&&!cv.paused&&cv.pause(),1e3)};
   R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden",cv.pause());clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
   /* one step of the page's clock: show what has come, ask for what is missing. b: the frame the first <video> stands on. True while the wanted frame k has not been given to the second */
-  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||make();on||(on=!0,cv.style.visibility="",cv.play().catch(()=>{on&&(R.dead=!0,R.hide())}));held=null;shown=i;wr.write(f).catch(()=>{})}else drop()}
+  R.go=(k,b)=>{try{clearTimeout(R.t);clearTimeout(R.p);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||make();on||(on=!0,cv.style.visibility="");cv.paused&&cv.play().catch(e=>{e.name!=="AbortError"&&(R.dead=!0,R.hide())});held=null;shown=i;wr.write(f).catch(()=>{})}else drop()}
     if(shown===k&&on)return!1;dec||open();let key=m.K[k];let w=q.length&&++wait>20?performance.now()-at:0;if(w>3e3){fail();return!0}
     /* some decoders keep their last pictures back until they are asked. Until one has handed over everything by itself (tqOk): when nothing comes, ask; the second time leave the film to the <video> */
     if(!tqOk&&last>=0&&w>(got?400:1500)){last=-1;wait=0;fl=1;let me=dec;dec.flush().then(()=>{me===dec&&(fl=0)},()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
     if(q.includes(k)||q.length>4)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
   return R};
 /* the film stands: the first <video> goes to the same frame, and when that frame is on the screen the second is hidden */
-var tqHold=/[?&]hold\b/.test(location.search),tqSync=s=>{if(tqHold)return;let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
+var tqHold=/[?&]hold\b/.test(location.search),tqSync=s=>{let k=s.k,v=s.el,F=s.f;F.rest();if(tqHold)return;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
 var tqSty=(s,k,x)=>{s.el.style[k]=x,s.f&&s.f.style(k,x)};
 """
 j.r('vt.registerPlugin(I);var F=(s,t=document)=>t.querySelector(s),', 'vt.registerPlugin(I);' + HELP + REEL + 'var F=(s,t=document)=>t.querySelector(s),', 'helpers')
@@ -133,7 +136,7 @@ j.r('t.target===Ko&&(Ir.final=t.isIntersecting)}),{rootMargin:"10% 0px"});', 't.
 j.cut('function Cn(s,t,w){', 'var Jl=F("#plate");', r'''var tqQ=[],tqBusy=1,tqIn=self===top,tqNext=()=>{if(tqBusy||!tqQ.length)return;let k=tqQ.findIndex(q=>q.now());if(k<0&&!(tqIn||tqQ[0].first))return;let q=tqQ.splice(k<0?0:k,1)[0];tqBusy=1;q.go().then(()=>{tqBusy=0;tqNext()})};
 tqIn||["pointermove","pointerdown","wheel","touchstart","keydown","scroll"].forEach(n=>addEventListener(n,()=>{tqIn||(tqIn=!0,tqNext())},{passive:!0,once:!0}));
 function Cn(s,t,now,first){if(!s||!t)return null;t.muted=!0,t.playsInline=!0,t.preload="auto";let i={el:t,t:0,cur:-1,k:-1,vk:-1,ready:!1},u=()=>{t.src=s,t.load()};return t.addEventListener("loadeddata",()=>{i.ready=!0,t.classList.add("is-ready"),tqGo()}),/^(media\/|\.\/|\/|https?:)/.test(s)?tqQ.push({now,first,go:()=>fetch(s,{priority:"low"}).then(e=>{if(!e.ok)throw 0;return e.arrayBuffer()}).then(e=>{t.src=URL.createObjectURL(new Blob([e],{type:"video/mp4"})),t.load();return tqVD.then(y=>{try{y&&(i.f=tqReel(e,t),i.vp=!0,i.vk<0&&(i.vk=0))}catch(x){}})}).catch(u)}):(t.src=Pf(s,"video/mp4"),t.load()),i}
-function vs(s,t,i=.22,e=!1){if(!s||!s.ready||!s.el.duration)return 0;s.f&&s.f.dead&&(s.f=null,s.cur=-1);let d=s.el.duration-.05;s.t=wi(s.t,t,i);let r=e?Qe(s.t,0,d):Qe(s.t,0,.999)*d,m=Math.abs(r-s.cur)>1/90,n=Math.abs(t-s.t)*(e?1:d)<1e-4,k=Math.floor(r*tqFps),b=!1;n&&(s.t=t);if(s.f){m&&(s.cur=r,s.k=k);(s.f.on()||s.vk!==s.k)&&(b=s.f.go(s.k,s.vk),n&&!b&&tqSync(s));return!n||b}m&&!s.el.seeking&&(k!==s.vk&&(s.el.currentTime=Math.max(r,(k+.05)/tqFps),s.vk=k),s.cur=r,m=!1);return!n||m}''', 'F S')
+function vs(s,t,i=.22,e=!1){if(!s||!s.ready||!s.el.duration)return 0;s.f&&s.f.dead&&(s.f=null,s.cur=-1);let d=s.el.duration-.05;s.t=wi(s.t,t,i);let r=e?Qe(s.t,0,d):Qe(s.t,0,.999)*d,m=Math.abs(r-s.cur)>1/90,n=Math.abs(t-s.t)*(e?1:d)<1e-4,k=Math.floor(r*tqFps),b=!1;n&&(s.t=t);if(s.f){m&&(s.cur=r,s.k=k);(s.f.on()||s.vk!==s.k)&&(b=s.f.go(s.k,s.vk),n&&!b&&tqSync(s));return!n||b}m&&!s.el.seeking&&(k!==s.vk&&(s.el.currentTime=Math.max(r,(k+.05)/tqFps),s.vk=k),s.cur=r,m=!1);n&&!m&&s.fk!==s.vk&&(s.el.seeking?m=!0:(s.fk=s.vk,s.el.currentTime=(s.vk+.5)/tqFps));return!n||m}''', 'F S')
 j.r('dr.plate&&Jl&&(Jl.src=dr.plate);var tu=Cn(dr.balL,F("#balL")),eu=Cn(dr.balR,F("#balR")),Tn=Cn(dr.flight,F("#flightFilm")),Bo=Cn(dr.walk,F("#verbFilm"),Promise.all([tu,eu,Tn].map(x=>x&&x.p))),Wo=Cn(dr.dusk,F("#duskFilm"),Bo&&Bo.p),',
     'dr.plate&&Jl&&(Jl.src=dr.plate);var tu=Cn(dr.balL,F("#balL"),()=>!1,1),Tn=Cn(dr.flight,F("#flightFilm"),()=>Ir.hero&&E.p>.02,1),eu=Cn(dr.balR,F("#balR"),()=>Ir.hero&&E.touched,1),Bo=Cn(dr.walk,F("#verbFilm"),()=>Ir.verbs),Wo=Cn(dr.dusk,F("#duskFilm"),()=>Ir.final),'
     'tqStart=()=>{tqBusy&&(tqBusy=0,tqNext())};!Jl||Jl.complete?setTimeout(tqStart):["load","error"].forEach(n=>Jl.addEventListener(n,tqStart,{once:!0}));var ', 'F order')
@@ -152,7 +155,7 @@ j.r('setTimeout(()=>{E.touched||si.classList.add("is-on")},1600))}', 'setTimeout
 j.r('E.held>.35?su(!0):!e&&E.agreed&&(Math.abs(E.x)>.12||E.drag)&&su(!1)}function Df(){',
     'E.held>.35?su(!0):!e&&E.agreed&&(Math.abs(E.x)>.12||E.drag)&&su(!1);return E.intro||E.drag||!E.agreed||Math.abs(E.x)+Math.abs(E.v)+Math.abs(E.th)+Math.abs(E.thv)>1e-4}function Df(){', 'L ball at rest')
 j.r('s&&s.ready&&(s.el.style.opacity=1,t&&(t.el.style.opacity=0),vs(s,Lf(Math.abs(E.x)),.5,!0))}',
-    'return s&&s.ready&&(tqSty(s,"opacity",1),t&&tqSty(t,"opacity",0),vs(s,Lf(Math.abs(E.x)),.5,!0))}', 'L')
+    'return s&&s.ready&&(tqSty(s,"opacity",1),t&&(tqSty(t,"opacity",0),t.f&&t.f.on()&&tqSync(t)),vs(s,Lf(Math.abs(E.x)),.5,!0))}', 'L')
 
 # M, B, A: labels
 j.r('function Af(s){let t=1-Ae(.02,.1,s),i=ge.clientWidth,e=ge.clientHeight,r=Yr(-1),n=Yr(1),o=(f,_)=>Math.min(f,e-_.offsetHeight-12),a=(f,_)=>Qe(f-_.offsetWidth*.5,8,i-_.offsetWidth-8);gs.style.transform=`translate(${a(r.x,gs)}px, ${o(r.y+22,gs)}px)`,ms.style.transform=`translate(${a(n.x,ms)}px, ${o(n.y+22,ms)}px)`,',
