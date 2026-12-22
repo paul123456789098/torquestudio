@@ -370,7 +370,7 @@ Rl(r,''', 'S1 warm-up')
     r('Ln?g.forEach((b,M)=>{b.done=!0,t[M].classList.add("lock")}):yt.create({trigger:r,start:"top 70%",once:!0,onEnter:S}),', 'await tqWarm(s,[[o,h]],NR);await tqUp(s,tqMaps(o),NR);await NR();o.traverse(b=>{b.isMesh&&(b.frustumCulled=!1)}),s.render(o,h),o.traverse(b=>{b.isMesh&&(b.frustumCulled=!0)});Ln?g.forEach((b,M)=>{b.done=!0,t[M].classList.add("lock")}):yt.create({trigger:r,start:"top 70%",once:!0,onEnter:S}),', 'S3 coins warm-up, before the fall can start')
 
     # ---- start
-    r('Promise.all([Ol(MS,"hero"),Ol(TS,"reel"),Ol(RS,"coins")])', 'Promise.all([Ol(MS,"hero").finally(tqGo),Ol(TS,"reel").finally(tqGo2),Ol(RS,"coins")])', 'S3 order')
+    r('Promise.all([Ol(MS,"hero"),Ol(TS,"reel"),Ol(RS,"coins")]).then(()=>yt.refresh())', 'Promise.all([Ol(MS,"hero").finally(tqGo),Ol(TS,"reel").finally(tqGo2),Ol(RS,"coins")]).then(()=>yt.refresh(!0))', 'S3 order; the measuring after it waits for the end of a scroll')
     r('Ol(CS,"features");', 'tqPaint.then(()=>tqJit(tqIdle)).catch(()=>{});Ol(CS,"features");', 'P2 warm the physics while the models travel')
     open(p.path, 'w', encoding='utf-8').write(p.s)
     print('index.html', os.path.getsize(p.path) // 1024, 'KB')
