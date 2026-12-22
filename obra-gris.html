@@ -1138,13 +1138,16 @@ document.getElementById('rows').innerHTML = WORK.map(function(w,i){
    + '</div></article>';
 }).join('');
 
-/* обложки (1,3 МБ) лежат ниже ленты: на старте не спорят с её первыми кадрами. Ставятся, как только лента скачала
-   редкую сетку, или раньше, если до раздела осталось два с половиной экрана */
-var coversOn=false;
-function showCovers(){ if(coversOn) return; coversOn=true;
+/* обложки (1,3 МБ) лежат ниже ленты и на старте не спорят с её первыми кадрами. Их очередь — как только у ленты есть начало и
+   редкая сетка (на телефоне с хорошей сетью сразу после начала); остальные кадры ждут, пока обложки придут. Раньше очереди — если до раздела
+   осталось два с половиной экрана */
+var coversOn=false, coversLeft=0;
+function showCovers(){ if(coversOn) return; coversOn=true; coversLeft=COVERS.length;
   document.querySelectorAll('#rows .sheet').forEach(function(el,i){
+    var im=new Image(); im.onload=im.onerror=function(){ if(!--coversLeft) FILM.more(); }; im.src=COVERS[i];
     el.querySelector('.sheet-vis b').style.backgroundImage='url('+COVERS[i]+')';
-    el.querySelector('.sheet-back video').poster=COVERS[i]; }); }
+    el.querySelector('.sheet-back video').poster=COVERS[i]; });
+  setTimeout(function(){ if(coversLeft>0){ coversLeft=0; FILM.more(); } },5000); }                /* застряли — лента дальше не ждёт */
 (function(){ if(!window.IntersectionObserver){ showCovers(); return; }
   var io=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })){ io.disconnect(); showCovers(); } },{rootMargin:'250% 0px'});
   io.observe(document.getElementById('rows')); })();
@@ -1399,7 +1402,7 @@ function camFor(i){ if(!cams[i]) cams[i]=makeCamera(camCanvas,SCENES[i].mood,i+1
    1. Кадр скачивается один раз и лежит в памяти сжатым (8 МБ на всю ленту), повторных запросов нет.
    2. Раскодирует отдельный поток и заранее. Главный поток только кладёт готовые пиксели на холст, и только когда кадр сменился.
    3. Раскодированным держим окно вокруг текущего места: кадр весит 3,6 МБ, вся лента заняла бы 880.
-   Порядок загрузки: начало ленты, потом каждый восьмой кадр по всей длине, потом остальные от текущего места наружу. */
+   Порядок загрузки: начало ленты, каждый восьмой кадр по всей длине, обложки работ, потом остальные кадры от текущего места наружу. */
 var FILM_MOB = matchMedia('(max-width:760px)').matches;   /* на телефоне берём каждый второй кадр: разница в движении не читается */
 var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stopped:false, last:-1, lastReq:0, ctx:null, W:0,H:0,
   DPR:Math.min(devicePixelRatio||1,FILM_MOB?1:1.6)};
@@ -1410,9 +1413,12 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   var N=FILM.count, STEP=FILM.step, FW=1280, FH=712;       /* размер исходного кадра */
   var SMALL=FILM_MOB||matchMedia('(pointer:coarse)').matches;
   var AHEAD=SMALL?10:16, SPARE=SMALL?6:10;                 /* окно раскодированного: вперёд по ходу и запас вокруг */
-  var LOADS=FILM_MOB?4:6, DECODES=SMALL?2:3, COARSE=8;
+  var LOADS=FILM_MOB?6:8, DECODES=Math.max(2,Math.min(4,((navigator.hardwareConcurrency||4)>>1)-1)), COARSE=8;
   var state=[], box=[], pix=[], busy=[], tries=[];         /* state: 0 не скачан, 1 качается, 2 лежит сжатым в box, 3 не вышло; pix — раскодированные */
-  var loading=0, decoding=0, wish=[], wished={}, dest=0, dir=1, far=false, asked=0, crop={x:0,w:0}, decode, thread=null, level=0;
+  var loading=0, decoding=0, wish=[], wished={}, crop={x:0,w:0}, decode, thread=null, level=0, asked=0;
+  var dest=0, aim=0, dir=1, far=false;                     /* где лента встанет; где она будет, когда придёт запрошенное; куда едет; далеко ли за экраном */
+  var goal=0, jolt=0, speed=0, seen=0;                     /* цель прокрутки и её скорость за один кадр экрана */
+  var beat=16, lag=16, net=200, sent=[], asks=[];          /* сколько на этом устройстве длится кадр экрана, раскодирование, загрузка: меряем на ходу, мс */
   for(var n=0;n<N;n++){ state.push(0); pix.push(null); busy.push(0); tries.push(0); }
 
   /* низкий приоритет, сжатый кадр остаётся в box. force-cache: имя файла — хеш содержимого, поэтому кадр из кеша всегда верный,
@@ -1467,40 +1473,47 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   function at(p){ var i=Math.round(p*(N-1)); return i-i%STEP; }
   function drop(i){ var p=pix[i]; pix[i]=null; if(p&&p.p.close) p.p.close(); }
 
-  /* что понадобится: этот кадр, те, через которые пройдёт доводка (её путь известен наперёд), и соседи места, где она встанет */
+  /* что раскодировать: кадры, через которые лента пройдёт дальше (доводка и скорость прокрутки известны, путь считается наперёд),
+     этот кадр и соседи места, где она встанет. То, что к своему моменту уже не успеет, уступает очередь тому, что успеет */
   function plan(p,to){
-    wish=[]; wished={};
-    function add(i){ if(i<0||i>=N||wished[i]) return; wished[i]=1; wish.push(i);
-      if(state[i]!==2) for(var d=STEP;d<=COARSE;d+=STEP){                            /* ещё качается: раскодируем ближайший из скачанных */
-        if(state[i-d]===2){ add(i-d); return; } if(state[i+d]===2){ add(i+d); return; } } }
-    add(at(p)); dest=at(to); if(far) return;
-    for(var k=0,q=p-to;k<14&&Math.abs(q)>0.002;k++){ q*=reduce?0:0.84; add(at(to+q)); }
-    for(var s=0;s<=AHEAD;s++){ add(dest+dir*s*STEP); if(s%2===0) add(dest-dir*(s/2)*STEP); }
+    var i=at(p), k=1, q=p, t=to, late=lag/beat, later=net/beat, miss=[];
+    wish=[]; wished={}; dest=at(to); aim=far?i:dest;
+    if(far){ add(i,N); return; }
+    for(;k<=60&&(speed||Math.abs(t-q)>0.002);k++){ t=Math.min(1,Math.max(0,t+speed)); q+=(t-q)*(reduce?1:0.16);
+      if(k<late) miss.push(at(q)); else if(k<=16) add(at(q),COARSE);
+      if(k<=later) aim=at(q); }
+    add(i,N); miss.forEach(function(m){ add(m,COARSE); });
+    for(k=0;k<=AHEAD;k++){ add(dest+dir*k*STEP,COARSE); if(k%2===0) add(dest-dir*(k/2)*STEP,COARSE); }
   }
+  /* кадр ещё качается — берём ближайший из скачанных, не дальше r */
+  function add(i,r){ if(i<0||i>=N) return;
+    if(state[i]!==2) for(var d=STEP;d<=r;d+=STEP){ if(state[i-d]===2){ add(i-d,0); break; } if(state[i+d]===2){ add(i+d,0); break; } }
+    if(!wished[i]){ wished[i]=1; wish.push(i); } }
   function keep(i){ return wished[i] || (!far && Math.abs(i-FILM.lastReq)<=SPARE*STEP); }
   function sweep(){ for(var i=0;i<N;i++) if(pix[i]&&!keep(i)) drop(i); }
 
-  /* следующий кадр на загрузку */
+  /* что скачать следующим: соседей места, где лента окажется, потом каждый восьмой кадр по всей длине, потом остальное.
+     Листают быстрее, чем успевает сеть, — сначала каждый восьмой: лучше соседний кадр сейчас, чем точный, когда его уже проехали */
   function next(){
-    for(var j=0;j<wish.length;j++) if(state[wish[j]]===0&&(engaged||wish[j]<16)) return wish[j];
-    if(!engaged) return -1;
-    var best=-1, bs=1e9, i, d, c;
-    for(i=0;i<N;i+=STEP){ if(state[i]) continue;
-      d=(i-FILM.lastReq)*dir; c=(i%COARSE?1000:0)+(d<0?-d*1.5:d); if(c<bs){ bs=c; best=i; } }
-    if(bs>=1000) showCovers();                                                       /* редкая сетка на месте: очередь обложек работ */
+    var fast=Math.abs(speed)*(N-1)/STEP>LOADS*beat/net, best=-1, bs=1e9, i, d;
+    for(i=0;i<N;i+=STEP){ if(state[i]||(!engaged&&i>=16)) continue;
+      d=(i-aim)*dir; if(d<0) d*=-1.5;
+      d+=i%COARSE?(fast||d>AHEAD*STEP?2000:0):(!fast&&d>AHEAD*STEP?1000:0);
+      if(d<bs){ bs=d; best=i; } }
+    if(engaged&&bs>=2000){ showCovers(); if(coversLeft) return -1; }                 /* редкая сетка на месте: очередь обложек работ, остальное после них */
     return best;
   }
   function work(){
     if(FILM.stopped) return;
     for(var j=0,i;j<wish.length&&decoding<DECODES;j++){ i=wish[j];
-      if(state[i]===2&&!busy[i]&&!(pix[i]&&fits(pix[i]))){ busy[i]=1; decoding++; decode(crop.w?{i:i,b:box[i],x:crop.x,w:crop.w,h:FH}:{i:i,b:box[i]}); } }
-    while(loading<LOADS&&(i=next())>=0){ state[i]=1; loading++; fetchFrame(i); }
+      if(state[i]===2&&!busy[i]&&!(pix[i]&&fits(pix[i]))){ busy[i]=1; decoding++; sent[i]=performance.now(); decode(crop.w?{i:i,b:box[i],x:crop.x,w:crop.w,h:FH}:{i:i,b:box[i]}); } }
+    while(loading<LOADS&&(i=next())>=0){ state[i]=1; loading++; asks[i]=performance.now(); fetchFrame(i); }
   }
-  function got(i){ loading--; state[i]=2; FILM.good++; start(); work(); }
+  function got(i){ loading--; state[i]=2; FILM.good++; net+=(performance.now()-asks[i]-net)*0.2; start(); work(); }
   function lost(i){ loading--; state[i]=tries[i]++<2?0:3;
     if(++FILM.dead>3&&!FILM.ok){ FILM.stopped=true; videoFallback(); return; }
     work(); }
-  function ready(m){ var i=m.i; busy[i]=0; decoding--;
+  function ready(m){ var i=m.i; busy[i]=0; decoding--; lag+=(Math.min(200,performance.now()-sent[i])-lag)*0.2;
     if(!m.p){ if(level<2) open(level+1); else state[i]=3; }
     else if(!keep(i)){ if(m.p.close) m.p.close(); }
     else { drop(i); pix[i]=m;
@@ -1522,13 +1535,16 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   }
 
   /* p — где лента сейчас, to — где она остановится */
-  FILM.draw=function(p,to){ var i=at(p), c=at(to);
-    if(i!==FILM.lastReq||c!==dest){
+  FILM.draw=function(p,to){ var i=at(p), c=at(to), now=performance.now(), dt=now-seen, d=to-goal, was=speed;
+    /* скорость цели за один кадр экрана; один отдельный толчок колеса скоростью не считается */
+    speed=dt<80&&d*jolt>0?(Math.abs(d)<Math.abs(jolt)?d:jolt):0; jolt=dt<80?d:0; goal=to; seen=now; if(dt<80) beat+=(dt-beat)*0.2;
+    if(i!==FILM.lastReq||c!==dest||(was&&!speed)){
       if(c!==i) dir=c>i?1:-1; else if(i!==FILM.lastReq) dir=i>FILM.lastReq?1:-1;
       FILM.lastReq=i; plan(p,to); sweep(); work(); }
     paint(); };
+  FILM.more=work;
   /* лента далеко за экраном: раскодированное отпускаем, при подходе раскодируется заново */
-  FILM.away=function(v,p){ if(v===far) return; far=v; FILM.lastReq=at(p); dir=FILM.lastReq>N/2?-1:1; plan(p,p); sweep(); work(); };
+  FILM.away=function(v,p){ if(v===far) return; far=v; speed=jolt=0; FILM.lastReq=at(p); dir=FILM.lastReq>N/2?-1:1; plan(p,p); sweep(); work(); };
 
   /* phones: the first 16 frames (the opening) load first and alone; the other ~100 (≈3.5 MB) follow once those are in and the page
      has had a moment to settle, or right away at the first scroll/touch. The first screen isn't fighting a flood of downloads,
@@ -1536,7 +1552,7 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   var engaged=!FILM_MOB;
   if(!engaged){ var go=function(){ if(engaged) return; engaged=true; removeEventListener('scroll',go); removeEventListener('touchstart',go); work(); };
     addEventListener('scroll',go,{passive:true}); addEventListener('touchstart',go,{passive:true});
-    (function wait(){ if(engaged) return; if(FILM.good>=8){ setTimeout(go,1500); return; } setTimeout(wait,300); })(); }
+    (function wait(){ if(engaged) return; if(FILM.good>=8){ if(net<500) showCovers(); setTimeout(go,1500); return; } setTimeout(wait,300); })(); }
 
   plan(0,0); open(location.protocol==='file:'?2:0); work();
 })();
