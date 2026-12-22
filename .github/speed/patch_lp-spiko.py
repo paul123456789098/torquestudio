@@ -31,6 +31,7 @@ PAGE
      while far off screen. The ring moved by 0.006 pixels a second with a 0.9 s transition: a repaint on nearly every frame.
   D2 moving the mouse over the backers tested up to 65 000 triangles per coin and event; a coin is a disc, two formulas answer the same.
   D3 "resize" without a change of size reallocated the full-window canvas twice.
+  D4 the frame loop read the position of all eight scenes at every frame; now only of those on screen, and of all after a scroll.
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
@@ -43,7 +44,7 @@ ENV, COIN, VAULT, LOCK, MEDAL, STARS = ('3f7c70373b98', 'b6d9268e279b', 'bbd042f
 
 LIB = r'''
 /* ---- drawing only what changed, and everything prepared ahead: .github/speed/patch_lp-spiko.py ---- */
-var tqD=0,tqF=1,tqOn=!1,tqAt=-1e9,tqJobs=[];addEventListener("scroll",()=>{tqAt=performance.now()},{passive:!0});for(let k of["focus","pageshow"])addEventListener(k,()=>{tqF=1});
+var tqD=0,tqF=1,tqOn=!1,tqAt=-1e9,tqMv=1,tqMs=0,tqLk=0,tqJobs=[],tqGo=()=>{tqAt=performance.now();tqMv++};addEventListener("scroll",tqGo,{passive:!0});ja&&ja.on("scroll",tqGo);for(let k of["focus","pageshow"])addEventListener(k,()=>{tqF=1});
 /* let the browser breathe between two pieces of work; a message, because chained timers are clamped to 4 ms */
 var tqMc=new MessageChannel,tqMq=[];tqMc.port1.onmessage=()=>tqMq.shift()();var tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)}),tqNap=n=>new Promise(r=>setTimeout(r,n));
 var tqPaint=new Promise(r=>{requestAnimationFrame(()=>setTimeout(r,0));setTimeout(r,400)});
@@ -60,16 +61,16 @@ var tqCut=(g,gone)=>{let p=g.attributes.position,i=g.index.array,k=[];for(let t=
 /* lying coins whose neighbour above is set off so far that a sliver of the relief shows (measured for every pair) */
 var tqPeep=new Set([15,16,18,19,22,25,28,31,34,37,40,43,44,46,47,49,50]);
 /* depth material of a scene's shadow, compiled ahead like the others */
-var tqDepth=(e,g,inst)=>{let m=new Kl({side:ji}),o=inst?new Gr(g,m,1):new en(g,m);e.depth=()=>{let a=Xe.getRenderTarget();Xe.setRenderTarget(tqRt=tqRt||new ui(1,1));for(let z of[Jh.eur,null])m.map=z,Xe.compile(o,e.camera,e.scene);Xe.setRenderTarget(a)};return m},tqRt;
+var tqDepth=(e,g,inst)=>{let m=new Kl({side:ji}),o=inst?new Gr(g,m,1):new en(g,m);e.depth=(map=Jh.eur)=>{let a=Xe.getRenderTarget();Xe.setRenderTarget(tqRt=tqRt||new ui(1,1));for(let z of[map,null])m.map=z,Xe.compile(o,e.camera,e.scene);Xe.setRenderTarget(a)};return m},tqRt;
 /* shaders compile in the driver's threads, then their tables are read one program at a time, textures go up one at a time */
-var tqProg=async step=>{let q=Xe.info.programs;for(;q.some(p=>!p.isReady());)await tqNap(10);for(let p of[...q])p.tq||(p.tq=1,await step(),p.getUniforms(),p.getAttributes())};
-var tqTex=async(t,step)=>{for(let n=0;!t.image&&n++<200;)await tqNap(25);let i=t.image;if(!i)return;i.decode&&await i.decode().catch(()=>{});await step();t.version>0&&Xe.initTexture(t)};
+var tqProg=async step=>{let q=Xe.info.programs;for(let n=0;n++<1500&&!Xe.getContext().isContextLost()&&q.some(p=>!p.isReady());)await tqNap(10);for(let p of[...q])p.tq||(p.tq=1,await step(),p.getUniforms(),p.getAttributes())};
+var tqTex=async(t,step)=>{for(let n=0;!t.image&&n++<80;)await tqNap(25);let i=t.image;if(!i)return;i.decode&&await i.decode().catch(()=>{});await step();t.version>0&&Xe.initTexture(t)};
 async function tqReady(e,step,now){let jobs=[],had=new Set,seen=new Set,tex=new Set;
   for(let mode of e.modes||[null]){let L=new Set,back=mode&&mode();e.scene.traverseVisible(o=>{o.isMesh&&L.add(o)});back&&back();
     let done=new Map;for(let o of L){let m=o.material,k=m.uuid+!!o.isInstancedMesh;if(!done.has(k)){await step();back=mode&&mode();Xe.compile(o,e.camera,e.scene);back&&back();done.set(k,Xe.properties.get(m).currentProgram);for(let n of["map","normalMap","roughnessMap","metalnessMap"])m[n]&&tex.add(m[n])}
       let p=done.get(k),g=o.geometry,q=p.id+"/"+g.id;if(had.has(q))continue;had.add(q);if(seen.has(g.id)&&jobs.some(j=>j.p===p&&j.mode===mode))continue;seen.add(g.id);let j=jobs.find(j=>j.p===p&&j.mode===mode);j||jobs.push(j={e,p,mode,now,set:new Set});j.set.add(o)}}
   e.depth&&(await step(),e.depth());await tqProg(step);for(let t of tex)await tqTex(t,step);
-  now?tqJobs.unshift(...jobs,{now,end:()=>{e.hold=0}}):(e.hold=0,tqJobs.push(...jobs))}
+  now?tqJobs.unshift(...jobs,{now,end:()=>{e.hold=0;tqF=1}}):(e.hold=0,tqF=1,tqJobs.push(...jobs))}
 /* the first draw of a shader and of a geometry costs the driver much more than the next ones: done for one pixel, one shader at a time, before the scene comes on screen. The whole canvas is redrawn in the same frame */
 function tqFirst(j){if(j.end)return j.end();let {e,set,mode}=j;if(e.active)return;let back=mode&&mode(),S=[];e.scene.traverse(o=>{if(o.isMesh){S.push([o,o.visible,o.frustumCulled,o.count]);o.visible=set.has(o);o.frustumCulled=!1;o.isInstancedMesh&&(o.count=1)}});
   Xe.setViewport(0,0,Yh,Ra);Xe.setScissor(0,0,1,1);Xe.render(e.scene,e.camera);for(let[o,v,f,c]of S)o.visible=v,o.frustumCulled=f,o.isInstancedMesh&&(o.count=c);back&&back();e.re=1}
@@ -84,29 +85,37 @@ var tqHdr=async u=>{let q=await fetch(u);if(!q.ok)throw new Error(u+" "+q.status
   let d=await new Promise((y,n)=>{let k=URL.createObjectURL(new Blob(["onmessage=e=>{let d=("+tqWork+")(e.data[0],e.data[1]);postMessage(d,[d.buffer])}"],{type:"text/javascript"})),w=new Worker(k);w.onmessage=e=>{y(e.data);w.terminate();URL.revokeObjectURL(k)};w.onerror=n;w.postMessage([b,tab])}).catch(()=>tqWork(b,tab));
   let t=new ur;new ah()._applyTexData(t,{width:1024,height:512,data:d,type:Yn,colorSpace:qn,minFilter:Ae,magFilter:Ae,generateMipmaps:!1,flipY:!0});return t};
 /* the prefilter of PMREMGenerator, same passes in the same order, in pieces: the big levels face by face */
-async function tqPm(data){let n=new ha(Xe);n._setSize(256);let q=n._allocateTargets(),r=Xe;n._equirectMaterial=iy();
+async function tqPm(data){let n=new ha(Xe);n._setSize(256);let q=n._allocateTargets(),r=Xe;qd=q.texture;n._equirectMaterial=iy();
   let to=(rt,f)=>{let a=r.autoClear,b=r.getRenderTarget();r.autoClear=!1;r.setRenderTarget(rt);f();r.setRenderTarget(b);r.autoClear=a};
   for(let m of[n._equirectMaterial,n._ggxMaterial]){let b=r.getRenderTarget();r.setRenderTarget(q);r.compile(new en(n._lodMeshes[0].geometry,m),bu);r.setRenderTarget(b);await tqTick()}
-  await tqProg(tqTick);let t=await data;t.mapping=ia;r.initTexture(t);await tqTick();
+  await tqSoon();await tqProg(tqTick);let t=await data;t.mapping=ia;r.initTexture(t);await tqTick();
   let M=n._lodMeshes,k=M.length-1,mx=n._lodMax,pp=n._pingPongRenderTarget,o=n._ggxMaterial,l=o.uniforms;n._textureToCubeUV(t,q);r.setRenderTarget(null);
   for(let s=1;s<=k;s++){let c=s/k,h=(s-1)/k,z=n._sizeLods[s],x=3*z*(s>mx-la?s-mx+la:0),y=4*(n._cubeSize-z),g=M[s].geometry,parts=s<3?6:1,N=g.attributes.position.count;M[s].material=o;
     for(let i=0;i<parts;i++){await tqTick();l.envMap.value=q.texture;l.roughness.value=Math.sqrt(c*c-h*h)*(c*1.25);l.mipInt.value=mx-(s-1);g.setDrawRange(i*N/parts,N/parts);ua(pp,x,y,3*z,2*z);to(pp,()=>r.render(M[s],bu))}
     g.setDrawRange(0,1/0);l.envMap.value=pp.texture;l.roughness.value=0;l.mipInt.value=mx-s;ua(q,x,y,3*z,2*z);to(q,()=>r.render(M[s],bu))}
   q.scissorTest=!1;ua(q,0,0,q.width,q.height);t.dispose();n.dispose();return q.texture}
+/* the first coin's shaders compile while its files are still travelling: materials with the same features have the same program */
+async function tqSoon(){let s=new Za,c=new ln,l=new pr(16777215,1),f=new Ie,g=new Mn,z=new xn,A=(k,n)=>g.setAttribute(k,new fn(new Float32Array(3*n),n)),u=()=>({value:0});A("position",3);A("normal",3);A("uv",2);l.castShadow=!0;s.add(l);s.environment=qd;
+  for(let d of[ji,Zn,ls])for(let mk of[()=>new ci({clearcoat:1,map:z,normalMap:z}),()=>new ci({clearcoat:1}),()=>new Cs({metalnessMap:z,roughnessMap:z,normalMap:z})]){let m=mk();m.side=d;d!==ji&&(m.transparent=!0,m.onBeforeCompile=tqRefl(u(),u(),u()));f.add(new en(g,m))}
+  f.add(new en(g,new Zo({opacity:.1})),new en(g,new zi({map:z,transparent:!0,depthWrite:!1})));for(let o of f.children)await tqTick(),Xe.compile(o,c,s);
+  let e={camera:c,scene:s};tqDepth(e,g);await tqTick();e.depth(z)}
 /* textures that several models use travel once, in one of them */
 var tqSh={},tqShare=k=>{let s=tqSh[k];if(!s){let go;s=tqSh[k]=new Promise(r=>go=r);s.go=go}return s};
 /* is the ray through this coin? Outside a slightly larger disc: no. Through a slightly smaller one, well inside the closed surface: yes. In between (its very edge): ask the triangles, as before */
-var tqRo=new F,tqRd=new F,tqRm=new Yt,tqDisc=(R,H)=>{let a=tqRd.x*tqRd.x+tqRd.z*tqRd.z,b=tqRo.x*tqRd.x+tqRo.z*tqRd.z,c=tqRo.x*tqRo.x+tqRo.z*tqRo.z-R*R,q=b*b-a*c;if(q<0)return-1;q=Math.sqrt(q);let t0=(-b-q)/a,t1=(-b+q)/a,y0=(-H-tqRo.y)/tqRd.y,y1=(H-tqRo.y)/tqRd.y;y0>y1&&([y0,y1]=[y1,y0]);let s=Math.max(t0,y0);return s<=Math.min(t1,y1)&&s>0?s:-1};
+var tqRo=new F,tqRd=new F,tqRm=new Yt,tqDisc=(R,H)=>{let a=tqRd.x*tqRd.x+tqRd.z*tqRd.z,b=tqRo.x*tqRd.x+tqRo.z*tqRd.z,c=tqRo.x*tqRo.x+tqRo.z*tqRo.z-R*R,q=b*b-a*c;if(q<0||a<1e-12&&c>0)return-1;q=Math.sqrt(q);let t0=a<1e-12?-1/0:(-b-q)/a,t1=a<1e-12?1/0:(-b+q)/a,y0=(-H-tqRo.y)/tqRd.y,y1=(H-tqRo.y)/tqRd.y;y0>y1&&([y0,y1]=[y1,y0]);let s=Math.max(t0,y0);return s<=Math.min(t1,y1)&&s>0?s:-1};
 var tqPick=(caster,coins)=>{let best=-1,at=1/0;coins.forEach((q,i)=>{let rim=q.tqRim||(q.traverse(o=>{o.name==="rim"&&(q.tqRim=o)}),q.tqRim);tqRm.copy(rim.matrixWorld).invert();tqRo.copy(caster.ray.origin).applyMatrix4(tqRm);tqRd.copy(caster.ray.origin).add(caster.ray.direction).applyMatrix4(tqRm).sub(tqRo);
   let t=tqDisc(1.001,.091);if(t<0||t>=at)return;if(tqDisc(.98,.049)<0&&!caster.intersectObject(q,!0).length)return;at=t;best=i});return best};
-/* is this element on screen, or within 200 px of it? */
-var tqNear=(el,f)=>{let o={on:!0};new IntersectionObserver(e=>{let v=e[e.length-1].isIntersecting;v&&!o.on&&f&&(o.on=v,f());o.on=v},{rootMargin:"200px 0px"}).observe(el);return o};
+/* the page is also shown in a frame on another page: when that frame is scrolled away, nothing here is on screen */
+var tqEye=!0,tqBack=[];uv.isConnected&&new IntersectionObserver(e=>{let v=e[e.length-1].isIntersecting;if(v===tqEye)return;tqEye=v;tqF=1;v&&tqBack.forEach(f=>f())}).observe(uv);
+/* is this element on screen, or within 200 px of it? f: bring it up to date */
+var tqNear=(el,f=()=>{})=>{let v=!0,o={get on(){return v&&tqEye}},c=e=>{let w=e[e.length-1].isIntersecting,b=v;v=w;w&&!b&&f()},k={rootMargin:"200px 0px"};try{new IntersectionObserver(c,{root:document,...k}).observe(el)}catch{new IntersectionObserver(c,k).observe(el)}tqBack.push(()=>{v&&f()});return o};
 oi(".spin-hint").forEach(h=>new IntersectionObserver(e=>h.classList.toggle("tq-off",!e[e.length-1].isIntersecting)).observe(h));
 '''
 
-FRAME = r'''function vP(){if(!Xe)return;let s=performance.now(),t=Math.min(lv?.25:.05,(s-Sd)/1e3);if(Sd=s,!wv)return;let hit=tqF,L=[];
+FRAME = r'''function vP(){if(!Xe)return;let s=performance.now(),t=Math.min(lv?.25:.05,(s-Sd)/1e3);if(Sd=s,!wv||!tqEye)return;let hit=tqF,L=[];
   if(tqJobs.length&&(tqJobs[0].now||s-tqAt>160)){for(let k=tqJobs[0].now?4:1;k--&&tqJobs.length;)tqFirst(tqJobs.shift());hit=1}
-  for(let e of ep){if(!e.update)continue;let n=e.el.getBoundingClientRect(),i=e.bleed;if(e.hold||n.bottom+i<0||n.top-i>Ra||n.width<2){e.active&&(hit=1);e.active=!1;continue}
+  let all=tqF||tqMv!==tqMs||s-tqLk>250;all&&(tqMs=tqMv,tqLk=s);
+  for(let e of ep){if(!e.update||!all&&!e.active)continue;let n=e.el.getBoundingClientRect(),i=e.bleed;if(e.hold||n.bottom+i<0||n.top-i>Ra||n.width<2){e.active&&(hit=1);e.active=!1;continue}
     let r=n.left-i,o=Ra-n.bottom-i,a=n.width+2*i,u=n.height+2*i;e.camera.aspect=a/u;e.camera.updateProjectionMatrix();e.update(t,{left:r,top:n.top-i,width:a,height:u});e.camera.updateProjectionMatrix();
     e.active||(hit=1);e.active=!0;L.push(e);e.box=[r,o,a,u];e.now=[r,o,a,u,...e.key()];hit||tqNew(e.now,e.was)&&(hit=1)}
   if(!hit)return;tqF=0;Xe.setScissor(0,0,Yh,Ra);Xe.setViewport(0,0,Yh,Ra);Xe.clear();
@@ -116,12 +125,12 @@ FRAME = r'''function vP(){if(!Xe)return;let s=performance.now(),t=Math.min(lv?.2
 START = r'''async function gP(){if(!Xe)return;let dl=tqHdr("x/%(env)s.bin"),cl0=lP(Gm),env=tqPaint.then(()=>tqPm(dl));env.catch(()=>{});
   /* the first coin needs two files; the vault, the lock, the medal and the stars travel behind them */
   let more=Promise.all([dl,cl0]).then(()=>Promise.all([Hm,Bm,Im,Fm].map(lP)));more.catch(()=>{});
-  let [q,e]=await Promise.all([env,cl0]);qd=q;al=e.scene;al.traverse(c=>{c.isMesh&&c.material&&(c.material.envMapIntensity=1,c.material.name==="rimMetal"&&(c.material.roughness=1))});
-  fP();await tqTick();xP();let a=dP();window.__tower=a;await tqTick();
+  let e=(await Promise.all([cl0,env]))[0];al=e.scene;al.traverse(c=>{c.isMesh&&c.material&&(c.material.envMapIntensity=1,c.material.name==="rimMetal"&&(c.material.roughness=1))});
+  fP();Xt.ticker.add(vP);await tqReady(ep[0],tqTick,1).catch(()=>{ep[0].hold=0});await tqTick();xP();await tqTick();let a=dP();window.__tower=a;await tqTick();
   mP([Km,tv,ev,nv,iv,sv,rv,ov].map(c=>{let p=dv.load(c);return p.flipY=!1,p.colorSpace=He,p.anisotropy=8,p}));
-  let rest=ep.slice(1);Xt.ticker.add(vP);await tqReady(ep[0],tqTick,1);
+  let rest=ep.slice(1);
   let vault=more.then(([n,i,r,o])=>{let u=yP([o,n,r,i]);window.__safe=u;u.go(wP.idx);rest.push(u)}).catch(c=>console.error(c));
-  for(let n=rest.length+1;n--;){rest.length||await vault;if(!rest.length)break;rest.sort((c,p)=>tqFar(c)-tqFar(p));let c=rest.shift();await tqReady(c,tqStep(c)).catch(()=>{c.hold=0})}
+  for(let n=rest.length+1;n--;){rest.length||await vault;if(!rest.length)break;rest.sort((c,p)=>tqFar(c)-tqFar(p));let c=rest.shift();await tqReady(c,tqStep(c)).catch(()=>{c.hold=0;tqF=1})}
   for(let c in Jh)await tqTex(Jh[c],tqIdle)}'''
 
 
@@ -303,6 +312,11 @@ def main():
     r('let u=new pr(16777215,1.4);u.position.set(-2.2,7,3.2)', 'let DM,u=new pr(16777215,1.4);u.position.set(-2.2,7,3.2)', 'S1 depth material')
     r('return ft.traverse(W=>{if(!W.isMesh)return;W.castShadow=!1;let Z=W.material.clone();Z.transparent=!0,',
       'let RM=[];ft.traverse(W=>{W.isMesh&&RM.push(W)});RM.forEach(W=>{W.castShadow=!1;W.customDepthMaterial=void 0;let P=W.parent;P.remove(W);for(let sd of[Zn,ls]){let W2=W.clone();P.add(W2);RS(W2,sd)}});function RS(W,sd){let Z=W.material.clone();Z.side=sd,Z.transparent=!0,', 'F5 two passes as two meshes')
+    a, b = p.s.index('Z.onBeforeCompile=rt=>{'), p.s.index(',W.material=Z}),e.update=')
+    refl = p.s[a + len('Z.onBeforeCompile='):b]
+    assert refl.startswith('rt=>{rt.uniforms.uRefl=mt,rt.uniforms.uFloor=Ht,rt.uniforms.uSc=Bt,') and refl.endswith('/ uSc));`)}')
+    r(p.s[a:b], 'Z.onBeforeCompile=tqRefl(mt,Ht,Bt)', 'S1 reflection')
+    r('/* textures that several models use travel once', 'var tqRefl=(mt,Ht,Bt)=>' + refl + ';\n/* textures that several models use travel once', 'S1 reflection')
     r('W.material=Z}),e.update=(W,Z)=>{e.t+=W,n.aspect', 'W.material=Z}return e.key=()=>{let c=r.position,s=r.quaternion;return[i.position.x,i.position.y,i.scale.x,c.x,c.y,s.x,s.y,s.z,s.w,r.scale.x,a.position.x,a.scale.x,a.material.opacity,o.material.opacity,+a.visible,mt.value,tqV(r.userData.enamel.map)]},e.update=(W,Z)=>{e.t+=W,n.aspect', 'F1 first coin')
     r('K.visible=mt.value>.005,', 'K.visible=mt.value>.005,u.shadow.autoUpdate=o.visible||!u.shadow.map,', 'F3 shadow without a floor')
     r('.to("#heroCcy",{y:160,ease:"power1.in",duration:.2},0)', '.fromTo("#heroCcy",{y:0},{y:160,ease:"power1.in",duration:.2,immediateRender:!1},0)', 'S1 the scene may now arrive before the intro has ended')
