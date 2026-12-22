@@ -166,7 +166,8 @@ def main():
     # ---- start: renderer, environment, shaders and pictures side by side, in small steps
     r('powerPreference:"high-performance"});e.setPixelRatio(', 'powerPreference:"high-performance"});e.debug.checkShaderErrors=!1,e.setPixelRatio(', 'no blocking shader checks')
     r('n=new No(e);t.environment=n.fromScene(new Um,.035).texture,', 'n=new No(e);n._setSize(256);let ev=n._allocateTargets();ev.depthBuffer=!0,t.environment=ev.texture,', 'environment')
-    r('let{books:l,ribbonSrc:c,pageMat:h,lod:u}=await $M(this.assets,e);', 'let q=tqMats(this.assets,e),[{books:l,ribbonSrc:c,pageMat:h,lod:u}]=await Promise.all([$M(this.assets,e,q),tqRoom(e,n,ev),tqEarly(this,q),...[...Un.flatMap(x=>tqMaps(q.b[x].T)),...tqMaps(q.f)].map(x=>tqUp(e,x))]);await tqTick();this.tqV=0;this.tqM=Un.flatMap(x=>l[x].mesh);', 'start')
+    # the canvas gets its size at once, while the graphics card has nothing queued that a change of size would have to wait for
+    r('let{books:l,ribbonSrc:c,pageMat:h,lod:u}=await $M(this.assets,e);', 'this.resize();let q=tqMats(this.assets,e),[{books:l,ribbonSrc:c,pageMat:h,lod:u}]=await Promise.all([$M(this.assets,e,q),tqRoom(e,n,ev),tqEarly(this,q),...[...Un.flatMap(x=>tqMaps(q.b[x].T)),...tqMaps(q.f)].map(x=>tqUp(e,x))]);await tqTick();this.tqV=0;this.tqM=Un.flatMap(x=>l[x].mesh);', 'start')
     r('this.resize(),this.buildStory(),this.ribbons.forEach(p=>p.visible=!0);try{await e.compileAsync(t,this.camera)}catch{}this.ribbons.forEach(p=>p.visible=!1);for(let p of Un)this.groups[p].iL.visible=this.groups[p].iP.visible=!1;this.bind(),this.loop()}',
       'this.resize(),this.buildStory(),t.onBeforeRender=(R,S,V)=>tqFrame(this,V),i.shadow.tq=V=>tqGate(this,V,0),s.shadow.tq=V=>tqGate(this,V,1);await tqOnce(this);this.canvas.addEventListener("webglcontextrestored",()=>{i.tqS=s.tqS=null,this.needs=!0}),this.bind(),this.loop(),tqTrees(this)}', 'first use ahead of time')
 
