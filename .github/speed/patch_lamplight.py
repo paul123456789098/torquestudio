@@ -20,7 +20,7 @@ START
   S1 shaders were built for the wrong target (the screen instead of the half-float buffer), so nearly all of them were built
      again inside the first frames. Now each is built once, ahead, in the driver's own threads.
   S2 the scene was drawn behind the closed loader.
-  S3 after the loader: three reflection probes in one frame, then 71 whole views to warm things up. Now one cube face a frame,
+  S3 after the loader: three reflection probes in one frame, then 69 whole views to warm things up. Now one cube face a frame,
      and every mesh is touched once.
   S4 a poster picture was downloaded, decoded and uploaded up to four times; textures were uploaded several in a frame.
 LOAD
