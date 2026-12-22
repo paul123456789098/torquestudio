@@ -19,7 +19,8 @@ START
   S1 all shaders of the environment and the shadow maps were built on the spot, and the first frame decoded and sent 17 pictures (up to
      2048x1280) in one piece. Shaders are now built in the driver's threads while files travel, pictures are decoded off the main thread
      and sent one at a time, everything is used once on a single pixel before the scene is shown.
-  S2 the pictures were asked for only after the whole program had arrived and started; now while it is still arriving, behind it.
+  S2 the pictures were asked for only after the whole program had started; now as soon as it has arrived, so that they travel while it is
+     being read and started. Not earlier: the text and the program must not have to share the line with them.
   S3 a second after the start the page painted five printed sheets of 1400x2050 (and a sixth in the middle of the scroll) that no part of
      the model shows: its materials have lost their names. Skipped while that is so. ?pages in the address shows the books as they were
      meant, with the sheets painted in small steps; this is off and is for the owner to decide.
@@ -252,12 +253,12 @@ def main():
     r('rw({split:Xb,reduce:Af,lenis:Gr});', 'rw({split:Xb,reduce:Af,lenis:Gr});' + DECO, 'decorations')
     r('.lite .sky i{animation:none!important}', '.tq-off i{animation-play-state:paused!important}.lite .sky i{animation:none!important}', 'decorations css')
 
-    # ---- the book pictures are asked for while the program is still arriving, behind it in priority
+    # ---- the book pictures are asked for by the last lines of the page: the program has arrived by then and has not started yet
     m = re.search(r'<script>window\.__ASSETS=(\{.*?\})</script>', p.s); assert m
     import json
     A = json.loads(m.group(1)); L = [A[f'b{i}_{k}'] for k in ('albedo', 'orm', 'normal') for i in range(1, 6)] + [A['pageedge_albedo'], A['pageedge_normal']]
     assert len(set(L)) == 17 and all(os.path.exists(os.path.join(SITE, u)) for u in L)
-    r('<script>window.__ASSETS=', ''.join(f'<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="{u}">' for u in L) + '<script>window.__ASSETS=', 'pictures early')
+    r('</script>\n</body>', '</script>\n' + ''.join(f'<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="{u}">' for u in L) + '\n</body>', 'pictures early')
 
     open(p.path, 'w', encoding='utf-8').write(p.s)
     print('patched', os.path.getsize(p.path))
