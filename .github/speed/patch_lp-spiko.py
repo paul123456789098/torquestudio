@@ -5,7 +5,7 @@ Nothing here changes what is drawn. What was wrong, by size of the waste, and wh
 
 ONE FULL-WINDOW CANVAS, SEVEN SCENES IN IT
   F1 every scene on screen was drawn on every display frame although most of them stand still: the calculator's stack alone
-     is 29-54 coins of 65 000 triangles, twice (picture and shadow), 3.8-7 million triangles a frame, for ever. With no scene
+     is 29-41 coins of 65 000 triangles, twice (picture and shadow), 3.8-5.4 million triangles a frame, for ever. With no scene
      on screen the canvas was still cleared and shown again at every frame. Now a frame is drawn when something in it moved
      by more than 1e-5 since the last drawn one (0.003 of a pixel), or its place on screen changed.
   F2 a coin that lies in the stack hides its own underside, and the coin above hides its relief: 65 444 -> 21 854 triangles.
