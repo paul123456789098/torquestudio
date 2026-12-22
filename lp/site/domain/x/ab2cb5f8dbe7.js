@@ -78,7 +78,7 @@ let hero = null;
 const A3D = (() => { try { return JSON.parse(document.getElementById('assets3d').textContent); } catch (e) { return null; } })();
 try { if (window.DM3D && A3D) hero = DM3D.hero(heroCv, A3D); } catch (e) { hero = null; }
 if (hero) {
-  document.getElementById('heroPoster').style.visibility = 'hidden';
+  hero.ready.then(() => { document.getElementById('heroPoster').style.visibility = 'hidden'; });
   // papers start gliding on load; scroll adds on top of that — one monotonic value, always live
   const INTRO = RM ? 0 : 0.14, st = { intro: 0, prog: 0 };
   const apply = () => hero.set(st.intro + (1 - INTRO) * st.prog);
@@ -101,11 +101,8 @@ if (hero) {
 
 // hero intro text
 if (!RM) {
-  const tl = gsap.timeline({ paused: true });
-  gsap.set('#heroH1 .w', { opacity: 0 });
-  (hero ? hero.ready : Promise.resolve()).then(() => tl.play());
-  tl.fromTo('#heroH1 .w', { y: 60, opacity: 0, rotate: 2 }, { y: 0, opacity: 1, rotate: 0, duration: 1.2, ease: 'expo.out', stagger: 0.07 })
-    .to('.hero .rv', { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.1 }, '-=0.8');
+  (hero ? hero.ready : Promise.resolve()).then(() => { gsap.set('#heroH1 .w', { opacity: 0 }); gsap.timeline().fromTo('#heroH1 .w', { y: 60, opacity: 0, rotate: 2 }, { y: 0, opacity: 1, rotate: 0, duration: 1.2, ease: 'expo.out', stagger: 0.07 })
+    .to('.hero .rv', { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.1 }, '-=0.8'); });
   // copy drifts up and softens as papers settle, so the stack gets the stage at the end
   gsap.to('.hero-copy .inner', { y: -40, scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom bottom', scrub: true } });
 } else document.querySelectorAll('.hero .rv').forEach(e => { e.style.opacity = 1; e.style.transform = 'none'; });

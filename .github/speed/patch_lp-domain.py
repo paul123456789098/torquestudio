@@ -238,6 +238,17 @@ const fontsIn = faces.every(f => f.status === 'loaded') ? null : Promise.race([P
 
 app.r("""const hidePoster = id => requestAnimationFrame(() => requestAnimationFrame(() => { const p = document.getElementById(id); if (p) p.style.visibility = 'hidden'; }));
 """, '', 'unused')
+# the scene is no longer built in one go, so the picture and the title that stand in for it stay until it is there: no empty screen in between
+app.r("""  document.getElementById('heroPoster').style.visibility = 'hidden';
+""", """  hero.ready.then(() => { document.getElementById('heroPoster').style.visibility = 'hidden'; });
+""", 'poster')
+app.r("""  const tl = gsap.timeline({ paused: true });
+  gsap.set('#heroH1 .w', { opacity: 0 });
+  (hero ? hero.ready : Promise.resolve()).then(() => tl.play());
+  tl.fromTo('#heroH1 .w',""", """  (hero ? hero.ready : Promise.resolve()).then(() => { gsap.set('#heroH1 .w', { opacity: 0 }); gsap.timeline().fromTo('#heroH1 .w',""", 'title 1')
+app.r("""stagger: 0.1 }, '-=0.8');
+  // copy drifts""", """stagger: 0.1 }, '-=0.8'); });
+  // copy drifts""", 'title 2')
 app.r("""  ScrollTrigger.create({
     trigger: '#hero', start: 'top top', end: 'bottom bottom',
     onUpdate: s => {
@@ -409,7 +420,9 @@ p.r('</style>\n<script>try{', """
 </style>
 <script>(function(d){var c=d.documentElement.classList,f=[];if(!d.fonts||!window.Promise)return;d.fonts.forEach(function(x){f.push(x)});if(!f.length)return;c.add('wf');var go=function(){c.remove('wf')};Promise.all(f.filter(function(x){return/Proxima/.test(x.family)&&x.weight!=='700'}).map(function(x){return x.load()})).then(go,go);setTimeout(go,3000)})(document)</script>
 <script>try{""", 'styles')
-links = ''.join('<link rel="preload" as="font" type="font/woff2" href="%s" crossorigin>\n' % f for f in (PX600, PX500, PX400, IVY300))
+POSTER = re.search(r'<img class="hero-poster" id="heroPoster" src="([^"]+)"', p.s).group(1)
+links = '<link rel="preload" as="image" href="%s" fetchpriority="high">\n' % POSTER
+links += ''.join('<link rel="preload" as="font" type="font/woff2" href="%s" crossorigin>\n' % f for f in (PX600, PX500, PX400, IVY300))
 links += ''.join('<script defer src="%s"></script>\n' % f for f in (LIB, SCN, APP))
 links += ''.join('<link rel="preload" as="fetch" href="%s" crossorigin fetchpriority="low">\n' % f for f in [assets['bump']] + assets['docs'])
 p.r('<style>\n@font-face' if '<style>\n@font-face' in p.s else '<style>', links + ('<style>\n@font-face' if '<style>\n@font-face' in p.s else '<style>'), 'links')
