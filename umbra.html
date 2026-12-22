@@ -656,10 +656,10 @@ window.Film=(function(){
      Out: {n,fps,dur,w,h} once, {i,p:picture,x:its left edge}, {drop:[...]}, {drop:-1,x,w: all, the part of the frame has changed}, {fail} */
   function engine(post){
     var buf=new Uint8Array(0),len=0,                      /* the file, as much of it as has arrived */
-        S=[],N=0,us=0,W=0,H=0,cfg=null,open=false,        /* frames in decoding order: [offset, size, number on the screen] */
+        S=[],N=0,fps=0,us=0,W=0,H=0,cfg=null,open=false,  /* frames in decoding order: [offset, size, number on the screen] */
         dec=null,fed=0,came=[],out=-1,run=0,given=0,got=0,conv=0,drained=false, /* next frame to feed, frames out, all of them out up to here, restarts, traffic */
         c=0,dir=1,on=true,ratio=0,crop=null,step=-1,A=0,B=0,lo=0,hi=0,has=[], /* wanted frame; the window A..B to fill, lo..hi to keep; what the page holds */
-        Q=8,bad=0,idle=0,watch=0,seen=-1,still=0,dead=false;
+        win=[],Q=6,bad=0,idle=0,watch=0,seen=-1,still=0,dead=false;
     function fail(m){ if(dead) return; dead=true; clearTimeout(idle); clearTimeout(watch); try{ dec&&dec.close(); }catch(e){} post({fail:String(m&&m.message||m)}); }
 
     /* the index of the mp4: where each frame lies and in which order they are shown. False until all of it is here */
@@ -678,7 +678,7 @@ window.Film=(function(){
       for(k=0,i=0;k<u(tt);k++) for(q=u(tt+4+8*k);q-->0;i++){ T.push([t,i]); t+=u(tt+8+8*k); }
       if(ct) for(k=0,i=0;k<u(ct);k++) for(q=u(ct+4+8*k);q-->0;i++) T[i][0]+=v.getInt32(ct+8+8*k);
       T.sort(function(a,b){ return a[0]-b[0]; }); T.forEach(function(x,j){ S[x[1]][2]=j; });
-      W=v.getUint16(e+32); H=v.getUint16(e+34); us=Math.round(1e6*u(tt+8)/u(hd+12));
+      W=v.getUint16(e+32); H=v.getUint16(e+34); fps=u(hd+12)/u(tt+8); us=Math.round(1e6/fps);
       var hex=function(a){ return (256+buf[a]).toString(16).slice(1); };
       cfg={codec:'avc1.'+hex(av[0]+1)+hex(av[0]+2)+hex(av[0]+3),description:buf.slice(av[0],av[1]),codedWidth:W,codedHeight:H};
       N=n; return t/u(hd+12);
@@ -689,7 +689,7 @@ window.Film=(function(){
       buf.set(b,len); len+=b.length; if(N) return feed();
       var d=index(); if(!d) return;
       VideoDecoder.isConfigSupported(cfg).then(function(s){ if(!s.supported) throw Error('codec'); if(dead) return;
-        post({n:N,fps:1e6/us,dur:d,w:W,h:H}); open=true; look(); plan(); }).catch(fail);
+        post({n:N,fps:fps,dur:d,w:W,h:H}); open=true; look(); plan(); }).catch(fail);
     }
 
     /* a tall screen shows only the middle of the frame: only that part is kept, a quarter of the memory. The margin takes the
@@ -698,18 +698,20 @@ window.Film=(function(){
       var need=Math.ceil(H*ratio),tall=ratio>0&&need<W*.6,x;
       if(step>=0&&(tall?crop&&need+4<=crop.w&&need*2>=crop.w:!crop)) return;
       x=tall?2*Math.floor((W-need*1.15)/4):0; crop=tall?{x:x,w:W-2*x}:null;
-      step=tall?6:0;                                             /* there every 6th frame stays for good: a phone is slower to start over */
+      /* how many frames to have ready ahead and behind, going down and going up, and how many more to keep behind. A whole frame is 3.6 MB,
+         the middle of it on a phone 1.3; a phone is also slower to start over, so there every 6th frame stays for good */
+      win=tall?[16,8,6,16,4,12]:[10,6,4,12,3,8]; Q=Math.max(Q,tall?8:6); step=tall?6:0;
       has=[]; post({drop:-1,x:x,w:W-2*x});
     }
     function keep(i){ return on&&((i>=lo&&i<=hi)||(step>0?i%step===0:!has[c]&&i<c&&i%12===0)); }   /* catching up after a jump: some of the frames on the way are shown */
     function sweep(){ for(var i=0,d=[];i<N;i++) if(has[i]&&!keep(i)){ has[i]=0; d.push(i); } if(d.length) post({drop:d}); }
 
     /* which frames should be ready now. Forward the decoder simply goes on; backward it has to start from the key frame again,
-       so that is done for sixteen frames at a time, or at rest */
+       so that is done for a dozen frames at a time, or at rest */
     function plan(rest){
       clearTimeout(idle); if(!open||dead) return;
-      A=Math.max(0,c-(rest===true?10:dir>0?8:16)); B=Math.min(N-1,c+(rest===true?10:dir>0?16:6));
-      if(rest===true){ lo=Math.min(lo,A); hi=Math.max(hi,B); } else { lo=A-(dir>0?4:12); hi=B+Q+4; }
+      A=Math.max(0,c-(rest===true?win[1]+2:dir>0?win[1]:win[3])); B=Math.min(N-1,c+(rest===true?10:dir>0?win[0]:win[2]));
+      if(rest===true){ lo=Math.min(lo,A); hi=Math.max(hi,B); } else { lo=A-(dir>0?win[4]:win[5]); hi=B+Q+4; }
       sweep(); if(!on) return free();
       for(var i=A,back=false;i<=B;i++) if(!has[i]&&i<=out&&(rest===true||i===c||((i-c)*dir>0&&Math.abs(i-c)<=12))) back=true;
       if(back) again();
