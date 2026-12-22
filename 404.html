@@ -11,6 +11,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{--bg:#070504;--text:#fff;--muted:#bcb6ad;--faint:#928b81;--line:rgba(255,255,255,.14);--line-2:rgba(255,255,255,.32);--m5:#d57a2a;
@@ -23,6 +26,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16
 #fluid{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .nav{position:fixed;left:16px;right:16px;top:14px;z-index:50;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 24px;border-radius:100px;
   background:rgba(22,14,10,.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgba(255,255,255,.09)}
+.nav-pic{display:none;position:fixed;left:16px;right:16px;top:14px;height:72px;z-index:50;border-radius:100px;overflow:hidden;pointer-events:none}.nav-pic canvas{position:absolute;left:0;top:0;width:100%;height:100%}.np .nav-pic{display:block}.np .nav{-webkit-backdrop-filter:none;backdrop-filter:none}
 .nav-name{display:block;text-decoration:none}
 .nav-lock{height:50px;width:auto;display:block;margin-top:5px}
 .nav-lock .wm{fill:rgba(255,255,255,.86)}
@@ -53,7 +57,7 @@ footer{position:relative;z-index:2;max-width:1280px;margin:0 auto;padding:0 20px
 .soc a{text-decoration:none;color:var(--muted)}
 .soc a:hover{color:#fff}
 body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:none!important}
-@media(max-width:880px){.nav{left:12px;right:12px;top:10px;height:64px;padding:0 8px 0 18px}.nav-lock{height:40px;margin-top:4px}.back{padding:9px 14px;font-size:.8rem}
+@media(max-width:880px){.nav{left:12px;right:12px;top:10px;height:64px;padding:0 8px 0 18px}.nav-pic{left:12px;right:12px;top:10px;height:64px}.nav-lock{height:40px;margin-top:4px}.back{padding:9px 14px;font-size:.8rem}
   main{padding:96px 0 90px}.stage{height:min(38vh,340px)}.hint,.eyebrow,h1,.lead,.cta{padding-left:16px;padding-right:16px}.cta{gap:10px}.btn{padding:12px 20px;font-size:.88rem}footer{flex-direction:column;align-items:flex-start;gap:12px}}
 @media(prefers-reduced-motion:reduce){.hint svg{animation:none}}
 </style>
@@ -114,18 +118,61 @@ body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:non
   var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function scale(){ var d=Math.min(window.devicePixelRatio||1,1.25); return (!fine||innerWidth<=880)?Math.min(d,1)*0.26:d*0.4; }
   function rs(){var sc=scale(),w=Math.max(2,(innerWidth*sc)|0),h=Math.max(2,(innerHeight*sc)|0);cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
-  rs(); addEventListener('resize',rs);
-  var mx=innerWidth/2,my=innerHeight/2; addEventListener('pointermove',function(e){ mx=e.clientX; my=e.clientY; },{passive:true});
-  var muX=0.5,muY=0.5,t0=performance.now(),minDt=isMob?66:41,lastF=0,lastF2=0;
+  rs();
+  var mx=innerWidth/2,my=innerHeight/2; addEventListener('pointermove',function(e){ if(!e.clientX&&!e.clientY&&!e.movementX&&!e.movementY) return; mx=e.clientX; my=e.clientY; },{passive:true});
+  var muX=0.5,muY=0.5,t0=performance.now(),minDt=isMob?66:41,lastF=0,lastF2=0,tt=0;
+  function draw(){ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,tt);gl.uniform2f(uM,muX,muY);gl.drawArrays(gl.TRIANGLES,0,3); }
+  addEventListener('resize',function(){ rs(); draw(); });
+  var di=gl.getExtension('WEBGL_debug_renderer_info'),fl=window.__fl={draw:draw,on:null,card:di?String(gl.getParameter(di.UNMASKED_RENDERER_WEBGL)):''};
   (function frame(now){
-    if(rm){ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,0.0);gl.uniform2f(uM,0.5,0.5);gl.drawArrays(gl.TRIANGLES,0,3); return; }
+    if(rm){ draw(); return; }
     requestAnimationFrame(frame);
     if(document.hidden) return;
     if(minDt&&now-lastF<minDt)return; lastF=now;
-    var tt=(now-t0)*0.001, kf=1-Math.exp(-(now-(lastF2||now))/180); lastF2=now; muX+=((mx/innerWidth)-muX)*kf;muY+=((1.0-my/innerHeight)-muY)*kf;   /* time-based easing (~0.18 s), so the blob keeps up with the mouse */
-    gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,tt);gl.uniform2f(uM,muX,muY);gl.drawArrays(gl.TRIANGLES,0,3);})(t0);
+    tt=(now-t0)*0.001; var kf=1-Math.exp(-(now-(lastF2||now))/180); lastF2=now; muX+=((mx/innerWidth)-muX)*kf;muY+=((1.0-my/innerHeight)-muY)*kf;   /* time-based easing (~0.18 s), so the blob keeps up with the mouse */
+    draw(); fl.on&&fl.on();})(t0);
 })();
 </script>
-<script type="module" src="/404.js?v=765dd973"></script>
+<script>
+/* the glass of the top bar as a picture: the filter of .nav (blur 20px, saturate 1.3) drawn into a small canvas under the bar, only when something behind it has changed.
+   What is behind: the background (__fl, 24 times a second) and the digits when they reach the bar (__dg, called by 404.js after each of their frames).
+   Live glass comes back while text of the page is under the bar. ?pic=off: always live. .github/speed/patch_404.py */
+(function(){
+  var W=window,D=document,Q=location.search+(W.__q404||''),R=D.documentElement,nav=D.querySelector('.nav'),f=D.getElementById('fluid');
+  if(!W.__fl||!(W.chrome||/Chrome\//.test(navigator.userAgent))||!('filter' in CanvasRenderingContext2D.prototype)||/[?&]pic=off\b/.test(Q)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(!/[?&]pic=on\b/.test(Q)&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(W.__fl.card)) return;   /* no video card: copying a picture is dearer there than the filter */
+  var p3=matchMedia('(color-gamut:p3)'),box=D.createElement('i'),S,T,K,G,w,h,s,m,nx,ny,sw,sh,on=0,hit=0,txt=[].slice.call(D.querySelectorAll('main>*:not(.stage),footer>*'));
+  box.className='nav-pic'; box.setAttribute('aria-hidden','true'); nav.parentNode.insertBefore(box,nav);
+  function cv(x,y,al){var c=D.createElement('canvas');c.width=x;c.height=y;return c.getContext('2d',{alpha:!!al,colorSpace:p3.matches?'display-p3':'srgb'});}
+  function size(){
+    var r=nav.getBoundingClientRect(); w=r.width; h=r.height; nx=r.left; ny=r.top;
+    s=Math.min(1,Math.max(.25,Math.sqrt(17e3/(w*h)))); sw=Math.ceil(w*s); sh=Math.ceil(h*s); m=Math.ceil(60*s);
+    G=0; S=cv(sw,sh); T=cv(sw+2*m,sh+2*m); K&&K.canvas.remove(); K=cv(sw,sh,1);
+    K.filter='blur('+(10*(sw/w+sh/h)).toFixed(3)+'px) saturate(1.3)'; box.appendChild(K.canvas);
+  }
+  /* the piece of background behind the bar */
+  function back(){ var kx=f.width/R.clientWidth,ky=f.height/innerHeight; S.drawImage(f,nx*kx,ny*ky,w*kx,h*ky,0,0,sw,sh); }
+  /* its own edges mirrored around it, as the browser does behind glass, then the filter */
+  function paint(){
+    for(var J=Math.ceil(m/sh),i=-1;i<=1;i++) for(var j=-J;j<=J;j++){ T.setTransform(i&1?-1:1,0,0,j&1?-1:1,m+(i+(i&1))*sw,m+(j+(j&1))*sh); T.drawImage(S.canvas,0,0); }
+    T.setTransform(1,0,0,1,0,0); K.drawImage(T.canvas,-m,-m);
+  }
+  function text(){ return txt.some(function(e){var r=e.getBoundingClientRect();return r.top<ny+h&&r.bottom>ny&&r.width;}); }
+  function look(){ var v=!text(); if(v===!!on) return; on=v?1:0; if(on){ W.__fl.draw(); back(); paint(); } R.classList.toggle('np',!!on); }
+  W.__fl.on=function(){ if(on){ back(); hit||paint(); } };
+  /* c: the canvas of the digits; x,y,cw,ch: its place in the window; t,b: from where to where the digits are now */
+  W.__dg=function(c,x,y,cw,ch,t,b){
+    var o=hit; hit=t<ny+h&&b>ny; if(!on||!hit&&!o) return;
+    if(hit){ var k=sw/w,q=sh/h,g=G||(G=cv(sw,sh)),z=S;
+      g.drawImage(S.canvas,0,0); g.imageSmoothingQuality='medium'; g.drawImage(c,(x-nx)*k,(y-ny)*q,cw*k,ch*q); S=g; paint(); S=z; }
+    else paint();
+  };
+  size(); look();
+  addEventListener('scroll',look,{passive:true}); addEventListener('load',look);
+  addEventListener('resize',function(){ size(); on=0; look(); on||R.classList.remove('np'); });
+  p3.addEventListener&&p3.addEventListener('change',function(){ size(); on=0; look(); });
+})();
+</script>
+<script type="module" src="/404.js?v=1ec37818"></script>
 </body>
 </html>
