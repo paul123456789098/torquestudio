@@ -8,7 +8,7 @@ SCENE, EVERY FRAME
     board: on a phone that was 85% of all pixels worked on. Now only the part a visible point can read is filled ("look").
   2 473 pins and 240 balls (1.1 million triangles, shadow included) were drawn wherever the camera stood. Now only those that
     can be seen or throw a shadow into view.
-  3 28 static bars and dividers were 28 draws, twice. Now one mesh per material, corners stored once.
+  3 the 21 dividers and 2 funnel bars were 23 draws, twice. Now 2; corners of all bars are stored once instead of 4-6 times.
   4 ambient occlusion (desktop) ran 10 passes over the whole screen and is then blended out behind the glass, which covers
     almost everything. Now its passes run over the visible frame bars only, and not at all when none is in view. A second
     full-size mask that is always empty became one texel; the composer's second full-size buffer is no longer needed.
@@ -78,11 +78,11 @@ var tqMc=new MessageChannel,tqMq=[];tqMc.port1.onmessage=()=>tqMq.shift()();var 
 var tqFonts=Promise.race([Promise.all(["400 18px Barlow","600 17px Barlow","600 40px 'Barlow Semi Condensed'",...innerWidth>1100?["500 15px Barlow"]:[]].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
 /* the scene is built after the headline has been painted */
 var tqPaint=tqFonts.then(()=>new Promise(r=>{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0)));setTimeout(r,400)}));
-/* rounded boxes of one material as one mesh: same corners, same triangle order, shared corners stored once. L: [geometry, its "segments", position, turn about z] */
+/* rounded boxes of one material as one mesh (without a material: only the geometry): same corners, same triangle order, shared corners stored once. L: [geometry, its "segments", position, turn about z] */
 var tqBoxes=(L,mat)=>{let O={},n0=L.map(q=>6*(q[1]*2+2)**2),V=n0.reduce((a,b)=>a+b),I=new Uint16Array(L.reduce((a,q)=>a+q[0].attributes.position.count,0)),P=new Float32Array(V*3),N=new Float32Array(V*3),U=new Float32Array(V*2),v=0,w=0;
   L.forEach(([g,seg,at,rz=0],i)=>{let q=seg*2+1,ix=O[q]||(O[q]=new Qn(1,1,1,q,q,q).index.array),A=g.attributes,c=Math.cos(rz),s=Math.sin(rz),p=A.position.array,m=A.normal.array,t=A.uv.array;
     for(let k=0,b=0,d=0;k<ix.length;k++,b+=3,d+=2){let j=ix[k]+v,a=j*3;I[w++]=j;P[a]=c*p[b]-s*p[b+1]+at[0];P[a+1]=s*p[b]+c*p[b+1]+at[1];P[a+2]=p[b+2]+at[2];N[a]=c*m[b]-s*m[b+1];N[a+1]=s*m[b]+c*m[b+1];N[a+2]=m[b+2];U[j*2]=t[d];U[j*2+1]=t[d+1]}v+=n0[i]});
-  let G=new Ji;G.setAttribute("position",new oi(P,3));G.setAttribute("normal",new oi(N,3));G.setAttribute("uv",new oi(U,2));G.setIndex(new oi(I,1));let M=new It(G,mat);M.castShadow=M.receiveShadow=!0;return M};
+  let G=new Ji;G.setAttribute("position",new oi(P,3));G.setAttribute("normal",new oi(N,3));G.setAttribute("uv",new oi(U,2));G.setIndex(new oi(I,1));if(!mat)return G;let M=new It(G,mat);M.castShadow=M.receiveShadow=!0;return M};
 /* the part of a box that is inside the camera's view: every corner of it on screen (x, y, distance) and in the shadow map (u, v). M: board to clip space, L: board to shadow texels */
 var tqClip=(()=>{let A=new Float64Array(96),B=new Float64Array(96),V=new Float64Array(48),F=[0,1,3,2,4,5,7,6,0,1,5,4,2,3,7,6,0,2,6,4,1,3,7,5];return(b,M,L,out)=>{
   for(let i=0;i<8;i++){let x=b[i&1],y=b[2+(i>>1&1)],z=b[4+(i>>2)],o=i*6;for(let r=0;r<4;r++)V[o+r]=M[r]*x+M[4+r]*y+M[8+r]*z+M[12+r];V[o+4]=L[0]*x+L[4]*y+L[8]*z+L[12];V[o+5]=L[1]*x+L[5]*y+L[9]*z+L[13]}
@@ -96,7 +96,9 @@ var tqIn=(E,u,v,r)=>{for(let i=0;i<E.length;i+=3)if(E[i]*u+E[i+1]*v-E[i+2]>r)ret
 var se={W:6.6,''')
 js('t.outputColorSpace=je;let i=new Xr', 't.outputColorSpace=je,t.debug.checkShaderErrors=!1;await tqTick();let i=new Xr')
 js('let l=r.fromScene(s,.015);', 'await tqTick();t.tqDry=!0;t.tqN=1e9;t.tqK=0;let l=r.fromScene(s,.015);t.tqDry=!1;await tqTick();')
-js(cut(app, 'for(let[ee,he,fe]of C){', 'let T=ee=>{let he=ee*g'), 'u.add(tqBoxes([...C.map(([ee,he,fe])=>[ee,8,[he,fe,-.06]]),[new Ws(se.W,se.floor-se.bot,.22,4,.02),4,[0,(se.floor+se.bot)/2-.005,0]]],d.frame));', 'ccf8a359')
+# the four frame bars and the strip stay separate meshes: their front faces lie in one plane where they cross, and which of the two wins there depends on each mesh's own matrix (stripes in the corners); one mesh would change that. Only their corners are stored once
+js('let ge=new It(ee,d.frame);', 'let ge=new It(tqBoxes([[ee,8,[0,0,0]]]),d.frame);')
+js('let w=new It(new Ws(se.W,se.floor-se.bot,.22,4,.02),d.frame);', 'let w=new It(tqBoxes([[new Ws(se.W,se.floor-se.bot,.22,4,.02),4,[0,0,0]]]),d.frame);')
 js(cut(app, 'Fe=new It(new Ws(ot,.07,se.depth*2,3,.02),d.divider);', 'let b=e.sim,'), 'Fe=[new Ws(ot,.07,se.depth*2,3,.02),3,[(he+ge)/2,(fe+L)/2+.035,0],Math.atan2(L-fe,ge-he)];return Fe};u.add(tqBoxes([T(-1),T(1)],d.divider));', 'a3241017')
 js(cut(app, 'for(let ee=1;ee<b.nb;ee++){let he=new It(V,', 'let k=new po(se.ballR,26,16)'), 'let DV=[];for(let ee=1;ee<b.nb;ee++)DV.push([V,2,[-g+ee*se.dx,(se.binTop+se.floor)/2,0]]);u.add(tqBoxes(DV,e.coralDiv?d.coralDiv:d.divider));', '6dddd8ac')
 js('let Ae=new e0(t,{', 'await tqTick();let Ae=new e0(t,{')
