@@ -363,8 +363,10 @@ p('S1 neighbours are painted ahead', '''      if(eIn<=0 || eOut>=1){ el.style.vi
       if(eIn<=0 || eOut>=1){
         if(hold<0 ? el.__out : warm && Math.abs(i-hold)===1){
           el.__out = true; put(el,'visibility','visible'); put(el,'transform','translate3d(0,'+(eIn<=0?100:-100)+'%,0)');
-          put(inners[i],'transform', eIn<=0 ? 'translate3d(0,2rem,0)' : 'none'); put(inners[i],'opacity','1');
-        } else { el.__out = false; put(el,'visibility','hidden'); }
+          /* the text layer is painted here, on whole pixels, and stays as it is; a scene that comes in unprepared keeps the
+             browser's own way, or its text would stay on the fractions of a pixel where it was first painted */
+          put(inners[i],'transform','none'); put(inners[i],'opacity','1'); put(inners[i],'willChange','');
+        } else { el.__out = false; put(el,'visibility','hidden'); put(inners[i],'willChange','auto'); }
         continue;
       }
       el.__out = false; put(el,'visibility','visible');
