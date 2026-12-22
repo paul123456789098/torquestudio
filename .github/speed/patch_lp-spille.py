@@ -26,7 +26,7 @@ START
   S1 the shaders were started ahead, but the first frame waited for them on the main thread. Now the page waits for the
      driver without blocking and then reads the uniform tables one program at a time; the same for the environment map.
   S2 textures go to the graphics card one by one before the first frame, later ones (lobby, game screen, small screens)
-     when they are ready and not inside a frame. The small screens were sent twice, the first time empty.
+     when they are ready and not inside a frame; the lobby picture is put together right after the first frame, not before it. The small screens were sent twice, the first time empty.
   S3 the nine pictures of the lobby screen were requested only after the model had arrived and had been parsed.
   S4 the sign on top of the machine was extruded after the model had arrived; now while it is on its way.
 LOAD
@@ -51,12 +51,16 @@ tqC=v=>{let c=tqS[tqN]!==v;c&&(tqS[tqN]=v,tqD=1);tqN++;return c},
 tqW=()=>{tqOn||(tqOn=tqZ=1,requestAnimationFrame(Ch))},
 /* a message, because chained timers are clamped to 4 ms */
 tqMc=new MessageChannel,tqMq=[],tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)});tqMc.port1.onmessage=()=>tqMq.shift()();
+/* a pause only when the page has been held for a while: every pause also lets other work in front of the first frame */
+var tqLast=0,tqStep=async()=>{performance.now()-tqLast>8&&(await tqTick(),tqLast=performance.now())};
+/* what the first frame can do without waits until it is on screen */
+var tqGo,tqFirst=new Promise(r=>{tqGo=r});
 /* wait for the driver without holding the page, then read the uniform tables one program at a time, so that no frame waits for a shader */
-var tqWarm=async()=>{let P=()=>[...qt.info.programs],n=0;for(;P().some(p=>!p.isReady())&&n++<1500;)await new Promise(r=>setTimeout(r,6));for(let p of P())await tqTick(),p.getUniforms(),p.getAttributes()};
+var tqWarm=async()=>{let P=()=>[...qt.info.programs],n=0;for(;P().some(p=>!p.isReady())&&n++<1500;)await new Promise(r=>setTimeout(r,6));for(let p of P())await tqStep(),p.getUniforms(),p.getAttributes()};
 /* the environment map's own three shaders, with a target of the kind it draws to */
 var tqEnv=async()=>{Cx._setSize(256);Cx._allocateTargets();let t=new Bn(1,1,{type:wr,format:Kt,colorSpace:Pt,depthBuffer:!1}),b=new Ct({name:"PMREM.Background",side:kt,depthWrite:!1,depthTest:!1}),c=new bt;qt.setRenderTarget(t);for(let o of [new nt(new Pi,b),Ph,new nt(Cx._lodPlanes[0],Cx._blurMaterial)])qt.compile(o,c);qt.setRenderTarget(null);await tqWarm();return()=>{b.dispose();t.dispose()}};
 /* textures one at a time */
-var tqTex=async()=>{let s=new Set([Wx]);mn.traverse(o=>{let m=o.material;if(m)for(let k of ["map","emissiveMap","alphaMap"])m[k]&&s.add(m[k])});for(let t of s)await tqTick(),t.version>0&&qt.initTexture(t)};
+var tqTex=async()=>{let s=new Set([Wx]);mn.traverse(o=>{let m=o.material;if(m)for(let k of ["map","emissiveMap","alphaMap"])m[k]&&s.add(m[k])});for(let t of s)t.version>0&&(await tqStep(),qt.initTexture(t))};
 /* the two extruded shapes of the sign on top do not need the model: worked out while it is on its way, one task each */
 var tqPill=(b,m)=>{let x=m/2,_=new Rs,I=b/2-x;return _.moveTo(-I,-x),_.lineTo(I,-x),_.absarc(I,0,x,-Math.PI/2,Math.PI/2,!1),_.lineTo(-I,x),_.absarc(-I,0,x,Math.PI/2,Math.PI*1.5,!1),_},tqSign=async()=>{await tqTick();let a=new yr(tqPill(.62-.02,.25-.02),{depth:.15,bevelEnabled:!0,bevelThickness:.012,bevelSize:.01,bevelSegments:8,curveSegments:48}),l=tqPill(.62,.25);l.holes.push(tqPill(.62-.05,.25-.05));await tqTick();return[a,new yr(l,{depth:.012,bevelEnabled:!0,bevelThickness:.006,bevelSize:.005,bevelSegments:8,curveSegments:64})]};
 /* parts that look the same get the same key: no light of their own, no texture, not see-through. Left out: the grill (its pattern follows its own coordinates) and every part that shares a plane with a part of another look, because there the last bit of its position decides which one is seen */
@@ -164,6 +168,7 @@ def main():
     r('t.onload=()=>e(t),t.src=i})', 't.onload=()=>{let n=()=>e(t);t.decode?t.decode().then(n,n):n()},t.src=i})', 'S2 decode before use')
     r('var Ih=new Ts(yo);Ih.colorSpace=ht;', 'var Ih=new Ts(yo);Ih.colorSpace=ht;Ih.version=0;tqT.push(Ih);', 'S2 no empty upload')
     r('Ih.needsUpdate=!0})();', 'Ih.needsUpdate=!0,qt.initTexture(Ih),tqW()})();', 'S2 small screens')
+    r('e=await Promise.all(i.map(h=>uf(Xn.screens[h]))),t=ff(),', 'e=await Promise.all(i.map(h=>uf(Xn.screens[h])));await tqFirst;let t=ff(),', 'S2 lobby after the first frame')
     r('Fx().then(i=>{Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'Fx().then(i=>{qt.initTexture(i),tqW(),Dh=i,vo||(Et.emissiveMap=i,Et.needsUpdate=!0)})', 'S2 lobby')
     r('.then(t=>{e===i&&(Fs=t)})', '.then(t=>{e===i&&(t&&qt.initTexture(t),Fs=t)})', 'S2 game screen')
     r('let i=Nx.load(Xn.shadow),e=new nt(', 'let i=Nx.load(Xn.shadow,h=>{qt.initTexture(h);tqW()});tqT.push(i);let e=new nt(', 'R2 shadow texture arrives')
@@ -188,7 +193,7 @@ def main():
     r('for(let h=mo.length-1;h>=0;h--){', 'let tqM=mo.length>0;tqM&&(tqD=1);for(let h=mo.length-1;h>=0;h--){', 'R1 pressed buttons')
     r('let l=performance.now();qt.render(mn,rn),Rh+=performance.now()-l,Th+=performance.now()-e,bo++,requestAnimationFrame(Ch)}',
       'tqN=0;for(let h in lt)tqC(lt[h]);tqM=tqC(po)||tqM;tqC(Nh.value);for(let h of Mo)h.m!==tqL&&tqC(h.m.emissiveIntensity);for(let h of ki)tqM=tqC(h.o.rotation.x)||tqM;mn.matrixWorldAutoUpdate=tqM;Et&&(tqC(Et.emissiveIntensity),tqC(Et.emissiveMap));for(let h of tqT)tqC(h.version);'
-      'let l=performance.now(),u=tqL?tqL.emissiveIntensity:0,d=tqD;if(d)tqGlow(),qt.render(mn,rn),tqD=0,tqA=null,tqV=u;else{tqA=tqA||tqArea();u!==tqV&&(tqA.w&&(tqGlow(),tqPart(tqA)),tqV=u)}'
+      'let l=performance.now(),u=tqL?tqL.emissiveIntensity:0,d=tqD;if(d)tqGlow(),qt.render(mn,rn),tqD=0,tqA=null,tqV=u,tqGo&&(setTimeout(tqGo,0),tqGo=0);else{tqA=tqA||tqArea();u!==tqV&&(tqA.w&&(tqGlow(),tqPart(tqA)),tqV=u)}'
       'Rh+=performance.now()-l,Th+=performance.now()-e,bo++;'
       'd||!tqQ||Nr||po||mo.length||fi>0||Dr.busy||!(af||Ir)||o<2.1||tqA.w||ki.some(h=>h.t0!==void 0)?requestAnimationFrame(Ch):tqOn=0}', 'R1 R2 draw what changed')
 
