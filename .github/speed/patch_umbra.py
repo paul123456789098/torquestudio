@@ -49,7 +49,7 @@ FILM = r'''<script>
    place. No WebCodecs, a page opened from disk, any failure: the page falls back to the plain <video>. */
 window.Film=(function(){
   /* the thread. In: {size}, {b:the next piece of the file}..., {end}; {c:wanted frame,d:direction,on:in reach,r:width/height of the place}.
-     Out: {n,fps,dur,w,h} once, {i,p:picture,x:its left edge}, {drop:[...]}, {fail} */
+     Out: {n,fps,dur,w,h} once, {i,p:picture,x:its left edge}, {drop:[...]}, {drop:-1,x,w: all, the part of the frame has changed}, {fail} */
   function engine(post){
     var buf=new Uint8Array(0),len=0,                      /* the file, as much of it as has arrived */
         S=[],N=0,us=0,W=0,H=0,cfg=null,open=false,        /* frames in decoding order: [offset, size, number on the screen] */
@@ -95,7 +95,7 @@ window.Film=(function(){
       if(step>=0&&(tall?crop&&need+4<=crop.w&&need*2>=crop.w:!crop)) return;
       x=tall?2*Math.floor((W-need*1.15)/4):0; crop=tall?{x:x,w:W-2*x}:null;
       step=tall?6:0;                                             /* there every 6th frame stays for good: a phone is slower to start over */
-      has=[]; post({drop:-1});
+      has=[]; post({drop:-1,x:x,w:W-2*x});
     }
     function keep(i){ return on&&((i>=lo&&i<=hi)||(step>0?i%step===0:!has[c]&&i<c&&i%12===0)); }   /* catching up after a jump: some of the frames on the way are shown */
     function sweep(){ for(var i=0,d=[];i<N;i++) if(has[i]&&!keep(i)){ has[i]=0; d.push(i); } if(d.length) post({drop:d}); }
@@ -153,7 +153,7 @@ window.Film=(function(){
 
   /* src: address of the file; file: the answer to its request, if somebody has already made it */
   return function Film(src,file){
-    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',curtain=true,tap=null,
+    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,from=0,to=0,asked=0,dead='',curtain=true,tap=null,
         u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
     function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate(); if(tap) tap.cancel().catch(function(){});
       pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(cv){ cv.remove(); video.hidden=false; } if(failed) failed(dead); }
@@ -164,7 +164,7 @@ window.Film=(function(){
       if(a<0||a===shown||(shown>=0&&Math.abs(shown-c)<=Math.abs(a-c))) return;
       if(!cv){ cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.setAttribute('aria-hidden','true'); cx=cv.getContext('2d',{alpha:false});
         place(); video.hidden=true; video.parentNode.insertBefore(cv,video.nextSibling); }
-      cx.drawImage(pic[a].p,pic[a].x,0); shown=a;
+      from=pic[a].x; to=from+pic[a].p.width; cx.drawImage(pic[a].p,from,0); shown=a;
     }
     /* "cover", worked out here: the browser rounds the size of a video and the edges of a canvas, which put the film a pixel aside */
     function place(){
@@ -182,7 +182,7 @@ window.Film=(function(){
       thread.onmessage=function(e){ var m=e.data,i;
         if(dead) return m.p&&m.p.close();
         if(m.fail) return fail(m.fail);
-        if(m.drop===-1){ pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; shown=-1; return; }              /* another part of the frame is wanted */
+        if(m.drop===-1){ pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(m.x<from||m.x+m.w>to) shown=-1; return; }   /* a wider part of the frame is wanted than the canvas has */
         if(m.drop) return m.drop.forEach(function(i){ if(pic[i]){ pic[i].p.close(); pic[i]=null; } });
         if(m.n){ n=m.n; fps=m.fps; dur=m.dur; W=m.w; H=m.h; ask(); if(ready) ready(); return; }
         if(pic[m.i]) pic[m.i].p.close(); pic[m.i]=m;
