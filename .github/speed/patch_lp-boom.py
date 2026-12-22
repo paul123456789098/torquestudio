@@ -223,7 +223,7 @@ def images(glb):
     return out
 
 
-def smaller(data, size, colour, **enc):
+def smaller(data, size, colour):
     """exactly the mip level the graphics card would have made itself: 2x2 averages, colour in linear light"""
     a = np.asarray(Image.open(io.BytesIO(data)).convert('RGB')).astype(np.float64)
     if colour:
@@ -234,7 +234,7 @@ def smaller(data, size, colour, **enc):
     if colour:
         a = 255 * np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 0) ** (1 / 2.4) - .055)
     o = io.BytesIO()
-    Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8)).save(o, 'WEBP', method=6, **(enc or {'lossless': True}))
+    Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8)).save(o, 'WEBP', method=6, lossless=True)
     return o.getvalue()
 
 
@@ -260,20 +260,20 @@ def models():
     x = os.path.join(SITE, 'x')
     bomb, loot = os.path.join(x, 'f7127d525ce8.glb'), os.path.join(x, '491cd83183e3.glb')
     B, L = images(bomb), images(loot)
-    s = lambda src, name, size, **k: {name: smaller(src[name], size, '_base' in name, **k)}
+    s = lambda src, name, size: {name: smaller(src[name], size, '_base' in name)}
     hero = dict(nodes=['CoinLow', 'CoinMarkLow', 'Dynamite', 'Gem', 'Seven'], bare=['Tape', 'SevenRed', 'SevenGold', 'CoinFrost.001'])
-    q = dict(quality=98)
     out = dict(
-        # the fuse is a thin tube: its 1024 map is always shown three to eight times smaller
+        # the fuse is a thin tube: even the largest display shows its 1024 map four times smaller
         bomb=model(bomb, s(B, 'bomb_fuse_normal', 256)),
         loot=model(loot, **hero),
         big=model(loot, nodes=['CoinBody', 'CoinMark', 'CoinBeads'], bare=['CoinBead', 'CoinFrost'], plain=['CoinGold']),
-        # phones: only the mip levels that a phone screen can reach
+        # phones up to 600 px wide: every map from the most detailed level such a screen can reach (worked out from the texel
+        # density of every triangle at the nearest point), stored without loss
         bomb_p=model(bomb, {**s(B, 'bomb_body_normal', 512), **s(B, 'bomb_body_metal-bomb_body_rough', 512), **s(B, 'bomb_body_base', 1024),
-                            **s(B, 'bomb_collar_normal', 256), **s(B, 'bomb_collar_metal-bomb_collar_rough', 256),
-                            **s(B, 'bomb_fuse_normal', 128), **s(B, 'bomb_fuse_base', 128), **s(B, 'bomb_fuse_rough', 128)}),
-        loot_p=model(loot, {**s(L, 'coin_base', 768, **q), **s(L, 'coin_rough', 768, **q), **s(L, 'coin_normal', 768),
-                            **s(L, 'dyn_base', 256, **q), **s(L, 'dyn_rough', 256, **q), **s(L, 'dyn_normal', 256, **q)}, **hero))
+                            **s(B, 'bomb_collar_normal', 128), **s(B, 'bomb_collar_metal-bomb_collar_rough', 128),
+                            **s(B, 'bomb_fuse_normal', 64), **s(B, 'bomb_fuse_rough', 64), **s(B, 'bomb_fuse_base', 256)}),
+        loot_p=model(loot, {**s(L, 'coin_base', 768), **s(L, 'coin_rough', 384), **s(L, 'coin_normal', 384),
+                            **s(L, 'dyn_base', 256), **s(L, 'dyn_rough', 256), **s(L, 'dyn_normal', 256)}, **hero))
     os.remove(bomb)
     os.remove(loot)
     return out
@@ -283,7 +283,7 @@ def main():
     p = Page(); r = p.rep
     m = models()
     # ---- files
-    phone, desk = '(max-width:759.98px) and (max-device-width:759px)', '(min-width:760px), (min-device-width:760px)'
+    phone, desk = '(max-width:599.98px) and (max-device-width:599px)', '(min-width:600px), (min-device-width:600px)'
     pl = lambda f, q: f'<link rel="preload" as="fetch" crossorigin href="{f}" media="{q}">'
     r('<link rel="preload" as="fetch" crossorigin href="x/f7127d525ce8.glb"><link rel="preload" as="fetch" crossorigin href="x/491cd83183e3.glb">',
       pl(m['bomb'], desk) + pl(m['loot'], desk) + pl(m['bomb_p'], phone) + pl(m['loot_p'], phone), 'L2 first screen only')
