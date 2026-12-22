@@ -25,7 +25,7 @@ START
 LOAD
   L1 the first coin waited for all six files, 1.7 MB as sent. It needs two of them, 0.65 MB; the other four follow.
   L2 the five models carried 9 copies of 4 textures: one copy each now. The environment is stored as differences from its
-     neighbours, which the host's gzip packs a third better; every byte is restored.
+     neighbours and packed: 806 -> 388 KB (with the host's gzip 637 -> 388); every byte is restored.
 PAGE
   D1 the figures of the dashboard, the odometer, the ring, the logo strip and the hint arrows were rewritten or animated
      while far off screen. The ring moved by 0.006 pixels a second with a 0.9 s transition: a repaint on nearly every frame.
@@ -35,7 +35,7 @@ PAGE
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
-import hashlib, json, math, os, re, struct
+import hashlib, json, math, os, re, struct, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, '..', '..', 'lp', 'site', 'spiko')
@@ -77,14 +77,27 @@ async function tqReady(e,step,now){let jobs=[],had=new Set,seen=new Set,tex=new 
 function tqFirst(j){if(j.end)return j.end();let {e,set,mode}=j;if(e.active)return;let back=mode&&mode(),S=[];e.scene.traverse(o=>{if(o.isMesh){S.push([o,o.visible,o.frustumCulled,o.count]);o.visible=set.has(o);o.frustumCulled=!1;o.isInstancedMesh&&(o.count=1)}});
   Xe.setViewport(0,0,Yh,Ra);Xe.setScissor(0,0,1,1);Xe.render(e.scene,e.camera);for(let[o,v,f,c]of S)o.visible=v,o.frustumCulled=f,o.isInstancedMesh&&(o.count=c);back&&back();e.re=1}
 /* environment: stored as differences from a guess made of the neighbours to the left and above; one table gives the same half floats as the loader's own formula */
-var tqWork=(b,tab)=>{let v=new Uint8Array(b),w=1024,h=512,n=w*h;if(v.length!==4*n)throw new Error("env");let E=new Uint8Array(n),C=[new Uint8Array(n),new Uint8Array(n),new Uint8Array(n)],d=new Uint16Array(n*4),P=new Float64Array(3),S=new Float64Array(64);for(let i=0;i<64;i++)S[i]=i<32?1/2**(32-i):2**(i-32);
+var tqWork=async(b,tab)=>{let w=1024,h=512,n=w*h,v;
+  /* packed in the file itself, so that the size on the wire does not depend on the host; browsers older than 2023 have no unpacker of their own */
+  try{v=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer())}catch{v=new Uint8Array(4*n);
+   let s=new Uint8Array(b),p=2,q=0,z=0,k=0,bits=c=>{for(;k<c;k+=8)z|=s[p++]<<k;let x=z&(1<<c)-1;z>>>=c;k-=c;return x},
+    /* a table for every possible 15 bits: symbol and length in one look */
+    tree=L=>{let c=new Uint16Array(16),o=new Uint16Array(17),T=new Uint16Array(32768);for(let x of L)c[x]++;c[0]=0;for(let i=1;i<16;i++)o[i+1]=o[i]+c[i]<<1;L.forEach((x,i)=>{if(!x)return;let g=o[x]++,r=0;for(let j=0;j<x;j++)r|=(g>>j&1)<<x-1-j;for(let e=i<<4|x;r<32768;r+=1<<x)T[r]=e});return T},
+    sym=T=>{for(;k<15;k+=8)z|=s[p++]<<k;let e=T[z&32767];if(!e)throw new Error("env");z>>>=e&15;k-=e&15;return e>>4},
+    LB=[],LE=[],DB=[],DE=[];for(let i=0,x=3;i<29;i++)LE[i]=i<8||i===28?0:(i>>2)-1,LB[i]=i===28?258:x,x+=1<<LE[i];for(let i=0,x=1;i<30;i++)DE[i]=i<4?0:(i>>1)-1,DB[i]=x,x+=1<<DE[i];
+    for(let end=0;!end;){end=bits(1);let t=bits(2),lt,dt;if(t===0){p-=k>>3;z=k=0;let m=s[p]|s[p+1]<<8;p+=4;v.set(s.subarray(p,p+m),q);p+=m;q+=m;continue}
+      if(t===1)lt=tree([...Array(288).keys()].map(i=>i<144?8:i<256?9:i<280?7:8)),dt=tree(Array(30).fill(5));else{let a=bits(5)+257,d=bits(5)+1,c=bits(4)+4,L=Array(19).fill(0);for(let i=0;i<c;i++)L[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bits(3);let T=tree(L),A=[];for(;A.length<a+d;){let x=sym(T);if(x<16)A.push(x);else{let y=x===16?A[A.length-1]:0,m=x===16?3+bits(2):x===17?3+bits(3):11+bits(7);for(;m--;)A.push(y)}}lt=tree(A.slice(0,a));dt=tree(A.slice(a))}
+      for(let x;(x=sym(lt))!==256;){if(x<256)v[q++]=x;else{let m=LB[x-=257]+bits(LE[x]),y=sym(dt),d=DB[y]+bits(DE[y]);for(;m--;q++)v[q]=v[q-d]}}}
+    if(q!==4*n)throw new Error("env")}
+  if(v.length!==4*n)throw new Error("env");
+  let E=new Uint8Array(n),R=new Uint8Array(n),G=new Uint8Array(n),B=new Uint8Array(n),d=new Uint16Array(n*4),S=new Float64Array(64);for(let i=0;i<64;i++)S[i]=i<32?1/2**(32-i):2**(i-32);
   for(let i=0,l=0;i<n;i++)E[i]=l=l+v[i]&255;
-  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){let e=E[i],a=x?i-1:y?i-w:-1,u=y?i-w:a,r=y&&x<w-1?i-w+1:u;
-    if(a<0)P[0]=P[1]=P[2]=0;else{let sa=S[E[a]-e+32]*2,su=S[E[u]-e+32],sr=S[E[r]-e+32];for(let k=0;k<3;k++){let c=C[k];P[k]=(c[a]*sa+c[u]*su+c[r]*sr)/4}}
-    let g=P[1],q=Math.floor(g+.5),G=(q>255?255:q)+v[n*2+i]&255;C[1][i]=G;for(let k=0;k<3;k+=2){let z=Math.floor(P[k]*(G+1)/(g+1)+.5);C[k][i]=(z>255?255:z)+v[n*(k+1)+i]&255}
-    let t=e<<8,o=i*4;d[o]=tab[t|C[0][i]];d[o+1]=tab[t|G];d[o+2]=tab[t|C[2][i]];d[o+3]=15360}return d};
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){let e=E[i],a=x?i-1:y?i-w:-1,u=y?i-w:a,c=y&&x<w-1?i-w+1:u,r=0,g=0,l=0;
+    if(a>=0){let ea=E[a],eu=E[u],ec=E[c];if(ea===e&&eu===e&&ec===e){r=(2*R[a]+R[u]+R[c])/4;g=(2*G[a]+G[u]+G[c])/4;l=(2*B[a]+B[u]+B[c])/4}else{let sa=S[ea-e+32]*2,su=S[eu-e+32],sc=S[ec-e+32];r=(R[a]*sa+R[u]*su+R[c]*sc)/4;g=(G[a]*sa+G[u]*su+G[c]*sc)/4;l=(B[a]*sa+B[u]*su+B[c]*sc)/4}}
+    let q=Math.floor(g+.5),t=e<<8,o=i*4;q=(q>255?255:q)+v[n*2+i]&255;G[i]=q;d[o+1]=tab[t|q];let f=q+1,m=g+1;q=Math.floor(r*f/m+.5);q=(q>255?255:q)+v[n+i]&255;R[i]=q;d[o]=tab[t|q];q=Math.floor(l*f/m+.5);q=(q>255?255:q)+v[n*3+i]&255;B[i]=q;d[o+2]=tab[t|q];d[o+3]=15360}
+  return d};
 var tqHdr=async u=>{let q=await fetch(u);if(!q.ok)throw new Error(u+" "+q.status);let b=await q.arrayBuffer(),tab=new Uint16Array(65536);for(let e=112;e<144;e++){let I=Math.pow(2,e-128)/255;for(let m=0;m<256;m++)tab[e<<8|m]=or.toHalfFloat(Math.min(m*I,65504))}
-  let d=await new Promise((y,n)=>{let k=URL.createObjectURL(new Blob(["onmessage=e=>{let d=("+tqWork+")(e.data[0],e.data[1]);postMessage(d,[d.buffer])}"],{type:"text/javascript"})),w=new Worker(k);w.onmessage=e=>{y(e.data);w.terminate();URL.revokeObjectURL(k)};w.onerror=n;w.postMessage([b,tab])}).catch(()=>tqWork(b,tab));
+  let d=await new Promise((y,n)=>{let k=URL.createObjectURL(new Blob(["onmessage=e=>{("+tqWork+")(e.data[0],e.data[1]).then(d=>postMessage(d,[d.buffer]),()=>postMessage(0))}"],{type:"text/javascript"})),w=new Worker(k);w.onmessage=e=>{w.terminate();URL.revokeObjectURL(k);e.data?y(e.data):n()};w.onerror=n;w.postMessage([b,tab])}).catch(()=>tqWork(b,tab));
   let t=new ur;new ah()._applyTexData(t,{width:1024,height:512,data:d,type:Yn,colorSpace:qn,minFilter:Ae,magFilter:Ae,generateMipmaps:!1,flipY:!0});return t};
 /* the prefilter of PMREMGenerator, same passes in the same order, in pieces: the big levels face by face */
 async function tqPm(data){let n=new ha(Xe);n._setSize(256);let q=n._allocateTargets(),r=Xe;qd=q.texture;n._equirectMaterial=iy();
@@ -264,7 +277,8 @@ def pack_env(f):
             b_out[i] = B[i] - (255 if q > 255 else q) & 255
             i += 1
     os.remove(path)
-    return write(e_out + bytes(r_out) + bytes(g_out) + bytes(b_out))
+    c = zlib.compressobj(9, zlib.DEFLATED, 15, 9)
+    return write(c.compress(e_out + bytes(r_out) + bytes(g_out) + bytes(b_out)) + c.flush())
 
 
 class Page:
