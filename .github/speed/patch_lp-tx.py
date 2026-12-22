@@ -50,7 +50,8 @@ def js(old, new, md5=None):
 
 
 # ------------------------------------------------------------------ renderer: a "dry" draw only asks for the shader
-js('let Pn=ke.currentProgram;Et===!0&&(Pn=Lt(Q,F,O));let qs=!1', 'let Pn=ke.currentProgram;Et===!0&&(Pn=Lt(Q,F,O));if(y.tqDry)return null;let qs=!1')
+js('let Pn=ke.currentProgram;Et===!0&&(Pn=Lt(Q,F,O));let qs=!1', 'let Pn=ke.currentProgram;Et===!0&&(Pn=Lt(Q,F,O));if(y.tqDry){let xn=y.info.programs.length;xn>y.tqK&&(y.tqN--,y.tqK=xn);return null}let qs=!1')
+js('function rn(E,F,W,Q,O){', 'function rn(E,F,W,Q,O){if(y.tqDry&&y.tqN<=0)return null;')
 js('_e=rn(E,F,W,Q,O);De.setMaterial(Q,ce);', '_e=rn(E,F,W,Q,O);if(_e===null)return;De.setMaterial(Q,ce);')
 js('function w(_){if(--_.usedTimes===0){let x=u.indexOf(_);', 'function w(_){if(--_.usedTimes===0&&!n.tqDry){let x=u.indexOf(_);')
 
@@ -94,12 +95,11 @@ var tqHull=q=>{let p=[];for(let i=0;i<q.length;i+=2)p.push([q[i],q[i+1]]);p.sort
 var tqIn=(E,u,v,r)=>{for(let i=0;i<E.length;i+=3)if(E[i]*u+E[i+1]*v-E[i+2]>r)return!1;return!0};
 var se={W:6.6,''')
 js('t.outputColorSpace=je;let i=new Xr', 't.outputColorSpace=je,t.debug.checkShaderErrors=!1;await tqTick();let i=new Xr')
-js('let l=r.fromScene(s,.015);', 'await tqTick();t.tqDry=!0;let l=r.fromScene(s,.015);t.tqDry=!1;await tqTick();')
+js('let l=r.fromScene(s,.015);', 'await tqTick();t.tqDry=!0;t.tqN=1e9;t.tqK=0;let l=r.fromScene(s,.015);t.tqDry=!1;await tqTick();')
 js(cut(app, 'for(let[ee,he,fe]of C){', 'let T=ee=>{let he=ee*g'), 'u.add(tqBoxes([...C.map(([ee,he,fe])=>[ee,8,[he,fe,-.06]]),[new Ws(se.W,se.floor-se.bot,.22,4,.02),4,[0,(se.floor+se.bot)/2-.005,0]]],d.frame));', 'ccf8a359')
 js(cut(app, 'Fe=new It(new Ws(ot,.07,se.depth*2,3,.02),d.divider);', 'let b=e.sim,'), 'Fe=[new Ws(ot,.07,se.depth*2,3,.02),3,[(he+ge)/2,(fe+L)/2+.035,0],Math.atan2(L-fe,ge-he)];return Fe};u.add(tqBoxes([T(-1),T(1)],d.divider));', 'a3241017')
 js(cut(app, 'for(let ee=1;ee<b.nb;ee++){let he=new It(V,', 'let k=new po(se.ballR,26,16)'), 'let DV=[];for(let ee=1;ee<b.nb;ee++)DV.push([V,2,[-g+ee*se.dx,(se.binTop+se.floor)/2,0]]);u.add(tqBoxes(DV,e.coralDiv?d.coralDiv:d.divider));', '6dddd8ac')
 js('let Ae=new e0(t,{', 'await tqTick();let Ae=new e0(t,{')
-js('p.receiveShadow=!0,u.add(p);let S=.5', 'p.receiveShadow=!0,p.renderOrder=1,u.add(p);let S=.5')
 js(cut(app, 'let ue=new Set(e.coral||[])', 'function Pe(ee,he){'), r'''/* What the camera sees decides how much is worked on. The shadow map is only filled (depth, two blurs) where a visible point can read it, and only the pins and balls that can be seen or throw a shadow into view are drawn. */
 let PM=R.instanceMatrix.array.slice(),PA=R.instanceMatrix.array,XA=X.instanceMatrix.array,YM=new at,ZM=new at,LM=null,EG=null,SL=0,IX=[],BY=0;
 R.frustumCulled=!1;R.instanceMatrix.setUsage(Bp);for(let L=0;L<b.N;L++)XA.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],L*16);
@@ -130,12 +130,15 @@ ze.needsSwap=!1;ze.copyQuad.material.depthTest=!1;ze.tqGo=(r2,T,Q,k)=>{let L=ze.
 /* the pass wants to know where glass covers a pixel: only its alpha (1) is read, so the pane is drawn flat instead of with the full glass shader. The second mask, for see-through things that write depth, is always empty here: one texel, cleared once */
 let GM=new _s({color:0,depthWrite:!1}),GC=new Ye;ze.tqMask=r2=>{let a=r2.getClearAlpha(),F=ze.transparencyRenderTargetDWFalse,T=ze.transparencyRenderTargetDWTrue,D=ze.depthCopyPass,m=z.material;r2.getClearColor(GC);r2.setClearColor(0,0);if(!ze.tqC)ze.tqC=!t.tqDry,r2.setRenderTarget(T),r2.clear(!0,!0,!0);
   D.material.uniforms.depthTexture.value=ze.depthTexture;z.material=GM;ze.tqGo(r2,F,{render(){r2.clear(!0,!0,!0);D.render(r2);r2.render(z,c)}},0);z.material=m;r2.setClearColor(GC,a)};
-/* Start without a freeze: the prefilter and one frame run "dry" (every shader is handed to the driver at once, with the very keys the real frames use, nothing is drawn), the driver compiles in its own threads, then the uniform tables are read one program at a time. */
-let warm=async()=>{let F=[...u.children],V=F.map(q=>q.frustumCulled),A=Ae.passes,on=A.map(q=>q.enabled);
+/* Start without a freeze: the prefilter and one frame run "dry" (every shader is handed to the driver at once, with the very keys the real frames use, nothing is drawn), the driver compiles in its own threads, then the uniform tables are read one program at a time. Where the driver has no threads for it (Firefox), three programs at a time are handed over and read. */
+let warm=async()=>{let F=[...u.children],V=F.map(q=>q.frustumCulled),A=Ae.passes,on=A.map(q=>q.enabled),par=t.extensions.has("KHR_parallel_shader_compile"),I=t.info.programs,read=async n=>{for(let q of I.slice(n))await tqTick(),q.getUniforms(),q.getAttributes()},
+  dry=k=>{t.tqDry=!0;t.tqN=par?1e9:3;t.tqK=I.length;try{F.forEach(q=>{q.frustumCulled=!1});A.forEach((q,j)=>{q.enabled=j===k});t.shadowMap.needsUpdate=!0;Ae.render()}finally{t.tqDry=!1;F.forEach((q,j)=>{q.frustumCulled=V[j]});A.forEach((q,j)=>{q.enabled=on[j]})}};
+  par||await read(0);
   /* pass by pass; the first one twice, because the shadow shader's key only settles once the lights have been counted */
-  for(let k of[0,0,1,2]){if(!on[k])continue;await tqTick();t.tqDry=!0;try{F.forEach(q=>{q.frustumCulled=!1});A.forEach((q,j)=>{q.enabled=j===k});t.shadowMap.needsUpdate=!0;Ae.render()}finally{t.tqDry=!1;F.forEach((q,j)=>{q.frustumCulled=V[j]});A.forEach((q,j)=>{q.enabled=on[j]})}}
-  t.initTexture(h);for(;t.info.programs.some(q=>!q.isReady());)await new Promise(q=>setTimeout(q,8));
-  for(let q of[...t.info.programs])await tqTick(),q.getUniforms(),q.getAttributes();if(e.noise)try{ze.bluenoise.image.data.set(new Uint8Array(await e.noise));ze.bluenoise.needsUpdate=!0}catch(q){console.error(q)}await tqTick();/* the generator remembers its last blur axis: put the first one back */r._blurMaterial.uniforms.poleAxis.value=new G(0,1,0);let q=r.fromScene(s,.015);i.environment=q.texture;l.dispose();await tqTick()};
+  for(let k of[0,0,1,2])if(on[k])for(let n=-1;n!==I.length;){n=I.length;await tqTick();dry(k);if(par)break;await read(n)}
+  t.initTexture(h);for(;I.some(q=>!q.isReady());)await new Promise(q=>setTimeout(q,8));if(par)await read(0);
+  if(e.noise)try{ze.bluenoise.image.data.set(new Uint8Array(await e.noise));ze.bluenoise.needsUpdate=!0}catch(q){console.error(q)}
+  await tqTick();/* the generator remembers its last blur axis: put the first one back */r._blurMaterial.uniforms.poleAxis.value=new G(0,1,0);let q=r.fromScene(s,.015);i.environment=q.texture;l.dispose();await tqTick()};
 ''', '5331622a')
 js('sync:be,resize:Pe', 'look,warm,resize:Pe')
 js(cut(app, '(async()=>{let n=document.querySelector(".world__cv")', 'document.querySelectorAll("[data-split]:not(.h-hero)'), r'''(async()=>{let n=document.querySelector(".world__cv"),e=Pr()||matchMedia("(pointer:coarse)").matches,t=md(240),i,nz=e?null:fetch("@@NOISE@@").then(I=>I.ok?I.arrayBuffer():Promise.reject(I.status));nz&&nz.catch(()=>{});try{if(window.__recMs)throw 0;let I=new Worker(URL.createObjectURL(new Blob([T0],{type:"text/javascript"})));i=w0(240,40,30),I.onmessage=({data:B})=>{i.push(B.start,B.count,B.buf),i.n>=i.F&&I.terminate()},I.postMessage({N:240,T:40,fps:30,sub:8})}catch{i=A0(t,40,30,8),i.work(12)}
