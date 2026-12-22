@@ -416,8 +416,9 @@ function last(){
   head(),off()
 }
 /* после load браузер возвращает прокрутку при ближайшей отрисовке. Общий пересчёт на миг убирает места под сцены, и попади он в этот промежуток,
-   страница встала бы выше: пропускаем отрисовку вперёд */
-function refit(){!plain&&document.readyState==="complete"?requestAnimationFrame(function(){setTimeout(fit,0)}):fit()}
+   страница встала бы выше: пропускаем отрисовку вперёд. Шапка после этого считает, что приехали сверху: поправка на несколько строк вверх,
+   когда опоздали шрифты, не прокрутка вверх */
+function refit(){!plain&&document.readyState==="complete"?requestAnimationFrame(function(){setTimeout(function(){fit(),It=0,head()},0)}):fit()}
 var o=function(t,e){return(e||document).querySelector(t)},T=
 '''))
 rep(J, 'document.documentElement.classList.add("js"),gsap.registerPlugin(ScrollTrigger);', 'document.documentElement.classList.add("js");')
