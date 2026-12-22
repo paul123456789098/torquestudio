@@ -38,6 +38,9 @@ PAGE
   D2 canvases are re-allocated only when their size really changes.
   D3 the nine strips of the 3x3 slot kept a zero blur for ever, an extra buffer each on every composed frame.
   D4 every move of the mouse over the bomb tried 25 000 triangles (2.6 ms of processor time here).
+  D5 an old fault that a quicker start brings out: the promo card has a CSS transition on transform, so its entrance read
+     its own start (40 px lower) as the place to arrive at and hung there until the blast. Only where the start was one long
+     block did it come out right. The place is now written down.
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
@@ -394,6 +397,7 @@ Rl(r,''', 'S1 warm-up')
 
     # ---- start
     r('Promise.all([Ol(MS,"hero"),Ol(TS,"reel"),Ol(RS,"coins")]).then(()=>yt.refresh())', 'Promise.all([Ol(MS,"hero").finally(tqGo),Ol(TS,"reel").finally(tqGo2),Ol(RS,"coins")]).then(()=>yt.refresh(!0))', 'S3 order; the measuring after it waits for the end of a scroll')
+    r('ct.from(".promo",{y:40,opacity:0,duration:1,delay:.6,ease:"power3.out"})', 'ct.fromTo(".promo",{y:40,opacity:0},{y:0,opacity:1,duration:1,delay:.6,ease:"power3.out"})', 'D5 the promo card arrives at its place')
     r('Ol(CS,"features");', 'tqPaint.then(()=>tqJit(tqIdle)).catch(()=>{});Ol(CS,"features");', 'P2 warm the physics while the models travel')
     open(p.path, 'w', encoding='utf-8').write(p.s)
     print('index.html', os.path.getsize(p.path) // 1024, 'KB')
