@@ -29,6 +29,8 @@ START
 LOAD
   L2 the 1.2 MB prize model carried the three big coins of a lower section: split, that part is loaded later. Lossless,
      checked triangle by triangle. Coordinates of parts without a texture are dropped.
+  L4 logo and beads are sunk into the coin: 2068 of 23 796 triangles of a small coin and 15 286 of 88 968 of a big one lie
+     wholly inside another closed part and can never be seen (margin 0.3% of the coin's radius). They are not sent any more.
   L3 textures larger than any screen can show: the fuse map 1024 -> 256 (the mip level the card used anyway); phones up to
      600 px wide get every map from the first level they can reach, stored without loss.
 PAGE
@@ -49,15 +51,31 @@ SITE = os.path.join(HERE, '..', '..', 'lp', 'site', 'boom')
 MESHOPT = os.environ.get('MESHOPT_DIR', '/home/claude/work/node_modules/meshoptimizer')
 
 REPACK = r'''// node repack.js <in.glb> <out.glb> <meshoptimizer dir> <plan.json>
-// plan: {nodes:[names to keep] or null, bare:[materials whose shader has no texture: their coordinates are dropped], images:{image name: replacement file}, plain:[materials that get their textures from the page]}
+// plan: {nodes:[names to keep] or null, bare:[materials whose shader has no texture: their coordinates are dropped], images:{image name: replacement file}, plain:[materials that get their textures from the page],
+//        solid:[closed opaque parts of one object: triangles of one that lie wholly inside another can never be seen and are dropped]}
 const fs=require('fs');const [,,IN,OUT,DIR,PLAN]=process.argv;const D=require(DIR+'/meshopt_decoder.cjs'),P=JSON.parse(PLAN);
+// which triangles of these closed parts lie inside another of them: its centre is inside (the walls above and below it balance) and no wall comes nearer to it than the margin
+const inner=(parts,m)=>{const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],cl=x=>x<0?0:x>1?1:x,K=[0,1,2],H=.02;
+ const S=parts.map(({pos:P,idx:I})=>{const T=[],B=[];for(let t=0;t<I.length;t+=3){const v=K.map(k=>K.map(c=>P[I[t+k]*3+c]));T.push(v);B.push(K.map(c=>[Math.min(v[0][c],v[1][c],v[2][c]),Math.max(v[0][c],v[1][c],v[2][c])]))}
+  const lo=K.map(c=>B.reduce((a,b)=>Math.min(a,b[c][0]),9e9)),hi=K.map(c=>B.reduce((a,b)=>Math.max(a,b[c][1]),-9e9)),N=K.map(c=>Math.max(1,Math.ceil((hi[c]-lo[c])/H))),ci=(v,c)=>Math.max(0,Math.min(N[c]-1,Math.floor((v-lo[c])/H))),grid=[],col=[];
+  B.forEach((b,t)=>{for(let x=ci(b[0][0],0);x<=ci(b[0][1],0);x++)for(let z=ci(b[2][0],2);z<=ci(b[2][1],2);z++){(col[x*N[2]+z]=col[x*N[2]+z]||[]).push(t);for(let y=ci(b[1][0],1);y<=ci(b[1][1],1);y++){const k=x+N[0]*(y+N[1]*z);(grid[k]=grid[k]||[]).push(t)}}});return{T,B,lo,hi,N,ci,grid,col}});
+ const seg=(p,q,u,v)=>{const d=sub(q,p),f=sub(v,u),r=sub(p,u),a=dot(d,d),e=dot(f,f),h=dot(f,r);let s,t;if(a<1e-20&&e<1e-20)return dot(r,r);if(a<1e-20){s=0;t=cl(h/e)}else{const c=dot(d,r);if(e<1e-20){t=0;s=cl(-c/a)}else{const b=dot(d,f),n=a*e-b*b;s=n>1e-20?cl((b*h-c*e)/n):0;t=(b*s+h)/e;if(t<0){t=0;s=cl(-c/a)}else if(t>1){t=1;s=cl((b-c)/a)}}}const w=K.map(k=>r[k]+d[k]*s-f[k]*t);return dot(w,w)};
+ const face=(p,v)=>{const u=sub(v[1],v[0]),w=sub(v[2],v[0]),n=cr(u,w),l=dot(n,n);if(l<1e-24)return 9e9;const q=sub(p,v[0]),h=dot(q,n),x=dot(cr(q,w),n)/l,y=dot(cr(u,q),n)/l;return x>=0&&y>=0&&x+y<=1?h*h/l:9e9};
+ const cuts=(p,q,v)=>{const n=cr(sub(v[1],v[0]),sub(v[2],v[0])),a=dot(sub(p,v[0]),n),b=dot(sub(q,v[0]),n);if(a*b>0||a===b)return false;const t=a/(a-b);return face(K.map(k=>p[k]+(q[k]-p[k])*t),v)<9e9};
+ const near=(a,b)=>K.some(i=>face(a[i],b)<m*m||face(b[i],a)<m*m)||K.some(i=>K.some(k=>seg(a[i],a[(i+1)%3],b[k],b[(k+1)%3])<m*m))||K.some(i=>cuts(a[i],a[(i+1)%3],b)||cuts(b[i],b[(i+1)%3],a));
+ const within=(s,p)=>{if(K.some(c=>p[c]<s.lo[c]||p[c]>s.hi[c]))return false;const X=p[0]+1.7e-7,Z=p[2]+2.3e-7;let up=0,dn=0;for(const t of s.col[s.ci(X,0)*s.N[2]+s.ci(Z,2)]||[]){const v=s.T[t],x=v.map(q=>q[0]-X),z=v.map(q=>q[2]-Z),e=[x[1]*z[2]-x[2]*z[1],x[2]*z[0]-x[0]*z[2],x[0]*z[1]-x[1]*z[0]];if(e.every(q=>q>0)||e.every(q=>q<0)){const n=e[0]+e[1]+e[2],y=(e[0]*v[0][1]+e[1]*v[1][1]+e[2]*v[2][1])/n;if(y>p[1])up+=n>0?1:-1;else dn+=n>0?1:-1}}return up!==0&&up===-dn};
+ return S.map((A,i)=>A.T.map((v,t)=>S.some((s,k)=>{if(k===i||!within(s,K.map(c=>(v[0][c]+v[1][c]+v[2][c])/3)))return false;const b=A.B[t],r=K.map(c=>[s.ci(b[c][0]-m,c),s.ci(b[c][1]+m,c)]),seen=new Set;
+  for(let x=r[0][0];x<=r[0][1];x++)for(let y=r[1][0];y<=r[1][1];y++)for(let z=r[2][0];z<=r[2][1];z++)for(const q of s.grid[x+s.N[0]*(y+s.N[1]*z)]||[]){if(seen.has(q))continue;seen.add(q);if(K.some(c=>s.B[q][c][0]>b[c][1]+m||s.B[q][c][1]<b[c][0]-m))continue;if(near(v,s.T[q]))return false}return true})))};
 (async()=>{const E=(await import(require('url').pathToFileURL(DIR+'/index.js'))).MeshoptEncoder;await D.ready;await E.ready;const b=fs.readFileSync(IN),jl=b.readUInt32LE(12),j=JSON.parse(b.slice(20,20+jl).toString()),bin=b.slice(20+jl+8);
  const raw=i=>{const e=j.bufferViews[i].extensions.EXT_meshopt_compression,src=new Uint8Array(bin.buffer,bin.byteOffset+(e.byteOffset||0),e.byteLength),t=new Uint8Array(e.count*e.byteStride);if(e.mode==='TRIANGLES')D.decodeIndexBuffer(t,e.count,e.byteStride,src);else D.decodeVertexBuffer(t,e.count,e.byteStride,src);return{e,t}},memo={},view=i=>memo[i]||(memo[i]=raw(i));
  // attributes stay in their stored (filtered) form, so writing them again loses nothing
  const keep=j.nodes.filter(n=>!P.nodes||P.nodes.includes(n.name)),ids=keep.map(n=>j.nodes.indexOf(n)),meshes=[],acc=[],cols={},idx=[];let ni=0;
+ const plain=(i,A)=>{const a=j.accessors[i],e=j.bufferViews[a.bufferView].extensions.EXT_meshopt_compression,t=new Uint8Array(e.count*e.byteStride);D.decodeGltfBuffer(t,e.count,e.byteStride,new Uint8Array(bin.buffer,bin.byteOffset+(e.byteOffset||0),e.byteLength),e.mode,e.filter);const k=A===Uint16Array?1:3;return new A(t.buffer.slice(a.byteOffset||0,(a.byteOffset||0)+a.count*k*A.BYTES_PER_ELEMENT))};
+ const gone=new Map;for(const L of P.solid||[]){const G=L.map(q=>j.nodes.find(n=>n.name===q)),pr=G.map(n=>{if(n.scale||n.rotation||n.translation||n.matrix||j.meshes[n.mesh].primitives.length!==1)throw'unexpected part '+n.name;return j.meshes[n.mesh].primitives[0]});inner(pr.map(p=>({pos:plain(p.attributes.POSITION,Float32Array),idx:plain(p.indices,Uint16Array)})),P.margin).forEach((d,i)=>{gone.set(pr[i],d);console.log('  ',L[i],'triangles',d.length,'never visible',d.filter(x=>x).length)})}
  for(const n of keep){if(n.children)n.children=n.children.map(c=>ids.indexOf(c));if(n.mesh===undefined)continue;const m=j.meshes[n.mesh];meshes.push(m);n.mesh=meshes.length-1;for(const p of m.primitives){if((P.bare||[]).includes(j.materials[p.material].name))delete p.attributes.TEXCOORD_0;
-   for(const k of Object.keys(p.attributes).sort()){const a=j.accessors[p.attributes[k]],v=view(a.bufferView),st=v.e.byteStride,o=a.byteOffset||0,key=k.split('_')[0]+st+a.componentType;const c=cols[key]=cols[key]||{e:v.e,parts:[],n:0};c.parts.push(v.t.subarray(o,o+a.count*st));acc.push({...a,bufferView:key,byteOffset:c.n*st});c.n+=a.count;p.attributes[k]=acc.length-1}
-   const a=j.accessors[p.indices],v=view(a.bufferView),o=a.byteOffset||0;if(v.e.byteStride!==2)throw'index size';idx.push(v.t.subarray(o,o+a.count*2));acc.push({...a,bufferView:'I',byteOffset:ni*2});ni+=a.count;p.indices=acc.length-1}}
+   const g=gone.get(p);let use=null,ix=null;if(g){const q=plain(p.indices,Uint16Array),id=new Map;use=[];ix=[];for(let t=0;t<q.length;t+=3)if(!g[t/3])for(let c=0;c<3;c++){const w=q[t+c];if(!id.has(w)){id.set(w,use.length);use.push(w)}ix.push(id.get(w))}}
+   for(const k of Object.keys(p.attributes).sort()){const a=j.accessors[p.attributes[k]],v=view(a.bufferView),st=v.e.byteStride,o=a.byteOffset||0,key=k.split('_')[0]+st+a.componentType;const c=cols[key]=cols[key]||{e:v.e,parts:[],n:0};let rows=v.t.subarray(o,o+a.count*st),n=a.count;if(use){n=use.length;const w=new Uint8Array(n*st);use.forEach((q,i)=>w.set(rows.subarray(q*st,q*st+st),i*st));rows=w}c.parts.push(rows);acc.push({...a,count:n,bufferView:key,byteOffset:c.n*st});c.n+=n;p.attributes[k]=acc.length-1}
+   const a=j.accessors[p.indices],v=view(a.bufferView),o=a.byteOffset||0;if(v.e.byteStride!==2)throw'index size';const I=ix?new Uint8Array(Uint16Array.from(ix).buffer):v.t.subarray(o,o+a.count*2);idx.push(I);acc.push({...a,count:I.length/2,bufferView:'I',byteOffset:ni*2});ni+=I.length/2;p.indices=acc.length-1}}
  const out=[],views=[];let off=0,fb=0;const pad=()=>{while(off%4){out.push(Buffer.alloc(1));off++}},at={};
  const usedM=[...new Set(meshes.flatMap(m=>m.primitives.map(p=>p.material)))].sort((x,y)=>x-y);j.materials=usedM.map(i=>j.materials[i]);meshes.forEach(m=>m.primitives.forEach(p=>{p.material=usedM.indexOf(p.material)}));
  for(const m of j.materials)if((P.plain||[]).includes(m.name)){delete m.normalTexture;delete m.pbrMetallicRoughness.baseColorTexture;delete m.pbrMetallicRoughness.metallicRoughnessTexture}
@@ -265,12 +283,14 @@ def models():
     bomb, loot = os.path.join(x, 'f7127d525ce8.glb'), os.path.join(x, '491cd83183e3.glb')
     B, L = images(bomb), images(loot)
     s = lambda src, name, size: {name: smaller(src[name], size, '_base' in name)}
-    hero = dict(nodes=['CoinLow', 'CoinMarkLow', 'Dynamite', 'Gem', 'Seven'], bare=['Tape', 'SevenRed', 'SevenGold', 'CoinFrost.001'])
+    hero = dict(nodes=['CoinLow', 'CoinMarkLow', 'Dynamite', 'Gem', 'Seven'], bare=['Tape', 'SevenRed', 'SevenGold', 'CoinFrost.001'],
+                solid=[['CoinLow', 'CoinMarkLow']], margin=.003)
     out = dict(
         # the fuse is a thin tube: even the largest display shows its 1024 map four times smaller
         bomb=model(bomb, s(B, 'bomb_fuse_normal', 256)),
         loot=model(loot, **hero),
-        big=model(loot, nodes=['CoinBody', 'CoinMark', 'CoinBeads'], bare=['CoinBead', 'CoinFrost'], plain=['CoinGold']),
+        big=model(loot, nodes=['CoinBody', 'CoinMark', 'CoinBeads'], bare=['CoinBead', 'CoinFrost'], plain=['CoinGold'],
+                  solid=[['CoinBody', 'CoinMark', 'CoinBeads']], margin=.003),
         # phones up to 600 px wide: every map from the most detailed level such a screen can reach (worked out from the texel
         # density of every triangle at the nearest point), stored without loss
         bomb_p=model(bomb, {**s(B, 'bomb_body_normal', 512), **s(B, 'bomb_body_metal-bomb_body_rough', 512), **s(B, 'bomb_body_base', 1024),
