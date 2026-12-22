@@ -22,19 +22,20 @@ FIRST SCREEN
 START
   S1 26 shaders were compiled and 15 textures uploaded inside frames; now all of it happens before the first frame of each
      scene, in the driver's threads and in small pieces, with one hidden frame at the end.
-  S2 the environment was decoded twice.
-  S3 the text is painted first; the reel and the coins with numbers are prepared after the first screen, in idle moments, or
-     at once if they are close to the window.
+  S2 the environment file (EXR) was decoded twice on the main thread, 60-150 ms each time, while the headline was coming in.
+     Now once, in a background thread, by the loader's own functions (same 524 288 values); its prefilter goes level by level.
+  S3 the text is painted first; the reel and the coins with numbers are prepared after the first screen, in idle moments and
+     never during the blast, or at once when they come into view.
 LOAD
   L2 the 1.2 MB prize model carried the three big coins of a lower section: split, that part is loaded later. Lossless,
      checked triangle by triangle. Coordinates of parts without a texture are dropped.
-  L3 textures larger than any screen can show: the fuse map 1024 -> 256 (the mip level the card used anyway); phones get
-     only the levels a phone can reach.
+  L3 textures larger than any screen can show: the fuse map 1024 -> 256 (the mip level the card used anyway); phones up to
+     600 px wide get every map from the first level they can reach, stored without loss.
 PAGE
   D1 the scenes go on living under the open mobile menu, but are not painted.
   D2 canvases are re-allocated only when their size really changes.
-  D4 every move of the mouse over the bomb tried 25 000 triangles (2.6 ms of processor time here).
   D3 the nine strips of the 3x3 slot kept a zero blur for ever, an extra buffer each on every composed frame.
+  D4 every move of the mouse over the bomb tried 25 000 triangles (2.6 ms of processor time here).
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
