@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Speed patches for Umbra, /umbra.html (run once on a clean main, from the repo root).
 
-Nothing here changes what is drawn. What was wrong, by size of the waste, and what each patch does:
+Nothing here changes what is drawn; S6 is the one change of behaviour. What was wrong, by size of the waste, and what each patch does:
 
 SCRUBBED FILMS (the turning shoe of 01, the plate of 05)
   F1 each file holds one key frame at its start, so every seek of the <video> decoded everything from the first frame up to
@@ -9,7 +9,8 @@ SCRUBBED FILMS (the turning shoe of 01, the plate of 05)
      in order, on its own thread, a little ahead of the scroll; the frames around the current one are kept ready and the page
      only puts a ready picture on a canvas in the video's place. Same file, same frames. A browser without WebCodecs, a page
      opened from disk or any failure gets the plain <video> back, exactly as before.
-  F2 the first film was asked for by the last script of the page; now in the head, after the fonts.
+  F2 the first film was asked for by the last script of the page; now in the head, after the fonts. Its thread and canvas wait
+     for the first paint, so they do not compete with the words.
   F3 the poster of 05 (245 KB) stood in for a first frame that is itself 48 KB into its file: it is asked for only when the
      film cannot be decoded.
 SCROLL
@@ -18,10 +19,10 @@ SCROLL
      Now the neighbours of the current scene are painted ahead, just outside the stage, and layers do not come and go.
   S2 darkening a leaving scene repainted it on every frame; now its own layer changes its transparency.
   S3 the progress line changed its width, a layout per scroll frame; now it slides.
-  S4 about 60 style writes per scroll frame, most of them with the value already there: only changes are written.
-  S6 on phones the toolbar coming and going re-measured the whole deck in the middle of a scroll (its length and the place in it
-     jumped), and so did the keyboard at the e-mail field. Now the toolbar only changes the height of the stage.
+  S4 30 style writes per scroll frame, 25 of them with the value already there: only changes are written.
   S5 the "Back" button is removed at once by the Torque bar, but its scroll listener kept measuring the page on every frame.
+  S6 on phones the toolbar coming and going re-measured the whole deck in the middle of a scroll: its length and the place in it
+     jumped. So did the keyboard at the e-mail field and a pinch. Now the toolbar only changes the height of the stage.
 REST
   R1 the frame loop ran 60-120 times a second with nothing to do; now it runs while the scroll is settling.
   R2 the loop of 06 played for more than half of scene 05, hidden behind it, and its tempo was set on every screen refresh
