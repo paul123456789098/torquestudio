@@ -760,14 +760,14 @@ window.Film=(function(){
   }
 
   /* src: address of the file; file: the answer to its request, if somebody has already made it */
-  return function Film(src,file){
-    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,from=0,to=0,asked=0,dead='',curtain=true,tap=null,
+  function Film(src,file){
+    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,from=0,to=0,asked=0,dead='',tap=null,
         u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
     function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate(); if(tap) tap.cancel().catch(function(){});
       pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(cv){ cv.remove(); video.hidden=false; } if(failed) failed(dead); }
     /* the ready frame nearest to the wanted one; the wanted one itself is normally there */
     function draw(){
-      asked=0; if(curtain||!n) return; var a=-1;
+      asked=0; if(!video||!n) return; var a=-1;
       for(var d=0;d<n&&a<0;d++) a=pic[c-dir*d]?c-dir*d:pic[c+dir*d]?c+dir*d:-1;
       if(a<0||a===shown||(shown>=0&&Math.abs(shown-c)<=Math.abs(a-c))) return;
       if(!cv){ cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.setAttribute('aria-hidden','true'); cx=cv.getContext('2d',{alpha:false});
@@ -784,7 +784,6 @@ window.Film=(function(){
       var k=c+' '+dir+' '+near+' '+ratio; if(k===sent||dead) return; sent=k; thread.postMessage({c:c,d:dir,on:near,r:ratio}); draw();
     }
     try{
-      if(!window.VideoDecoder||!window.createImageBitmap||!window.fetch||location.protocol==='file:') throw Error('no WebCodecs');
       thread=new Worker(URL.createObjectURL(new Blob(['var f=('+engine+')(function(m,t){postMessage(m,t||[])});onmessage=function(e){f(e.data)}'],{type:'text/javascript'})));
       thread.onerror=thread.onmessageerror=function(e){ fail(e.message); };
       thread.onmessage=function(e){ var m=e.data,i;
@@ -804,13 +803,13 @@ window.Film=(function(){
       }).then(function(){ tap=null; if(!dead) thread.postMessage({end:1}); }).catch(fail);
     }catch(e){ fail(e); }
     /* put the film in the place of a <video> */
-    this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) return no(dead); if(n) yes();
-      /* the page shows its first frame, the words, before the canvas and its graphics context are made */
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ curtain=false; draw(); }); }); };
+    this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) return no(dead); this.fit(); if(n) yes(); };
     /* p: how much of the clip has gone by; reach: is its scene on the screen or about to be */
     this.to=function(p,reach){ u=p; near=reach; ask(); };
     this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ if(cv) place(); ratio=b.clientWidth/b.clientHeight; ask(); } };
-  };
+  }
+  Film.can=!!(window.VideoDecoder&&window.createImageBitmap&&window.fetch&&window.Worker&&location.protocol!=='file:');
+  return Film;
 })();
 </script>
 
@@ -981,12 +980,18 @@ window.Film=(function(){
   /* The film thread (see FILM above) draws the clip. Where it cannot, the scrubber below does it on the <video> itself. */
   function Clip(el, src, file){
     var film = null, old = null;
+    function plain(){
+      film = null; old = new Scrubber(el, src);
+      if (el.dataset.poster){ el.poster = el.dataset.poster; el.removeAttribute('data-poster'); }
+      old.load(); again();
+    }
     this.load = function(){
-      if (old || this.on) return;
-      this.on = true; film = new Film(src, file);
-      film.stand(el, again, function(){ film = null; old = new Scrubber(el, src);
-        if (el.dataset.poster){ el.poster = el.dataset.poster; el.removeAttribute('data-poster'); }
-        old.load(); again(); });
+      if (this.on) return; this.on = true;
+      if (!Film.can) return plain();
+      /* the file is on its way since the head of the page; the thread and the canvas wait for the first paint, so the words come first */
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        film = new Film(src, file); film.stand(el, again, plain); again();
+      }); });
     };
     this.scrubTo = function(u, reach){ if (film) film.to(cl(u), reach); else if (old) old.scrubTo(u); };
     this.fit = function(){ if (film) film.fit(); };
