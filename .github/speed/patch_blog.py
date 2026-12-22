@@ -9,11 +9,13 @@ all articles get exactly the same blocks. Smaller picture copies come from blog_
 
 What and why
  1 glow    the two circles behind the page (blur 90px) and the three in the closing call (blur 18px) become plain gradients of the same look.
-           Chrome blurs the first two once, into layers 40% bigger than needed, and the three small ones in every frame; Safari blurs all of
-           them in every frame. (A small stretched canvas was tried and dropped: 45% more work for a browser without a video card.)
+           Chrome blurs the first two once, into layers 35-40% bigger than needed, and the three small ones again in every frame. (Safari is
+           not measured; it is known to apply such a filter while composing each frame. A small stretched canvas was tried and dropped: 45%
+           more work where there is no video card.)
  2 scroll  the reading progress read the position of every heading in every scroll frame, right after writing styles: a forced
            layout of the whole article each time, and one more while the page was still loading. Positions are now read once per layout.
- 3 off     the ring and the liquid of the closing call kept moving off screen: now paused there.
+ 3 ring    the ring and the liquid of the closing call kept moving off screen: now paused there. The turning part of the ring was a layer of
+           220-240% of the box width: now exactly its diagonal, which is all that can ever be seen.
  4 fonts   the stylesheet with ten @font-face rules held back the first paint for one more round trip: the same rules are inside
            the page now, and the files the page really uses are asked for at once (no second layout when they arrive).
            Until they do, Arial with the same widths stands in, so that titles do not jump from five lines to four.
@@ -21,6 +23,7 @@ What and why
  5 images  srcset + sizes. `sizes` follows the real layout and is never smaller than it: checked for every width from 320 to 2560 px and every
            usual pixel density, the chosen copy always has at least as many pixels as the screen shows.
  6 next    links to other articles are fetched ahead when the cursor rests on them (speculation rules, html only).
+ 7 css     every page carried the styles of the whole site (31-34 KB): the rules that cannot match anything here are gone.
 """
 import re, sys, os, json
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -82,13 +85,13 @@ addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(f);},{passive
 /* the ring and the liquid of the closing call move only while they are on screen (or almost) */
 var call=d.querySelector('.rd-cta'),drops=call?call.querySelectorAll('.rd-orb i'):[],seen=0;
 function liquid(){TQ_GLOW(drops[0],.5,18,'255,122,31',1);TQ_GLOW(drops[1],.5,18,'168,51,26',1);TQ_GLOW(drops[2],.5,18,'255,196,106',1);}
+/* the turning part of its ring is a conic gradient, it looks the same at any size: the diagonal of the box is enough (it was 220% of the width) */
+var turn=call&&call.querySelector('.plaque-ring b');
+if(turn){new ResizeObserver(function(){turn.style.width=matchMedia('(max-width:880px)').matches?'':Math.ceil(Math.hypot(call.offsetWidth,call.offsetHeight))+2+'px';}).observe(call);}
 if(call){new IntersectionObserver(function(es){var on=es[es.length-1].isIntersecting;call.classList.toggle('off',!on);if(on&&!seen&&drops.length===3){seen=1;liquid();addEventListener('resize',liquid);}},{rootMargin:'300px 0px'}).observe(call);}
 '''
-# the turning part of the ring is a conic gradient: it looks the same at any size, and must only cover the box when turned (its diagonal).
-# 220-240% made layers of up to 2700x2700 px.
-RING = '@media(min-width:881px){.rd-cta .plaque-ring b{width:160%}.bk .plaque-ring b{width:130%}}\n'
 CSS_OLD = '.rd-orb .o3{width:70%;height:70%;left:12%;bottom:-18%;background:#ffc46a;opacity:.8;animation:orb3 8s ease-in-out infinite}\n'
-CSS_NEW = CSS_OLD + '.rd-cta.off .plaque-ring b,.rd-cta.off .rd-orb i{animation-play-state:paused}.rd-ring span{contain:layout size}\n' + RING
+CSS_NEW = CSS_OLD + '.rd-cta.off .plaque-ring b,.rd-cta.off .rd-orb i{animation-play-state:paused}.rd-ring span{contain:layout size}\n'
 
 # ---------------------------------------------------------------- 5 images
 def srcset(name, widths, full):
@@ -115,15 +118,50 @@ def images(s):
     s = s.replace('<img src="/lamplight/img/g-gold-alley.776cdd62.webp" alt="" width="960"',
                   '<img src="/lamplight/img/g-gold-alley.776cdd62.webp" srcset="/blog-a07-gold-alley-640.webp 640w, /lamplight/img/g-gold-alley.776cdd62.webp 960w" sizes="(max-width:700px) calc(92vw - 67px), (max-width:880px) 324px, 285px" alt="" width="960"')
     return s
-# article a07: the three banners are laid out only when they come near the screen. Their size does not depend on what is inside, so nothing moves,
-# and their three extra fonts (56 KB) no longer load together with the first screen. From then on they are ordinary boxes again.
+# article a07: the three banners far below bring three fonts of their own (56 KB), which loaded together with the first screen. Until the page has
+# loaded they are laid out only if they are near the screen; their size does not depend on what is inside, so nothing moves. Right after that
+# they are ordinary boxes again and the fonts come, long before anyone gets there.
 LGV_OLD = '.lgv{margin:2.2em 0 0!important'
 LGV_NEW = '.lgv-b{content-visibility:auto}' + LGV_OLD
-LGV_JS = '''<script>document.querySelectorAll('.lgv-b').forEach(function(b){b.addEventListener('contentvisibilityautostatechange',function(e){if(!e.skipped)b.style.contentVisibility='visible';});});</script>'''
+LGV_JS = '''<script>addEventListener('load',function(){document.querySelectorAll('.lgv-b').forEach(function(b){b.style.contentVisibility='visible';});});</script>'''
 def banners(s, f):
     if 'class="lgv"' not in s or LGV_JS in s: return s
     s = once(s, LGV_OLD, LGV_NEW, 'banner styles', f); i = s.index('</figure>', s.index('class="lgv"')) + len('</figure>')
     return s[:i] + LGV_JS + s[i:]
+
+# ---------------------------------------------------------------- 7 css of other pages
+# Every page carried the style block of the whole site. A rule goes away only if none of its selectors can match here: each names a class or an id
+# that is neither in the markup of the page nor in its scripts. Articles all keep the same block with every rule of the article itself (rd-*, faq,
+# buttons, tables), used in this article or not; there only the parts of other pages listed in FOREIGN go. The consent banner (ck) is never touched.
+FOREIGN = re.compile(r'^(hero(-.*)?|about-plaque|form|bk(-.*)?|bl-(page|sub)|pr-.*|s-head|rd-open|rd-closing|rd|pv-tag|eyebrow|wrap|glass-soft|blog|main)$')
+def names(s):
+    s = re.sub(r'<style>.*?</style>|<script type="(?:application/ld\+json|speculationrules)">.*?</script>', '', s, flags=re.S)
+    found = set(w for c in re.findall(r'\b(?:class|id)="([^"]*)"', s) for w in c.split())
+    for js in re.findall(r'<script>(.*?)</script>', s, re.S): found |= set(re.findall(r'[A-Za-z][\w-]*', js))
+    return found
+def trim(s, f, article=False):
+    m = re.search(r'<style>(\*\{margin:0.*?)</style>', s, re.S); here = names(s)
+    def gone(part):
+        needs = re.findall(r'[.#]([A-Za-z][\w-]*)', re.sub(r':not\([^)]*\)', '', part))
+        return 'ck' not in needs and any(n not in here and (not article or FOREIGN.match(n)) for n in needs)
+    def walk(css):
+        out, i = [], 0
+        while True:
+            j = css.find('{', i)
+            if j < 0: out.append(css[i:]); return ''.join(out)
+            depth, k = 1, j + 1
+            while depth: depth += {'{': 1, '}': -1}.get(css[k], 0); k += 1
+            chunk, sel = css[i:k], re.sub(r'/\*.*?\*/', '', css[i:j], flags=re.S).strip(); i = k
+            if sel.startswith(('@media', '@supports')):
+                inner = walk(css[j + 1:k - 1])
+                if inner.strip(): out.append(css[k - len(chunk):j + 1] + inner + '}')
+            elif sel.startswith('@') or not all(gone(p) for p in re.split(r',(?![^()]*\))', sel)): out.append(chunk)
+    css = walk(m.group(1)); rest = css + re.sub(r'<style>\*\{margin:0.*?</style>', '', s, flags=re.S)
+    for name in re.findall(r'@keyframes ([\w-]+)', css):
+        if not re.search(r'animation(-name)?:[^;}]*\b%s\b' % name, rest): css = re.sub(r'\n?@keyframes %s\{(?:[^{}]*\{[^{}]*\})*\}' % name, '', css)
+    return s[:m.start(1)] + css + s[m.end(1):]
+trim_page = lambda s, f: trim(s, f)
+trim_article = lambda s, f: trim(s, f, True)
 
 # ---------------------------------------------------------------- apply
 def once(s, old, new, what, f):
@@ -154,9 +192,16 @@ article = lambda s, f: once(s, SCROLL_OLD, SCROLL_NEW, 'scroll handler', f)
 styles = lambda s, f: once(s, CSS_OLD, CSS_NEW, 'orb styles', f)
 
 arts = sorted('blog/' + x for x in os.listdir(os.path.join(ROOT, 'blog')) if x.endswith('.html') and x != 'index.html')
-for f in arts: run(f, [fonts('/fonts/fonts.css', FOUR, NOTE), near, styles, glow, article, imgs, banners, ahead])
-run('blog/index.html', [fonts('/fonts/fonts.css', THREE, NOTE), near, styles, glow, imgs, ahead])
-for f in ('design-subscription-spain.html', 'es/suscripcion-diseno-espana.html'): run(f, [fonts('/fonts/fonts.css', FOUR), near, glow])
+for f in arts: run(f, [fonts('/fonts/fonts.css', FOUR, NOTE), near, styles, glow, article, imgs, banners, ahead, trim_article])
+# /blog/: the same ring around the big card shows up under the cursor
+CARD_OLD = "var a=e.target.closest&&e.target.closest('[data-article]');if(a)location.href='/blog/'+a.getAttribute('data-article');});\n"
+CARD_NEW = CARD_OLD + '''/* the ring of the big card is seen only under the cursor. Its turning part is a conic gradient, it looks the same at any size: the diagonal
+   of the card is enough. It was 240% of the width, a layer of up to 2700x2700 px painted at the moment of the first hover */
+(function(){var c=document.querySelector('.bk'),b=c&&c.querySelector('.plaque-ring b');if(b)new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);})();
+'''
+card = lambda s, f: once(s, CARD_OLD, CARD_NEW, 'card script', f)
+run('blog/index.html', [card, fonts('/fonts/fonts.css', THREE, NOTE), near, glow, imgs, ahead, trim_page])
+for f in ('design-subscription-spain.html', 'es/suscripcion-diseno-espana.html'): run(f, [fonts('/fonts/fonts.css', FOUR), near, glow, trim_page])
 for f in ('legal.html', 'privacy.html'): run(f, [fonts('fonts/fonts.css', THREE), near])
 # the same article bodies for the reader on the home page: pictures only, nothing else in the file changes
 esc = lambda s: json.dumps(s, ensure_ascii=False)[1:-1]
