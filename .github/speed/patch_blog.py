@@ -83,13 +83,15 @@ function m(){var y=scrollY;all=root.scrollHeight;tops=heads.map(function(h){retu
 function f(){t=0;var y=scrollY,vh=innerHeight,max=all-vh,k=max>0?y/max:0,p=Math.round(k*100),o=(138.2*(1-k)).toFixed(1);if(o!==dash)ring.style.strokeDashoffset=dash=o;if(p!==last){last=p;pct.textContent=p+'%';}
 var id=null;for(var i=0;i<heads.length;i++){if(tops[i]-y<vh*.35)id=heads[i].id;}
 if(id!==cur){cur=id;items.forEach(function(li){li.classList.toggle('on',li.firstChild.getAttribute('data-to')===id);});}}
-addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(f);},{passive:true});new ResizeObserver(m).observe(d.body);
+/* very old browsers have no ResizeObserver: there the places are read after loading and when the window changes */
+var RO=window.ResizeObserver||function(fn){this.observe=function(){fn();addEventListener('load',fn);addEventListener('resize',fn);};};
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(f);},{passive:true});new RO(m).observe(d.body);
 /* the ring and the liquid of the closing call move only while they are on screen (or almost) */
 var call=d.querySelector('.rd-cta'),drops=call?call.querySelectorAll('.rd-orb i'):[],seen=0;
 function liquid(){TQ_GLOW([[drops[0],.5,18,'255,122,31',1],[drops[1],.5,18,'168,51,26',1],[drops[2],.5,18,'255,196,106',1]]);}
 /* the turning part of its ring is a conic gradient, it looks the same at any size: the diagonal of the box is enough (it was 220% of the width) */
 var turn=call&&call.querySelector('.plaque-ring b');
-if(turn){new ResizeObserver(function(){turn.style.width=matchMedia('(max-width:880px)').matches?'':Math.ceil(Math.hypot(call.offsetWidth,call.offsetHeight))+2+'px';}).observe(call);}
+if(turn){new RO(function(){turn.style.width=matchMedia('(max-width:880px)').matches?'':Math.ceil(Math.hypot(call.offsetWidth,call.offsetHeight))+2+'px';}).observe(call);}
 if(call){new IntersectionObserver(function(es){var on=es[es.length-1].isIntersecting;call.classList.toggle('off',!on);if(on&&!seen&&drops.length===3){seen=1;liquid();addEventListener('resize',liquid);}},{rootMargin:'300px 0px'}).observe(call);}
 '''
 CSS_OLD = '.rd-orb .o3{width:70%;height:70%;left:12%;bottom:-18%;background:#ffc46a;opacity:.8;animation:orb3 8s ease-in-out infinite}\n'
@@ -203,7 +205,7 @@ CARD_NEW = CARD_OLD + '''/* the ring of the big card is seen only under the curs
    gradient, it looks the same at any size: the diagonal of the card is enough. It was 240% of the width, a layer of up to 2700x2700 px
    painted at the moment of the first hover */
 (function(){var c=document.querySelector('.bk'),b=c&&c.querySelector('.plaque-ring b'),t;if(!b)return;
-new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);
+if(window.ResizeObserver)new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);
 c.addEventListener('pointerenter',function(){clearTimeout(t);c.classList.add('turn');});
 c.addEventListener('pointerleave',function(){t=setTimeout(function(){c.classList.remove('turn');},700);});})();
 '''

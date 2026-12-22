@@ -203,7 +203,7 @@ document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var a=
    gradient, it looks the same at any size: the diagonal of the card is enough. It was 240% of the width, a layer of up to 2700x2700 px
    painted at the moment of the first hover */
 (function(){var c=document.querySelector('.bk'),b=c&&c.querySelector('.plaque-ring b'),t;if(!b)return;
-new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);
+if(window.ResizeObserver)new ResizeObserver(function(){b.style.width=Math.ceil(Math.hypot(c.offsetWidth,c.offsetHeight))+2+'px';}).observe(c);
 c.addEventListener('pointerenter',function(){clearTimeout(t);c.classList.add('turn');});
 c.addEventListener('pointerleave',function(){t=setTimeout(function(){c.classList.remove('turn');},700);});})();
 </script>
