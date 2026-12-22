@@ -901,7 +901,7 @@ function makeScrub(sec,v,mp4,webm,poster,onT,o){
   v.addEventListener('loadedmetadata',function(){dur=v.duration||0;try{v.pause();}catch(e){}read();write();});
   v.addEventListener('error',drop);
   v.addEventListener('seeked',function(){if(going)return;
-    if(runs&&ahead(v.currentTime)){cur=v.currentTime;kick();}else show();});
+    if(runs&&!out&&ahead(v.currentTime)){cur=v.currentTime;kick();}else show();});
   /* the loop below stops in a hidden tab, the film must not run on without it */
   v.addEventListener('timeupdate',function(){if(going&&v.currentTime>tgt+.1)halt();});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)rest();else if(going)halt();});
@@ -943,10 +943,10 @@ function makeScrub(sec,v,mp4,webm,poster,onT,o){
      Where decoding is slow the clock does not run away from the picture, and on the place it all but stands
      until the wanted frame has come to the screen */
   function run(){
+    if(!going){going=true;past=seen=fixed=-1;clearTimeout(still);look();}
     var m=v.currentTime*FPS,left=frameAt(tgt)+.5-m,late=seen<0?0:m-Math.round(seen*FPS);
     var rate=left<.2?.0625:Math.min(10,Math.max(.5,left/FPS*Math.min(18,200/beat)));
     if(late>4)rate=Math.max(.0625,rate*Math.max(0,12-late)/8);
-    if(!going){going=true;past=seen=fixed=-1;clearTimeout(still);look();}
     if(Math.abs(rate-v.playbackRate)>rate*.04)v.playbackRate=rate;
     if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(e){
       if(e.name==='NotAllowedError'){runs=going=false;cur=v.currentTime;kick();}});}
@@ -961,7 +961,7 @@ function makeScrub(sec,v,mp4,webm,poster,onT,o){
          Never to the very end: a film that has ended would start again */
       if(Math.round(seen*FPS)<frameAt(tgt)&&v.currentTime*FPS<Math.min(frameAt(tgt)+1.5,dur*FPS-.2)){run();return;}
       halt();if(cur===tgt)return;
-    } else if(runs&&!v.seeking&&v.readyState>2&&ahead(v.currentTime)){run();return;}
+    } else if(runs&&!out&&!v.seeking&&v.readyState>2&&ahead(v.currentTime)){run();return;}
     /* the page was busy for a moment and the film has run too far: it waits for the scroll to catch up, and goes back
        (see exact) only if the scroll has stopped short of it */
     if(past>=0&&tgt>=past&&!v.seeking){rest();return;}
