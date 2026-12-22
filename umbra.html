@@ -11,6 +11,167 @@
 
 
 <meta name="theme-color" content="#0A0A0B">
+<link rel="preload" as="font" type="font/woff2" href="pmedia/a63b9e030089.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="pmedia/5501e7051f59.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="pmedia/70392a5e3aa6.woff2" crossorigin>
+<script>
+/* ── FILM ──
+   Both scrubbed clips carry a single key frame, at the start: a seek on a <video> decodes everything from there to the wanted
+   frame, again on every step of the scroll. Here the file is decoded once, in order, on its own thread, a little ahead of the
+   scroll; the frames around the current one are kept ready, and the page only puts a ready picture on a canvas in the video's
+   place. No WebCodecs, a page opened from disk, any failure: the page falls back to the plain <video>. */
+window.Film=(function(){
+  /* the thread. In: {u:address,r:width/height of the place} once, then {c:frame,d:direction,on:in reach,r:ratio}.
+     Out: {n,fps,dur,w,h} once, {i,p:picture,x:its left edge}, {drop:[...]}, {fail} */
+  function engine(post){
+    var buf=new Uint8Array(0),len=0,                      /* the file, as much of it as has arrived */
+        S=[],N=0,us=0,W=0,H=0,cfg=null,open=false,        /* frames in decoding order: [offset, size, number on the screen] */
+        dec=null,fed=0,out=-1,run=0,given=0,got=0,conv=0,drained=false,  /* next frame to feed, last frame out, restarts, traffic */
+        c=0,dir=1,on=true,ratio=0,crop=null,step=-1,A=0,B=0,lo=0,hi=0,has=[], /* wanted frame; the window A..B to fill, lo..hi to keep; what the page holds */
+        Q=8,bad=0,idle=0,watch=0,seen=-1,still=0,dead=false;
+    function fail(m){ if(dead) return; dead=true; clearTimeout(idle); clearTimeout(watch); try{ dec&&dec.close(); }catch(e){} post({fail:String(m&&m.message||m)}); }
+
+    /* the index of the mp4: where each frame lies and in which order they are shown. False until all of it is here */
+    function index(){
+      var v=new DataView(buf.buffer,0,len),u=function(a){ return v.getUint32(a); };
+      function sub(b,name){ for(var a=b[0],s;a+8<=b[1];a+=s){ s=u(a); if(s<8) throw Error('mp4');
+        if(String.fromCharCode(buf[a+4],buf[a+5],buf[a+6],buf[a+7])===name) return [a+8,a+s]; } return null; }
+      var m=sub([0,len],'moov'); if(!m||m[1]>len) return false;
+      var md=sub(sub(m,'trak'),'mdia'),hd=sub(md,'mdhd')[0],st=sub(sub(md,'minf'),'stbl');
+      function tab(n){ var x=sub(st,n); return x?x[0]+4:0; }
+      var sz=tab('stsz'),tt=tab('stts'),ct=tab('ctts'),sc=tab('stsc'),co=tab('stco'),e=tab('stsd')+4,av=sub([e+86,e+u(e)],'avcC');
+      if(!av||!co||buf[hd]) throw Error('mp4');
+      var n=u(sz+4),i=0,k,q,r=0,o,t=0,T=[];
+      for(k=1;k<=u(co);k++){ while(r+1<u(sc)&&u(sc+4+12*(r+1))<=k) r++;
+        for(o=u(co+4*k),q=u(sc+8+12*r);q-->0&&i<n;i++){ var z=u(sz)||u(sz+8+4*i); S.push([o,z,0]); o+=z; } }
+      for(k=0,i=0;k<u(tt);k++) for(q=u(tt+4+8*k);q-->0;i++){ T.push([t,i]); t+=u(tt+8+8*k); }
+      if(ct) for(k=0,i=0;k<u(ct);k++) for(q=u(ct+4+8*k);q-->0;i++) T[i][0]+=v.getInt32(ct+8+8*k);
+      T.sort(function(a,b){ return a[0]-b[0]; }); T.forEach(function(x,j){ S[x[1]][2]=j; });
+      W=v.getUint16(e+32); H=v.getUint16(e+34); us=Math.round(1e6*u(tt+8)/u(hd+12));
+      var hex=function(a){ return (256+buf[a]).toString(16).slice(1); };
+      cfg={codec:'avc1.'+hex(av[0]+1)+hex(av[0]+2)+hex(av[0]+3),description:buf.slice(av[0],av[1]),codedWidth:W,codedHeight:H};
+      N=n; return t/u(hd+12);
+    }
+
+    function load(u){
+      fetch(u).then(function(r){ if(!r.ok) throw Error(r.status);
+        buf=new Uint8Array(+r.headers.get('content-length')||1<<20);
+        if(!r.body) return r.arrayBuffer().then(function(b){ add(new Uint8Array(b)); });
+        var rd=r.body.getReader();
+        return (function next(){ return rd.read().then(function(q){ if(q.done) return; add(q.value); return next(); }); })();
+      }).then(function(){ if(!N) throw Error('mp4'); }).catch(fail);
+    }
+    function add(b){
+      if(len+b.length>buf.length){ var g=new Uint8Array(Math.max(buf.length*2,len+b.length)); g.set(buf.subarray(0,len)); buf=g; }
+      buf.set(b,len); len+=b.length; if(N) return feed();
+      var d=index(); if(!d) return;
+      VideoDecoder.isConfigSupported(cfg).then(function(s){ if(!s.supported) throw Error('codec'); if(dead) return;
+        post({n:N,fps:1e6/us,dur:d,w:W,h:H}); open=true; look(); plan(); }).catch(fail);
+    }
+
+    /* a tall screen shows only the middle of the frame: only that part is kept, a quarter of the memory. The margin takes the
+       toolbar of a phone coming and going without starting over */
+    function look(){
+      var need=Math.ceil(H*ratio),tall=ratio>0&&need<W*.6,x;
+      if(step>=0&&(tall?crop&&need+4<=crop.w&&need*2>=crop.w:!crop)) return;
+      x=tall?2*Math.floor((W-need*1.15)/4):0; crop=tall?{x:x,w:W-2*x}:null;
+      step=tall?6:0;                                             /* there every 6th frame stays for good: a phone is slower to start over */
+      has=[]; post({drop:-1});
+    }
+    function keep(i){ return on&&((i>=lo&&i<=hi)||(step>0&&i%step===0)); }
+    function sweep(){ for(var i=0,d=[];i<N;i++) if(has[i]&&!keep(i)){ has[i]=0; d.push(i); } if(d.length) post({drop:d}); }
+
+    /* which frames should be ready now. Forward the decoder simply goes on; backward it has to start from the key frame again,
+       so that is done for sixteen frames at a time, or at rest */
+    function plan(rest){
+      clearTimeout(idle); if(!open||dead) return;
+      A=Math.max(0,c-(rest===true?10:dir>0?8:16)); B=Math.min(N-1,c+(rest===true?10:dir>0?16:6));
+      if(rest===true){ lo=Math.min(lo,A); hi=Math.max(hi,B); } else { lo=A-(dir>0?4:12); hi=B+Q+4; }
+      sweep(); if(!on) return;
+      for(var i=A,back=false;i<=B;i++) if(!has[i]&&i<=out&&(rest===true||i===c||((i-c)*dir>0&&Math.abs(i-c)<=12))) back=true;
+      if(back){ run++; fed=0; out=-1; drained=false; }
+      feed(); if(rest!==true) idle=setTimeout(plan,160,true);
+    }
+    function need(){ for(var i=Math.max(A,out+1);i<=B;i++) if(!has[i]) return true; return false; }
+    function here(){ return fed<N&&S[fed][0]+S[fed][1]<=len; }
+
+    function feed(){
+      if(dead||!open||!on||!need()) return;
+      try{
+        if(!dec||dec.state==='closed'){ dec=new VideoDecoder({output:frame,error:lost}); dec.configure(cfg); run++; fed=0; out=-1; given=got; drained=false; }
+        for(;given-got+conv<Q&&here();fed++,given++) dec.decode(new EncodedVideoChunk({type:fed?'delta':'key',
+          timestamp:(run*N+S[fed][2])*us,duration:us,data:buf.subarray(S[fed][0],S[fed][0]+S[fed][1])}));
+        if(fed===N&&!drained){ drained=true; dec.flush().then(feed,function(){}); }
+      }catch(e){ return lost(e); }
+      if(!watch) watch=setTimeout(check,120);
+    }
+    /* some decoders hold back more frames than others before they give the first one: they get more. Four seconds of silence is a failure */
+    function check(){
+      watch=0; if(dead||!on||!need()||(!here()&&fed<N)) return;
+      if(got!==seen){ seen=got; still=0; } else if(++still>33) return fail('silence'); else if(Q<40) Q+=4;
+      feed(); if(!watch) watch=setTimeout(check,120);
+    }
+    /* a tab left in the background may lose its decoder: a new one is made when a frame is wanted again */
+    function lost(e){ dec=null; out=-1; fed=0; given=got; if(e&&e.name==='QuotaExceededError') return; if(++bad>3) fail(e); else setTimeout(feed,60); }
+
+    function frame(f){
+      var k=Math.round(f.timestamp/us),i=k%N,cut=crop; got++; bad=0;
+      if((k-i)/N===run&&i>out) out=i;
+      if(has[i]||!keep(i)) f.close();
+      else { has[i]=1; conv++;
+        (cut?createImageBitmap(f,cut.x,0,cut.w,H):createImageBitmap(f)).then(function(p){ f.close(); conv--;
+          if(dead||cut!==crop||!has[i]) p.close(); else post({i:i,p:p,x:cut?cut.x:0},[p]);
+          feed(); },function(e){ f.close(); conv--; fail(e); }); }
+      feed();
+    }
+    return function(m){
+      if(m.r) ratio=m.r;
+      if(m.u) return load(m.u);
+      c=m.c; dir=m.d; on=m.on; if(open) look(); plan();
+    };
+  }
+
+  return function Film(src){
+    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',
+        u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
+    function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate();
+      pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(cv){ cv.remove(); video.hidden=false; } if(failed) failed(dead); }
+    /* the ready frame nearest to the wanted one; the wanted one itself is normally there */
+    function draw(){
+      asked=0; if(!video||!n) return; var a=-1;
+      for(var d=0;d<n&&a<0;d++) a=pic[c-dir*d]?c-dir*d:pic[c+dir*d]?c+dir*d:-1;
+      if(a<0||a===shown||(shown>=0&&Math.abs(shown-c)<=Math.abs(a-c))) return;
+      if(!cv){ cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.setAttribute('aria-hidden','true'); cx=cv.getContext('2d',{alpha:false});
+        video.hidden=true; video.parentNode.insertBefore(cv,video.nextSibling); }
+      cx.drawImage(pic[a].p,pic[a].x,0); shown=a;
+    }
+    function ask(){
+      if(n){ var i=Math.min(n-1,Math.floor(u*(dur-0.05)*fps+0.001)); if(i!==c){ dir=i>c?1:-1; c=i; } }
+      var k=c+' '+dir+' '+near+' '+ratio; if(k===sent||dead) return; sent=k; thread.postMessage({c:c,d:dir,on:near,r:ratio}); draw();
+    }
+    try{
+      if(!window.VideoDecoder||!window.createImageBitmap||!window.fetch||location.protocol==='file:') throw Error('no WebCodecs');
+      thread=new Worker(URL.createObjectURL(new Blob(['var f=('+engine+')(function(m,t){postMessage(m,t||[])});onmessage=function(e){f(e.data)}'],{type:'text/javascript'})));
+      thread.onerror=thread.onmessageerror=function(e){ fail(e.message); };
+      thread.onmessage=function(e){ var m=e.data,i;
+        if(dead) return m.p&&m.p.close();
+        if(m.fail) return fail(m.fail);
+        if(m.drop===-1){ pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; shown=-1; return; }              /* another part of the frame is wanted */
+        if(m.drop) return m.drop.forEach(function(i){ if(pic[i]){ pic[i].p.close(); pic[i]=null; } });
+        if(m.n){ n=m.n; fps=m.fps; dur=m.dur; W=m.w; H=m.h; ask(); if(ready) ready(); return; }
+        if(pic[m.i]) pic[m.i].p.close(); pic[m.i]=m;
+        if(shown!==c&&!asked) asked=requestAnimationFrame(draw); };
+      thread.postMessage({u:new URL(src,document.baseURI).href,r:ratio});
+    }catch(e){ fail(e); }
+    /* put the film in the place of a <video> */
+    this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) no(dead); else { if(n) yes(); draw(); } };
+    /* p: how much of the clip has gone by; reach: is its scene on the screen or about to be */
+    this.to=function(p,reach){ u=p; near=reach; ask(); };
+    this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ var r=b.clientWidth/b.clientHeight; if(r!==ratio){ ratio=r; ask(); } } };
+  };
+})();
+if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) window.heroFilm=new Film('pmedia/dd51bd823b51.mp4');
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0A0B'/%3E%3Cpath d='M9 9v9a7 7 0 0 0 14 0V9' fill='none' stroke='%23F2F0EC' stroke-width='3.4'/%3E%3C/svg%3E">
 
 
@@ -175,6 +336,10 @@ html.js .sc .dim{display:block;position:absolute;inset:0;z-index:9;
   background:var(--ink);opacity:0;pointer-events:none}
 html.js .inner{position:absolute;inset:0;min-height:0;
   padding:var(--top) var(--m) var(--bot)}
+/* the text of a scene and the darkness over it are layers for good: moving or fading them repaints nothing under them */
+html.js .inner{will-change:transform,opacity}
+html.js .sc .dim,html.js .floormask,html.js .hint{will-change:opacity}
+html.js .pbar{width:100%;transform:translate3d(-100%,0,0);will-change:transform}
 html.js .pbar,html.js .hint{display:block}
 html.js .lat{display:block}
 
@@ -184,7 +349,7 @@ html.js .lat{display:block}
 /* ── photographic plate: one consistent treatment for every render ── */
 .plate{position:absolute;inset:0;z-index:1;overflow:hidden;
   background:linear-gradient(160deg,#141416,#0b0b0c)}
-.plate img,.plate video{width:100%;height:100%;object-fit:cover;display:block;filter:var(--plate-grade)}
+.plate img,.plate video,.plate canvas{width:100%;height:100%;object-fit:cover;display:block;filter:var(--plate-grade)}
 .plate::after{content:"";position:absolute;inset:0;
   background:linear-gradient(96deg,rgba(var(--ink-rgb),.94) 0%,rgba(var(--ink-rgb),.74) 30%,
              rgba(var(--ink-rgb),.20) 66%,rgba(var(--ink-rgb),.42) 100%)}
@@ -205,7 +370,7 @@ html.js .lat{display:block}
 /* ── hero: the flyaround, scrubbed by the scroll ── */
 .herovid{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;
   background:radial-gradient(64% 58% at 50% 46%,#17171a,#0a0a0b 76%)}
-.herovid video{width:100%;height:100%;object-fit:cover;display:block;filter:var(--plate-grade)}
+.herovid video,.herovid canvas{width:100%;height:100%;object-fit:cover;display:block;filter:var(--plate-grade)}
 .floormask{position:absolute;left:-10%;right:-10%;bottom:-14%;height:52%;z-index:1;opacity:0;
   pointer-events:none;
   background:radial-gradient(58% 74% at 50% 100%,var(--ink) 0%,rgba(var(--ink-rgb),.92) 42%,rgba(var(--ink-rgb),0) 78%)}
@@ -641,18 +806,22 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
      fetched, decoded or animated until the scroll is nearly there; reduced
      motion never starts it at all and keeps the poster. */
   var runvid = document.getElementById('runvid');
-  var runLoaded = false, runRunning = false;
+  var runLoaded = false, runRunning = false, runAsked = false;
 
+  function runLoad(){
+    if (reduce || !runvid || runLoaded) return;
+    runLoaded = true; runvid.preload = 'auto'; try{ runvid.load(); }catch(e){}
+  }
   function runStart(){
     if (reduce || !runvid) return;
-    if (!runLoaded){ runLoaded = true; try{ runvid.load(); }catch(e){} }
+    runLoad();
     /* paint() calls this on every frame the screen is in reach, so only act
        on the edges — play() per frame is pure churn */
     if (runvid.paused){
       var pr = runvid.play();
       if (pr && pr.catch) pr.catch(function(){});   /* autoplay policy: poster stays */
     }
-    if (!runRunning){ runRunning = true; requestAnimationFrame(runRamp); }
+    if (!runRunning){ runRunning = true; runNext(); }
   }
   function runStop(){
     if (!runvid || !runLoaded) return;
@@ -664,9 +833,14 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
      Rate rides a cosine bump — real speed at both ends, slowest at the middle —
      so the loop seam always lands at the same rate and never reads as a cut. */
   var R_FAST = 1.0, R_SLOW = 0.45;
+  function runNext(){                       /* once per frame of the film, not per refresh of the screen */
+    if (runAsked) return; runAsked = true;
+    if (runvid.requestVideoFrameCallback) runvid.requestVideoFrameCallback(runRamp); else requestAnimationFrame(runRamp);
+  }
   function runRamp(){
+    runAsked = false;
     if (!runRunning) return;
-    requestAnimationFrame(runRamp);
+    runNext();
     var d = runvid.duration;
     if (!d || !isFinite(d) || d <= 0) return;
     var u = (runvid.currentTime % d) / d;
@@ -727,6 +901,7 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
   function cl(v){ return v<0?0:v>1?1:v; }
   function ease(x){ return 1-Math.pow(1-x,3); }
   function setText(el, s){ if(el.textContent !== s) el.textContent = s; }
+  function put(el, k, v){ var m = el.__put || (el.__put = {}); if(m[k] !== v){ m[k] = v; el.style[k] = v; } }
 
   /* Reduced motion: a scroll-scrubbed flyaround has no honest "gentler"
      version, so the page simply stays the six stacked sections it already is
@@ -745,10 +920,10 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     return;
   }
 
-  root.className = (root.className ? root.className + ' ' : '') + 'js';
+  root.className = (root.className ? root.className + ' ' : '') + 'js' + (navigator.userAgentData ? ' cr' : '');
   sc.forEach(function(s,i){ s.style.zIndex = i+1; });
 
-  var vh = 0, cur = 0, painted = NaN, latSpan = 0;
+  var vh = 0, cur = 0, painted = NaN, latSpan = 0, dpr = 1, barW = 0, lastTs = 0, beat = 16.67, loop = 0;
 
   function layout(){
     /* The deck and the pinned stage are sized in pixels off one measured
@@ -765,6 +940,8 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     vh = vv;
     stage.style.height = Math.round(vv) + 'px';
     deck.style.height  = Math.round((total + TAIL) * vv) + 'px';
+    dpr = window.devicePixelRatio || 1; barW = bar.offsetWidth;
+    hero.fit(); plate.fit();
     measureTrack();
   }
 
@@ -774,7 +951,7 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
   var latbar = document.getElementById('latbar');
   function measureTrack(){
     var w = Math.max(0, track.scrollWidth - track.clientWidth);
-    if(w !== latSpan){ latSpan = w; painted = NaN; }
+    if(w !== latSpan){ latSpan = w; again(); }
   }
 
   /* ── hero scrub ────────────────────────────────────────────────
@@ -784,6 +961,20 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
      scroll position lands on its own frame. If that fetch is refused —
      the Blob route needs CORS where a plain src does not — the element
      falls back to the direct source: a coarser scrub, but a picture. */
+  /* The film thread (see FILM in the head) draws the clip. Where it cannot, the scrubber below does it on the <video> itself. */
+  function Clip(el, src, film){
+    var old = null;
+    this.load = function(){
+      if (old || this.on) return;
+      this.on = true; film = film || new Film(src);
+      film.stand(el, again, function(){ film = null; old = new Scrubber(el, src);
+        if (el.dataset.poster){ el.poster = el.dataset.poster; el.removeAttribute('data-poster'); }
+        old.load(); again(); });
+    };
+    this.scrubTo = function(u, reach){ if (film) film.to(cl(u), reach); else if (old) old.scrubTo(u); };
+    this.fit = function(){ if (film) film.fit(); };
+  }
+
   /* One scrubber per clip. Each owns its own readiness, in-flight seek and
      watchdog: a shared set of those let one stalled element freeze the other. */
   function Scrubber(el, src){
@@ -791,7 +982,7 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     this.el = el; this.ready = false;
     var seeking = false, pending = null, guard = 0, started = false;
 
-    function markReady(){ self.ready = true; painted = NaN; }
+    function markReady(){ self.ready = true; again(); }
 
     /* Nothing is fetched on construction. A scrubbed clip is only pulled when
        the scroll comes within reach of the scene that uses it, so a visitor who
@@ -848,15 +1039,17 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     };
   }
 
-  var hero = new Scrubber(document.getElementById('spin'),
-    'pmedia/dd51bd823b51.mp4');
-  var plate = new Scrubber(document.getElementById('plateVid'),
+  var hero = new Clip(document.getElementById('spin'),
+    'pmedia/dd51bd823b51.mp4', window.heroFilm);
+  var plate = new Clip(document.getElementById('plateVid'),
     'pmedia/edc031bc9e2a.mp4');
 
   /* The hero is the first thing on screen, so it loads now. Everything further
      down the deck waits for the scroll to come within LEAD steps of it. */
   hero.load();
-  var LEAD = 1.2;
+  /* where a scene shows its first pixel, and how far ahead of that its files are asked for */
+  function enter(i){ return i ? starts[i] - SPAN[i-1]*(1-HD[i-1]) : 0; }
+  var LEAD = 1.45, plateEl = document.getElementById('plateVid'), warm = false;
 
   /* Stills carry the page's weight — a single render is heavier than a clip —
      and loading="lazy" cannot help here: the pinned deck stacks every screen
@@ -867,7 +1060,8 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     for (var i = deferred.length - 1; i >= 0; i--){
       var el = deferred[i];
       var scene = +el.dataset.scene;
-      if (t <= starts[scene] - LEAD) continue;
+      if (t <= enter(scene) - LEAD) continue;
+      if (el === plateEl){ deferred.splice(i, 1); continue; }     /* its film brings its own first frame; the poster is for when it cannot */
       if (el.dataset.src){ el.src = el.dataset.src; el.removeAttribute('data-src'); }
       else { el.poster = el.dataset.poster; el.removeAttribute('data-poster'); }
       deferred.splice(i, 1);
@@ -917,7 +1111,7 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
   }
 
   if(document.fonts && document.fonts.ready)
-    document.fonts.ready.then(function(){ layoutTitle(); measureTrack(); painted = NaN; });
+    document.fonts.ready.then(function(){ layoutTitle(); measureTrack(); again(); });
   layoutTitle();
 
   function paint(t){
@@ -929,6 +1123,10 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
       if(t >= starts[a] - ramp*0.5) act = a;
     }
 
+    /* the scene that has fully arrived and has not begun to leave; -1 while two of them share the stage */
+    var hold = -1;
+    for(var h=0;h<N;h++) if(t >= starts[h] && (h===N-1 || t <= starts[h] + SPAN[h]*HD[h])) hold = h;
+
     for(var i=0;i<N;i++){
       var el = sc[i];
       var s0 = starts[i];
@@ -938,54 +1136,58 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
       /* eOut of scene i is identical to eIn of scene i+1, so a scene that has
          finished leaving is fully covered by an opaque one — dropping it costs
          nothing on screen and frees a viewport-sized compositor layer */
-      if(eIn<=0 || eOut>=1){ el.style.visibility='hidden'; continue; }
-      el.style.visibility='visible';
+      /* while one scene holds the stage, its two neighbours stand just outside it, where nothing of them is seen: their layers are
+         painted and their pictures unpacked before their first pixel comes in, not in that frame. The rest is hidden */
+      if(eIn<=0 || eOut>=1){
+        if(hold<0 ? el.__out : warm && Math.abs(i-hold)===1){
+          el.__out = true; put(el,'visibility','visible'); put(el,'transform','translate3d(0,'+(eIn<=0?100:-100)+'%,0)');
+          put(inners[i],'opacity','1');
+        } else { el.__out = false; put(el,'visibility','hidden'); }
+        continue;
+      }
+      el.__out = false; put(el,'visibility','visible');
 
       if(eIn<1){
         var q = ease(eIn);
-        el.style.transform = 'translate3d(0,'+((1-q)*100)+'%,0)';
-        dims[i].style.opacity = 0;
-        inners[i].style.transform = 'translate3d(0,'+((1-q)*2)+'rem,0)';
-        inners[i].style.opacity = cl((q-0.18)/0.5);
-      } else if(eOut>0){
-        var r = ease(eOut);
-        el.style.transform = 'translate3d(0,'+(-r*14)+'%,0)';
-        dims[i].style.opacity = r*0.55;
-        inners[i].style.transform = 'none'; inners[i].style.opacity = 1;
+        put(el,'transform','translate3d(0,'+((1-q)*100)+'%,0)');
+        put(dims[i],'opacity','0');
+        put(inners[i],'transform','translate3d(0,'+((1-q)*2)+'rem,0)');
+        put(inners[i],'opacity',String(cl((q-0.18)/0.5)));
       } else {
-        el.style.transform = 'none';
-        dims[i].style.opacity = 0;
-        inners[i].style.transform = 'none'; inners[i].style.opacity = 1;
+        var r = eOut>0 ? ease(eOut) : 0;
+        put(el,'transform', r ? 'translate3d(0,'+(-r*14)+'%,0)' : 'none');
+        put(dims[i],'opacity',String(r*0.55));
+        put(inners[i],'transform','none'); put(inners[i],'opacity','1');
       }
     }
 
     /* 01 — scroll drives the frame; nothing plays on its own */
     var p0 = cl(t / (SPAN[0]*HD[0]));
-    hero.scrubTo(p0);
+    hero.scrubTo(p0, t < starts[1] + 0.6);
     /* the model paints a lit floor under the shoe past ~70% of the clip; mask just that */
-    floormask.style.opacity = cl((p0 - 0.62) / 0.22).toFixed(3);
+    put(floormask,'opacity',String(+cl((p0 - 0.62) / 0.22).toFixed(3)));
     /* the title is written by the scroll and by nothing else: at rest the page
        opens on bare product, and the stroke finishes across the hold rather
        than in its first tenth */
     var kDraw  = cl(p0 / 0.88);
     var kGlass = cl((p0 - 0.34) / 0.34);
-    tDraw.style.strokeDashoffset = (DASH * (1 - ease(kDraw))).toFixed(0);
-    tEdge.style.opacity  = kGlass.toFixed(3);
-    tGlass.style.fillOpacity = (0.42 * kGlass).toFixed(3);
-    glassplate.style.opacity = kGlass.toFixed(3);
+    put(tDraw,'strokeDashoffset',(DASH * (1 - ease(kDraw))).toFixed(0));
+    put(tEdge,'opacity',kGlass.toFixed(3));
+    put(tGlass,'fillOpacity',(0.42 * kGlass).toFixed(3));
+    put(glassplate,'opacity',kGlass.toFixed(3));
 
     /* 03 — lateral run */
     var p2 = cl((t - starts[2]) / (SPAN[2]*HD[2]));
     var x = latSpan * ease(p2);
-    track.style.transform = 'translate3d('+(-x)+'px,0,0)';
-    latbar.style.width = (p2*100)+'%';
+    put(track,'transform','translate3d('+(-x)+'px,0,0)');
+    put(latbar,'width',(p2*100)+'%');
 
     /* 04 — bars against the ruler */
     var p3 = ease(cl((t - starts[3]) / (SPAN[3]*HD[3]) * 1.5));
     bands.forEach(function(b){
       var hi = +b.dataset.mm, lo = +(b.dataset.lo || 0);
-      b.style.bottom = ((lo/MAXMM)*100*p3).toFixed(3) + '%';
-      b.style.height = (((hi-lo)/MAXMM)*100*p3).toFixed(3) + '%';
+      put(b,'bottom',((lo/MAXMM)*100*p3).toFixed(3) + '%');
+      put(b,'height',(((hi-lo)/MAXMM)*100*p3).toFixed(3) + '%');
     });
     var shown = [];
     vals.forEach(function(v,k){
@@ -994,11 +1196,11 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
         /* drop IS heel minus forefoot; rounding it separately makes the three
            numbers on screen contradict each other for a fifth of the count-up */
         val = (shown[0] || 0) - (shown[1] || 0);
-        v.style.bottom = (((lo + (hi-lo)/2)/MAXMM)*100*p3).toFixed(3) + '%';
+        put(v,'bottom',(((lo + (hi-lo)/2)/MAXMM)*100*p3).toFixed(3) + '%');
       }else{
         val = Math.round(+v.dataset.n * p3);
         shown[k] = val;
-        v.style.bottom = ((hi/MAXMM)*100*p3).toFixed(3) + '%';
+        put(v,'bottom',((hi/MAXMM)*100*p3).toFixed(3) + '%');
       }
       setText(v.firstChild, String(val));
     });
@@ -1006,30 +1208,37 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     releaseStills(t);
 
     /* 05 — the plate macro is a dolly, and the scroll is the dolly track */
-    if (t > starts[4] - LEAD) plate.load();
-    plate.scrubTo((t - starts[4]) / (SPAN[4]*HD[4]));
+    if (t > enter(4) - LEAD) plate.load();
+    plate.scrubTo((t - starts[4]) / (SPAN[4]*HD[4]), t > enter(4) - 0.6 && t < starts[5] + 0.25);
 
     /* 06 — the release loop runs only while its screen is within reach */
-    if (t > starts[5] - LEAD) runStart(); else runStop();
+    if (t > enter(5) - LEAD) runLoad();
+    if (t > enter(5) - 0.15 && t < total + TAIL) runStart(); else runStop();
 
     setText(hn, String(act+1).padStart(2,'0'));
-    bar.style.width = cl(t/LAST)*100+'%';
-    hint.style.opacity = t<0.3 ? 0.62*(1-t/0.3) : 0;
+    /* a full-width line slid to the left, its end on a whole device pixel, where the width used to put it */
+    put(bar,'transform','translate3d('+(Math.round(cl(t/LAST)*barW*dpr)/dpr-barW)+'px,0,0)');
+    put(hint,'opacity',String(t<0.3 ? 0.62*(1-t/0.3) : 0));
   }
 
-  var lastTs = 0;
+  /* the loop runs while the deck is catching up with the scroll and sleeps when it has: wake() on every scroll, again() when
+     something else has changed and the same place has to be painted anew */
+  function wake(){ if(!loop){ lastTs = 0; loop = requestAnimationFrame(frame); } }
+  function again(){ painted = NaN; wake(); }
   function frame(ts){
     /* rescheduled first: one throw anywhere in paint() used to kill the loop
        and weld the deck to whatever was on screen */
-    requestAnimationFrame(frame);
+    loop = requestAnimationFrame(frame);
     try{
-      var dt = lastTs ? Math.min(64, ts - lastTs) : 16.67;
+      var dt = lastTs ? Math.min(64, ts - lastTs) : beat;     /* first frame after a sleep: this screen's usual step */
+      if(lastTs && dt < 34) beat = dt;
       lastTs = ts;
       var target = window.scrollY / vh;
       /* frame-rate independent, so a 120 Hz screen does not feel twice as tight */
       cur += (target-cur) * (1 - Math.pow(1-0.17, dt/16.67));
       if(Math.abs(target-cur)<0.0005) cur = target;
       if(cur !== painted){ paint(cur); painted = cur; }
+      else if(cur === target){ cancelAnimationFrame(loop); loop = 0; }
     }catch(e){
       if(!frame.warned){ frame.warned = true; console.warn('[strata] paint:', e); }
     }
@@ -1041,15 +1250,33 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     rzQueued = true;
     requestAnimationFrame(function(){
       rzQueued = false;
-      layoutTitle(); layout(); paint(cur); painted = cur;
+      layoutTitle(); layout(); paint(cur); painted = cur; wake();
     });
   }
   layout();
   window.addEventListener('resize', onResize);
   window.addEventListener('load', onResize);
-  if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  /* on a phone the visual viewport also changes with the toolbar, the keyboard and a pinch. The deck used to be measured anew each
+     time: its length and the place in it jumped, by half a screen in the middle of the page. Now the toolbar only changes the height
+     of the stage, the other two change nothing; a new width (rotation) still measures everything */
+  var coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), laidW = window.innerWidth;
+  function onBars(){
+    var v = window.visualViewport;
+    if(!coarse || window.innerWidth !== laidW){ laidW = window.innerWidth; onResize(); return; }
+    if(rzQueued || v.scale > 1.01 || Math.abs(v.height - vh) >= 160) return;
+    rzQueued = true;
+    requestAnimationFrame(function(){
+      rzQueued = false;
+      stage.style.height = Math.round(v.height) + 'px';
+      layoutTitle(); hero.fit(); plate.fit(); paint(cur); painted = cur; wake();
+    });
+  }
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', onBars);
   paint(0); painted = 0;
-  requestAnimationFrame(frame);
+  window.addEventListener('scroll', function(){ warm = true; wake(); }, {passive:true});
+  /* nobody has scrolled yet: the second scene is painted ahead once the first screen is complete */
+  window.addEventListener('load', function(){ setTimeout(function(){ if(!warm){ warm = true; again(); } }, 1200); });
+  wake();
 
   /* ── keyboard ── */
   var stops = starts.slice();
@@ -1081,6 +1308,9 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
 </script>
 
 <style id="embed-pane-fix">
+/* Chromium: from inside a clipped parent the filter of the backdrop gets an empty picture, whatever lies behind. It changed no
+   pixel, but two noise fields, two warps and a 15 px blur were computed for it. Other browsers may see through, they keep it */
+html.cr .pane{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* the product renders are square and sit on pure black; the card's own grey gradient
    made that black read as a pasted-in rectangle. Match it, and give the render the
    card's full height instead of padding it away. */
@@ -1126,10 +1356,11 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
  /* out of the way while reading (scrolling down), back as soon as you scroll up, and always at the very top and the end */
  var last=scrollY, shown=true, raf=0;
  function show(v){ if(v===shown) return; shown=v; b.style.transform=v?'':'translateY(calc(100% + 90px))'; b.style.opacity=v?'':'0'; b.style.pointerEvents=v?'':'none'; }
- function upd(){ raf=0; var y=scrollY, d=y-last, end=document.documentElement.scrollHeight-innerHeight-y;
+ function upd(){ raf=0; if(!b.isConnected){ removeEventListener('scroll',ask); return; } var y=scrollY, d=y-last, end=document.documentElement.scrollHeight-innerHeight-y;
    if(y<120||end<240) show(true); else if(d>6) show(false); else if(d<-6) show(true);
    if(Math.abs(d)>6) last=y; }
- addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(upd); },{passive:true}); })();</script>
+ function ask(){ if(!raf) raf=requestAnimationFrame(upd); }
+ addEventListener('scroll',ask,{passive:true}); })();</script>
 <!-- /torque-back -->
 <!-- tqc:js --><script id="tqc-js">(function(){
   if(window.top!==window.self) return;            /* inside the Torque overlay the overlay has its own bar */
@@ -1142,8 +1373,8 @@ html.js .card{flex:0 0 min(40vw,38rem);min-height:0}
     function drop(){ document.querySelectorAll('a[data-torque-back]').forEach(function(a){ if(!b.contains(a)&&!a.classList.contains('tqc-btn')) a.remove(); }); }
     drop(); setTimeout(drop,600);
     function shift(){
-      var H=b.offsetHeight; document.documentElement.style.setProperty('--tqc-h',H+'px');
-      var all=document.body.querySelectorAll('*');
+      var H=b.offsetHeight;   /* the height is not written on the root: nothing on this page reads it, and the write restyled the whole document */
+      var all=document.body.querySelectorAll('body>*,body>*>*');   /* everything on this page that is fixed or sticky */
       for(var i=0;i<all.length;i++){ var e=all[i]; if(e===b||b.contains(e)||e.__tqc) continue;
         var cs=getComputedStyle(e); if(cs.position!=='fixed'&&cs.position!=='sticky') continue;
         if(cs.top==='auto') continue; var r=e.getBoundingClientRect();
