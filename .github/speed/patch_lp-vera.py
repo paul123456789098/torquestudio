@@ -1,5 +1,39 @@
 #!/usr/bin/env python3
-"""Speed patches for Vera Health, lp/site/vera/ (run once on a clean main, from the repo root; needs only python)."""
+"""Speed patches for Vera Health, lp/site/vera/ (run once on a clean main, from the repo root; needs only python).
+
+Nothing here changes what is drawn. What was wrong, by size of the waste, and what each patch does:
+
+THE BOOKS (one scene: the first screen and the story under it)
+  B1 every book was 9 meshes, drawn three times a frame (picture and two shadow maps): 136 draw calls. All parts of a book wear one
+     material, so it is now two meshes, the body and the front cover. Same vertices, same triangle order.
+  B2 both shadow maps were drawn again in every frame. A map is now kept while neither its light nor anything that throws a shadow has
+     moved; that is decided by comparing the numbers themselves, not by guessing.
+  B3 the 58 piles of falling books (34 on phones) were drawn whole in all three passes, mostly out of sight, and their triangles had lost
+     the index (3.6 vertices worked out where one is enough). Each pass now draws only the copies it can see.
+  B4 one material served a single book and the falling copies, so three.js worked out which shader to use about 16 times a frame.
+  B5 the shadow pass read the leather picture and wrote a colour that nobody looks at.
+  B6 the loop, the captions over the scene and two layout reads ran in every frame, whether anything had changed or not. A caption is
+     written when its text or place differs; a frame is drawn when something in it differs; at rest the loop sleeps and nothing is booked.
+  B7 every mouse move tried up to 43 000 triangles to find the book under the pointer. Same test, asked of the few that can be hit.
+START
+  S1 all shaders of the environment and the shadow maps were built on the spot, and the first frame decoded and sent 17 pictures (up to
+     2048x1280) in one piece. Shaders are now built in the driver's threads while files travel, pictures are decoded off the main thread
+     and sent one at a time, everything is used once on a single pixel before the scene is shown.
+  S2 the pictures were asked for only after the whole program had arrived and started; now while it is still arriving, behind it.
+  S3 a second after the start the page painted five printed sheets of 1400x2050 (and a sixth in the middle of the scroll) that no part of
+     the model shows: its materials have lost their names. Skipped while that is so. ?pages in the address shows the books as they were
+     meant, with the sheets painted in small steps; this is off and is for the owner to decide.
+PAGE
+  P1 the places of 40 scroll-driven parts were measured five times over at the start.
+  P2 the first answer opened with an animation far below the first screen while those places were being measured: they came out different
+     depending on how fast the page had loaded. Now it is open from the start.
+  P3 the navigation read the layout after other handlers had written to it, in every scroll event.
+  P4 the soft sky and the ring went on moving under opaque sections and in a frame scrolled out of view.
+  P5 three clocks ran for ever (scene loop, smooth scrolling, an empty loop of the scroll library). They stop a second or two after the last
+     movement and start with it. Safari and Firefox keep the empty loop, it works around a repaint bug there.
+
+Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
+"""
 import os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,8 +47,8 @@ var tqUA=navigator.userAgent,tqBmp=!!window.createImageBitmap&&!(/^((?!chrome|an
 var tqPic=(u,n,srgb,rep)=>{let t=new Yt;t.flipY=!1;t.anisotropy=n;srgb&&(t.colorSpace=zt);rep&&(t.wrapS=t.wrapT=_s,t.repeat.set(rep[0],rep[1]));t.tqU=u;return t};
 var tqImg=async u=>{let i=new Image;i.src=u;try{await i.decode()}catch(e){i.complete||await new Promise(r=>{i.onload=r})}return i};
 /* each picture goes to the graphics card by itself, between frames, not all of them inside the first one; what stays in memory is the small file, for the case that the card loses its memory */
-var tqUp=async(r,t)=>{if(t.tqG)return t.tqG;return t.tqG=(async()=>{let i,f;if(tqBmp)try{let q=await fetch(t.tqU);if(!q.ok)throw 0;f=new Blob([await q.arrayBuffer()],{type:"image/webp"});i=await createImageBitmap(f,{premultiplyAlpha:"none",colorSpaceConversion:"none"})}catch(e){f=i=null}
-  i||(i=await tqImg(t.tqU));await tqTick();t.image=i;t.needsUpdate=!0;r.initTexture(t);if(f){let k=new Image;k.src=URL.createObjectURL(f);t.image=k;i.close()}})()};
+var tqUp=async(r,t)=>{if(t.tqG)return t.tqG;return t.tqG=(async()=>{let i=null,f=null,k=t.tqU;try{let q=await fetch(k);if(!q.ok)throw 0;f=new Blob([await q.arrayBuffer()],{type:"image/webp"});k=URL.createObjectURL(f)}catch(e){}
+  if(f&&tqBmp)try{i=await createImageBitmap(f,{premultiplyAlpha:"none",colorSpaceConversion:"none"})}catch(e){}let b=i;i||(i=await tqImg(k));await tqTick();t.image=i;t.needsUpdate=!0;r.initTexture(t);if(b){let m=new Image;m.src=k;t.image=m;b.close()}})()};
 /* the materials, in the order they were always made in */
 var tqMats=(r,e)=>{let n=Math.min(8,e.capabilities.getMaxAnisotropy()),i=(u,s,p)=>tqPic(u,n,s,p),f=new cn({map:i(r.pageedge_albedo,!0),normalMap:i(r.pageedge_normal),normalScale:new ae(.6,.6),roughness:.9,sheen:.2,sheenRoughness:.8,sheenColor:new ve(16777215)}),d=new li({map:i(r.endpaper,!0,[1.6,1.6]),roughness:.8}),p=new li({color:15986662,roughness:.92}),b={};
   for(let x of Un){let S=i(r[x+"_orm"]);b[x]={T:new cn({map:i(r[x+"_albedo"],!0),normalMap:i(r[x+"_normal"]),normalScale:new ae(1,-1),aoMap:S,aoMapIntensity:1,roughnessMap:S,metalnessMap:S,roughness:1,metalness:1,clearcoat:x==="b4"?0:.35,clearcoatRoughness:.42,sheen:x==="b4"?.6:.25,sheenRoughness:.55,sheenColor:new ve(x==="b4"?10135224:16777215),envMapIntensity:1}),v:new cn({map:i(r[x+"_headband"],!0),roughness:.45,sheen:.8,sheenRoughness:.4,sheenColor:new ve(16777215)}),E:new li({color:16447730,roughness:.9})}}
@@ -47,9 +81,12 @@ var tqJoin=(part,skip)=>{let by=new Map,out=[],w=(o,m)=>{for(let c of o.children
     let M=new wt(G,mat);M.name=part.name+"_all";M.castShadow=M.receiveShadow=!0;for(let {o} of L){let p=o.parent;p.remove(o);p!==part&&!p.children.length&&p.parent&&p.parent.remove(p)}part.add(M);out.push(M)}
   return out};
 /* which book is under the pointer: the same ray and triangle test, asked only of the triangles whose box the ray crosses. Before, every triangle of every book near the ray was tried on every mouse move */
-var tqTree=g=>{let p=g.attributes.position,I=g.index.array,n=I.length/3,c=new Float32Array(n*6),o=new Uint32Array(n),B=[],N=[];for(let t=0;t<n;t++){o[t]=t;let k=t*6;c.fill(1/0,k,k+3);c.fill(-1/0,k+3,k+6);for(let j=0;j<3;j++){let v=I[t*3+j],a=[p.getX(v),p.getY(v),p.getZ(v)];for(let q=0;q<3;q++)c[k+q]=Math.min(c[k+q],a[q]),c[k+3+q]=Math.max(c[k+3+q],a[q])}}
-  let mk=(a,b)=>{let k=N.length/2,x=[1/0,1/0,1/0,-1/0,-1/0,-1/0],y=x.slice();N.push(0,0);for(let i=a;i<b;i++){let t=o[i]*6;for(let q=0;q<3;q++){let l=c[t+q],h=c[t+3+q],m=l+h;l<x[q]&&(x[q]=l);h>x[q+3]&&(x[q+3]=h);m<y[q]&&(y[q]=m);m>y[q+3]&&(y[q+3]=m)}}B.push(...x);
-    if(b-a<=8){N[k*2]=-1-a;N[k*2+1]=b;return k}let q=0;for(let j=1;j<3;j++)y[j+3]-y[j]>y[q+3]-y[q]&&(q=j);let h=(y[q]+y[q+3])/2,m=a;for(let i=a;i<b;i++){let t=o[i]*6;if(c[t+q]+c[t+3+q]<h){let z=o[i];o[i]=o[m];o[m++]=z}}(m===a||m===b)&&(m=a+b>>1);N[k*2]=mk(a,m);N[k*2+1]=mk(m,b);return k};mk(0,n);return{B:new Float32Array(B),N:new Int32Array(N),o}};
+var tqTree=g=>{let {d:A,s:W,o:O}=tqArr(g.attributes.position),I=g.index.array,n=I.length/3|0,c=new Float32Array(n*6),o=new Uint32Array(n),B=new Float32Array(n*12+6),N=new Int32Array(n*4+2),q=0;
+  for(let t=0,k=0,j=0;t<n;t++,k+=6,j+=3){o[t]=t;let a=O+I[j]*W,b=O+I[j+1]*W,e=O+I[j+2]*W;for(let m=0;m<3;m++){let x=A[a+m],y=A[b+m],z=A[e+m],l=x<y?x:y,h=x>y?x:y;c[k+m]=z<l?z:l;c[k+3+m]=z>h?z:h}}
+  let mk=(a,b)=>{let k=q++,f=1/0,x0=f,y0=f,z0=f,x1=-f,y1=-f,z1=-f,u0=f,v0=f,w0=f,u1=-f,v1=-f,w1=-f;for(let i=a;i<b;i++){let t=o[i]*6,X=c[t],Y=c[t+1],Z=c[t+2],U=c[t+3],V=c[t+4],R=c[t+5];X<x0&&(x0=X);Y<y0&&(y0=Y);Z<z0&&(z0=Z);U>x1&&(x1=U);V>y1&&(y1=V);R>z1&&(z1=R);X+=U;Y+=V;Z+=R;X<u0&&(u0=X);X>u1&&(u1=X);Y<v0&&(v0=Y);Y>v1&&(v1=Y);Z<w0&&(w0=Z);Z>w1&&(w1=Z)}
+    let p=k*6;B[p]=x0;B[p+1]=y0;B[p+2]=z0;B[p+3]=x1;B[p+4]=y1;B[p+5]=z1;if(b-a<=8){N[k*2]=-1-a;N[k*2+1]=b;return k}let r=u1-u0,s=v1-v0,h=w1-w0,m=r>=s&&r>=h?0:s>=h?1:2,z=m?m>1?(w0+w1)/2:(v0+v1)/2:(u0+u1)/2,d=a;for(let i=a;i<b;i++){let l=o[i],t=l*6+m;if(c[t]+c[t+3]<z){o[i]=o[d];o[d++]=l}}(d===a||d===b)&&(d=a+b>>1);N[k*2]=mk(a,d);N[k*2+1]=mk(d,b);return k};mk(0,n);return{B:B.slice(0,q*6),N:N.slice(0,q*2),o}};
+/* made ready in idle moments, and only where there is a pointer that can hover */
+var tqTrees=async o=>{if(matchMedia("(any-hover: hover)").matches)for(let k of Un)for(let m of o.books[k].mesh){await tqIdle();m.geometry.tqT||(m.geometry.tqT=tqTree(m.geometry))}};
 var tqA=new C,tqB=new C,tqC=new C,tqQ=new C,tqX=new et,tqHit=s=>{let best=1/0,id=null;for(let k of Un){let b=s.books[k];if(b.root.parent!==s.pivots[k])continue;for(let m of b.mesh){let g=m.geometry,T=g.tqT||(g.tqT=tqTree(g)),r=s.ray.ray.clone().applyMatrix4(tqX.copy(m.matrixWorld).invert()),O=r.origin,D=r.direction,o=[O.x,O.y,O.z],d=[1/D.x,1/D.y,1/D.z],P=g.attributes.position,I=g.index.array,S=[0];
   for(;S.length;){let n=S.pop(),q=n*6,a=0,z=best;for(let j=0;j<3;j++){let l=(T.B[q+j]-1e-5-o[j])*d[j],h=(T.B[q+3+j]+1e-5-o[j])*d[j];l>h&&([l,h]=[h,l]);l>a&&(a=l);h<z&&(z=h)}if(a>z)continue;let l=T.N[n*2],h=T.N[n*2+1];if(l>=0){S.push(l,h);continue}
     for(let i=-1-l;i<h;i++){let t=T.o[i]*3;if(r.intersectTriangle(tqA.fromBufferAttribute(P,I[t]),tqB.fromBufferAttribute(P,I[t+1]),tqC.fromBufferAttribute(P,I[t+2]),m.material.side===Os,tqQ)){let e=O.distanceTo(tqQ);e<best&&(best=e,id=k)}}}}}return id};
@@ -66,7 +103,7 @@ var tqGate=(o,V,ix)=>{let a=o.tqN,L=a.length,m=V.tqS,p=V.matrixWorld.elements,q=
 /* the same for the picture itself: a frame in which nothing at all has changed is not drawn again */
 var tqMoved=o=>{let a=o.tqZ||(o.tqZ=new Float64Array(110).fill(NaN)),k=0,ch=!1,t=v=>{a[k]!==v&&(a[k]=v,ch=!0);k++},p=v=>{t(v.x);t(v.y);t(v.z)},q=v=>{p(v);t(v.w)};p(o.camera.position);q(o.camera.quaternion);o.camera.projectionMatrix.elements.forEach(t);p(o.key.position);p(o.key.target.position);p(o.row.position);for(let i of Un){let b=o.books[i],v=o.pivots[i];p(v.position);q(v.quaternion);p(b.root.position);q(b.root.quaternion);t(b.parts.front?b.parts.front.rotation.y:0)}return ch};
 /* everything is used once on a single pixel, in small steps, before the scene is shown: buffers, pipeline states and the shadow shaders do not wait for the first frame, nor for the moment the books start to fall */
-var tqOnce=async o=>{let r=o.renderer,s=o.scene,c=o.camera,K=new Map,J=[[s,c]];if(o.books.b1.paged){let m=o.books.b1.firstMat.clone();m.map=new Yt;o.tqKeep.push(m);J.push([new wt(o.books.b1.mesh[0].geometry,m),c,null,s])}await tqWarm(r,J);for(let k of Un)for(let m of o.books[k].mesh){await tqTick();m.geometry.tqT=tqTree(m.geometry)}
+var tqOnce=async o=>{let r=o.renderer,s=o.scene,c=o.camera,K=new Map,J=[[s,c]];if(o.books.b1.paged){let m=o.books.b1.firstMat.clone();m.map=new Yt;o.tqKeep.push(m);J.push([new wt(o.books.b1.mesh[0].geometry,m),c,null,s])}await tqWarm(r,J);
   s.traverse(m=>{m.isMesh&&m!==o.floor&&(K.set(m,[m.visible,m.frustumCulled]),m.visible=!1,m.frustumCulled=!1)});let G=Un.map(k=>o.groups[k]),B=k=>o.books[k].mesh,steps=[B("b1"),B("b4"),[...B("b2"),...B("b3"),...B("b5")],G.flatMap(g=>[g.iL,g.iP]),G.flatMap(g=>g.sh),o.ribbons];
   for(let L of steps){await tqTick();L.forEach(m=>{m.visible=!0;m.isInstancedMesh&&(m.count=1)});o.key.tqS=o.top.tqS=null;r.setScissor(0,0,1,1);r.setScissorTest(!0);r.render(s,c);r.clear();r.setScissorTest(!1);L.forEach(m=>m.visible=!1)}
   for(let [m,[v,f]] of K)m.visible=v,m.frustumCulled=f;for(let m of o.ribbons)m.visible=!1;for(let g of G)for(let m of [g.iL,g.iP,...g.sh])m.visible=!1;o.key.tqS=o.top.tqS=null;await tqTick()};
@@ -131,7 +168,7 @@ def main():
     r('n=new No(e);t.environment=n.fromScene(new Um,.035).texture,', 'n=new No(e);n._setSize(256);let ev=n._allocateTargets();ev.depthBuffer=!0,t.environment=ev.texture,', 'environment')
     r('let{books:l,ribbonSrc:c,pageMat:h,lod:u}=await $M(this.assets,e);', 'let q=tqMats(this.assets,e),[{books:l,ribbonSrc:c,pageMat:h,lod:u}]=await Promise.all([$M(this.assets,e,q),tqRoom(e,n,ev),tqEarly(this,q),...[...Un.flatMap(x=>tqMaps(q.b[x].T)),...tqMaps(q.f)].map(x=>tqUp(e,x))]);await tqTick();this.tqV=0;this.tqM=Un.flatMap(x=>l[x].mesh);', 'start')
     r('this.resize(),this.buildStory(),this.ribbons.forEach(p=>p.visible=!0);try{await e.compileAsync(t,this.camera)}catch{}this.ribbons.forEach(p=>p.visible=!1);for(let p of Un)this.groups[p].iL.visible=this.groups[p].iP.visible=!1;this.bind(),this.loop()}',
-      'this.resize(),this.buildStory(),t.onBeforeRender=(R,S,V)=>tqFrame(this,V),i.shadow.tq=V=>tqGate(this,V,0),s.shadow.tq=V=>tqGate(this,V,1);await tqOnce(this);this.canvas.addEventListener("webglcontextrestored",()=>{i.tqS=s.tqS=null,this.needs=!0}),this.bind(),this.loop()}', 'first use ahead of time')
+      'this.resize(),this.buildStory(),t.onBeforeRender=(R,S,V)=>tqFrame(this,V),i.shadow.tq=V=>tqGate(this,V,0),s.shadow.tq=V=>tqGate(this,V,1);await tqOnce(this);this.canvas.addEventListener("webglcontextrestored",()=>{i.tqS=s.tqS=null,this.needs=!0}),this.bind(),this.loop(),tqTrees(this)}', 'first use ahead of time')
 
     # ---- printed pages: drawn only if a book has a page to show them on
     r('paintPage(e){let t=this.books[e];if(t.pageTex)return;', 'paintPage(e){let t=this.books[e];if(t.pageTex||!t.paged)return;', 'pages')
@@ -170,8 +207,8 @@ def main():
     r('new IntersectionObserver(t=>{this.onScreen=t[0].isIntersecting,this.onScreen&&(this.frames=10)})', 'new IntersectionObserver(t=>{this.tqNap&&this.tqNap(),this.onScreen=t[0].isIntersecting,this.onScreen&&(this.frames=10,this.tqGo&&this.tqGo(1))})', 'wake: on screen')
     r('document.addEventListener("visibilitychange",()=>{this.visible=!document.hidden})', 'document.addEventListener("visibilitychange",()=>{this.tqNap&&this.tqNap(),this.visible=!document.hidden,this.tqGo&&this.tqGo(1)})', 'wake: tab')
     r('addEventListener("resize",()=>this.resize()),this.onScreen=!0,', 'addEventListener("resize",()=>{this.tqGo&&this.tqGo(),this.resize()}),this.onScreen=!0,', 'wake: size')
-    r('setHover(e){if(e===this.hover)return;', 'setHover(e){if(e===this.hover)return;this.tqGo();', 'wake: hover')
-    r('openBook(e){if(this.busy||this.open)return;', 'openBook(e){if(this.busy||this.open)return;this.tqGo();', 'wake: open')
+    r('setHover(e){if(e===this.hover)return;', 'setHover(e){if(e===this.hover||!this.tqGo)return;this.tqGo();', 'wake: hover')
+    r('openBook(e){if(this.busy||this.open)return;', 'openBook(e){if(this.busy||this.open||!this.tqGo)return;this.tqGo();', 'wake: open')
     r('closeBook(){if(!this.open||this.busy)return;', 'closeBook(){if(!this.open||this.busy)return;this.tqGo();', 'wake: close')
     r('wave(){this.open||this.progress>.02||Un.forEach(', 'wave(){this.tqGo(),this.open||this.progress>.02||Un.forEach(', 'wake: wave')
     r('setProgress(e){this.progress=e,', 'setProgress(e){this.tqGo&&this.tqGo(),this.progress=e,', 'wake: scroll')
@@ -205,6 +242,10 @@ def main():
     # ---- the first answer is open from the start, far below the first screen. It opened with a half-second animation nobody could see, while the places where the lower
     #      sections come to life were being measured: how far they had moved depended on how fast the page had loaded
     r('e(r[0],!0),addEventListener("resize",', '(t=>{t.style.transition="none",e(r[0],!0),t.offsetHeight,t.style.transition=""})(ss(".a",r[0])),addEventListener("resize",', 'first answer')
+
+    # ---- the places of the forty scroll-driven parts were measured five times over at the start, each time with a layout per part: on creation, when the page was parsed,
+    #      when the fonts were there and twice when everything had loaded. Gone: the second of the two at the end, and the one for the fonts if they were there already
+    r('addEventListener("load",()=>rt.refresh());document.fonts&&document.fonts.ready.then(()=>rt.refresh());', 'document.fonts&&![...document.fonts].every(r=>r.status==="loaded")&&document.fonts.ready.then(()=>rt.refresh());', 'measured once per change')
 
     # ---- endless decorations stand still while nobody can see them
     r('rw({split:Xb,reduce:Af,lenis:Gr});', 'rw({split:Xb,reduce:Af,lenis:Gr});' + DECO, 'decorations')
