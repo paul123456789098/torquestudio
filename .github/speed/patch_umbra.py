@@ -53,7 +53,7 @@ window.Film=(function(){
   function engine(post){
     var buf=new Uint8Array(0),len=0,                      /* the file, as much of it as has arrived */
         S=[],N=0,us=0,W=0,H=0,cfg=null,open=false,        /* frames in decoding order: [offset, size, number on the screen] */
-        dec=null,fed=0,out=-1,run=0,given=0,got=0,conv=0,drained=false,  /* next frame to feed, last frame out, restarts, traffic */
+        dec=null,fed=0,came=[],out=-1,run=0,given=0,got=0,conv=0,drained=false, /* next frame to feed, frames out, all of them out up to here, restarts, traffic */
         c=0,dir=1,on=true,ratio=0,crop=null,step=-1,A=0,B=0,lo=0,hi=0,has=[], /* wanted frame; the window A..B to fill, lo..hi to keep; what the page holds */
         Q=8,bad=0,idle=0,watch=0,seen=-1,still=0,dead=false;
     function fail(m){ if(dead) return; dead=true; clearTimeout(idle); clearTimeout(watch); try{ dec&&dec.close(); }catch(e){} post({fail:String(m&&m.message||m)}); }
@@ -108,19 +108,20 @@ window.Film=(function(){
       if(rest===true){ lo=Math.min(lo,A); hi=Math.max(hi,B); } else { lo=A-(dir>0?4:12); hi=B+Q+4; }
       sweep(); if(!on) return free();
       for(var i=A,back=false;i<=B;i++) if(!has[i]&&i<=out&&(rest===true||i===c||((i-c)*dir>0&&Math.abs(i-c)<=12))) back=true;
-      if(back){ run++; fed=0; out=-1; drained=false; }
+      if(back) again();
       feed(); if(rest!==true) idle=setTimeout(plan,160,true);
     }
+    function again(){ run++; fed=0; came=[]; out=-1; drained=false; }
     function need(){ for(var i=Math.max(A,out+1);i<=B;i++) if(!has[i]) return true; return false; }
     function here(){ return fed<N&&S[fed][0]+S[fed][1]<=len; }
 
     function feed(){
       if(dead||!open||!on||!need()) return;
       try{
-        if(!dec||dec.state==='closed'){ dec=new VideoDecoder({output:frame,error:lost}); dec.configure(cfg); run++; fed=0; out=-1; given=got; drained=false; }
+        if(!dec||dec.state==='closed'){ dec=new VideoDecoder({output:frame,error:lost}); dec.configure(cfg); given=got; again(); }
         for(;given-got+conv<Q&&here();fed++,given++) dec.decode(new EncodedVideoChunk({type:fed?'delta':'key',
           timestamp:(run*N+S[fed][2])*us,duration:us,data:buf.subarray(S[fed][0],S[fed][0]+S[fed][1])}));
-        if(fed===N&&!drained){ drained=true; dec.flush().then(feed,function(){}); }
+        if(fed===N&&!drained){ drained=true; (function(r){ dec.flush().then(function(){ if(r===run&&drained) out=N-1; feed(); },function(){}); })(run); }
       }catch(e){ return lost(e); }
       if(!watch) watch=setTimeout(check,120);
     }
@@ -132,13 +133,13 @@ window.Film=(function(){
       feed(); if(!watch) watch=setTimeout(check,120);
     }
     /* out of reach nothing is held, neither frames nor the decoder */
-    function free(){ var d=dec; dec=null; out=-1; fed=0; given=got; try{ if(d&&d.state!=='closed') d.close(); }catch(e){} }
+    function free(){ var d=dec; dec=null; again(); given=got; try{ if(d&&d.state!=='closed') d.close(); }catch(e){} }
     /* a tab left in the background may lose its decoder: a new one is made when a frame is wanted again */
     function lost(e){ free(); if(e&&e.name==='QuotaExceededError') return; if(++bad>3) fail(e); else setTimeout(feed,60); }
 
     function frame(f){
       var k=Math.round(f.timestamp/us),i=k%N,cut=crop; got++; bad=0;
-      if((k-i)/N===run&&i>out) out=i;
+      if((k-i)/N===run) for(came[i]=1;came[out+1];) out++;            /* some browsers have given them out of order */
       if(has[i]||!keep(i)) f.close();
       else { has[i]=1; conv++;
         (cut?createImageBitmap(f,cut.x,0,cut.w,H):createImageBitmap(f)).then(function(p){ f.close(); conv--;
