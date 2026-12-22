@@ -3861,7 +3861,7 @@ var tqFill=async(t,n)=>{let b=await tqTex[n],c=t.image,x=c.getContext("2d");x.pu
 /* pictures are decoded in another thread; Safari before 17 and Firefox before 98 keep the old way */
 var tqUA=navigator.userAgent,tqBmp=!!window.createImageBitmap&&!(/^((?!chrome|android).)*safari/i.test(tqUA)&&+(/Version\/(\d+)/.exec(tqUA)||[0,0])[1]<17)&&!(+(/Firefox\/(\d+)/.exec(tqUA)||[0,99])[1]<98);
 var tqLoad=(u,t)=>new Promise((ok,no)=>{let old=()=>{let i=new Image;i.crossOrigin="anonymous";i.onload=()=>{t.flipY=!0;t.image=i;t.needsUpdate=!0;ok()};i.onerror=no;i.src=u};if(!tqBmp)return old();
-  fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>createImageBitmap(new Blob([b]),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"})).then(b=>{t.flipY=!1;t.image=b;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=!0;ok()}).catch(old)});
+  fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>createImageBitmap(new Blob([b],{type:/jpg$/.test(u)?"image/jpeg":"image/webp"}),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"})).then(b=>{t.flipY=!1;t.image=b;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=!0;ok()}).catch(old)});
 
 /* shaders are built in the driver's own threads and their tables are read one at a time, so no frame waits for one. The light of the room is drawn as soon as its own shaders are there */
 var tqWarm=async(r,scene,cam,caster,env,step)=>{let P=new Xn(r),room=new is,one=new cn(1,1),a=r.getRenderTarget(),fog=scene.fog;P._setSize(256);let q=P._allocateTargets();P._allocateTargets=()=>q;scene.environment=q.texture;scene.environmentIntensity=env;
