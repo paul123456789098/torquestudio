@@ -158,13 +158,14 @@ var film=(function(){
     wish=[];wished={};dest=at0(to);aim=far?i:dest;
     if(far){add(i,St);return}
     if(hero&&turns>=Kt&&Kt){add(P0+turn,0);for(k=1;k<17;k++)turn+k<17&&add(P0+turn+k,0),turn-k>=0&&add(P0+turn-k,0)}
-    else if(Kt&&turns>=Kt&&q<27)for(k=6;k<11;k++)add(P0+k,0);
     for(k=1;k<=60&&(speed||Math.abs(to-q)>.4);k++){
       to=O(to+speed,0,St);a+=(to-a)*kl;q+=(a-q)*ks;
       if(k<late)miss.push(at0(q));else if(k<=16)add(at0(q),COARSE);
       if(k<=later)aim=at0(q)
     }
     add(i,St);miss.forEach(function(m){add(m,COARSE)});add(dest,St);
+    /* возвращаемся на первый экран: там сцена встанет на средний кадр поворота, он и нужен первым */
+    Kt&&turns>=Kt&&!hero&&(dest===0||at0(sc)<27)&&[8,7,9,6,10].forEach(function(m){add(P0+m,0)});
     for(k=1;k<=AHEAD;k++)add(dest+dir*k*Me,COARSE),k%2===0&&add(dest-dir*(k/2)*Me,COARSE)
   }
   /* кроме заказанного остаётся то, что рядом, и то, что лежит между сценой и местом, где она встанет: через эти кадры ещё ехать */
@@ -371,10 +372,10 @@ rep(J, 'Math.abs(k-a[b])>.2&&(a[b]=k,i.style.fontVariationSettings=\'"wght" \'+k
     'Math.abs(k-a[b])>.2&&(z=1,a[b]=k,i.style.fontVariationSettings=\'"wght" \'+k.toFixed(1))}),z||(LP[3].on=0)}),v(),')
 rep(J, 'var f=0;new ResizeObserver(', 'var f=t.clientWidth;new ResizeObserver(')
 # 6.3. Шапка читала scrollY сразу после того, как ScrollTrigger записал стили: ещё один пересчёт вёрстки на каждое событие прокрутки. Положение уже известно
-rep(J, 'addEventListener("scroll",function(){var t=scrollY;if(!(Math.abs(t-It)<6)){', 'addEventListener("scroll",function(){var t=l&&l.scrollTrigger?l.scrollTrigger.scroll():scrollY;if(!(Math.abs(t-It)<6)){')
+rep(J, 'addEventListener("scroll",function(){var t=scrollY;if(!(Math.abs(t-It)<6)){', 'function head(){var t=l&&l.scrollTrigger?l.scrollTrigger.scroll():scrollY;if(!(Math.abs(t-It)<6)){')
 # прокрутить могли раньше, чем собрана сцена (возврат на середину страницы): часы на телефоне прячутся по той же границе, как только она известна
-rep(J, 'It=0;addEventListener("scroll"', 'It=0,ed=!1;function off(){H&&Oe.classList.toggle("is-off",!!(ed&&l&&l.scrollTrigger&&It>l.scrollTrigger.end))}addEventListener("scroll"')
-rep(J, 'if(ue.classList.toggle("is-hidden",e),H){var r=ScrollTrigger.getById("stage");Oe.classList.toggle("is-off",e&&r&&t>r.end)}ue.classList.toggle("is-plate",t>60),It=t}', 'ue.classList.toggle("is-hidden",ed=e),ue.classList.toggle("is-plate",t>60),It=t,off()}')
+rep(J, 'It=0;function head()', 'It=0,ed=!1;function off(){H&&Oe.classList.toggle("is-off",!!(ed&&l&&l.scrollTrigger&&It>l.scrollTrigger.end))}function head()')
+rep(J, 'if(ue.classList.toggle("is-hidden",e),H){var r=ScrollTrigger.getById("stage");Oe.classList.toggle("is-off",e&&r&&t>r.end)}ue.classList.toggle("is-plate",t>60),It=t}},{passive:!0}),', 'ue.classList.toggle("is-hidden",ed=e),ue.classList.toggle("is-plate",t>60),It=t,off()}}addEventListener("scroll",head,{passive:!0}),')
 
 # ============================================================ 7. сборка страницы по частям
 # Было: всё собиралось одним куском, потом разметка пересчитывалась целиком до шести раз (DOMContentLoaded, следующий кадр, шрифты, load дважды).
@@ -392,18 +393,31 @@ function ch(f){CQ.push(f)}
 function sig(){return document.documentElement.scrollHeight+"|"+innerWidth+"|"+innerHeight}
 function inked(){var f=document.fonts;return!f||!f.check||f.check('500 20px "Funnel Display Variable"')&&f.check('500 20px "Geist Variable"')}
 function fit(){ScrollTrigger.tqHold=0,ScrollTrigger.refresh(),ScrollTrigger.sort(),SIG=sig()}
-/* измерить сцену следующим куском */
-function gauge(t){CQ.unshift(function(){t.scrollTrigger.refresh()})}
+/* измерить сцену следующим куском. ScrollTrigger при этом ставит прокрутку сам и запрещает браузеру возвращать её после обновления страницы;
+   разрешал обратно только общий пересчёт, поэтому возвращаем как было сразу же */
+var rest=history.scrollRestoration||"auto";
+function gauge(t){CQ.unshift(function(){t.scrollTrigger.refresh(),ScrollTrigger.clearScrollMemory(rest)})}
+/* несколько кусков подряд, пока не набралось 8 мс (в рамке 4), потом пауза: рамка и прокрутка успевают вклиниться, а готова страница почти так же скоро */
 function build(){
   if(!CQ)return;
-  var f=CQ.shift();
-  /* ошибка в одном куске не должна оставить страницу без остальных: она уходит в консоль, сборка идёт дальше */
-  if(f){try{f()}catch(e){setTimeout(function(){throw e})}plain&&!document.hidden?setTimeout(build,framed?16:0):build();return}
+  var t=performance.now(),f;
+  do{
+    if(!(f=CQ.shift())){last();return}
+    /* ошибка в одном куске не должна оставить страницу без остальных: она уходит в консоль, сборка идёт дальше */
+    try{f()}catch(e){setTimeout(function(){throw e})}
+  }while(!plain||document.hidden||performance.now()-t<(framed?4:8));
+  setTimeout(build,framed?16:0)
+}
+function last(){
   CQ=null;ScrollTrigger.tqHold=0;
   /* шрифты пришли посреди сборки или что-то осталось неизмеренным: тогда общий пересчёт */
   late&&inked()||ScrollTrigger.getAll().some(function(t){return!t.end})?fit():(ScrollTrigger.sort(),ScrollTrigger.update(),fresh(),SIG=sig());
-  off()
+  /* страницу могли поставить на середину раньше, чем появился обработчик: шапка и часы догоняют */
+  head(),off()
 }
+/* после load браузер возвращает прокрутку при ближайшей отрисовке. Общий пересчёт на миг убирает места под сцены, и попади он в этот промежуток,
+   страница встала бы выше: пропускаем отрисовку вперёд */
+function refit(){!plain&&document.readyState==="complete"?requestAnimationFrame(function(){setTimeout(fit,0)}):fit()}
 var o=function(t,e){return(e||document).querySelector(t)},T=
 '''))
 rep(J, 'document.documentElement.classList.add("js"),gsap.registerPlugin(ScrollTrigger);', 'document.documentElement.classList.add("js");')
@@ -443,17 +457,17 @@ rep(J, ';var Tt=o("#copyBtn");', '});var Tt=o("#copyBtn");')
 rep(J, '(function(){var t=o("#play"),e=o("#playChart")', 'ch(function(){var t=o("#play"),e=o("#playChart")')
 rep(J, ',(function(){var t=o("#word"),e=o("#contact")', ',ch(function(){var t=o("#word"),e=o("#contact")')
 rep(J, 'document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){v(),ScrollTrigger.refresh()})})(),addEventListener("load",function(){ScrollTrigger.sort(),ScrollTrigger.refresh()}),window.__sonde={tl:l,st:y}})();', js('''
-inked()||document.fonts.ready.then(function(){v(),CQ?late=1:fit()})
+inked()||document.fonts.ready.then(function(){v(),CQ?late=1:refit()})
 }),
 ch(function(){
   /* стрелка «Keep scrolling» качается, только пока её видно */
   var t=o(".px-hint");
   t&&new IntersectionObserver(function(e){t.classList.toggle("is-away",!e[e.length-1].isIntersecting)},{rootMargin:"80px"}).observe(t)
 }),
-addEventListener("load",function(){CQ||sig()===SIG||fit()});
+addEventListener("load",function(){CQ||sig()===SIG||refit()});
 var go1=0,start=function(){go1||(go1=1,late=inked()?0:1,build())};
 plain&&document.fonts&&document.fonts.ready?(document.fonts.ready.then(start),setTimeout(start,400)):start();
-window.__sonde={get tl(){return l},st:y,film:film}
+window.__sonde={get tl(){return l},get built(){return!CQ},st:y,film:film}
 });
 '''))
 
