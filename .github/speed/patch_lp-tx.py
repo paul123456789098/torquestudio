@@ -63,6 +63,13 @@ js('function rn(E,F,W,Q,O){', 'function rn(E,F,W,Q,O){if(y.tqDry&&y.tqN<=0)retur
 js('_e=rn(E,F,W,Q,O);De.setMaterial(Q,ce);', '_e=rn(E,F,W,Q,O);if(_e===null||y.tqWet&&(_e.tqUsed||y.tqN--<=0||!(_e.tqUsed=++y.tqU)))return;De.setMaterial(Q,ce);')
 js('function w(_){if(--_.usedTimes===0){let x=u.indexOf(_);', 'function w(_){if(--_.usedTimes===0&&!n.tqDry){let x=u.indexOf(_);')
 
+# ------------------------------------------------------------------ shadow map: emptied in full (free on every card), filled only inside the rectangle that "look" sets; the first blur needs no depth buffer
+js('function T_(n,e,t){', 'var tqCut=(n,w)=>{w.tqR&&(n.state.scissor(w.tqR),n.state.setScissorTest(!0))};function T_(n,e,t){')
+js('n.setRenderTarget(z.map),n.clear();let P=z.getViewportCount();', 'n.setRenderTarget(z.map),n.clear(),tqCut(n,z);let P=z.getViewportCount();')
+js('w.mapPass===null&&(w.mapPass=new tt(r.x,r.y))', 'w.mapPass===null&&(w.mapPass=new tt(r.x,r.y,{depthBuffer:!1}))')
+js('n.setRenderTarget(w.mapPass),n.clear(),n.renderBufferDirect(', 'n.setRenderTarget(w.mapPass),n.clear(),tqCut(n,w),n.renderBufferDirect(')
+js('n.setRenderTarget(w.map),n.clear(),n.renderBufferDirect(', 'n.setRenderTarget(w.map),n.clear(),tqCut(n,w),n.renderBufferDirect(')
+
 # ------------------------------------------------------------------ ambient occlusion: every pass through tqGo (rectangles), see "look" below
 for quad, target, k in [('depthDownsampleQuad', 'this.depthDownsampleTarget', 2), ('effectShaderQuad', 'this.writeTargetInternal', 1), ('poissonBlurQuad', 'this.writeTargetInternal', 1),
                         ('accumulationQuad', 'this.accumulationRenderTarget', 1), ('effectCompositerQuad', 'this.outputTargetInternal', 0), ('copyQuad', 't', 0)]:
@@ -130,16 +137,16 @@ function look(sh,ee,he){c.updateMatrixWorld();u.updateMatrixWorld();if(!LM){let 
   if(sh||!EG){let Z=ZM.elements,T=P.shadow.mapSize.x,k=T/18,a=1e9,b2=1e9,x=-1e9,y=-1e9;EG=tqHull(q);SL=fresh?48:0;
     for(let L=0;L<q.length;L+=2)a=Math.min(a,q[L]),x=Math.max(x,q[L]),b2=Math.min(b2,q[L+1]),y=Math.max(y,q[L+1]);
     a=Math.max(0,Math.floor(a-SL-12));b2=Math.max(0,Math.floor(b2-SL-12));x=Math.min(T,Math.ceil(x+SL+12));y=Math.min(T,Math.ceil(y+SL+12));
-    for(let m of[P.shadow.map,P.shadow.mapPass])m.scissor.set(a,b2,Math.max(1,x-a),Math.max(1,y-b2)),m.scissorTest=!0;
+    (P.shadow.tqR||(P.shadow.tqR=new Ht)).set(a,b2,Math.max(1,x-a),Math.max(1,y-b2));
     let n=0,r=SL+12+.13*k;for(let L=0;L<_;L++){let X=PM[L*16+12],Y=PM[L*16+13];if(tqIn(EG,Z[0]*X+Z[4]*Y+Z[12],Z[1]*X+Z[5]*Y+Z[13],r)){PA[n*16+12]=X;PA[n*16+13]=Y;n++}}up(R,n);
     IX.length=0;BY=-9;r=SL+12+se.ballR*k;for(let L=0;L<b.N;L++){let X=ee[L],Y=he[L];Y>BY&&(BY=Y);tqIn(EG,Z[0]*X+Z[4]*Y+Z[12],Z[1]*X+Z[5]*Y+Z[13],r)&&IX.push(L)}
     t.shadowMap.needsUpdate=!0}
   for(let L=0;L<IX.length;L++)XA[L*16+12]=ee[IX[L]],XA[L*16+13]=he[IX[L]];up(X,IX.length);e.ao&&occ(near)}
 /* passes of the occlusion chain, each over the rectangles that need it: 0 full size, 1 half size, 2 half size and as far as the samples reach */
-ze.needsSwap=!1;ze.copyQuad.material.depthTest=!1;ze.tqGo=(r2,T,Q,k)=>{let L=ze.tqL;if(!L){r2.setRenderTarget(T);Q.render(r2);return}for(let q of L[k])T.scissor.set(...q),T.scissorTest=!0,r2.setRenderTarget(T),Q.render(r2);T.scissorTest=!1};
+ze.needsSwap=!1;ze.copyQuad.material.depthTest=!1;ze.tqGo=(r2,T,Q,k)=>{r2.setRenderTarget(T);/* emptied in full: free on every card, and phone and Apple chips then need not read the old contents back */Q!==ze.copyQuad&&r2.clear(!0,!0,!0);for(let q of ze.tqL?ze.tqL[k]:[0])q&&(T.scissor.set(...q),T.scissorTest=!0,r2.setRenderTarget(T)),Q.render(r2);T.scissorTest=!1};
 /* the pass wants to know where glass covers a pixel: only its alpha (1) is read, so the pane is drawn flat instead of with the full glass shader. The second mask, for see-through things that write depth, is always empty here: one texel, cleared once */
 let GM=new _s({color:0,depthWrite:!1}),GC=new Ye;ze.tqMask=r2=>{let a=r2.getClearAlpha(),F=ze.transparencyRenderTargetDWFalse,T=ze.transparencyRenderTargetDWTrue,D=ze.depthCopyPass,m=z.material;r2.getClearColor(GC);r2.setClearColor(0,0);if(!ze.tqC)ze.tqC=!t.tqDry,r2.setRenderTarget(T),r2.clear(!0,!0,!0);
-  D.material.uniforms.depthTexture.value=ze.depthTexture;z.material=GM;ze.tqGo(r2,F,{render(){r2.clear(!0,!0,!0);D.render(r2);r2.render(z,c)}},0);z.material=m;r2.setClearColor(GC,a)};
+  D.material.uniforms.depthTexture.value=ze.depthTexture;z.material=GM;ze.tqGo(r2,F,{render(){D.render(r2);r2.render(z,c)}},0);z.material=m;r2.setClearColor(GC,a)};
 /* Start without a freeze.
    1 the prefilter and one frame run "dry": every shader is handed to the driver at once, with the very keys the real frames use, nothing is drawn; the driver compiles in its own threads. Where it has none for this (Firefox), three programs at a time.
    2 the uniform tables are read one program at a time.
