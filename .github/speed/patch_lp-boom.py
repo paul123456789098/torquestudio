@@ -33,6 +33,7 @@ LOAD
 PAGE
   D1 the scenes go on living under the open mobile menu, but are not painted.
   D2 canvases are re-allocated only when their size really changes.
+  D3 the nine strips of the 3x3 slot kept a zero blur for ever, an extra buffer each on every composed frame.
 
 Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
 """
@@ -339,6 +340,9 @@ Rl(r,''', 'S1 warm-up')
     r('Ve.mat.map=X,Ve.mat.emissiveMap=X,Ve.mat.needsUpdate=!0)', 'Ve.mat.map=X,Ve.mat.emissiveMap=X)', 'G5 both atlases use the same shader')
     r('Ve.mesh.rotation.x=Ve.angle}),g&&mt&&!$e&&!O){', 'Ve.mesh.rotation.x=Ve.angle}),Ge=Ge&&tqMoved(last,[_.rotation.x,_.rotation.y,g?g.rotation.x:0,...D.flatMap(Ve=>[Ve.angle,Ve.mat.map===U.tex?1:0])]),g&&mt&&!$e&&!O){if(!hOn||Ge){hOn=!0;', 'G5 a reel at rest is not painted again')
     r('+46+"px",s.classList.add("on")}else s.classList.remove("on");Ge&&l.render(c,h)})', '+46+"px",s.classList.add("on")}}else hOn=!1,s.classList.remove("on");Ge&&l.render(c,h)})', 'G5 hint')
+
+    # ---- 3x3 slot
+    r('{filter:"blur(6px)"},{filter:"blur(0px)",duration:u*.85,ease:"power3.in"}', '{filter:"blur(6px)"},{filter:"blur(0px)",duration:u*.85,ease:"power3.in",clearProps:"filter"}', 'D3 no filter left on the nine strips once they stand')
 
     # ---- coins with numbers
     r('s=Cl(e),o=new ws,a=new mo(s),l=new Ud,', 'NR=tqNear(r,tqReel),s=(await tqPaint,await tqTick(),await tqTick(),Cl(e)),o=new ws,a=new mo(s),l=new Ud,', 'S3 coins context')
