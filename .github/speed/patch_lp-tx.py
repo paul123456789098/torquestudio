@@ -4,26 +4,29 @@
 Nothing here changes what is drawn. What was wrong, by size of the waste, and what each patch does:
 
 SCENE, EVERY FRAME
-  1 the 2048x2048 shadow map was filled and blurred twice (12 samples a pixel) in full, while the camera sees 4-20% of the
-    board: on a phone that was 85% of all pixels worked on. Now only the part a visible point can read is filled ("look").
+  1 the 2048x2048 shadow map was filled and blurred twice (12 samples a pixel) in full, while the camera sees 4-25% of it:
+    on a phone that was 85% of all pixels worked on. Now only the part a visible point can read is filled ("look").
   2 473 pins and 240 balls (1.1 million triangles, shadow included) were drawn wherever the camera stood. Now only those that
     can be seen or throw a shadow into view.
   3 the 21 dividers and 2 funnel bars were 23 draws, twice. Now 2; corners of all bars are stored once instead of 4-6 times.
+    The frame bars stay separate: their faces lie in one plane where they cross, and one mesh would change the corners.
   4 ambient occlusion (desktop) ran 10 passes over the whole screen and is then blended out behind the glass, which covers
     almost everything. Now its passes run over the visible frame bars only, and not at all when none is in view. A second
     full-size mask that is always empty became one texel; the composer's second full-size buffer is no longer needed.
 START
   5 32 shaders were compiled and linked inside the first frame. Now a "dry" frame hands them all to the driver at once, the
-    driver compiles in its own threads, and the uniform tables are read one program at a time before the first real frame.
-  6 the headline waited for all that. Now it only waits for its fonts; the scene is built after it has been painted.
+    driver compiles in its own threads, the uniform tables are read one program at a time, and the first real draws (which
+    make the driver finish a program) go two at a time, before the canvas is shown.
+  6 the headline waited for all that, and for the whole script. Now it only waits for its fonts.
   7 the recording of the balls (worker) does 40% less work for the same numbers, bit for bit.
 LOAD
-  8 six fonts (base64) and 920 KB of script sat in the page, fonts in front of the text. Now files: the page itself is 12 KB
-    with gzip, the script compiles off the main thread, four faces are preloaded. No jump: the desktop menu and the headline
-    appear when their faces are there.
+  8 six fonts (base64) and 920 KB of script sat in the page, fonts in front of the text. Now files: the page itself is 13 KB
+    with gzip, the script compiles off the main thread, the faces of the first screen are preloaded. No jump: the menu and
+    the headline appear when their faces are there. The 64 KB noise table of the occlusion pass is a file only desktops get.
 PAGE
   9 the logo rows read layout and moved in every frame, even far off screen; the chapter texts were rewritten in every frame;
     the menu colour, the events rail and the word-by-word paragraph read layout or touched 110 elements on every scroll step.
+ 10 when a slow device lowers the sharpness, the canvas was resized (emptied) right after drawing: one black frame, up to four times.
 """
 import base64, hashlib, re
 D = 'lp/site/tx/'
@@ -154,11 +157,11 @@ nr.st=Ze.create({trigger:C0,start:"top top",end:"bottom bottom",onUpdate:I=>{nr.
 let tp=-1,tm;tqFonts.then(()=>wr.ticker.add(()=>{let N=nr.p,I=Pr();(N!==tp||I!==tm)&&(tp=N,tm=I,pE(N));N>=ls-.03&&sl(I||Qs>=0?Math.max(0,Qs):mE(N))}));
 let g=0,v=0;addEventListener("pointermove",I=>{g=I.clientX/innerWidth-.5,v=I.clientY/innerHeight-.5});
 await tqPaint;let r;try{r=await M0(n,{sim:t,dof:!e,ao:!e,noise:nz,coralDiv:!0,dpr:e?1.5:2,aoHalf:!0})}catch(I){console.error(I);return}e&&(r.ao.enabled=!1);let s=new Float32Array(t.N),a=new Float32Array(t.N),o=0,l=0;function c(){o=n.clientWidth,l=n.clientHeight,r.resize(o,l)}c();let u=innerWidth;addEventListener("resize",()=>{e&&innerWidth===u||(u=innerWidth,(n.clientWidth!==o||n.clientHeight!==l)&&(c(),x=!0))});
-let f=R0(0,o/l),h={pos:f.pos.clone(),tgt:f.tgt.clone(),obj:f.obj.clone(),fov:f.fov,ry:f.ry,fr:f.fr,t:0},d=0,m=0,p=0,S=!0,M=16,y=Math.min(devicePixelRatio,e?1.5:2);new IntersectionObserver(([I])=>{S=I.isIntersecting},{rootMargin:"100px"}).observe(C0);let C=new G,w=new G(0,1,0),T=new G,b=!0,_,x=!0,zk="",zn=0,R={t:-1,x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:0,ry:0};
+let f=R0(0,o/l),h={pos:f.pos.clone(),tgt:f.tgt.clone(),obj:f.obj.clone(),fov:f.fov,ry:f.ry,fr:f.fr,t:0},d=0,m=0,p=0,S=!0,M=16,y=Math.min(devicePixelRatio,e?1.5:2);new IntersectionObserver(([I])=>{S=I.isIntersecting},{rootMargin:"100px"}).observe(C0);let C=new G,w=new G(0,1,0),T=new G,b=!0,_,x=!0,zk="",zn=0,zy=0,R={t:-1,x:0,y:0,z:0,tx:0,ty:0,tz:0,fov:0,ry:0};
 try{await r.warm()}catch(I){console.error(I)}
 _=performance.now();wr.ticker.add(()=>{let I=performance.now(),B=Math.min(.05,(I-_)/1e3);if(_=I,!i.work(window.__recMs||(e?4:6))&&i.n<2)return;let N=nr.p,V=N;N>=ls-.03&&(Pr()||Qs>=0)&&(V=ls+Math.max(0,Qs)*qa);if(!S&&!b)return;/* long at rest and nothing new since: not even the sums */let key=V+"|"+g+"|"+v+"|"+i.n+"|"+(N<.03&&d<12);if(key!==zk||x||window.__jump)zk=key,zn=0;else if(zn>240&&!(N<.03&&d<12))return;d=Math.min(12,d+B*(N<.03?.4:0));let k=Math.min(40,uE(V)+d*(1-V)),X=b||window.__jump;window.__jump=!1,h.t=X?k:h.t+(k-h.t)*Math.min(1,B*6);let q=i.at(h.t,s,a);let z=R0(V,o/l),K=X?1:Math.min(1,B*4.2);b=!1,h.pos.lerp(z.pos,K),h.tgt.lerp(z.tgt,K),h.obj.lerp(z.obj,K),h.fov+=(z.fov-h.fov)*K,h.ry+=(z.ry-h.ry)*K,h.fr+=(z.fr-h.fr)*K,m+=(g-m)*.04,p+=(v-p)*.04;let P=h.pos.distanceTo(h.tgt);C.subVectors(h.tgt,h.pos).cross(w).normalize(),r.camera.position.copy(h.pos).addScaledVector(C,m*P*.035).addScaledVector(w,-p*P*.025),r.camera.fov=h.fov,r.camera.updateProjectionMatrix(),r.camera.lookAt(h.tgt),r.board.rotation.y=h.ry,r.dof&&(r.dof.cocMaterial.worldFocusDistance=r.camera.position.distanceTo(h.obj),r.dof.cocMaterial.worldFocusRange=h.fr*2.2);
 /* q is the moment really shown (the recording may still be shorter than asked): nothing new to show, nothing drawn */
-let re=r.camera.position,Ae=1e-5,sh=x||Math.abs(q-R.t)>1e-4||Math.abs(h.ry-R.ry)>1e-5;if(sh||Math.abs(re.x-R.x)>Ae||Math.abs(re.y-R.y)>Ae||Math.abs(re.z-R.z)>Ae||Math.abs(h.tgt.x-R.tx)>Ae||Math.abs(h.tgt.y-R.ty)>Ae||Math.abs(h.fov-R.fov)>1e-4)zn=0,r.look(sh,s,a),Object.assign(R,{t:sh?q:R.t,x:re.x,y:re.y,z:re.z,tx:h.tgt.x,ty:h.tgt.y,tz:h.tgt.z,fov:h.fov,ry:sh?h.ry:R.ry}),x=!1,r.render(),window.__frames=(window.__frames||0)+1,M=M*.92+(performance.now()-I)*.08,M>30&&y>1&&(y=Math.max(1,y-.25),r.renderer.setPixelRatio(y),c(),M=16,x=!0),n.classList.contains("is-on")||requestAnimationFrame(()=>n.classList.add("is-on"));else zn++}),window.__world={S:r,rec:i,cur:h,W:nr,get dirty(){return x},set dirty(I){x=I}}})();
+let re=r.camera.position,Ae=1e-5,sh=x||Math.abs(q-R.t)>1e-4||Math.abs(h.ry-R.ry)>1e-5;if(sh||Math.abs(re.x-R.x)>Ae||Math.abs(re.y-R.y)>Ae||Math.abs(re.z-R.z)>Ae||Math.abs(h.tgt.x-R.tx)>Ae||Math.abs(h.tgt.y-R.ty)>Ae||Math.abs(h.fov-R.fov)>1e-4)zn=0,/* a new size empties the canvas: so it is set right before drawing, not after (that showed one black frame) */zy&&(zy=0,r.renderer.setPixelRatio(y),c()),r.look(sh,s,a),Object.assign(R,{t:sh?q:R.t,x:re.x,y:re.y,z:re.z,tx:h.tgt.x,ty:h.tgt.y,tz:h.tgt.z,fov:h.fov,ry:sh?h.ry:R.ry}),x=!1,r.render(),window.__frames=(window.__frames||0)+1,M=M*.92+(performance.now()-I)*.08,M>30&&y>1&&(y=Math.max(1,y-.25),M=16,x=!0,zy=1),n.classList.contains("is-on")||requestAnimationFrame(()=>n.classList.add("is-on"));else zn++}),window.__world={S:r,rec:i,cur:h,W:nr,get dirty(){return x},set dirty(I){x=I}}})();
 '''.replace('@@NOISE@@', NOISE), '019286ed')
 
 # ------------------------------------------------------------------ the recording of the balls (in a worker): same numbers to the last bit, 40% less work
