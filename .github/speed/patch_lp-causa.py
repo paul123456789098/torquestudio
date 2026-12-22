@@ -72,7 +72,6 @@ c.r('background:rgba(252,252,251,.93);backdrop-filter:blur(18px);-webkit-backdro
     'background:rgba(252,252,251,.93);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 40px 80px -40px rgba(60,30,10,.6);font-size:13px;transition:opacity .5s,transform .7s var(--ease),backdrop-filter 0s .5s,-webkit-backdrop-filter 0s .5s;pointer-events:none}', 'B')
 c.r('.w.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}',
     '.w.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:opacity .5s,transform .7s var(--ease)}\n'
-    '.final__bg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform-origin:50% 60%}\n'
     '.tq-nb{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\n'
     '.tq-off,.tq-off *,.tq-off::before,.tq-off *::before{animation-play-state:paused!important}', 'B A')
 c.cut('.grain{position:fixed;', '\n/* photographed garden */', '', 'G')
@@ -99,28 +98,32 @@ j.r('Wi.on("scroll",I.update),vt.ticker.add(s=>Wi.raf(s*1e3)),vt.ticker.lagSmoot
 REEL = r"""/* A film by frames. Seeking a <video> empties the decoder and decodes again from the last key frame (4-12 frames) for every picture. Here the browser's own decoder (WebCodecs) gets only the frames
    between the last picture and the next one. While the film moves, a canvas lying exactly on the <video> shows them; when it stands, the <video> is put on the same frame and the canvas goes away.
    The files do not say how their colours are coded, so the <video>'s own guess (it goes by the height) is read from it and given to the decoder.
-   Any trouble, or no WebCodecs: the <video> is seeked, as before. ?seek in the address switches this off */
+   Any trouble, or no WebCodecs: the <video> is seeked, as before. For checking: ?seek in the address switches this off, ?hold leaves the canvas on when the film stands */
 var tqVD=!/[?&]seek\b/.test(location.search)&&navigator.userAgentData&&self.VideoDecoder&&self.EncodedVideoChunk?VideoDecoder.isConfigSupported({codec:"avc1.64001f",codedWidth:1280,codedHeight:720}).then(r=>r.supported,()=>!1):Promise.resolve(!1);
 var tqCut=ab=>{let d=new DataView(ab),B={},ty=o=>String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7)),w=(o,e)=>{for(let n;o+8<=e&&(n=d.getUint32(o))>7;o+=n){let t=ty(o);/^(moov|trak|mdia|minf|stbl)$/.test(t)?w(o+8,o+n):t==="stsd"?w(o+16,o+n):t==="avc1"?(B.w=d.getUint16(o+32),B.h=d.getUint16(o+34),w(o+86,o+n)):B[t]=o+8}};w(0,ab.byteLength);
   let U=(k,i)=>d.getUint32(B[k]+i*4),n=U("stsz",2),S=[],K=[],c=U("stco",1),r=U("stsc",1),a=0;if(U("stsz",1)||!B.avcC)throw 0;let ks=new Set;for(let i=0,m=U("stss",1);i<m;i++)ks.add(U("stss",2+i)-1);
   for(let k=0,p=0;k<c;k++){for(;a<r&&U("stsc",2+a*3)<=k+1;a++)p=U("stsc",3+a*3);for(let o=U("stco",2+k),i=0;i<p&&S.length<n;i++){let j=S.length;K.push(ks.has(j)?j:K[j-1]);S.push([o,U("stsz",3+j)]);o+=S[j][1]}}
   let x=B.avcC,z=d.getUint32(x-8)-8,D=new Uint8Array(ab,x,z).slice();return{S,K,w:B.w,h:B.h,cfg:{codec:"avc1."+[1,2,3].map(i=>D[i].toString(16).padStart(2,"0")).join(""),codedWidth:B.w,codedHeight:B.h,description:D,optimizeForLatency:!0}}};
-var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,wait=0,cv=null,cx=null,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
+var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,wait=0,cv=null,cx=null,W=0,H=0,D=1,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
   stop=()=>{drop();q=[];last=-1;if(dec){let x=dec;dec=null;x.state!=="closed"&&x.close()}},
   fail=()=>{stop();++bad>2&&(R.dead=!0,R.hide())},
   open=()=>{if(!m.cfg.colorSpace){let f=new VideoFrame(v);m.cfg.colorSpace=f.colorSpace.toJSON();f.close()}let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();wait=0;drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
   feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}wait||(at=performance.now());last=b};
+  /* the canvas is laid exactly where the browser lays the picture of the <video>: its size is rounded to whole device pixels first, then its corner */
+  let fit=()=>{if(!cv||!W)return;let c=getComputedStyle(v),p=c.objectPosition.split(" ").map(parseFloat),o=c.transformOrigin.split(" ").map(parseFloat),z=Math.max(W/m.w,H/m.h),w=m.w*z,h=m.h*z,x=Math.round((W-w)*p[0]/100)/D,y=Math.round((H-h)*p[1]/100)/D;
+    Object.assign(cv.style,{position:"absolute",inset:"auto",left:x+"px",top:y+"px",width:Math.round(w)/D+"px",height:Math.round(h)/D+"px",maxWidth:"none",objectFit:"fill",transformOrigin:o[0]-x+"px "+(o[1]-y)+"px"})};
+  new ResizeObserver(L=>{let e=L[L.length-1],z=e.devicePixelContentBoxSize,q;z&&(W=z[0].inlineSize,H=z[0].blockSize,q=W/e.contentRect.width,D=Math.abs(q-devicePixelRatio)<.01?devicePixelRatio:q||1,fit())}).observe(v,{box:"device-pixel-content-box"});
   R.style=(k,x)=>{cv&&(cv.style[k]=x)};R.on=()=>on;
   R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden");clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
   /* one step of the page's clock: draw what has come, ask for what is missing. b: the frame the <video> stands on. True while the wanted frame k is not on the canvas */
-  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||(cv=document.createElement("canvas"),cv.width=m.w,cv.height=m.h,cv.className=v.className,cv.setAttribute("aria-hidden","true"),cv.style.cssText=v.style.cssText,cx=cv.getContext("2d",{alpha:!1}),v.after(cv));cx.drawImage(f,0,0,m.w,m.h);shown=i;on||(on=!0,cv.style.visibility="")}drop()}
+  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(!W){drop();return!0}if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||(cv=document.createElement("canvas"),cv.width=m.w,cv.height=m.h,cv.className=v.className,cv.setAttribute("aria-hidden","true"),cv.style.cssText=v.style.cssText,cx=cv.getContext("2d",{alpha:!1}),v.after(cv),fit());cx.drawImage(f,0,0,m.w,m.h);shown=i;on||(on=!0,cv.style.visibility="")}drop()}
     if(shown===k&&on)return!1;dec||open();let key=m.K[k];/* nothing has come for 20 steps of the page and 400 ms: some decoders keep their last pictures back until they are asked. Ask; the second time leave this film to the <video> */
     let w=q.length&&++wait>20?performance.now()-at:0;if(w>3e3){fail();return!0}
     if(w>400&&last>=0){last=-1;wait=0;dec.flush().catch(()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
     if(q.includes(k)||q.length>4)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
   return R};
 /* the film stands: the <video> goes to the frame on the canvas, and when that frame is on the screen the canvas is hidden */
-var tqSync=s=>{let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
+var tqHold=/[?&]hold\b/.test(location.search),tqSync=s=>{if(tqHold)return;let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
 var tqSty=(s,k,x)=>{s.el.style[k]=x,s.f&&s.f.style(k,x)};
 """
 j.r('vt.registerPlugin(I);var F=(s,t=document)=>t.querySelector(s),', 'vt.registerPlugin(I);' + HELP + REEL + 'var F=(s,t=document)=>t.querySelector(s),', 'helpers')
