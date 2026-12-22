@@ -4870,7 +4870,7 @@ var tqO={},tqOwn=(m,k)=>k===void 0?m:tqO[k+m.uuid]||(tqO[k+m.uuid]=m.clone());
 /* made before the scene's own faces: three.js draws in the order of material ids, and where two parts of a coin touch, the later one is seen */
 var tqSet=k=>{k===void 0||al.traverse(o=>{o.isMesh&&o.material.name!=="enamel"&&tqOwn(o.material,k)})};
 /* the same rim without the triangles nobody can see. In the stack: the underside, up to 0.925 of the radius, which lies on the coin below. Among the backers, whose coins always face the camera: all behind the outer wall */
-var tqCut=(g,gone)=>{let p=g.attributes.position,i=g.index.array,k=[];for(let t=0;t<i.length;t+=3){let r=0,y=0;for(let c=0;c<3;c++){let v=i[t+c];r+=Math.hypot(p.getX(v),p.getZ(v));y+=p.getY(v)}gone(r/3,y/3)||k.push(i[t],i[t+1],i[t+2])}let n=new Mn;for(let a in g.attributes)n.setAttribute(a,g.attributes[a]);n.setIndex(new fn(new i.constructor(k),1));return n};
+var tqCut=(g,gone)=>{let p=g.attributes.position,q=p.count,R=new Float64Array(q),Y=new Float64Array(q),i=g.index.array,k=new i.constructor(i.length),c=0;for(let v=0;v<q;v++){let x=p.getX(v),z=p.getZ(v);R[v]=Math.sqrt(x*x+z*z);Y[v]=p.getY(v)}for(let t=0;t<i.length;t+=3){let a=i[t],b=i[t+1],d=i[t+2];gone((R[a]+R[b]+R[d])/3,(Y[a]+Y[b]+Y[d])/3)||(k[c++]=a,k[c++]=b,k[c++]=d)}let n=new Mn;for(let a in g.attributes)n.setAttribute(a,g.attributes[a]);n.setIndex(new fn(k.slice(0,c),1));return n};
 /* lying coins whose neighbour above is set off so far that a sliver of the relief shows (measured for every pair) */
 var tqPeep=new Set([15,16,18,19,22,25,28,31,34,37,40,43,44,46,47,49,50]);
 /* depth material of a scene's shadow, compiled ahead like the others */
