@@ -19,6 +19,8 @@ EVERY FULL FRAME (scroll, reels, drag)
      page's own merging step never joined them. Now one mesh per look: 97 draws -> 52 together with F2. The grill stays
      apart (its pattern follows the part's own coordinates), buttons, lamps, reels and glass too (they move or change).
   F2 the 16 glows are one mesh instead of 16 sprites: same positions, colours and blending.
+  F4 only the camera moves on scroll, yet the position of every object was worked out again; now only when the machine is
+     turned, a reel spins or a button is pressed.
   F3 the floor and the hall were drawn before the machine that covers them; now after it, so covered pixels are not shaded.
 START
   S1 the shaders were started ahead, but the first frame waited for them on the main thread. Now the page waits for the
@@ -69,7 +71,7 @@ const tex=new Set(JSON.parse(KEEP)); // materials with a texture: only these rea
 LIB = r'''/* what is drawn and when */
 var tqOn=1,tqZ=0,tqD=1,tqN=0,tqS=[],tqA=null,tqV=-1,tqT=[],tqL=null,tqTop=null,
 /* a value the picture depends on: if it changed, the next frame is drawn in full */
-tqC=v=>{tqS[tqN]!==v&&(tqS[tqN]=v,tqD=1);tqN++},
+tqC=v=>{let c=tqS[tqN]!==v;c&&(tqS[tqN]=v,tqD=1);tqN++;return c},
 /* the frame loop sleeps while nothing moves; this starts it again */
 tqW=()=>{tqOn||(tqOn=tqZ=1,requestAnimationFrame(Ch))},
 /* a message, because chained timers are clamped to 4 ms */
@@ -168,10 +170,10 @@ def main():
 
     # ---- the frame
     r('t=Math.min(Kx.getDelta(),.05),n=performance.now()/1e3;', 't=Kx.getDelta(),n=performance.now()/1e3;t=tqZ?1/60:Math.min(t,.05);tqZ=0;', 'R2 first step after sleep')
-    r('for(let h in s)lt[h]=sn(lt[h],s[h],r);yn||(po+=Nr,Nr*=.93,Math.abs(Nr)<4e-4&&(po*=1-t*.35)),', 'let tqQ=!yn;for(let h in s)lt[h]=sn(lt[h],s[h],r),Math.abs(lt[h]-s[h])<1e-5?lt[h]=s[h]:tqQ=!1;yn||(po+=Nr,Nr*=.93,Math.abs(Nr)<4e-4&&(po*=1-t*.35),Math.abs(Nr)<1e-6&&(Nr=0,Math.abs(po)<1e-5&&(po=0))),', 'R3 arrive')
-    r('for(let h=mo.length-1;h>=0;h--){', 'mo.length&&(tqD=1);for(let h=mo.length-1;h>=0;h--){', 'R1 pressed buttons')
+    r('for(let h in s)lt[h]=sn(lt[h],s[h],r);yn||(po+=Nr,Nr*=.93,Math.abs(Nr)<4e-4&&(po*=1-t*.35)),', 'let tqQ=!yn;for(let h in s)lt[h]=sn(lt[h],s[h],r),Math.abs(lt[h]-s[h])<1e-5?lt[h]=s[h]:tqQ=!1;yn||(po+=Nr,Nr*=.93,Math.abs(Nr)<4e-4&&(po*=1-t*.35),Math.abs(Nr)<1e-6&&(Nr=0,Math.abs(po)<3e-5&&(po=0))),', 'R3 arrive')
+    r('for(let h=mo.length-1;h>=0;h--){', 'let tqM=mo.length>0;tqM&&(tqD=1);for(let h=mo.length-1;h>=0;h--){', 'R1 pressed buttons')
     r('let l=performance.now();qt.render(mn,rn),Rh+=performance.now()-l,Th+=performance.now()-e,bo++,requestAnimationFrame(Ch)}',
-      'tqN=0;for(let h in lt)tqC(lt[h]);tqC(po);tqC(Nh.value);for(let h of Mo)h.m!==tqL&&tqC(h.m.emissiveIntensity);for(let h of ki)tqC(h.o.rotation.x);Et&&(tqC(Et.emissiveIntensity),tqC(Et.emissiveMap));for(let h of tqT)tqC(h.version);'
+      'tqN=0;for(let h in lt)tqC(lt[h]);tqM=tqC(po)||tqM;tqC(Nh.value);for(let h of Mo)h.m!==tqL&&tqC(h.m.emissiveIntensity);for(let h of ki)tqM=tqC(h.o.rotation.x)||tqM;mn.matrixWorldAutoUpdate=tqM;Et&&(tqC(Et.emissiveIntensity),tqC(Et.emissiveMap));for(let h of tqT)tqC(h.version);'
       'let l=performance.now(),u=tqL?tqL.emissiveIntensity:0,d=tqD;if(d)tqGlow(),qt.render(mn,rn),tqD=0,tqA=null,tqV=u;else{tqA=tqA||tqArea();u!==tqV&&(tqA.w&&(tqGlow(),tqPart(tqA)),tqV=u)}'
       'Rh+=performance.now()-l,Th+=performance.now()-e,bo++;'
       'd||!tqQ||Nr||po||mo.length||fi>0||Dr.busy||!(af||Ir)||o<2.1||tqA.w||ki.some(h=>h.t0!==void 0)?requestAnimationFrame(Ch):tqOn=0}', 'R1 R2 draw what changed')
