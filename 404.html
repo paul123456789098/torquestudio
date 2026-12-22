@@ -119,7 +119,7 @@ body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:non
   function scale(){ var d=Math.min(window.devicePixelRatio||1,1.25); return (!fine||innerWidth<=880)?Math.min(d,1)*0.26:d*0.4; }
   function rs(){var sc=scale(),w=Math.max(2,(innerWidth*sc)|0),h=Math.max(2,(innerHeight*sc)|0);cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
   rs();
-  var mx=innerWidth/2,my=innerHeight/2; addEventListener('pointermove',function(e){ mx=e.clientX; my=e.clientY; },{passive:true});
+  var mx=innerWidth/2,my=innerHeight/2; addEventListener('pointermove',function(e){ if(!e.clientX&&!e.clientY&&!e.movementX&&!e.movementY) return; mx=e.clientX; my=e.clientY; },{passive:true});
   var muX=0.5,muY=0.5,t0=performance.now(),minDt=isMob?66:41,lastF=0,lastF2=0,tt=0;
   function draw(){ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,tt);gl.uniform2f(uM,muX,muY);gl.drawArrays(gl.TRIANGLES,0,3); }
   addEventListener('resize',function(){ rs(); draw(); });
@@ -138,7 +138,7 @@ body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:non
    What is behind: the background (__fl, 24 times a second) and the digits when they reach the bar (__dg, called by 404.js after each of their frames).
    Live glass comes back while text of the page is under the bar. ?pic=off: always live. .github/speed/patch_404.py */
 (function(){
-  var W=window,D=document,Q=location.search,R=D.documentElement,nav=D.querySelector('.nav'),f=D.getElementById('fluid');
+  var W=window,D=document,Q=location.search+(W.__q404||''),R=D.documentElement,nav=D.querySelector('.nav'),f=D.getElementById('fluid');
   if(!W.__fl||!(W.chrome||/Chrome\//.test(navigator.userAgent))||!('filter' in CanvasRenderingContext2D.prototype)||/[?&]pic=off\b/.test(Q)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if(!/[?&]pic=on\b/.test(Q)&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(W.__fl.card)) return;   /* no video card: copying a picture is dearer there than the filter */
   var p3=matchMedia('(color-gamut:p3)'),box=D.createElement('i'),S,T,K,G,w,h,s,m,nx,ny,sw,sh,on=0,hit=0,txt=[].slice.call(D.querySelectorAll('main>*:not(.stage),footer>*'));
@@ -163,7 +163,7 @@ body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:non
   /* c: the canvas of the digits; x,y,cw,ch: its place in the window; t,b: from where to where the digits are now */
   W.__dg=function(c,x,y,cw,ch,t,b){
     var o=hit; hit=t<ny+h&&b>ny; if(!on||!hit&&!o) return;
-    if(hit){ var k=sw/w,q=sh/h; g=G||(G=cv(sw,sh)),z=S;
+    if(hit){ var k=sw/w,q=sh/h,g=G||(G=cv(sw,sh)),z=S;
       g.drawImage(S.canvas,0,0); g.imageSmoothingQuality='medium'; g.drawImage(c,(x-nx)*k,(y-ny)*q,cw*k,ch*q); S=g; paint(); S=z; }
     else paint();
   };
@@ -173,6 +173,6 @@ body.grabbing,body.grabbing *{-webkit-user-select:none!important;user-select:non
   p3.addEventListener&&p3.addEventListener('change',function(){ size(); on=0; look(); });
 })();
 </script>
-<script type="module" src="/404.js?v=eeda7a2c"></script>
+<script type="module" src="/404.js?v=d028b3e2"></script>
 </body>
 </html>

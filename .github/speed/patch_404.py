@@ -10,17 +10,19 @@ The page (404.html)
       the same numbers is now drawn by the same engine (canvas filter) into a small picture under the bar, when one of these two has changed.
       Live glass stays where the picture has no proof or no use: other browsers, no video card, reduced motion, and while text of the page is under the bar.
   G2  the background is drawn again at once after a change of the window (the canvas is cleared by it; with reduced motion it stayed black)
+  G4  the bright spot of the background does not go to the corner after a pointer that is not there (Chrome reports one at 0,0 when an element changes its size)
   G3  the three fonts of the first screen are asked for together with the style sheet
 The digits (404.js)
   D1  the canvas of the digits is as big as the digits with their whole swing, not as the window (a spin by hand opens it to the window, as before).
       The camera is cut to the same place (setViewOffset), on whole pixels, so every pixel is computed as it was.
-  D2  shaders are linked by the driver in the background, all at once, and the page does not stand and wait for them; the brushed-metal picture is
+  D2  the digits start after the first paint of the page. Shaders are linked by the driver in the background, all at once, and the page does not stand and wait for them; the brushed-metal picture is
       painted in slices in the meantime; textures go to the card before the first frame
   D3  the swing goes by the number of screen frames that have passed: a missed frame no longer slows it down. At a full frame rate the steps are the same
   D4  reduced motion: a frame is drawn when something has changed (a spin, a scroll, a new size), not 60-120 times a second
   D5  no stencil buffer (nothing uses it), no checks of shader logs, buffers used only to prepare the light are given back
   X   parts of three.js that this page never runs are cut out (see CUTS)
-Address switches for comparison on a real video card: ?pic=off (live glass), ?box=off (canvas of the whole window), ?pic=on (the picture even without a video card)."""
+Address switches for comparison on a real video card: ?pic=off (live glass), ?box=off (canvas of the whole window), ?pic=on (the picture even without a video card).
+Where the address cannot be changed (a page run from a branch by a harness): window.__q404 = '?pic=off' before the page starts."""
 import hashlib, os, re, sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -55,7 +57,7 @@ GLASS = r'''<script>
    What is behind: the background (__fl, 24 times a second) and the digits when they reach the bar (__dg, called by 404.js after each of their frames).
    Live glass comes back while text of the page is under the bar. ?pic=off: always live. .github/speed/patch_404.py */
 (function(){
-  var W=window,D=document,Q=location.search,R=D.documentElement,nav=D.querySelector('.nav'),f=D.getElementById('fluid');
+  var W=window,D=document,Q=location.search+(W.__q404||''),R=D.documentElement,nav=D.querySelector('.nav'),f=D.getElementById('fluid');
   if(!W.__fl||!(W.chrome||/Chrome\//.test(navigator.userAgent))||!('filter' in CanvasRenderingContext2D.prototype)||/[?&]pic=off\b/.test(Q)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if(!/[?&]pic=on\b/.test(Q)&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(W.__fl.card)) return;   /* no video card: copying a picture is dearer there than the filter */
   var p3=matchMedia('(color-gamut:p3)'),box=D.createElement('i'),S,T,K,G,w,h,s,m,nx,ny,sw,sh,on=0,hit=0,txt=[].slice.call(D.querySelectorAll('main>*:not(.stage),footer>*'));
@@ -80,7 +82,7 @@ GLASS = r'''<script>
   /* c: the canvas of the digits; x,y,cw,ch: its place in the window; t,b: from where to where the digits are now */
   W.__dg=function(c,x,y,cw,ch,t,b){
     var o=hit; hit=t<ny+h&&b>ny; if(!on||!hit&&!o) return;
-    if(hit){ var k=sw/w,q=sh/h; g=G||(G=cv(sw,sh)),z=S;
+    if(hit){ var k=sw/w,q=sh/h,g=G||(G=cv(sw,sh)),z=S;
       g.drawImage(S.canvas,0,0); g.imageSmoothingQuality='medium'; g.drawImage(c,(x-nx)*k,(y-ny)*q,cw*k,ch*q); S=g; paint(); S=z; }
     else paint();
   };
@@ -98,6 +100,7 @@ h.rep("minDt=isMob?66:41,lastF=0,lastF2=0;\n", "minDt=isMob?66:41,lastF=0,lastF2
       "  function draw(){ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,tt);gl.uniform2f(uM,muX,muY);gl.drawArrays(gl.TRIANGLES,0,3); }\n"
       "  addEventListener('resize',function(){ rs(); draw(); });\n"
       "  var di=gl.getExtension('WEBGL_debug_renderer_info'),fl=window.__fl={draw:draw,on:null,card:di?String(gl.getParameter(di.UNMASKED_RENDERER_WEBGL)):''};\n", 'G1 hook')
+h.rep("addEventListener('pointermove',function(e){ mx=e.clientX;", "addEventListener('pointermove',function(e){ if(!e.clientX&&!e.clientY&&!e.movementX&&!e.movementY) return; mx=e.clientX;", 'G4 pointer')   # Chrome reports a pointer that never was at 0,0 when a canvas changes its size
 h.rep("if(rm){ gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,0.0);gl.uniform2f(uM,0.5,0.5);gl.drawArrays(gl.TRIANGLES,0,3); return; }", "if(rm){ draw(); return; }", 'G2 b')
 h.rep("var tt=(now-t0)*0.001, kf=", "tt=(now-t0)*0.001; var kf=", 'G1 time')
 h.rep("so the blob keeps up with the mouse */\n    gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,tt);gl.uniform2f(uM,muX,muY);gl.drawArrays(gl.TRIANGLES,0,3);})(t0);", "so the blob keeps up with the mouse */\n    draw(); fl.on&&fl.on();})(t0);", 'G1 tick')
@@ -110,18 +113,19 @@ BOX = r'''
 function bb(rx,ry,o){var cx=Math.cos(rx),sx=Math.sin(rx),c=Math.cos(ry),q=Math.sin(ry),z0=s.position.z,K=z0*J;o=o||[1e9,1e9,-1e9,-1e9];
 for(var n=0;n<8;n++){var x=n&1?HB[0]:-HB[0],y=n&2?HB[1]:-HB[1],z=n&4?HB[2]:-HB[2],z1=z*c-x*q,D=1-(y*sx+z1*cx)/z0;if(D<.05)return[-1e9,-1e9,1e9,1e9];
 var u=((x*c+z*q+_.position.x)/(D*K*s.aspect)+1)/2*FW,v=(1-(y*cx-z1*sx+_.position.y)/(D*K))/2*FH;o[0]=Math.min(o[0],u);o[1]=Math.min(o[1],v);o[2]=Math.max(o[2],u);o[3]=Math.max(o[3],v)}return o}
-/* the canvas covers this part of the window (no arguments: all of it); its edges stand on whole pixels both of the canvas and of the screen */
+/* the canvas covers this part of the window (no arguments: all of it); its edges stand on whole pixels of the screen and on even pixels of the whole canvas, counted from the left and from the bottom:
+   the card works in blocks of 2 x 2 pixels, and with the same blocks it gets the same slopes of the relief and the same level of the texture */
 function place(l,t,W1,H1){full=l===void 0?1:0;if(full)l=t=0,W1=FW,H1=FH;
 if(W1!==bw||H1!==bh){var m=full?0:1e-5;bw=W1;bh=H1;e.setSize(bw+m,bh+m,!1);i.style.width=full?"100%":bw+"px";i.style.height=full?"100%":bh+"px"}
 if(l!==bx||t!==by)bx=l,by=t,i.style.transform=l||t?"translate("+l+"px,"+t+"px)":"";s.setViewOffset(FW,FH,bx,by,bw,bh)}
 /* the row with its whole swing from this moment on: the sums of the steps of the swing in closed form (.0018/.008 and .0011/.00672, a little more) */
 function sweep(){if(gt)return bb(_.rotation.x,_.rotation.y);var o,c=Math.cos(k*.5),q=Math.sin(k*.42);for(var a=0;a<49;a++)o=bb(_.rotation.x+20*O+.17*((a%7)/3-1-q),_.rotation.y+20*P+.23*(c-1+(a/7|0)/3),o);return o}
-/* before every frame: the canvas follows the digits on a scroll, opens to the window for a spin by hand, closes around the swing after it */
+/* before every frame (cut: the box ends at the top or bottom of the window, so it cannot travel): the canvas follows the digits on a scroll, opens to the window for a spin by hand, closes around the swing after it */
 function fit(ts){var o=bb(_.rotation.x,_.rotation.y),z;
 if(!Gd||N||!gt&&Math.abs(P)+Math.abs(O)>2e-4)(!full||bw<0)&&place(),tS=gt?0:ts+300;
-else{if(full&&ts>=tS){tS=ts+1500;z=sweep();var l=Math.floor((z[0]-16)/Gd)*Gd,t=Math.floor((z[1]-16)/Gd)*Gd,W1=Math.ceil((z[2]+16)/Gd)*Gd-l,H1=Math.ceil((z[3]+16)/Gd)*Gd-t;W1*H1<.8*FW*FH&&(cy=_.position.y,fy=t,place(l,t,W1,H1))}
-else if(!full){var y=Math.floor((fy+(cy-_.position.y)/(2*s.position.z*J)*FH)/Gd)*Gd;y!==by&&place(bx,y,bw,bh)}
-if(bw<0||!full&&(o[0]<bx+1||o[1]<by+1||o[2]>bx+bw-1||o[3]>by+bh-1))place(),tS=ts+1500}return o}
+else{if(full&&ts>=tS){tS=ts+1500;z=sweep();cut=z[1]<16||z[3]>FH-16;var l=Math.max(0,Math.floor((z[0]-16)/Gd)*Gd),b=FH-Math.max(0,Math.floor((FH-z[3]-16)/Gd))*Gd,W1=Math.ceil((Math.min(FW,z[2]+16)-l)/Gd)*Gd,H1=Math.ceil((b-Math.max(0,z[1]-16))/Gd)*Gd,t=b-H1;W1*H1<.8*FW*FH&&(cy=_.position.y,fy=t,place(l,t,W1,H1))}
+else if(!full){var y=fy+Math.floor((cy-_.position.y)/(2*s.position.z*J)*FH/Gd)*Gd;y!==by&&(cut?(place(),tS=ts+300):place(bx,y,bw,bh))}
+if(bw<0||!full&&(bx>0&&o[0]<bx+1||by>0&&o[1]<by+1||bx+bw<FW&&o[2]>bx+bw-1||by+bh<FH&&o[3]>by+bh-1))place(),tS=ts+1500}return o}
 /* something has changed: with reduced motion this is what asks for a frame */
 function ch(){gt&&Go&&!rq&&(rq=1,requestAnimationFrame(_t))}
 '''
@@ -130,14 +134,17 @@ LOOP = r'''St=0,Go=0,rq=0,pv=0,l1=0,l2=0,per=0,dl=[];
 function _t(ts){rq=0;gt||requestAnimationFrame(_t);if(document.hidden)return;
 /* the pace of this screen: the shortest usual distance between frames */
 if(dl.push(ts-l1)>40)dl.sort(function(a,b){return a-b}),per=dl[8],dl=[];l1=ts;
-var ph=innerWidth<=880&&!N&&!gt;if(ph&&(St=St+1&1)&&bw>=0)return;
-if(!N&&!gt){var g1=per>4?Math.round((ts-l2)/(ph?2*per:per)):1;for(g1=g1>1&&ts-l2<250?Math.min(g1,6):1;g1--;)P*=.95,O*=.95,_.rotation.y+=P,_.rotation.x+=O,k+=.016,_.rotation.y+=Math.sin(k*.5)*.0018,_.rotation.x+=Math.cos(k*.42)*.0011}l2=ts;
+var ph=innerWidth<=880&&!N&&!gt,sk=ph&&(St=St+1&1);if(sk&&bw>=0)return;
+/* phones draw every second frame; after a change of size (bw<0, the canvas is empty) the frame between is drawn too, without a step */
+if(!N&&!gt&&!sk){var g1=per>4?Math.round((ts-l2)/(ph?2*per:per)):1;for(g1=g1>1&&ts-l2<250?Math.min(g1,6):1;g1--;)P*=.95,O*=.95,_.rotation.y+=P,_.rotation.x+=O,k+=.016,_.rotation.y+=Math.sin(k*.5)*.0018,_.rotation.x+=Math.cos(k*.42)*.0011}l2=ts;
 var o=fit(ts),v=o[3]>=0&&o[1]<=FH;(v||pv)&&(e.render(n,s),window.__dg&&window.__dg(i,bx,by,bw,bh,o[1],o[3]));pv=v}
 /* the start in short steps: metal, shaders, light, tables of the shaders, textures, first frame */
 e.compile(n,s);(function(){var t0=performance.now(),L=[Lg,function(){e.info.programs.forEach(function(g){g.getUniforms(),g.getAttributes()})},function(){e.initTexture(d)},function(){Go=rq=1,requestAnimationFrame(_t)}];
 (function go(){if(!Mt()&&(performance.now()-t0>6e3||e.info.programs.every(function(g){return g.isReady()}))){L.shift()();if(!L.length)return}setTimeout(go,0)})()})()
 '''
 
+# D2: the text of the page is painted first; in a tab opened in the background nothing starts until it is looked at
+a.rep('(function(){var i=document.getElementById("g3d"),t=document.querySelector(".stage");', 'requestAnimationFrame(function(){setTimeout(function(){var i=document.getElementById("g3d"),t=document.querySelector(".stage");', 'D2 start')
 a.rep('try{e=new Ii({canvas:i,antialias:!0,alpha:!0})}catch{return}', 'try{e=new Ii({canvas:i,antialias:!0,alpha:!0,stencil:!1})}catch{return}e.debug.checkShaderErrors=!1;var Lg;', 'D5 renderer')
 # D2: the shaders that prepare the light are started for the very target they draw into (another target would be another shader); the light itself is made when they are ready
 a.rep('n.environment=r.fromEquirectangular(T).texture})()',
@@ -150,12 +157,12 @@ a.rep(',d=(function(){var st=2048,at=document.createElement("canvas");', ',Mt,d=
 a.rep('function W(st){if(N){', 'function W(st){if(N){ch();', 'D4 spin')
 a.rep('t.classList.remove("grabbing")}t.addEventListener("pointerdown",q)', 't.classList.remove("grabbing"),ch()}t.addEventListener("pointerdown",q)', 'D4 end of spin')
 a.rep('ft=w*3+R*2;function V(){var st=Math.max(2,innerWidth),at=Math.max(2,innerHeight);e.setSize(st,at,!1),s.aspect=st/at;',
-      'ft=w*3+R*2,FW,FH,bx=0,by=0,bw=0,bh=0,fy=0,cy=0,full=1,tS=0,Gd=0,HB=(function(){A.computeBoundingBox(),I.computeBoundingBox();var u=A.boundingBox.max,v=I.boundingBox.max;return[X[2]+Math.max(u.x,v.x),Math.max(u.y,v.y),Math.max(u.z,v.z)]})();'
+      'ft=w*3+R*2,FW,FH,bx=0,by=0,bw=0,bh=0,fy=0,cy=0,cut=0,full=1,tS=0,Gd=0,HB=(function(){A.computeBoundingBox(),I.computeBoundingBox();var u=A.boundingBox.max,v=I.boundingBox.max;return[X[2]+Math.max(u.x,v.x),Math.max(u.y,v.y),Math.max(u.z,v.z)]})();'
       + lean(BOX) +
-      'function V(){var st=FW=Math.max(2,innerWidth),at=FH=Math.max(2,innerHeight),dp=window.devicePixelRatio||1,pr=e.getPixelRatio();Gd=0;if(!/[?&]box=off\\b/.test(location.search))for(var g1=1;g1<=20&&!Gd;g1++)Math.abs(g1*dp-Math.round(g1*dp))<1e-4&&Math.abs(g1*pr-Math.round(g1*pr))<1e-4&&(Gd=g1);bw=-1,full=1,tS=0,ch(),s.aspect=st/at;', 'D1 box')
+      'function V(){var st=FW=Math.max(2,innerWidth),at=FH=Math.max(2,innerHeight),dp=window.devicePixelRatio||1,pr=e.getPixelRatio();Gd=0;if(!/[?&]box=off\\b/.test(location.search+(window.__q404||"")))for(var g1=1;g1<=20&&!Gd;g1++)Math.abs(g1*dp-Math.round(g1*dp))<1e-4&&Math.abs(g1*pr/2-Math.round(g1*pr/2))<1e-4&&(Gd=g1);bw=-1,full=1,tS=0,ch(),s.aspect=st/at;', 'D1 box')
 a.rep('_.position.y=(1-it/innerHeight*2)*vt*J}V(),', '_.position.y=(1-it/innerHeight*2)*vt*J,ch()}V(),', 'D4 scroll')
 a.rep('St=0;function _t(){requestAnimationFrame(_t),!document.hidden&&(innerWidth<=880&&!N&&(St=St+1&1)||(!N&&!gt&&(P*=.95,O*=.95,_.rotation.y+=P,_.rotation.x+=O,k+=.016,_.rotation.y+=Math.sin(k*.5)*.0018,_.rotation.x+=Math.cos(k*.42)*.0011),e.render(n,s)))}_t()})();',
-      lean(LOOP) + '})();', 'D3 loop')
+      lean(LOOP) + '},0)});', 'D3 loop')
 
 # X: what this page never runs. WebXR; every material of three.js but the physical one, with the pieces of shaders only they use; animation tracks.
 #    Found by walking the names from the page's own code: nothing left refers to them. The texts of the shaders the card gets are the same to a character (reports/404.md).
