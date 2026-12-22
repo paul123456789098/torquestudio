@@ -1,5 +1,41 @@
 #!/usr/bin/env python3
-"""Speed patches for Booming Games, lp/site/boom/ (run once on a clean main, from the repo root)."""
+"""Speed patches for Booming Games, lp/site/boom/ (run once on a clean main, from the repo root).
+Needs numpy, Pillow, node and meshoptimizer (1.x) for the model step: MESHOPT_DIR=/path/to/node_modules/meshoptimizer
+
+Nothing here changes what is drawn. What was wrong, by size of the waste, and what each patch does:
+
+PHYSICS (the coins that the bomb throws)
+  P1 the pile never falls asleep, so the engine runs for as long as the first screen is visible: 6 ms of processor time per
+     step after one blast and 20 ms after a click on the bomb (this machine). 28 vertices were projected on up to 281 axes
+     for every pair of bodies, the solver walked linked objects. Rewritten on flat arrays for all the shapes used here
+     (coin, gem, box); a closed-form bound says which axes can still win. Same operations in the same order: positions
+     are identical to the last bit (hash of 900 steps, one and two blasts, computer and phone).
+  P2 the first blast comes 1.5 s after the first frame and ran the whole engine cold. It is now warmed while the models travel.
+FIRST SCREEN
+  G1 closed models were drawn double-sided: the hidden half of the triangles is dropped by the graphics card, same shader.
+  G2 the gems are glass: for them three.js draws the scene a second time into a full-size 4x multisampled half-float buffer,
+     even before the first gem exists. Now only when there are gems, and once they lie on the floor only the lower 30% of
+     the screen, which is all they can show; the full buffer is given back.
+  G3 matrices were rebuilt and uploaded for every mesh on every frame, also on the frames between two physics steps.
+  G4 eleven fully transparent sprites (smoke, flash, ring), some larger than the screen, were blended on every frame for ever.
+  G5 the reel was painted 60-120 times a second while standing still, reading layout and writing the hint's position.
+START
+  S1 26 shaders were compiled and 15 textures uploaded inside frames; now all of it happens before the first frame of each
+     scene, in the driver's threads and in small pieces, with one hidden frame at the end.
+  S2 the environment was decoded twice.
+  S3 the text is painted first; the reel and the coins with numbers are prepared after the first screen, in idle moments, or
+     at once if they are close to the window.
+LOAD
+  L2 the 1.2 MB prize model carried the three big coins of a lower section: split, that part is loaded later. Lossless,
+     checked triangle by triangle. Coordinates of parts without a texture are dropped.
+  L3 textures larger than any screen can show: the fuse map 1024 -> 256 (the mip level the card used anyway); phones get
+     only the levels a phone can reach.
+PAGE
+  D1 the scenes go on living under the open mobile menu, but are not painted.
+  D2 canvases are re-allocated only when their size really changes.
+
+Every patch is an exact, unique string replacement; the script stops if an anchor is not found exactly once.
+"""
 import hashlib, io, json, os, struct, subprocess, tempfile
 
 import numpy as np
@@ -266,7 +302,7 @@ def main():
     r('t.onerror=()=>e(null),t.src=Js[r]})}', 't.onerror=()=>e(null),t.src=Js[r]}))}', 'L1 end')
 
     # ---- first screen
-    r('i=Cl(e,{shadows:!0}),s=new ws,o=await pd(i,"hdr_studio");', 'i=(await tqPaint,Cl(e,{shadows:!0})),s=new ws,o=await pd(i,"hdr_studio");i.tqB={h:0,y:{value:1}};', 'S1 text first, then the scene')
+    r('i=Cl(e,{shadows:!0}),s=new ws,o=await pd(i,"hdr_studio");', 'i=(await tqPaint,$y("glb_bomb"),$y("glb_loot"),Cl(e,{shadows:!0})),s=new ws,o=await pd(i,"hdr_studio");i.tqB={h:0,y:{value:1}};', 'S1 text first, then the scene')
     r('A.traverse(pe=>pe.isMesh&&T.push(pe));', 'A.traverse(pe=>pe.isMesh&&(T.push(pe),tqSide(pe,tqSides[pe.name]||0)));', 'G1 bomb')
     r('s.add(Be),H.push(Be)}let G=await oa("glb_loot"),', 's.add(Be),H.push(Be)}let RT=new Fi(1,1,{type:ri}),W0=(async()=>{await tqWarm(i,[[s,a],[A,a,RT,s]]);await tqUp(i,tqMaps(s))})().catch(()=>{}),G=await oa("glb_loot");G.scene.getObjectByName("CoinLow").material.map.anisotropy=8;let ', 'S1 compile the bomb while the rest travels')
     r('function Le(pe,Be,Je,Ke,gt){let vt=Be.map(Ht=>{let nn=new Mr(Ht.geo,Ht.mat,Ke);return nn.castShadow=!0,nn.receiveShadow=!0,nn.frustumCulled=!1,nn.count=0,',
