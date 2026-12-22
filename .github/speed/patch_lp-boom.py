@@ -326,7 +326,7 @@ def main():
     r('()=>new Nl(Ge(Z,rt)))', '()=>new Nl(Ge(Z,rt)),[-1,0])', 'G1 dynamite')
     r('pe.meshes.forEach(ln=>{ln.count=Math.max(ln.count,Ke+1)})}', 'pe.meshes.forEach(ln=>{ln.count=Math.max(ln.count,Ke+1),ln.visible=!0}),tqD=!0}', 'G3 visible once thrown')
     r('function Oe(){let pe=r.clientWidth,Be=r.clientHeight;i.setSize(pe,Be,!1),', 'let sw=0,sh=0;function Oe(){let pe=r.clientWidth,Be=r.clientHeight;(pe!==sw||Be!==sh)&&i.setSize(sw=pe,sh=Be,!1),', 'D2 buffers only on a real change of size')
-    r('function se(pe){if(J||!b.visible)return;J=!0,qe();', 'function se(pe){if(J||!b.visible)return;J=!0,tqBusy=performance.now()+2300,i.tqPre("full"),tqN=0,qe();', 'G2 full buffer is back before the blast')
+    r('function se(pe){if(J||!b.visible)return;J=!0,qe();', 'function se(pe){if(J||!b.visible)return;J=!0;if(!Kt){J=!1;return}tqBusy=performance.now()+2300,i.tqPre("full"),tqN=0,qe();', 'G2 full buffer is back before the blast')
     r('pn=new Et,Rt=new gi,jt=new K,vn=new K,Zt=new K,Kt=!1;Rl(r,', '''pn=new Et,Rt=new gi,jt=new K,vn=new K,Zt=new K,Kt=!1,tqD=!0,tqS=-1,tqN=0,gemR=.6,bandH=()=>4*Math.ceil(i.domElement.height*.3/4);
 /* the glass shows what is behind it: how high on the screen can that be. A sample lands at most .49 from the middle of a gem (every facet, 20 000 random turns) */
 let tqGlass=()=>{let q=i.tqB,n=0,k=a.projectionMatrix.elements[5]/2,H0=i.domElement.height;a.updateMatrixWorld();for(let t of mt)for(let y of t.bodies)jt.set(y.position.x,y.position.y,y.position.z).applyMatrix4(a.matrixWorldInverse),n=Math.max(n,.5-(k*jt.y+k*gemR)/jt.z);
@@ -361,7 +361,7 @@ Rl(r,''', 'S1 warm-up')
     r('u.position.set(600,200,-500),o.add(u);let d=await oa("glb_loot"),p=d.scene.getObjectByName("CoinBody"),', 'u.position.set(600,200,-500),o.add(u);let d=await oa("glb_big"),p=d.scene.getObjectByName("CoinBody");p.material=(await oa("glb_loot")).scene.getObjectByName("CoinLow").material;let ', 'S3 coins after the reel, L2 their model apart')
     r('M.rotation.x=Math.PI/2,b.add(M),o.add(b),{holder:b,', 'M.children.forEach(T=>tqSide(T,tqSides[T.name]||0)),M.rotation.x=Math.PI/2,b.add(M),o.add(b),{holder:b,', 'G1 big coins')
     r('function x(){let b=r.clientWidth,M=r.clientHeight;s.setSize(b,M,!1),', 'let cw=0,ch=0;function x(){let b=r.clientWidth,M=r.clientHeight;(b!==cw||M!==ch)&&s.setSize(cw=b,ch=M,!1),', 'D2 coins size')
-    r('duration:.9,ease:"power3.out"})})),Rl(r,(b,M,T=!0)=>{g.forEach(', 'duration:.9,ease:"power3.out"})}));await tqWarm(s,[[o,h]],NR);await tqUp(s,tqMaps(o),NR);await NR();o.traverse(b=>{b.isMesh&&(b.frustumCulled=!1)}),s.render(o,h),o.traverse(b=>{b.isMesh&&(b.frustumCulled=!0)});Rl(r,(b,M,T=!0)=>{g.forEach(', 'S3 coins warm-up')
+    r('Ln?g.forEach((b,M)=>{b.done=!0,t[M].classList.add("lock")}):yt.create({trigger:r,start:"top 70%",once:!0,onEnter:S}),', 'await tqWarm(s,[[o,h]],NR);await tqUp(s,tqMaps(o),NR);await NR();o.traverse(b=>{b.isMesh&&(b.frustumCulled=!1)}),s.render(o,h),o.traverse(b=>{b.isMesh&&(b.frustumCulled=!0)});Ln?g.forEach((b,M)=>{b.done=!0,t[M].classList.add("lock")}):yt.create({trigger:r,start:"top 70%",once:!0,onEnter:S}),', 'S3 coins warm-up, before the fall can start')
 
     # ---- start
     r('Promise.all([Ol(MS,"hero"),Ol(TS,"reel"),Ol(RS,"coins")])', 'Promise.all([Ol(MS,"hero").finally(tqGo),Ol(TS,"reel").finally(tqGo2),Ol(RS,"coins")])', 'S3 order')
