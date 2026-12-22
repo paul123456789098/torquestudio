@@ -146,7 +146,8 @@ h1,h2,h3{font-family:Kanit,system-ui,sans-serif;font-weight:700;line-height:.95;
 .copy{background:var(--night);color:rgba(242,217,223,.6);font-size:14px;text-align:center;padding:26px var(--pad) 32px;line-height:1.6}
 
 /* modal + coins */
-.gm{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,1,5,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.gm{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,1,5,.72);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.gm.on,.gm.bf{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .gm.on{opacity:1;visibility:visible}
 .gm-card{position:relative;width:min(640px,100%);background:linear-gradient(180deg,#4a0a1c,#1c040b);border-radius:34px;padding:16px 16px 24px;box-shadow:0 40px 120px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,194,0,.25);transform:translateY(24px) scale(.96);transition:transform .5s var(--ease)}
 .gm.on .gm-card{transform:none}
@@ -222,7 +223,7 @@ body:not(.at-home) .hint{opacity:0}
 .tickets .ticket .under h3{font-size:58px}
 .tickets .ticket .frame{inset:8px;border-radius:16px}
 .tap{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:flex;align-items:center;gap:10px;font-family:Kanit,sans-serif;font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);opacity:0;transition:opacity .4s;will-change:transform}
-.tap.on{opacity:1}
+.tap.on{opacity:1}.tap.zz i,.hint.zz b:after{animation-play-state:paused}
 .tap i{position:relative;width:18px;height:18px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 0 rgba(232,194,0,.7);animation:tapr 1.6s ease-out infinite;flex:none}
 .tap b{background:var(--yellow);padding:6px 12px;border-radius:999px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 @keyframes tapr{0%{box-shadow:0 0 0 0 rgba(232,194,0,.75)}100%{box-shadow:0 0 0 22px rgba(232,194,0,0)}}
@@ -322,10 +323,14 @@ body.ready .loading{opacity:0}
 <!-- tqc:mob --><style id="tqc-mob">@media(max-width:880px){.tqc-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,8,6,.96)!important}.hdr,.gm{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.hdr{background:rgba(20,3,10,.9)!important}.gm{background:rgba(10,1,5,.92)!important}}</style><!-- /tqc -->
 <!-- tqc:soft --><script>
 /* no GPU (crawlers, remote desktops, old machines): WebGL runs on the CPU and one frame of the street takes seconds, so the page is shown as plain sections instead */
-(function(){var d=document.documentElement,soft=/bot\b|crawl|spider|Google-InspectionTool|GoogleOther|bingpreview/i.test(navigator.userAgent);
-if(!soft)try{var c=document.createElement('canvas'),g=c.getContext('webgl2');if(!g)soft=true;else{var e=g.getExtension('WEBGL_debug_renderer_info'),r=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';
-if(/swiftshader|llvmpipe|software|basic render/i.test(r))soft=true;var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}catch(err){soft=true}
-if(/[?&]3d=1/.test(location.search))soft=false;if(soft){window.__no3d=1;d.classList.add('no3d');document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('#p-way .pin'),b=document.getElementById('tickets');a&&b&&a.appendChild(b)})}})();
+(function(){var d=document.documentElement,c,g,soft=/bot\b|crawl|spider|Google-InspectionTool|GoogleOther|bingpreview/i.test(navigator.userAgent);
+if(!soft)try{c=document.createElement('canvas');g=c.getContext('webgl2',{alpha:true,depth:true,stencil:false,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!g)soft=true;else{var e=g.getExtension('WEBGL_debug_renderer_info'),r=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';
+if(/swiftshader|llvmpipe|software|basic render/i.test(r))soft=true}}catch(err){soft=true}
+if(/[?&]3d=1/.test(location.search))soft=false;
+if(soft){var x=g&&g.getExtension('WEBGL_lose_context');x&&x.loseContext();window.__no3d=1;d.classList.add('no3d');document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('#p-way .pin'),b=document.getElementById('tickets');a&&b&&a.appendChild(b)});return}
+/* this very canvas becomes the street; its model and its script start to load before the page is read to the end */
+if(g)window.__tqCv=c;var u='img/hero-rt.9bd53ccb.glbz',p=fetch(u),s=document.createElement('script');p.catch(function(){});(window.__tqPre={})[u]=p;
+window.__tqJs=new Promise(function(k){s.onload=s.onerror=k});s.src='js/lamplight.js?v=3';document.head.appendChild(s)})();
 </script>
 <style>
 html.no3d #world,html.no3d .scrim,html.no3d .portal,html.no3d .wlabel,html.no3d .street,html.no3d #loader,html.no3d #route,html.no3d .hint,html.no3d .loading,html.no3d .tap,html.no3d .panel .note,html.no3d .ticket canvas,html.no3d .ticket .tip,html.no3d .ticket .frame{display:none!important}
@@ -345,7 +350,7 @@ html.no3d .qa .a{grid-template-rows:1fr}html.no3d .qa .a p{opacity:1}
 <script>!function(){var I="G-4YL0EG6YLZ",K="tq_ga",w=window;function G(){if(w.__tqGa4||!/(^|\.)torquestudio\.es$/.test(location.hostname))return;w.__tqGa4=1;w.dataLayer=w.dataLayer||[];w.gtag=function(){w.dataLayer.push(arguments)};w.gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"});w.gtag("js",new Date);w.gtag("config",I);var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id="+I;document.head.appendChild(s)}function W(){"complete"===document.readyState?G():addEventListener("load",G)}function S(v){try{v?localStorage.setItem(K,"yes"):localStorage.removeItem(K)}catch(e){}}function R(){var c=null;try{c=localStorage.getItem(K)}catch(e){}"yes"===c&&W()}document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("[data-ck]");b&&("yes"===b.getAttribute("data-ck")?(S(1),W()):(S(0),w.__tqGa4&&w.gtag("consent","update",{analytics_storage:"denied"})))},!0);location.hash==="#tqsw"&&w.parent!==w&&!w.__tqActive?addEventListener("tq:active",R,{once:!0}):R()}();</script></head>
 <body class="at-home">
 <div id="loader" aria-hidden="true"><div class="ld"><img src="img/logo-white.f65ed542.webp" alt="" width="171" height="60"><i><b id="ldBar"></b></i></div></div><script>setTimeout(function(){var l=document.getElementById("loader");if(l){l.classList.add("gone");setTimeout(function(){l.style.display="none"},800)}},25000)</script>
-<canvas id="world" aria-label="The Lamplight quarter: a night street you walk through by scrolling"></canvas>
+<canvas id="world" aria-label="The Lamplight quarter: a night street you walk through by scrolling"></canvas><script>(function(c,o){if(c){c.id=o.id;c.setAttribute("aria-label",o.getAttribute("aria-label"));o.parentNode.replaceChild(c,o)}})(window.__tqCv,document.getElementById("world"))</script>
 <div class="scrim" aria-hidden="true"></div>
 <div class="portal" id="portal" aria-hidden="true"></div>
 <div class="wlabel" id="wlabel" style="position:fixed"><span class="in"><b></b><i><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="#e8c200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></div>
@@ -426,11 +431,11 @@ html.no3d .qa .a{grid-template-rows:1fr}html.no3d .qa .a p{opacity:1}
 </main>
 
 <div class="tickets" id="tickets">
-  <div class="ticket"><div class="under"><img src="img/tk-players.f0750ea3.webp" alt="" width="720" height="720"><h3>Made for Players</h3></div><canvas></canvas><div class="frame"></div><img class="tip" src="img/coin-sprite-0.9d53b103.webp" alt=""></div>
-  <div class="ticket"><div class="under"><img src="img/tk-partners.8f3022a2.webp" alt="" width="720" height="720"><h3>Fair for Operators</h3></div><canvas></canvas><div class="frame"></div><img class="tip" src="img/coin-sprite-0.9d53b103.webp" alt=""></div>
+  <div class="ticket"><div class="under"><img src="img/tk-players.f0750ea3.webp" loading="lazy" fetchpriority="low" alt="" width="720" height="720"><h3>Made for Players</h3></div><canvas></canvas><div class="frame"></div><img class="tip" src="img/coin-sprite-0.9d53b103.webp" alt=""></div>
+  <div class="ticket"><div class="under"><img src="img/tk-partners.8f3022a2.webp" loading="lazy" fetchpriority="low" alt="" width="720" height="720"><h3>Fair for Operators</h3></div><canvas></canvas><div class="frame"></div><img class="tip" src="img/coin-sprite-0.9d53b103.webp" alt=""></div>
 </div>
-<div class="tap" id="tapLever" aria-hidden="true"><i></i><b>Pull</b></div>
-<div class="tap" id="tapSpin" aria-hidden="true"><i></i><b>Spin</b></div>
+<div class="tap zz" id="tapLever" aria-hidden="true"><i></i><b>Pull</b></div>
+<div class="tap zz" id="tapSpin" aria-hidden="true"><i></i><b>Spin</b></div>
 <div class="hint" aria-hidden="true"><b></b>Scroll to walk the street</div>
 <div class="loading" aria-hidden="true">Lighting the street…</div>
 <div id="route" aria-hidden="true"></div>
@@ -440,7 +445,6 @@ html.no3d .qa .a{grid-template-rows:1fr}html.no3d .qa .a p{opacity:1}
 
 <script src="js/gsap.min.js"></script>
 <script src="js/lenis.min.js"></script>
-<script src="js/lamplight.js?v=2"></script>
 
 <script>
 (()=>{
@@ -488,7 +492,6 @@ function burstCoins(cx,cy,n=24){
   }
 }
 const centerOf=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
-if(window.BD3D)BD3D.renderCoins().then(l=>{if(l&&l.length)COINS=l}).catch(()=>{});
 
 /* smooth scroll: the page is only a scrubber for the camera */
 let lenis=null;
@@ -497,7 +500,7 @@ if(!reduce&&typeof Lenis!=='undefined'){lenis=new Lenis({lerp:.09,wheelMultiplie
 /* modal */
 const gm=$('#gm');
 function openGame(g,x,y){if(!g)return;$('#gmImg').src=g.src;$('#gmImg').alt=g.name;$('#gmName').textContent=g.name;gm.classList.add('on');if(lenis)lenis.stop();burstCoins(x,y)}
-function closeGame(){if(!gm.classList.contains('on'))return;gm.classList.remove('on');if(lenis)lenis.start()}
+function closeGame(){if(!gm.classList.contains('on'))return;gm.classList.add('bf');gm.classList.remove('on');setTimeout(()=>gm.classList.remove('bf'),400);if(lenis)lenis.start()}
 $('#gmx').addEventListener('click',closeGame);gm.addEventListener('click',e=>{if(e.target===gm)closeGame()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeGame()});
 
@@ -514,12 +517,12 @@ function setOpen(i){items.forEach((it,j)=>{it.classList.toggle('open',j===i);it.
 
 /* ---------- demo slot panel ---------- */
 const tabs=$('#tabs'),info=$('#ginfo');let cur=0;
-tabs.innerHTML=FEATS.map((f,i)=>`<button class="tab" role="tab" aria-selected="${i===0}" data-i="${i}"><img src="${IMG[f.hero]}" alt="">${f.k}</button>`).join('');
+tabs.innerHTML=FEATS.map((f,i)=>`<button class="tab" role="tab" aria-selected="${i===0}" data-i="${i}"><img loading="lazy" fetchpriority="low" src="${IMG[f.hero]}" alt="">${f.k}</button>`).join('');
 function setInfo(){const f=FEATS[cur];info.innerHTML=`<p class="kicker">${f.k}</p><h3>${f.t}</h3><p class="d">${f.p}</p><div class="mult" id="mult"></div>`}
 setInfo();
 
 /* ---------- scratch tickets (brushed holo foil), drawn in element space so they survive the 3D mapping ---------- */
-const tickets=$$('.ticket');
+const tickets=$$('.ticket');let later=[];const paintNow=()=>{const l=later;later=[];if(!window.__no3d)l.forEach(f=>f())},paintSoon=()=>{const n=()=>{const f=later.shift();if(f){f();soon(n)}},soon=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:1500}):setTimeout(f,60);soon(n)};
 const faceImg=new Image();faceImg.src='img/mark.5dc1c4fb.webp';
 tickets.forEach((tk,ti)=>{
   const cv=tk.querySelector('canvas'),ctx=cv.getContext('2d'),tip=tk.querySelector('.tip');let w,h,dpr,strokes=0,done=false,last=null,touched=false;
@@ -570,7 +573,7 @@ tickets.forEach((tk,ti)=>{
   tk._demo=(dur=1.6,span=1,ghost=false)=>new Promise(res=>{if(done||!hasG)return res();const o={t:0};const x0=.2+Math.random()*(.6-.6*span);const pts=t=>[w*(x0+.6*span*t),h*(.62+.1*Math.sin(t*Math.PI*4))];last=null;
     gsap.to(o,{t:1,duration:dur,ease:'power1.inOut',onUpdate(){if(touched)return;const [x,y]=pts(o.t);px=x/w;py=y/h;if(ghost)req();else scratch(x,y);tip.style.opacity=1;tip.style.transform=`translate(${x}px,${y}px) rotate(-20deg)`},onComplete(){last=null;tip.style.opacity='';res()}})});
   tk._finish=finish;tk._touched=()=>touched;
-  if(faceImg.complete&&faceImg.naturalWidth)paint();else faceImg.addEventListener('load',paint);
+  later.push(()=>{if(faceImg.complete&&faceImg.naturalWidth)paint();else faceImg.addEventListener('load',paint)});
 });
 let ticketsStarted=false,hintT=0;
 function startTickets(){if(ticketsStarted)return;ticketsStarted=true;if(reduce)return;
@@ -585,22 +588,23 @@ function go(id){if(!world)return;const y=world.jumpTo(id);const d=Math.abs(y-scr
   if(lenis)lenis.scrollTo(y,{duration:Math.min(5,Math.max(1.2,d*.32)),easing:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2});else scrollTo({top:y,behavior:reduce?'auto':'smooth'})}
 $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=NAV[a.getAttribute('href')];if(!id)return;e.preventDefault();document.body.classList.remove('menu-open');burger.setAttribute('aria-expanded',false);closeGame();go(id)}));
 
+const hintEl=$('.hint');let hintZ=0;
 function onStation(id,dnaIdx){
   const pid=id==='dna'?'dna':id;
   Object.entries(panels).forEach(([k,p])=>p.classList.toggle('on',k===pid));
   document.body.classList.toggle('has-panel',!!pid&&!!panels[pid]);
   document.body.dataset.st=id||'';
-  document.body.classList.toggle('at-home',id==='hero');
+  document.body.classList.toggle('at-home',id==='hero');clearTimeout(hintZ);if(id==='hero')hintEl.classList.remove('zz');else hintZ=setTimeout(()=>hintEl.classList.add('zz'),550);
   document.body.classList.toggle('at-end',id==='end');
   document.body.classList.toggle('at-kiosk',id==='kiosk');
   if(id==='dna')lis.forEach((li,i)=>li.classList.toggle('on',i<=dnaIdx));
-  if(id==='kiosk')startTickets();
+  if(id==='kiosk'){paintNow();startTickets()}
   if(id==='diner'&&slot&&!firstSpin){firstSpin=true;setTimeout(spin,900)}
   if(id==='square'&&!firstWheel){firstWheel=true;setTimeout(()=>wheel&&wheel.impl?wheel.spinTo(0):setOpen(0),700)}
 }
 
 function boot(){
-  const ldEl=$('#loader'),ldBar=$('#ldBar');let ldDone=false;const ldHide=()=>{if(ldDone)return;ldDone=true;ldBar.style.transform='scaleX(1)';setTimeout(()=>{ldEl.classList.add('gone');setTimeout(()=>{ldEl.style.display='none'},800)},250)};setTimeout(ldHide,25000);
+  const ldEl=$('#loader'),ldBar=$('#ldBar');let ldDone=false;const ldHide=()=>{if(ldDone)return;ldDone=true;paintSoon();ldBar.style.transform='scaleX(1)';setTimeout(()=>{ldEl.classList.add('gone');setTimeout(()=>{ldEl.style.display='none'},800)},250)};setTimeout(ldHide,25000);
   try{world=BDWorld.initWorld({canvas,onProgress:p=>{if(!ldDone)ldBar.style.transform='scaleX('+Math.max(.04,Math.min(1,p)).toFixed(3)+')'},onReady:ldHide,flash:$('#portal'),label:$('#wlabel'),onOpen:openGame,onStation,onFlare:(x,y)=>burstCoins(x,y,26),
     images:{face:'img/mark.5dc1c4fb.webp',logo:'img/logo-white.f65ed542.webp',games:GAMES},
     copy:{kioskSign:'THE PROMISE',marquee:'  Light Up Every Spin   ●   Follow the Light   ●   '}})}catch(err){console.error(err);ldHide();return}
@@ -622,14 +626,15 @@ function boot(){
   const marks=$$('#street a'),fill=$('#streetFill');const st=world.stations;
   const at=['hero','dna0','kiosk','diner','square','end'].map(id=>st.find(s=>s.id===id));
   const tapL=$('#tapLever'),tapS=$('#tapSpin');
-  const place=(el,p,dx)=>{if(!p||p[0]<0||p[1]<0||p[0]>innerWidth||p[1]>innerHeight){el.classList.remove('on');return}el.style.transform=`translate3d(${p[0]+dx}px,${p[1]-9}px,0)`;el.classList.add('on')};
+  const show=(el,v)=>{if(el._on===v)return;el._on=v;el.classList.toggle('on',v);clearTimeout(el._z);if(v)el.classList.remove('zz');else el._z=setTimeout(()=>el.classList.add('zz'),450)};
+  const place=(el,p,dx)=>{if(!p||p[0]<0||p[1]<0||p[0]>innerWidth||p[1]>innerHeight){show(el,false);return}el.style.transform=`translate3d(${p[0]+dx}px,${p[1]-9}px,0)`;show(el,true)};
   const kq=st.find(s=>s.id==='kiosk');let qOn=true,navKey='',fillH=-1,fa=0,fb=0;
   const navGeo=()=>{fa=marks[0].offsetTop+12;fb=marks[marks.length-1].offsetTop+12;fillH=-1};navGeo();addEventListener('resize',navGeo);
   (function tick(){requestAnimationFrame(tick);const u=world.u;
     // the tickets only need mapping while the kiosk is near
-    if(u>kq.t0-1.3&&u<kq.t1+1.3){world.projectQuads(tickets);qOn=true}else if(qOn){qOn=false;tickets.forEach(t=>{t.style.opacity='0';t.dataset.op='';t.style.pointerEvents='none'})}
+    if(u>kq.t0-1.3&&u<kq.t1+1.3){if(later.length)paintNow();world.projectQuads(tickets);qOn=true}else if(qOn){qOn=false;tickets.forEach(t=>{t.style.opacity='0';t.dataset.op='';t.style.pointerEvents='none'})}
     const im=slot&&slot.impl,atD=world.station&&world.station.id==='diner';
-    if(im&&atD&&!im.touched&&im.leverScreen){place(tapL,im.leverScreen(),-9);place(tapS,im.spinScreen(),-9)}else if(tapL.classList.contains('on')||tapS.classList.contains('on')){tapL.classList.remove('on');tapS.classList.remove('on')}
+    if(im&&atD&&!im.touched&&im.leverScreen){place(tapL,im.leverScreen(),-9);place(tapS,im.spinScreen(),-9)}else{show(tapL,false);show(tapS,false)}
     let curI=0,lit='';at.forEach((s,i)=>{const l=u>=s.t0-.3;lit+=l?1:0;if(l)curI=i});const key=lit+curI;
     if(key!==navKey){navKey=key;marks.forEach((m,i)=>{m.classList.toggle('lit',lit[i]==='1');m.classList.toggle('cur',i===curI)})}
     const h=Math.round((fb-fa)*Math.max(0,Math.min(1,(u-at[0].t1)/(at[5].t0-at[0].t1))));if(h!==fillH){fillH=h;fill.style.top=fa+'px';fill.style.height=h+'px'}})();
@@ -657,7 +662,7 @@ function spin(){if(spinning||!slot||!slot.impl)return;spinning=true;spins++;slot
       const mm=$('#mult');if(f.m&&mm&&hasG){const o={v:0};gsap.to(o,{v:f.m,duration:1.6,ease:'power2.out',onUpdate(){mm.textContent=Math.round(o.v)+'x'}})}}}),reduce?0:260)}
 
 const fontsOk=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
-fontsOk.then(()=>{if(window.BDWorld&&!window.__no3d)boot()});
+Promise.all([fontsOk,window.__tqJs]).then(()=>{if(window.BD3D)BD3D.renderCoins().then(l=>{if(l&&l.length)COINS=l}).catch(()=>{});if(window.BDWorld&&!window.__no3d)boot()});
 
 })();
 </script>
