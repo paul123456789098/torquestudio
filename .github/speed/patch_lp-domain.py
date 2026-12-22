@@ -385,12 +385,6 @@ app.cut("""  let inView = false; new IntersectionObserver(es => es.forEach(e => 
   onView(rail, on => { inView = on; if (on && !queued) { queued = true; requestAnimationFrame(tick); } });
 """, 'advisors')
 
-app.r("""let tAuto = setInterval(() => { if (!document.hidden) tGo(1); }, 7000);
-""", """// off screen the slides change places at once, nobody sees them travel
-let tSeen = false; onView(document.getElementById('tslider'), on => { tSeen = on; }, '100px');
-const tSkip = () => { const n = (ti + 1) % tslides.length; gsap.killTweensOf(tslides); tslides.forEach((s, k) => gsap.set(s, { xPercent: k === n ? 0 : k === ti ? -100 : 100 })); ti = n; document.getElementById('tCount').textContent = `${ti + 1} / ${tslides.length}`; };
-let tAuto = setInterval(() => { if (!document.hidden) tSeen ? tGo(1) : tSkip(); }, 7000);
-""", 'reviews')
 app.r("""document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 """, """document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 document.documentElement.classList.remove('wf');
@@ -411,7 +405,7 @@ p.r('</style>\n<script>try{', """
 /* patch_lp-domain: css motion rests off screen; the header is shown once, in its own font; phones never show the three step pictures */
 .marq.away .track,.hero-pin.away .ring svg,.hint.still .ring svg{animation-play-state:paused}
 .wf .hdr{visibility:hidden}
-.stage .slide picture{display:contents}
+.stage .slide picture{display:contents}.stage .slide source{display:none}
 </style>
 <script>(function(d){var c=d.documentElement.classList,f=[];if(!d.fonts||!window.Promise)return;d.fonts.forEach(function(x){f.push(x)});if(!f.length)return;c.add('wf');var go=function(){c.remove('wf')};Promise.all(f.filter(function(x){return/Proxima/.test(x.family)&&x.weight!=='700'}).map(function(x){return x.load()})).then(go,go);setTimeout(go,3000)})(document)</script>
 <script>try{""", 'styles')
