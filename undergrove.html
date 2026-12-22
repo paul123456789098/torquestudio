@@ -1639,7 +1639,8 @@ function figDraw(p,pr){
   var cv=$('#crockBub'); if(!cv||RM) return;
   var ctx=cv.getContext('2d'),W=0,H=0,d=[],dpr=Math.min(devicePixelRatio||1,2);
   function size(){var r=cv.getBoundingClientRect(); if(!r.width||!r.height) return;
-    W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=STACK?cv.clientWidth:r.width;H=STACK?cv.clientHeight:r.height;          /* its own size, before the sheet is scaled to fit: otherwise the bubbles come out larger */
+    cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     d=[];var n=clamp(Math.round(W*H/2600),14,54);
     for(var i=0;i<n;i++)d.push({x:.12*W+Math.random()*.76*W,y:Math.random()*H,
       r:.6+Math.random()*2.1,v:.16+Math.random()*.5,a:.2+Math.random()*.45,w:Math.random()*6.28});}
