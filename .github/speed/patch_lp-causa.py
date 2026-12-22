@@ -21,8 +21,8 @@ Nothing here changes what the page looks like or how it behaves. What each patch
     Sizes are read once and again only when they can have changed.
  B  backdrop blur. Chrome computes backdrop-filter also for elements with opacity 0: three of the four cards over the walking film, the
     invoice and the labels over the flight. It is switched off for exactly the time they are invisible.
- G  grain. A 200% x 200% noise layer with mix-blend-mode was moved six times a second under the page: every section covers it, and over
-    the bare background (#fcfcfb) overlay at 7% changes nothing in 8 bits. Every step redrew the whole window. Removed: 0 pixels differ.
+ G  grain. A 200% x 200% noise layer with mix-blend-mode was moved six times a second under the page. Every section but one covers it, and there,
+    over the bare background (#fcfcfb), overlay at 7% moves a quarter of the pixels by 1 of 255. Every step redrew the whole window. Removed.
  A  css animations that are off screen or inside an invisible card stand still; the sheets on the belt are moved by the browser, not by script.
  R  phones. The address bar hiding made the page re-measure every scroll trigger in the middle of a scroll (ScrollTrigger itself ignores
     that on purpose), and Lenis registered blocking touch listeners although it never cancels a touch here.
@@ -172,12 +172,12 @@ function tqGo(){tqN=2,!tqR&&qo&&(tqR=1,tqFresh=1,requestAnimationFrame(cu))}
 function cu(s){tqR=0;if(!qo)return;let t=tqFresh?tqDt:Math.min(.05,Math.max(0,(s-Go)/1e3)),m=!1;tqFresh?tqFresh=0:t>.003&&(tqDt=t);Go=s;Ir.hero&&tqBox();Rf(t)&&(m=!0);if(Ir.hero){let i=E.p;i>.02&&!E.drag&&(E.x=wi(E.x,0,.12),E.v=0);let e=1-Ae(0,.08,i),a=E.pointerX*e,b=E.pointerY*e;E.px=wi(E.px,a,.05),E.py=wi(E.py,b,.05),Math.abs(E.px-a)+Math.abs(E.py-b)<1e-4?(E.px=a,E.py=b):m=!0,E.look.x=-E.px*22,E.look.y=-E.py*10,E.look.z=1.04,iu.style.transform=`translate3d(${E.look.x}px, ${E.look.y}px, 0) scale(${E.look.z})`;let r=Ae(.06,.12,i);Tn&&Tn.ready&&(tqSty(Tn,"opacity",r),vs(Tn,Ae(.1,.97,i))&&(m=!0)),iu.style.visibility=r>=1&&Tn&&Tn.ready?"hidden":"visible",r<1&&Df()&&(m=!0),Af(i)&&(m=!0);let n=Ae(0,.1,i);nu.style.opacity=1-n,nu.style.transform=`translate(-50%, ${-n*80}px)`;let o=Ae(.02,.1,i);ys.style.opacity=1-o,ys.style.translate=`0 ${o*60}px`,ys.classList.toggle("tq-nb",o>=1)}if(Ir.verbs&&Bo){let i=0;for(let r of[.25,.5,.75])i+=Ae(r-.1,r+.1,Vo.p)/3;vs(Bo,i)&&(m=!0);let e=Vo.p*4%1;tqSty(Bo,"transform",`scale(${1.02+.03*Math.sin(Math.PI*e)})`)}if(Ir.final&&Wo){let i=Ko.getBoundingClientRect(),e=innerHeight,r=Qe(1-i.top/e,0,1.7)/1.7;vs(Wo,Ae(.1,1,r))&&(m=!0),tqSty(Wo,"transform",`scale(${wi(1,1.1,r)})`)}(m||tqN-->0)&&(tqR=1,requestAnimationFrame(cu))}
 tqGo(),tqFresh=0,Go=performance.now(),["scroll","wheel"].forEach(n=>addEventListener(n,tqGo,{passive:!0}));''', 'L loop')
 
-# R: on a touch screen a change of height alone (the address bar) leaves every trigger where it was
-j.r('addEventListener("resize",()=>I.refresh());', 'var tqW=innerWidth,tqVh=innerHeight;addEventListener("resize",()=>{if(I.isTouch===1&&innerWidth===tqW&&Math.abs(innerHeight-tqVh)<=innerHeight*.25)return;tqW=innerWidth,tqVh=innerHeight,I.refresh()});', 'R')
+# R: when the address bar of a phone moves, neither the width nor the height of the page changes (vh and svh do not follow the bar), so every trigger stays where it was
+j.r('addEventListener("resize",()=>I.refresh());', 'var tqW=innerWidth,tqPh=document.documentElement.scrollHeight;addEventListener("resize",()=>{let h=document.documentElement.scrollHeight;if(innerWidth===tqW&&h===tqPh)return;tqW=innerWidth,tqPh=h,I.refresh()});', 'R')
 j.r('let _=f();addEventListener("resize",()=>{_=f()}),I.create({trigger:".plat",start:"top top",end:"bottom bottom",scrub:!0,onUpdate(d){let g=d.progress,',
-    'let _=f(),q=Wt(".bars i",t),qk=[],z=I.create({trigger:".plat",start:"top top",end:"bottom bottom",scrub:!0,onUpdate:dd});addEventListener("resize",()=>{_=f(),I.isTouch===1&&z.progress>0&&dd(z)});function dd(d){let g=d.progress,', 'R dashboard follows the bar')
+    'let _=f(),q=Wt(".bars i",t),qk=[];addEventListener("resize",()=>{_=f()}),I.create({trigger:".plat",start:"top top",end:"bottom bottom",scrub:!0,onUpdate(d){let g=d.progress,', 'bars list')
 j.r('Wt(".bars i",t).forEach((C,B)=>{C.style.setProperty("--k",Ae(.05+B*.02,.3+B*.02,g))})}})})();',
-    'q.forEach((C,B)=>{let K=Ae(.05+B*.02,.3+B*.02,g);K!==qk[B]&&(qk[B]=K,C.style.setProperty("--k",K))})}})();', 'bars')
+    'q.forEach((C,B)=>{let K=Ae(.05+B*.02,.3+B*.02,g);K!==qk[B]&&(qk[B]=K,C.style.setProperty("--k",K))})}})})();', 'bars')
 
 # A: the blinking dot inside a card that has faded out; L: the section's progress wakes the loop
 j.r('e=F("#verbProg"),r=-1;function n(R){R!==r&&(r=R,', 'e=F("#verbProg"),r=-1,tqC;function n(R){R!==r&&(r=R,tqOff(t[R],!1),clearTimeout(tqC),tqC=setTimeout(()=>t.forEach((x,V)=>tqOff(x,V!==r)),520),', 'A')
