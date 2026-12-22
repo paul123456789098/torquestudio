@@ -4907,7 +4907,7 @@ var tqWork=async(b,tab)=>{let w=1024,h=512,n=w*h,v;
     if(a>=0){let ea=E[a],eu=E[u],ec=E[c];if(ea===e&&eu===e&&ec===e){r=(2*R[a]+R[u]+R[c])/4;g=(2*G[a]+G[u]+G[c])/4;l=(2*B[a]+B[u]+B[c])/4}else{let sa=S[ea-e+32]*2,su=S[eu-e+32],sc=S[ec-e+32];r=(R[a]*sa+R[u]*su+R[c]*sc)/4;g=(G[a]*sa+G[u]*su+G[c]*sc)/4;l=(B[a]*sa+B[u]*su+B[c]*sc)/4}}
     let q=Math.floor(g+.5),t=e<<8,o=i*4;q=(q>255?255:q)+v[n*2+i]&255;G[i]=q;d[o+1]=tab[t|q];let f=q+1,m=g+1;q=Math.floor(r*f/m+.5);q=(q>255?255:q)+v[n+i]&255;R[i]=q;d[o]=tab[t|q];q=Math.floor(l*f/m+.5);q=(q>255?255:q)+v[n*3+i]&255;B[i]=q;d[o+2]=tab[t|q];d[o+3]=15360}
   return d};
-var tqHdr=async u=>{let q=await fetch(u);if(!q.ok)throw new Error(u+" "+q.status);let b=await q.arrayBuffer(),tab=new Uint16Array(65536);for(let e=112;e<144;e++){let I=Math.pow(2,e-128)/255;for(let m=0;m<256;m++)tab[e<<8|m]=or.toHalfFloat(Math.min(m*I,65504))}
+var tqHdr=async(u,got)=>{let q=await fetch(u);if(!q.ok)throw new Error(u+" "+q.status);let b=await q.arrayBuffer();got();let tab=new Uint16Array(65536);for(let e=112;e<144;e++){let I=Math.pow(2,e-128)/255;for(let m=0;m<256;m++)tab[e<<8|m]=or.toHalfFloat(Math.min(m*I,65504))}
   let d=await new Promise((y,n)=>{let k=URL.createObjectURL(new Blob(["onmessage=e=>{("+tqWork+")(e.data[0],e.data[1]).then(d=>postMessage(d,[d.buffer]),()=>postMessage(0))}"],{type:"text/javascript"})),w=new Worker(k);w.onmessage=e=>{w.terminate();URL.revokeObjectURL(k);e.data?y(e.data):n()};w.onerror=n;w.postMessage([b,tab])}).catch(()=>tqWork(b,tab));
   let t=new ur;new ah()._applyTexData(t,{width:1024,height:512,data:d,type:Yn,colorSpace:qn,minFilter:Ae,magFilter:Ae,generateMipmaps:!1,flipY:!0});return t};
 /* the prefilter of PMREMGenerator, same passes in the same order, in pieces: the big levels face by face */
@@ -4950,9 +4950,9 @@ function pv(){let a=document.documentElement.clientWidth,b=innerHeight,d=lv?.5:M
     e.active||(hit=1);e.active=!0;L.push(e);e.box=[r,o,a,u];e.now=[r,o,a,u,...e.key()];hit||tqNew(e.now,e.was)&&(hit=1)}
   if(!hit)return;tqF=0;Xe.setScissor(0,0,Yh,Ra);Xe.setViewport(0,0,Yh,Ra);Xe.clear();
   if(tqOn!==!!L.length){tqOn=!!L.length;uv.style.visibility=tqOn?"":"hidden"}
-  for(let e of L){Xe.setViewport(...e.box);Xe.setScissor(...e.box);e.was=e.now;Xe.render(e.scene,e.camera)}}document.addEventListener("visibilitychange",()=>{wv=!document.hidden,Sd=performance.now(),tqF=1});async function gP(){if(!Xe)return;let dl=tqHdr("x/5d8f525fa60f.bin"),cl0=lP(Gm),env=tqPaint.then(()=>tqPm(dl));env.catch(()=>{});
+  for(let e of L){Xe.setViewport(...e.box);Xe.setScissor(...e.box);e.was=e.now;Xe.render(e.scene,e.camera)}}document.addEventListener("visibilitychange",()=>{wv=!document.hidden,Sd=performance.now(),tqF=1});async function gP(){if(!Xe)return;let got,here=new Promise(r=>got=r),dl=tqHdr("x/5d8f525fa60f.bin",got),cl0=lP(Gm),env=tqPaint.then(()=>tqPm(dl));env.catch(()=>{});
   /* the first coin needs two files; the vault, the lock, the medal and the stars travel behind them */
-  let more=Promise.all([dl,cl0]).then(()=>Promise.all([Hm,Bm,Im,Fm].map(lP)));more.catch(()=>{});
+  let more=here.then(()=>Promise.all([Hm,Bm,Im,Fm].map(lP)));more.catch(()=>{});
   let e=(await Promise.all([cl0,env]))[0];al=e.scene;al.traverse(c=>{c.isMesh&&c.material&&(c.material.envMapIntensity=1,c.material.name==="rimMetal"&&(c.material.roughness=1))});
   fP();Xt.ticker.add(vP);await tqReady(ep[0],tqTick,1).catch(()=>{ep[0].hold=0});await tqTick();xP();await tqTick();let a=dP();window.__tower=a;await tqTick();
   mP([Km,tv,ev,nv,iv,sv,rv,ov].map(c=>{let p=dv.load(c);return p.flipY=!1,p.colorSpace=He,p.anisotropy=8,p}));
