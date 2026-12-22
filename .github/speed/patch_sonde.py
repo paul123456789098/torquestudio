@@ -40,6 +40,14 @@ rep(J, 'Te.update=function(){Te.update=v,Ie.cache++,B||I||Te.refresh()}', 'Te.up
 rep(J, 'q=.01,B=I=0}else Te.refresh();', 'q=.01,B=I=0}else ScrollTrigger.tqHold||Te.refresh();')
 rep(J, 'return e===kt&&Et(!0)', 'return e===kt&&!ScrollTrigger.tqHold&&Et(!0)')
 
+# 1.3. Библиотека сама включалась при разборе файла и сразу мерила страницу. Включает её первый кусок сборки, раздел 7
+rep(J, 'La()&&Fe.registerPlugin(re),e.ScrollTrigger=re', 'e.ScrollTrigger=re')
+# 1.4. При каждом пересчёте закреплённая сцена проигрывалась до конца и обратно, чтобы узнать, не сдвигает ли анимация саму себя: шестьдесят анимаций,
+#      у каждой запись стилей и чтение. Ни одна из четырёх сцен свой закреплённый блок не двигает (tqStill), ответ известен заранее: сдвиг равен длине
+rep(J, 'O?(d=O._initted,Ze(1)', 'O&&!P.tqStill?(d=O._initted,Ze(1)')
+# 1.5. Сцена целиком разбиралась и собиралась заново, даже если её размеры не изменились (tqSame)
+rep(J, 'le&&O&&(O.revert({kill:!1})', 'le&&O&&!(P.tqSame&&P.tqSame())&&(O.revert({kill:!1})')
+
 # ============================================================ 2. общий счётчик кадров страницы
 # Было: пять слушателей висели на тикере GSAP всегда, поэтому страница просыпалась на каждом обновлении экрана, даже когда стоит.
 # Стало: слушатель один и живёт, пока хоть одному делу есть работа: 0 плавная прокрутка, 1 сцена с узлом, 2 график в карточке, 3 слово в подвале.
@@ -74,47 +82,58 @@ rep(J, 'var nt=null;!L&&ft&&!H&&(nt=new Lenis({lerp:.11,wheelMultiplier:1,smooth
 # ============================================================ 3. лента кадров
 # Было: 181 кадр прокрутки и 17 кадров поворота за мышью лежали в <img>, а раскодировались на главном потоке в момент показа (1000×1000, у каждого прозрачность).
 # Стало, приём с Obra Gris: кадр скачивается один раз и лежит сжатым; раскодирует отдельный поток и заранее, по пути, который сцена пройдёт дальше
+# (здесь поток и скачивает сам: 198 вызовов fetch на странице заняли бы главный поток ощутимее, чем прежние <img>)
 # (цель плавной прокрутки и доводка известны); на холст идут готовые пиксели и только при смене кадра. Раскодированным держится окно вокруг места.
 # Номера: 0..180 кадры прокрутки (на телефоне чётные), 200..216 кадры поворота. Единица пути везде один кадр.
 FILM = js('''
 St=180,Te=H?"frames/m/":"frames/d/",Me=H?2:1,Kt=ft&&!H&&!L?17:0,lt=8,jt=8,qt=.5;
-addEventListener("pointermove",function(t){qt=t.clientX/iw;Kt&&l.time()<.03&&wk(1)},{passive:!0});
+addEventListener("pointermove",function(t){qt=t.clientX/iw;Kt&&l&&l.time()<.03&&wk(1)},{passive:!0});
 function at0(p){var i=O(Math.round(p),0,St);return Me===1||i%2===0?i:(i+1)%10===0?i+1:i-1}
 var film=(function(){
-  var P0=200,N=217,COARSE=8,LOADS=8,SMALL=H||matchMedia("(pointer:coarse)").matches,AHEAD=SMALL?10:16,SPARE=SMALL?6:10;
+  var P0=200,N=217,COARSE=8,LOADS=8,SMALL=H||matchMedia("(pointer:coarse)").matches,AHEAD=SMALL?8:10,SPARE=6;
   var DEC=Math.max(2,Math.min(4,((navigator.hardwareConcurrency||4)>>1)-1)),FR=window.SONDE_FR&&window.SONDE_FR[H?"m":"d"];
   /* state: 0 не скачан, 1 качается, 2 лежит сжатым в box, 3 не вышло; pix: раскодированные */
   var state=[],box=[],pix=[],busy=[],tries=[],sent=[],asks=[],loading=0,decoding=0,wish=[],wished={};
-  var decode,thread=null,level=1,on=!1,far=!1,hero=!0,shown=-1,want=0,dest=0,aim=0,dir=1,turn=8,turns=0,key="";
+  var decode,thread=null,level=1,base=new URL(Te,document.baseURI).href,on=!1,far=!1,hero=!0,shown=-1,want=0,dest=0,aim=0,dir=1,turn=8,turns=0,key="";
   /* сколько на этом устройстве длится кадр экрана, раскодирование, загрузка: меряется на ходу, мс */
   var goal=0,jolt=0,speed=0,seen=0,beat=16,lag=16,net=200,n;
   for(n=0;n<N;n++)state.push(0),pix.push(null),busy.push(0),tries.push(0);
-  function url(i){var k=i<P0?"f"+st(i):"h"+Lt(i-P0);return FR&&FR[k]||Te+k+".webp?v=@@FV@@"}
+  function url(i){var k=i<P0?"f"+st(i):"h"+Lt(i-P0);return FR&&FR[k]||base+k+".webp?v=@@FV@@"}
   function img(src,ok,no){var m=new Image;m.decoding="async";m.onload=function(){ok(m)};m.onerror=no;m.src=src}
+  function got(i,ok,b){
+    loading--;b&&(box[i]=b);
+    ok?(state[i]=2,net+=(performance.now()-asks[i]-net)*.2,i>=P0&&++turns===Kt&&wk(1)):state[i]=tries[i]++<2?0:3;
+    work()
+  }
+  /* arrayBuffer, а не blob: предзагруженный запрос, который ещё идёт, Хром через blob() не отдаёт */
+  function fetcher(u,p,ok,no){fetch(u,{priority:p,cache:"force-cache"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(ok,no)}
   function load(i){
     state[i]=1;loading++;asks[i]=performance.now();
-    var no=function(){loading--;state[i]=tries[i]++<2?0:3;work()},ok=function(b){box[i]=b;loading--;state[i]=2;net+=(performance.now()-asks[i]-net)*.2;i>=P0&&++turns===Kt&&wk(1);work()};
-    if(location.protocol==="file:"||!window.fetch)img(url(i),ok,no);
-    /* arrayBuffer, а не blob: предзагруженный запрос, который ещё идёт, Хром через blob() не отдаёт */
-    else fetch(url(i),{priority:i?"low":"high",cache:"force-cache"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(ok,no)
+    if(level===0)thread.postMessage({i:i,u:url(i)});
+    else{
+      var v=open.n,no=function(){v===open.n&&got(i,0)},ok=function(b){v===open.n&&got(i,1,b)};
+      location.protocol==="file:"||!window.fetch?img(url(i),ok,no):fetcher(url(i),i?"low":"high",ok,no)
+    }
   }
   function decoder(post){
     return function(m){createImageBitmap(new Blob([m.b],{type:"image/webp"})).then(function(p){post({i:m.i,p:p},[p])}).catch(function(){post({i:m.i})})}
   }
   /* три ступени: 0 отдельный поток, 1 тот же код на странице, 2 обычные картинки с decode(). Ступень не справилась: отданное ей уходит следующей */
   function open(v){
-    level=v;
+    level=v;open.n=(open.n||0)+1;
     if(thread)thread.onmessage=thread.onerror=null,thread.terminate(),thread=null;
-    for(var i=0;i<N;i++)busy[i]=0;
-    decoding=0;
+    /* что качалось или лежало в прежнем потоке, берётся заново, из кеша браузера */
+    decoding=loading=turns=0;
+    for(var i=0;i<N;i++)busy[i]=0,(state[i]===1||state[i]===2&&!box[i])&&(state[i]=0),i>=P0&&state[i]===2&&turns++;
     function back(m){level===v&&ready(m)}
     if(v<2&&(!window.createImageBitmap||location.protocol==="file:"))level=v=2;
     if(v===0)try{
-      thread=new Worker(URL.createObjectURL(new Blob(["var d=("+decoder+")(function(m,t){postMessage(m,t||[])});onmessage=function(e){d(e.data)}"],{type:"text/javascript"})));
-      var alive=!1,watch=0,giveUp=function(){level===0&&(open(1),work())};
-      thread.onmessage=function(e){alive=!0;back(e.data)};
+      thread=new Worker(URL.createObjectURL(new Blob(["var x={},f="+fetcher+",d=("+decoder+")(function(m,t){postMessage(m,t||[])});onmessage=function(e){var m=e.data;if(m.u)f(m.u,'low',function(b){x[m.i]=b;postMessage({i:m.i,g:1})},function(){postMessage({i:m.i,g:0})});else m.b=m.b||x[m.i],d(m)};postMessage({hi:1})"],{type:"text/javascript"})));
+      var alive=!1,giveUp=function(){level===0&&(open(1),work())};
+      thread.onmessage=function(e){var m=e.data;alive=!0;m.hi||(m.g===undefined?back(m):got(m.i,m.g))};
       thread.onerror=thread.onmessageerror=giveUp;
-      decode=function(m){thread.postMessage(m);watch||(watch=setTimeout(function(){alive||giveUp()},4e3))};
+      setTimeout(function(){alive||giveUp()},4e3);
+      decode=function(m){thread.postMessage(m)};
       return
     }catch(e){level=v=1}
     decode=v===1?decoder(back):function(m){
@@ -145,7 +164,8 @@ var film=(function(){
     add(i,St);miss.forEach(function(m){add(m,COARSE)});add(dest,St);
     for(k=1;k<=AHEAD;k++)add(dest+dir*k*Me,COARSE),k%2===0&&add(dest-dir*(k/2)*Me,COARSE)
   }
-  function keep(i){return wished[i]||!far&&i<=St&&Math.abs(i-want)<=SPARE*Me}
+  /* кроме заказанного остаётся то, что рядом, и то, что лежит между сценой и местом, где она встанет: через эти кадры ещё ехать */
+  function keep(i){return wished[i]||!far&&i<=St&&(Math.abs(i-want)<=SPARE*Me||(i-want)*(i-dest)<=0&&Math.abs(dest-want)<=30*Me)}
   /* что скачать следующим: каждый тридцатый кадр по всей длине, потом кадры поворота, если открыт первый экран, иначе соседей места, где сцена окажется,
      каждый десятый, соседей, остальное. Листают быстрее, чем успевает сеть: сначала редкая сетка */
   function next(){
@@ -161,7 +181,8 @@ var film=(function(){
   }
   function work(){
     var j,i;
-    if(on&&level===1&&!thread&&!decoding&&!open.w)open.w=1,open(0);
+    /* поток открывается, когда первый кадр уже на холсте: он качается и раскодируется без него, так быстрее */
+    if(on&&!open.w){if(loading||decoding)return;open.w=1;level===1&&open(0)}
     for(j=0;j<wish.length&&decoding<DEC;j++){i=wish[j];if(state[i]===2&&!busy[i]&&!pix[i])busy[i]=1,decoding++,sent[i]=performance.now(),decode({i:i,b:box[i]})}
     while(on&&loading<LOADS&&(i=next())>=0)load(i)
   }
@@ -226,7 +247,7 @@ var lc=-1,mo=null,sT=null,p0=0,p1=0,p2=0,p3=0,li1=0,szK="",rbC=0,rbW=0,rbK=-1,ge
 function fresh(){mo=null,geo=prg="",rbC=0,rbK=-1,ve.z=0,B.forEach(function(t){t.lw=0}),wk(1)}
 function Ae(){
   var t=performance.now(),e=Math.min(.05,(t-ie)/1e3);ie=t,L||(Nt+=e*.9);
-  sT=sT||l.scrollTrigger;
+  if(!sT&&!(sT=l&&l.scrollTrigger)){film.step(0,0,0,-1,!0);return}
   /* положение прокрутки уже прочитано ScrollTrigger в этом же кадре: берём его, а не спрашиваем вёрстку */
   var y0=sT.scroll();mo===null&&(mo=Se.getBoundingClientRect().top+y0);
   var r=mo-y0<ih*.6,a=7+Math.floor(y.t),n=r?"07:30:00":"03:14:"+Re(Math.min(a,51));
@@ -312,7 +333,9 @@ function Ae(){
 cut(J, 'function Ae(){var t=performance.now()', 'gsap.ticker.add(Ae),addEventListener("resize"', '65c0904e985d', AE)
 rep(J, 'gsap.ticker.add(Ae),addEventListener("resize",function(){B.forEach(function(t){t.lw=0})}),',
     'LP[1]=Ae,wk(1),addEventListener("resize",fresh),addEventListener("scroll",function(){wk(1)},{passive:!0}),nt&&nt.on("scroll",function(){wk(1)}),ScrollTrigger.addEventListener("refresh",fresh),')
-rep(J, 'l=gsap.timeline({defaults:{ease:"none"},scrollTrigger:{id:"stage"', 'l=gsap.timeline({defaults:{ease:"none"},onUpdate:function(){wk(1)},scrollTrigger:{id:"stage"')
+rep(J, 'l=gsap.timeline({defaults:{ease:"none"},scrollTrigger:{id:"stage"', 'l,same=!1;ch(function(){l=gsap.timeline({defaults:{ease:"none"},onUpdate:function(){wk(1)},scrollTrigger:{id:"stage",tqStill:1,tqSame:function(){return same}')
+rep(J, 'onRefreshInit:function(){u=te(),ee()}}});function ee(){', 'onRefreshInit:function(){var q=JSON.stringify(u);u=te(),ee(),same=q===JSON.stringify(u)}}}),ee()});function ee(){')
+rep(J, 't.bar.style.width=t.b-t.a+"%"})}ee();function wt(t,e){', 't.bar.style.width=t.b-t.a+"%"})}function wt(t,e){')
 rep(J, 'new IntersectionObserver(function(t){oe=t[0].isIntersecting},{threshold:0}).observe(X)', 'new IntersectionObserver(function(t){oe=t[t.length-1].isIntersecting,wk(1)},{threshold:0}).observe(X)')
 
 # ============================================================ 6. карточка «Undo it in one move» и слово в подвале
@@ -345,7 +368,7 @@ rep(J, 'Math.abs(k-a[b])>.2&&(a[b]=k,i.style.fontVariationSettings=\'"wght" \'+k
     'Math.abs(k-a[b])>.2&&(z=1,a[b]=k,i.style.fontVariationSettings=\'"wght" \'+k.toFixed(1))}),z||(LP[3].on=0)}),v(),')
 rep(J, 'var f=0;new ResizeObserver(', 'var f=t.clientWidth;new ResizeObserver(')
 # 6.3. Шапка читала scrollY сразу после того, как ScrollTrigger записал стили: ещё один пересчёт вёрстки на каждое событие прокрутки. Положение уже известно
-rep(J, 'addEventListener("scroll",function(){var t=scrollY;if(!(Math.abs(t-It)<6)){', 'addEventListener("scroll",function(){var t=l.scrollTrigger.scroll();if(!(Math.abs(t-It)<6)){')
+rep(J, 'addEventListener("scroll",function(){var t=scrollY;if(!(Math.abs(t-It)<6)){', 'addEventListener("scroll",function(){var t=l&&l.scrollTrigger?l.scrollTrigger.scroll():scrollY;if(!(Math.abs(t-It)<6)){')
 
 # ============================================================ 7. сборка страницы по частям
 # Было: всё собиралось одним куском, потом разметка пересчитывалась целиком до шести раз (DOMContentLoaded, следующий кадр, шрифты, load дважды).
@@ -365,7 +388,19 @@ function build(){
 }
 var o=function(t,e){return(e||document).querySelector(t)},T=
 '''))
-rep(J, 'ScrollTrigger.config({ignoreMobileResize:!0})', 'ScrollTrigger.config({ignoreMobileResize:!0,autoRefreshEvents:"visibilitychange,resize"})')
+rep(J, 'document.documentElement.classList.add("js"),gsap.registerPlugin(ScrollTrigger);', 'document.documentElement.classList.add("js");')
+rep(J, 'ScrollTrigger.config({ignoreMobileResize:!0}),', 'ch(function(){gsap.registerPlugin(ScrollTrigger),ScrollTrigger.config({ignoreMobileResize:!0,autoRefreshEvents:"visibilitychange,resize"})}),')
+# сцена в три куска; вход первого экрана остаётся в первом проходе
+rep(J, 'l.to(T("#heroCopy > *"),{', 'ch(function(){l.to(T("#heroCopy > *"),{')
+rep(J, ',Ot(Q[0],2.3),', '}),ch(function(){Ot(Q[0],2.3),')
+rep(J, ',xt(G,"k3",5.05,.65),', '}),ch(function(){xt(G,"k3",5.05,.65),')
+rep(J, ',xt(G,"k1",7.3,.7),', '}),ch(function(){xt(G,"k1",7.3,.7),')
+rep(J, 'l.set({},{},10),L||(gsap.from(T(".h-hero .w")', 'l.set({},{},10)}),L||(gsap.from(T(".h-hero .w")')
+rep(J, 'trigger:t,start:"top top",end:"+=130%",pin:!0', 'tqStill:1,trigger:t,start:"top top",end:"+=130%",pin:!0')
+rep(J, 'trigger:r,start:"top top",end:"+=170%",pin:!0', 'tqStill:1,trigger:r,start:"top top",end:"+=170%",pin:!0')
+rep(J, 'scrollTrigger:{trigger:d,start:"top top",end:function(){return"+="+f()}', 'scrollTrigger:{tqStill:1,trigger:d,start:"top top",end:function(){return"+="+f()}')
+rep(J, 'r=ScrollTrigger.getById("stage");Z(e==="morning"', 'r=ScrollTrigger.getById("stage");r&&Z(e==="morning"')
+rep(J, 'var e=ScrollTrigger.getById("stage");Z(e.start', 'var e=ScrollTrigger.getById("stage");e&&Z(e.start')
 rep(J, '(function(){var t=o(".mor-pin");if(t){', 'ch(function(){var t=o(".mor-pin");if(t){')
 rep(J, 'var r=o(".nums-pin"),a=T(".num");if(r){', '}),ch(function(){var r=o(".nums-pin"),a=T(".num");if(r){')
 rep(J, 'var d=o(".prod-pin"),v=o("#railX");if(d&&v&&!H){', '}),ch(function(){var d=o(".prod-pin"),v=o("#railX");if(d&&v&&!H){')
@@ -390,11 +425,13 @@ ch(function(){
 addEventListener("load",function(){CQ||sig()===SIG||fit()});
 var go1=0,start=function(){go1||(go1=1,build())};
 document.fonts&&document.fonts.ready?(document.fonts.ready.then(start),setTimeout(start,400)):start();
-window.__sonde={tl:l,st:y,film:film}
+window.__sonde={get tl(){return l},st:y,film:film}
 })();
 '''))
 
 # ============================================================ 8. разметка
+# экран графика раньше прятал скрипт; теперь сцена собирается на миг позже, поэтому до неё экран спрятан стилем. Анимация потом управляет видимостью сама
+rep(H, 'html:not(.js) .screen{left:54vw;top:22vh}', 'html:not(.js) .screen{left:54vw;top:22vh}.js .screen{visibility:hidden}')
 rep(H, '<link rel="preload" href="frames/d/f000.webp" as="image" media="(min-width:821px)">', '<link rel="preload" href="frames/d/f000.webp?v=%s" as="fetch" crossorigin media="(min-width:821px)">' % FV)
 rep(H, '<link rel="preload" href="frames/m/f000.webp" as="image" media="(max-width:820px)">', '<link rel="preload" href="frames/m/f000.webp?v=%s" as="fetch" crossorigin media="(max-width:820px)">' % FV)
 rep(H, '<script src="sonde.js" defer></script>', '<script src="sonde.js?v=%s" defer></script>' % V)
