@@ -4,13 +4,13 @@
 Nothing here changes what is drawn. What was wrong, by size of the waste, and what each patch does:
 
 SCENE, EVERY FRAME
-  1 the 2048x2048 shadow map was filled and blurred twice (12 samples a pixel) in full, while the camera sees 4-25% of it:
-    on a phone that was 85% of all pixels worked on. Now only the part a visible point can read is filled ("look").
+  1 the 2048x2048 shadow map was filled and blurred twice (12 samples a pixel) in full, while the camera sees 3-24% of it:
+    on a phone that was 70% of all pixels worked on. Now only the part a visible point can read is filled ("look").
   2 473 pins and 240 balls (1.1 million triangles, shadow included) were drawn wherever the camera stood. Now only those that
     can be seen or throw a shadow into view.
   3 the 21 dividers and 2 funnel bars were 23 draws, twice. Now 2; corners of all bars are stored once instead of 4-6 times.
     The frame bars stay separate: their faces lie in one plane where they cross, and one mesh would change the corners.
-  4 ambient occlusion (desktop) ran 10 passes over the whole screen and is then blended out behind the glass, which covers
+  4 ambient occlusion (desktop) ran 9 passes over the whole screen and is then blended out behind the glass, which covers
     almost everything. Now its passes run over the visible frame bars only, and not at all when none is in view. A second
     full-size mask that is always empty became one texel; the composer's second full-size buffer is no longer needed.
 START
