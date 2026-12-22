@@ -159,18 +159,23 @@ window.Film=(function(){
   }
 
   return function Film(src){
-    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',
+    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',curtain=true,
         u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
     function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate();
       pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(cv){ cv.remove(); video.hidden=false; } if(failed) failed(dead); }
     /* the ready frame nearest to the wanted one; the wanted one itself is normally there */
     function draw(){
-      asked=0; if(!video||!n) return; var a=-1;
+      asked=0; if(curtain||!n) return; var a=-1;
       for(var d=0;d<n&&a<0;d++) a=pic[c-dir*d]?c-dir*d:pic[c+dir*d]?c+dir*d:-1;
       if(a<0||a===shown||(shown>=0&&Math.abs(shown-c)<=Math.abs(a-c))) return;
       if(!cv){ cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.setAttribute('aria-hidden','true'); cx=cv.getContext('2d',{alpha:false});
-        video.hidden=true; video.parentNode.insertBefore(cv,video.nextSibling); }
+        place(); video.hidden=true; video.parentNode.insertBefore(cv,video.nextSibling); }
       cx.drawImage(pic[a].p,pic[a].x,0); shown=a;
+    }
+    /* "cover", worked out here: the browser rounds the size of a video and the edges of a canvas, which put the film a pixel aside */
+    function place(){
+      var b=video.parentNode,w=b.clientWidth,h=b.clientHeight,k=Math.max(w/W,h/H),z=window.devicePixelRatio||1; if(!w||!h) return;
+      cv.style.cssText='position:absolute;left:'+(w-W*k)/2+'px;top:'+(h-H*k)/2+'px;width:'+Math.round(W*k*z)/z+'px;height:'+Math.round(H*k*z)/z+'px';
     }
     function ask(){
       if(n){ var i=Math.min(n-1,Math.floor(u*(dur-0.05)*fps+0.001)); if(i!==c){ dir=i>c?1:-1; c=i; } }
@@ -191,10 +196,12 @@ window.Film=(function(){
       thread.postMessage({u:new URL(src,document.baseURI).href,r:ratio});
     }catch(e){ fail(e); }
     /* put the film in the place of a <video> */
-    this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) no(dead); else { if(n) yes(); draw(); } };
+    this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) return no(dead); if(n) yes();
+      /* the page shows its first frame, the words, before the canvas and its graphics context are made */
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ curtain=false; draw(); }); }); };
     /* p: how much of the clip has gone by; reach: is its scene on the screen or about to be */
     this.to=function(p,reach){ u=p; near=reach; ask(); };
-    this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ var r=b.clientWidth/b.clientHeight; if(r!==ratio){ ratio=r; ask(); } } };
+    this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ if(cv) place(); ratio=b.clientWidth/b.clientHeight; ask(); } };
   };
 })();
 if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) window.heroFilm=new Film('pmedia/dd51bd823b51.mp4');
@@ -213,11 +220,13 @@ p('L1 fonts from the head', '''<meta name="theme-color" content="#0A0A0B">
 ''' + FILM)
 
 # ───────── styles
-p('F1 a film canvas is drawn like the video it replaces: 05', '.plate img,.plate video{width:100%', '.plate img,.plate video,.plate canvas{width:100%')
-p('F1 the same: 01', '.herovid video{width:100%', '.herovid video,.herovid canvas{width:100%')
+p('F1 a film canvas is drawn like the video it replaces: 05', '.plate::after{content:"";position:absolute;inset:0;', '''.plate canvas,.herovid canvas{display:block;filter:var(--plate-grade)}
+.plate::after{content:"";position:absolute;inset:0;''')
 p('S1 S2 layers stay layers', '''html.js .pbar,html.js .hint{display:block}
-''', '''/* the text of a scene and the darkness over it are layers for good: moving or fading them repaints nothing under them */
+''', '''/* the text of a scene and the darkness over it are layers for good: moving or fading them repaints nothing under them. Not the text
+   of 03: its cards slide by fractions of a pixel and come out softer inside such a layer */
 html.js .inner{will-change:transform,opacity}
+html.js #s2 .inner{will-change:auto}
 html.js .sc .dim,html.js .floormask,html.js .hint{will-change:opacity}
 html.js .pbar{width:100%;transform:translate3d(-100%,0,0);will-change:transform}
 html.js .pbar,html.js .hint{display:block}
@@ -343,7 +352,7 @@ p('S1 neighbours are painted ahead', '''      if(eIn<=0 || eOut>=1){ el.style.vi
       if(eIn<=0 || eOut>=1){
         if(hold<0 ? el.__out : warm && Math.abs(i-hold)===1){
           el.__out = true; put(el,'visibility','visible'); put(el,'transform','translate3d(0,'+(eIn<=0?100:-100)+'%,0)');
-          put(inners[i],'opacity','1');
+          put(inners[i],'transform', eIn<=0 ? 'translate3d(0,2rem,0)' : 'none'); put(inners[i],'opacity','1');
         } else { el.__out = false; put(el,'visibility','hidden'); }
         continue;
       }
