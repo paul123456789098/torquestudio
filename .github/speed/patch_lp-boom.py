@@ -166,7 +166,7 @@ var tqPaint=new Promise(r=>{requestAnimationFrame(()=>setTimeout(r,0));setTimeou
 var tqBusy=0,tqIdle=()=>new Promise(r=>{let k=0,w=0,ask=()=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,15),f=d=>{if(performance.now()<tqBusy)setTimeout(ask,150);else if(performance.now()-tqAt<160&&!w++)setTimeout(ask,120);else if(d&&!d.didTimeout&&d.timeRemaining()<4&&k++<6)ask();else r()};ask()});
 /* the lower scenes wait for the first screen, unless they are close to the window already */
 var tqGo,tqStage=new Promise(r=>{tqGo=r;setTimeout(r,12e3)}),tqGo2,tqReel=new Promise(r=>{tqGo2=r;setTimeout(r,16e3)});
-var tqNear=(el,after,margin)=>{let n=0,p=new Promise(r=>{let o=new IntersectionObserver(e=>{if(e[e.length-1].isIntersecting)n=1,o.disconnect(),r()},{rootMargin:margin});o.observe(el)}),f=()=>n?tqTick():tqIdle();f.go=Promise.race([p,after]);return f};
+var tqNear=(el,after,margin)=>{let n=0,p=new Promise(r=>{let o=new IntersectionObserver(e=>{if(e[e.length-1].isIntersecting)n=1,o.disconnect(),r()},{rootMargin:margin});o.observe(el)}),f=()=>n?tqTick():Promise.race([tqIdle(),p]);f.go=Promise.race([p,after]);return f};
 /* compile in the driver's own threads, then read the uniform tables one program at a time, so that no frame waits for a shader; a job is [object, camera, target, scene with the lights]. The page's own part (building the shader text) is cut into pieces of a few milliseconds */
 var tqWarm=async(r,jobs,step=tqTick)=>{let w=new Set,t0=performance.now();for(let [o,c,t,s] of jobs){let L=[];o.traverse(k=>{k.material&&L.push(k)});for(let k of L){if(performance.now()-t0>4)await step(),t0=performance.now();let a=r.getRenderTarget();r.setRenderTarget(t||null);r.compile(k,c,s||o).forEach(m=>w.add(m));r.setRenderTarget(a)}}
   for(;[...w].some(m=>{let p=r.properties.get(m).currentProgram;return p&&!p.isReady()});)await new Promise(z=>setTimeout(z,10));
@@ -180,6 +180,8 @@ var tqGgx=async(r,o,a,step)=>{for(let s=1;s<o._lodMeshes.length;s++){await step(
 /* the studio room around the coins with numbers, same calls as fromScene, shaders ahead and one step at a time */
 var tqRoom=async(r,l,step)=>{let o=new mo(r);o._setSize(256);let a=o._allocateTargets(),c=new yn(90,1,.1,100),q=x=>new qt(o._lodMeshes[0].geometry,x);a.depthBuffer=!0;o._backgroundBox=new qt(new Ws,new ti({name:"PMREM.Background",side:ii,depthWrite:!1,depthTest:!1}));
   await tqWarm(r,[[o._backgroundBox,c,a],[l,c,a],[q(o._blurMaterial),lh,a],[q(o._ggxMaterial),lh,a]],step).catch(()=>{});await step();o._sceneToCubeUV(l,.1,100,a,WT);r.setRenderTarget(null);await step();o._blur(a,0,0,.02);await tqGgx(r,o,a,step);o.dispose();return a.texture};
+/* the reel is one scroll away: its files start to travel as soon as the first screen has all of its own */
+var tqSoon=()=>{$y("glb_reelframe").catch(()=>{});A0.forEach(c=>jy("game_"+String(c).padStart(2,"0")))};
 /* textures go to the graphics card one by one, before the frame that needs them */
 var tqUp=async(r,list,step=tqTick)=>{for(let t of new Set(list))t&&(await step(),r.initTexture(t))};
 var tqMaps=o=>{let l=[];o.traverse(m=>{let k=m.material;if(k)for(let q in k)k[q]&&k[q].isTexture&&l.push(k[q])});return l};
@@ -310,12 +312,12 @@ def main():
     r('async function pd(r,e="hdr_studio"){let t=await $y(e),i=new fd().parse(t),s=', 'async function pd(r,e="hdr_studio",step=tqTick){let t=tqHdr[e]||(tqHdr[e]=$y(e).then(tqExr)),o=new mo(r);o._setSize(128);let a=o._allocateTargets();o._equirectMaterial=hy();let w=tqWarm(r,[o._equirectMaterial,o._ggxMaterial].map(z=>[new qt(o._lodMeshes[0].geometry,z),lh,a]),step).catch(()=>{}),i=await t,s=', 'S2 environment decoded once, in a background thread; its shaders ahead')
     r('s.needsUpdate=!0;let o=new mo(r),a=o.fromEquirectangular(s);return o.dispose(),s.dispose(),a.texture}', 's.needsUpdate=!0;await w;await step();if(i.width===512)o._textureToCubeUV(s,a),r.setRenderTarget(null),await tqGgx(r,o,a,step);else a=o.fromEquirectangular(s);return o.dispose(),s.dispose(),a.texture}', 'S2 prefilter in steps')
     r('function jy(r){return new Promise(e=>{', 'var tqI={};function jy(r){return tqI[r]||(tqI[r]=new Promise(e=>{', 'L1 one image per cover')
-    r('t.onerror=()=>e(null),t.src=Js[r]})}', 't.onerror=()=>e(null),t.src=Js[r]}))}', 'L1 end')
+    r('let t=new Image;t.onload=()=>e(t),t.onerror=()=>e(null),t.src=Js[r]})}', 'let t=new Image;t.onload=()=>t.decode().then(()=>e(t),()=>e(t)),t.onerror=()=>e(null),t.src=Js[r]}))}', 'L1 end; decoded before it is drawn, not while')
 
     # ---- first screen
     r('i=Cl(e,{shadows:!0}),s=new ws,o=await pd(i,"hdr_studio");', 'i=(await tqPaint,$y("glb_bomb"),$y("glb_loot"),Cl(e,{shadows:!0})),s=new ws,o=await pd(i,"hdr_studio");i.tqB={h:0,y:{value:1}};', 'S1 text first, then the scene')
     r('A.traverse(pe=>pe.isMesh&&T.push(pe));', 'A.traverse(pe=>pe.isMesh&&(T.push(pe),tqSide(pe,tqSides[pe.name]||0)));', 'G1 bomb')
-    r('s.add(Be),H.push(Be)}let G=await oa("glb_loot"),', 's.add(Be),H.push(Be)}let RT=new Fi(1,1,{type:ri}),W0=(async()=>{await tqWarm(i,[[s,a],[A,a,RT,s]]);await tqUp(i,tqMaps(s))})().catch(()=>{}),G=await oa("glb_loot");G.scene.getObjectByName("CoinLow").material.map.anisotropy=8;let ', 'S1 compile the bomb while the rest travels')
+    r('s.add(Be),H.push(Be)}let G=await oa("glb_loot"),', 's.add(Be),H.push(Be)}let RT=new Fi(1,1,{type:ri}),W0=(async()=>{await tqWarm(i,[[s,a],[A,a,RT,s]]);await tqUp(i,tqMaps(s))})().catch(()=>{}),G=await oa("glb_loot");tqSoon();G.scene.getObjectByName("CoinLow").material.map.anisotropy=8;let ', 'S1 compile the bomb while the rest travels')
     r('function Le(pe,Be,Je,Ke,gt){let vt=Be.map(Ht=>{let nn=new Mr(Ht.geo,Ht.mat,Ke);return nn.castShadow=!0,nn.receiveShadow=!0,nn.frustumCulled=!1,nn.count=0,',
       'function Le(pe,Be,Je,Ke,gt,sd=[]){let m0,s0,gf=gt;gt=()=>s0||(s0=gf());let vt=Be.map((Ht,q0)=>{let nn=new Mr(Ht.geo,Ht.mat,Ke);return m0?nn.instanceMatrix=m0:m0=nn.instanceMatrix,tqSide(nn,sd[q0]||0),nn.visible=!1,nn.boundingSphere=new Oi,nn.castShadow=!0,nn.receiveShadow=!0,nn.frustumCulled=!1,nn.count=0,', 'G3 one matrix buffer and one shape per kind, nothing drawn before the first blast')
     r('let st=Pe.map(pe=>new Kn({', 'let st=Pe.map(pe=>tqGem(i.tqB.y,{', 'G2 glass')
