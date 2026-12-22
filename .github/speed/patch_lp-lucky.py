@@ -19,6 +19,7 @@ WHEEL
   W2 the environment was parsed on the main thread and prefiltered in one block per scene. Now it is unpacked in a
      worker, once, and prefiltered level by level.
   W3 the model carried texture coordinates no shader reads and two pairs of parts that move together: 19 calls -> 15.
+  W5 the bowl was drawn first and then covered by the rotor: 7-10% of the shaded pixels were thrown away.
   W4 the page layout was read on every frame to place the grab ring; the ring's pulse repainted on the main thread.
 FIRST SCREEN BACKGROUND
   B1 three blobs with blur(90px) moved all the time: three full-screen blurs on every frame. The blur of a round gradient
@@ -104,11 +105,11 @@ var tqLenis=(q,T)=>{let on=1,idle=0,fresh=0,fd=1e3/60,A=q.animate,go=A.fromTo,tk
 GLOW = r'''/* the blurred blobs behind the wheel. A blurred round gradient is round again: its profile (the gradient convolved with a gaussian of 90px) is computed once and drawn into a small picture, which is stretched smoothly; the blobs then move without a blur filter running on every frame */
 var tqGlow=()=>{let L=$i(".stage__bg i"),S=90,C=6,was=0,B=[[244,47,118,.42,.68],[84,62,190,.5,.68],[204,51,102,.28,.7]],
   i0=x=>{if(x<3.75){let t=x*x/14.0625;return Math.exp(-x)*(1+t*(3.5156229+t*(3.0899424+t*(1.2067492+t*(.2659732+t*(.0360768+t*.0045813))))))}let u=3.75/x;return(.39894228+u*(.01328592+u*(.00225319+u*(-.00157565+u*(.00916281+u*(-.02057706+u*(.02635537+u*(-.01647633+u*.00392377))))))))/Math.sqrt(x)},
-  make=()=>{was=innerWidth;L.forEach((el,k)=>{let [r,g,b,A,q]=B[k],w=parseFloat(getComputedStyle(el).width)||0,R=q*w*Math.SQRT1_2,N=2*Math.ceil((R+3*S)/C),far=N*C*.75,P=new Float32Array(130),h=R/64;if(!w)return;
+  make=async()=>{let W=was=innerWidth;for(let k=0;k<L.length;k++){await tqTick();if(W!==was)return;let el=L[k],[r,g,b,A,q]=B[k],w=parseFloat(getComputedStyle(el).width)||0,R=q*w*Math.SQRT1_2,N=2*Math.ceil((R+3*S)/C),far=N*C*.75,P=new Float32Array(130),h=R/64;if(!w)continue;
     for(let i=0;i<130;i++){let x=i*far/128,z=0;for(let j=0;j<64;j++){let p=(j+.5)*h;z+=(1-p/R)*p*Math.exp(-(x-p)*(x-p)/(2*S*S))*i0(x*p/(S*S))}P[i]=255*A*z*h/(S*S)}
-    let D=new ImageData(N,N),d=D.data;for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o+=4){let t=Math.hypot(x+.5-N/2,y+.5-N/2)*C*128/far,i=t|0;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=Math.round(P[i]+(P[i+1]-P[i])*(t-i))}
+    let D=new ImageData(N,N),c0=new Uint32Array(D.data.buffer),rgb=b<<16|g<<8|r,H=N/2,m=C*128/far;for(let y=0;y<H;y++)for(let x=y;x<H;x++){let t=Math.sqrt((x+.5)*(x+.5)+(y+.5)*(y+.5))*m,i=t|0,v=(Math.round(P[i]+(P[i+1]-P[i])*(t-i))<<24|rgb)>>>0;let p=(H+y)*N+H,z=(H-1-y)*N+H;c0[p+x]=c0[p-1-x]=c0[z+x]=c0[z-1-x]=v;p=(H+x)*N+H;z=(H-1-x)*N+H;c0[p+y]=c0[p-1-y]=c0[z+y]=c0[z-1-y]=v}
     let old=el.firstChild,c=document.createElement("canvas"),put=()=>{c.style.cssText=`position:absolute;display:block;width:${N*C}px;height:${N*C}px;left:${(w-N*C)/2}px;top:${(w-N*C)/2}px`;old?old.replaceWith(c):el.appendChild(c);el.classList.add("tq-b")};c.width=c.height=N;
-    (window.createImageBitmap?createImageBitmap(D):Promise.reject()).then(z=>{c.getContext("bitmaprenderer").transferFromImageBitmap(z);put()}).catch(()=>{c=document.createElement("canvas");c.width=c.height=N;c.getContext("2d").putImageData(D,0,0);put()})})};
+    (window.createImageBitmap?createImageBitmap(D):Promise.reject()).then(z=>{c.getContext("bitmaprenderer").transferFromImageBitmap(z);put()}).catch(()=>{c=document.createElement("canvas");c.width=c.height=N;c.getContext("2d").putImageData(D,0,0);put()})}};
   make();addEventListener("resize",()=>{innerWidth!==was&&make()})};
 '''
 
@@ -231,7 +232,7 @@ def main():
     r('<link rel="preload" as="fetch" crossorigin href="%s">' % HDR, '<link rel="preload" as="fetch" crossorigin href="%s">' % env, 'L1 environment')
     r('"wheelGlb": "%s"' % GLB, '"wheelGlb": "%s"' % glb, 'L1 model address')
     r('"hdr": "%s"' % HDR, '"hdr": "%s", "env": "%s"' % (HDR, env), 'L1 environment address (the .hdr stays as the fallback for old browsers)')
-    r('</style>\n<link rel="preload"' if p.s.count('</style>\n<link rel="preload"') == 1 else '</style><link rel="preload"', CSS + '</style><link rel="preload"', 'B1 W4 D2 css')
+    r('</style>\n<link rel="preload"', CSS + '</style>\n<link rel="preload"', 'B1 W4 D2 css')
 
     # ---- helpers
     r('Bn=()=>window.matchMedia("(max-width: 820px)").matches,', 'tqMed=window.matchMedia("(max-width: 820px)"),Bn=()=>tqMed.matches,', 'W4 one media query object instead of a new one several times per frame')
@@ -255,7 +256,7 @@ def main():
     r('ball:new qt({color:16184042,roughness:.14,clearcoat:1,clearcoatRoughness:.05})},l=new jn,c=new jn,h=null,u=[];r.traverse(',
       'ball:new qt({color:16184042,roughness:.14,clearcoat:1,clearcoatRoughness:.05})};await tqPaint;try{e=_0(s)}catch{s.style.display="none";return}e.toneMappingExposure=.95;tqBack(s,Object.values(o));'
       'let t=new va,EV=g0(e);t.environment=EV.tex,t.environmentIntensity=.85;let n=new $t(28,1,.05,50);' + ground +
-      'await tqTick();let WP=tqWarm(e,[...EV.jobs,...Object.values(a).map(z=>[new Yt(tqGeo,z),n,null,t]),[d,n,null,t],[new Yt(tqGeo,tqDepth(o.bowlC)),n,new hs(1,1),t]]).catch(()=>{});await tqTick();await tqChips();'
+      'await tqTick();let WP=tqWarm(e,[...EV.jobs,...Object.values(a).map(z=>[new Yt(tqGeo,z),n,null,t]),[d,n,null,t],[new Yt(tqGeo,tqDepth(o.bowlC)),n,new hs(1,1),t]]).catch(()=>{});await tqTick();await tqChips().catch(()=>{});'
       'let r=(await GP).scene;await EV.fill();await WP;await tqUp(e,Object.values(o),tqTick);let l=new jn,c=new jn,h=null,u=[];r.traverse(', 'W1 everything that does not need the model happens while it travels')
     r('function pt(){k=s.clientWidth,D=s.clientHeight,e.setSize(k,D,!1),', 'let BL=0;function pt(){BL=s.getBoundingClientRect().left;if(s.clientWidth===k&&s.clientHeight===D)return;k=s.clientWidth,D=s.clientHeight,e.setSize(k,D,!1),', 'W4 a resize event without a new size does not re-allocate the canvas')
     r('let Fe=!0,W=performance.now();new IntersectionObserver(L=>{Fe=L[0].isIntersecting},{threshold:0}).observe(s);let Se=new H;function st(L){requestAnimationFrame(st);let Y=Math.min(.033,(L-W)/1e3);if(W=L,!Fe||document.hidden)return;',
@@ -264,18 +265,21 @@ def main():
       'te.style.transform=`translate(${(Se.x*.5+.5)*k+BL}px,${(-Se.y*.5+.5)*D}px)`,te.classList.contains("is-off")!==F>.15&&te.classList.toggle("is-off",F>.15)}', 'W4 no layout reads per frame')
     r('e.render(t,n)}requestAnimationFrame(st);let Ae=St("#hero")', 'e.render(t,n)}I(0),e.render(t,n),Q=!0,await tqTick(),W=performance.now(),B=W+900,requestAnimationFrame(st),requestAnimationFrame(()=>tqGo());let Ae=St("#hero")', 'W1 buffers go up before the first frame, not in it')
 
+    r('L.material=a.chrome,L.castShadow=!0,L.receiveShadow=!0}', 'L.material=a.chrome,L.renderOrder=L.material===a.bowl?0:L.material===a.chrome?-2:-1,L.castShadow=!0,L.receiveShadow=!0}', 'W5 what lies on top is drawn first: the wood under the rotor is not shaded for nothing')
+    r('dE().catch(s=>console.error(s));', 'dE().catch(s=>console.error(s)).finally(tqGo);', 'W1 the chips do not wait for a wheel that failed')
+
     # ---- chips
     old = p.cut('var hh=null,up={};async function pE(s){', 'function mE(){', 'C')
     r(old, CHIPS, 'C1 C2 C3')
 
     # ---- page
-    r('let i=0,r=0,o=0,a=()=>{r=s.clientWidth' if p.s.count('let i=0,r=0,o=0,a=()=>{r=s.clientWidth') else 'i=0,r=0,o=0,a=()=>{r=s.clientWidth,o=s.clientHeight,n.forEach(f=>{f.w=f.s.offsetWidth,f.h=f.s.offsetHeight})};',
-      'i=0,r=0,o=0,a=()=>{r=s.clientWidth,o=s.clientHeight,n.forEach(f=>{f.w=f.s.offsetWidth,f.h=f.s.offsetHeight,f.s.style.zIndex=Math.round(f.z*10)})};', 'D1 the order never changes: set once')
+    r('i=0,r=0,o=0,a=()=>{r=s.clientWidth,o=s.clientHeight,n.forEach(f=>{f.w=f.s.offsetWidth,f.h=f.s.offsetHeight})};',
+      'i=0,r=0,o=0,a=()=>{r=s.clientWidth,o=s.clientHeight,n.forEach(f=>{f.w=f.s.offsetWidth,f.h=f.s.offsetHeight}),n.forEach(f=>{f.s.style.zIndex=Math.round(f.z*10)})};', 'D1 the order never changes: set once')
     r('h=!1;new IntersectionObserver(f=>h=f[0].isIntersecting).observe(s);function u(f){if(requestAnimationFrame(u),!h)return;let d=f/1e3;', 'h=!1,on=0;new IntersectionObserver(f=>{h=f[f.length-1].isIntersecting,h&&!on&&(on=1,requestAnimationFrame(u))}).observe(s);function u(f){if(on=0,!h)return;on=1,requestAnimationFrame(u);let d=f/1e3;', 'D1 the cloud loop stops off screen')
     r('scale(${w.toFixed(3)})`,g.s.style.zIndex=Math.round(g.z*10)}', 'scale(${w.toFixed(3)})`}', 'D1 order')
     r('if(requestAnimationFrame(u),Bn()||rr){', 'if(Bn()||rr){', 'D1 the observer starts the loop')
     r('let r=e.getBoundingClientRect();s.forEach((o,a)=>{let l=Ki(Zi((n-a*.07)/.5,0,1)),c=(r.width/2-(o.offsetLeft+o.offsetWidth/2))*(1-l)', 'let r=e.getBoundingClientRect(),mid=s.map(o=>o.offsetLeft+o.offsetWidth/2);s.forEach((o,a)=>{let l=Ki(Zi((n-a*.07)/.5,0,1)),c=(r.width/2-mid[a])*(1-l)', 'D3 fan: read first, then write')
-    r('St("#trackBall").src=sr.sprite.ball;', 'tqGlow();for(let q of $i(".stage__bg,.figures__hint,.games__live,.spin,.agg__cloud"))tqLoop(q);tqLoop(St("#grab"),St("#stage"));St("#trackBall").src=sr.sprite.ball;', 'B1 D2 start')
+    r('St("#trackBall").src=sr.sprite.ball;', 'tqPaint.then(tqGlow);for(let q of $i(".stage__bg,.figures__hint,.games__live,.spin,.agg__cloud"))tqLoop(q);tqLoop(St("#grab"),St("#stage"));St("#trackBall").src=sr.sprite.ball;', 'B1 D2 start')
 
     open(p.path, 'w', encoding='utf-8').write(p.s)
     print('index.html', os.path.getsize(p.path) // 1024, 'KB', env, os.path.getsize(os.path.join(SITE, env)), glb, os.path.getsize(os.path.join(SITE, glb)))
