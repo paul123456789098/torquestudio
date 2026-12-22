@@ -56,6 +56,8 @@ var tqFar=e=>{let r=e.el.getBoundingClientRect();return Math.max(0,-r.bottom,r.t
 var tqV=t=>t?t.id*64+t.version:0,tqNew=(a,b)=>{if(!b||a.length!==b.length)return!0;for(let i=0;i<a.length;i++)if(!(Math.abs(a[i]-b[i])<=1e-5))return!0;return!1};
 /* a scene has its own copy of the shared materials: one shared between scenes with different lights is looked up again at every change of scene */
 var tqO={},tqOwn=(m,k)=>k===void 0?m:tqO[k+m.uuid]||(tqO[k+m.uuid]=m.clone());
+/* made before the scene's own faces: three.js draws in the order of material ids, and where two parts of a coin touch, the later one is seen */
+var tqSet=k=>{k===void 0||al.traverse(o=>{o.isMesh&&o.material.name!=="enamel"&&tqOwn(o.material,k)})};
 /* the same rim without the triangles nobody can see. In the stack: the underside, up to 0.925 of the radius, which lies on the coin below. Among the backers, whose coins always face the camera: all behind the outer wall */
 var tqCut=(g,gone)=>{let p=g.attributes.position,i=g.index.array,k=[];for(let t=0;t<i.length;t+=3){let r=0,y=0;for(let c=0;c<3;c++){let v=i[t+c];r+=Math.hypot(p.getX(v),p.getZ(v));y+=p.getY(v)}gone(r/3,y/3)||k.push(i[t],i[t+1],i[t+2])}let n=new Mn;for(let a in g.attributes)n.setAttribute(a,g.attributes[a]);n.setIndex(new fn(new i.constructor(k),1));return n};
 /* lying coins whose neighbour above is set off so far that a sliver of the relief shows (measured for every pair) */
@@ -304,6 +306,7 @@ def main():
     r('function pv(){Yh=document.documentElement.clientWidth,Ra=innerHeight,Xe&&(Xe.setPixelRatio(lv?.5:Math.min(devicePixelRatio,innerWidth<760?1.5:2)),Xe.setSize(Yh,Ra,!1))}',
       LIB + 'function pv(){let a=document.documentElement.clientWidth,b=innerHeight,d=lv?.5:Math.min(devicePixelRatio,innerWidth<760?1.5:2);if(a===Yh&&b===Ra&&d===tqD)return;Yh=a;Ra=b;tqF=1;Xe&&(d!==tqD&&Xe.setPixelRatio(d),Xe.setSize(Yh,Ra,!1));tqD=d}', 'D3 resize, helpers')
     r('Xe.setScissorTest(!0),Xe.setClearColor(0,0))', 'Xe.setScissorTest(!0),Xe.setClearColor(0,0),Xe.debug.checkShaderErrors=!1,uv.addEventListener("webglcontextrestored",()=>{tqF=1,ep.forEach(s=>{s.re=1})}))', 'S1 no status query')
+    r('function ul(s="eur",t={}){let e=al.clone(!0);', 'function ul(s="eur",t={}){tqSet(t.k);let e=al.clone(!0);', 'F5 order of materials')
     r('r.material=n[0]))});let i=new Ie;', 'r.material=n[0]),r.material.name!=="enamel"&&(r.material=tqOwn(r.material,t.k)))});let i=new Ie;', 'F5 materials of a scene')
     r('camera:new ln(30,1,.1,100),bleed:0,active:!1,t:0}', 'camera:new ln(30,1,.1,100),bleed:0,active:!1,t:0,hold:1,key:()=>[]}', 'F1 scene record')
 
@@ -328,7 +331,7 @@ def main():
     # ---- the stack
     r('let v=b.material;v.name==="enamel"&&(v=v.clone(),v.map=Jh.usd,o.enamel=v);let g=new Gr(b.geometry,v,60);g.castShadow=!0,g.receiveShadow=!0,g.count=0,g.frustumCulled=!1,g.userData.local=b.matrixWorld.clone(),n.add(g),o.push(g)});',
       'let v=b.material;v.name==="enamel"?(v=v.clone(),v.map=Jh.usd,o.enamel=v):v=tqOwn(v,"stack");let mk=(G,to)=>{let g=new Gr(G,v,60);g.castShadow=!0,g.receiveShadow=!0,g.count=0,g.frustumCulled=!1,g.customDepthMaterial=DM=DM||tqDepth(t,G,1),g.userData.local=b.matrixWorld.clone(),n.add(g),to.push(g)};mk(b.geometry,o);b.name==="rim"?mk(tqCut(b.geometry,(R,Y)=>Y<0&&R<.925),lie):b.name==="faceFront"?mk(b.geometry,lie):b.name==="markFront"&&mk(b.geometry,top)});r.shadow.autoUpdate=!1;r.shadow.needsUpdate=!0;', 'F2 lying coins')
-    r('n.add(r);let o=[];al.updateMatrixWorld(!0)', 'n.add(r);let o=[],lie=[],top=[],DM,last=[],rev=0;al.updateMatrixWorld(!0)', 'F2 lists')
+    r('n.add(r);let o=[];al.updateMatrixWorld(!0)', 'n.add(r);let o=[],lie=[],top=[],DM,last=[],rev=0;tqSet("stack");al.updateMatrixWorld(!0)', 'F2 lists')
     r('return t.setCcy=b=>{o.enamel.map=Jh[b],o.enamel.needsUpdate=!0},t.update=', 'return t.key=()=>[n.rotation.y,e.position.z,rev,tqV(o.enamel.map)],t.setCcy=b=>{o.enamel.map=Jh[b],o.enamel.needsUpdate=!0},t.update=', 'F1 stack')
     r('let E=0;for(let m of u)if(w.set(m.tilt,m.s.rot,m.tilt*.5),f.setFromEuler(w),d.set(m.s.x,m.y,m.s.z),p.compose(d,f,y),o.forEach(S=>{h.multiplyMatrices(p,S.userData.local),S.setMatrixAt(E,h)}),++E>=60)break;o.forEach(m=>{m.count=E,m.instanceMatrix.needsUpdate=!0}),_.step(b),n.rotation.y=_.yaw,',
       '_.step(b),n.rotation.y=_.yaw;let E=Math.min(u.length,60),mv=t.re||E!==last.length;for(let j=0;!mv&&j<E;j++){let m=u[j],q0=last[j];mv=q0[0]!==m||Math.abs(q0[1]-m.y)>1e-6||Math.abs(q0[2]-m.tilt)>1e-5}'
