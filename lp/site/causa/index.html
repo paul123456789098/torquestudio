@@ -6,16 +6,15 @@
 <title>Causa Prima — End the chase | Agent-to-agent network for finance teams</title>
 <meta name="description" content="Causa Prima is the agent-to-agent network for finance teams.">
 <meta name="theme-color" content="#000000">
-<link rel="preload" href="assets/img/plate.jpg" as="image" fetchpriority="high">
-<link rel="preload" href="media/balL.mp4" as="fetch" crossorigin fetchpriority="low">
-<link rel="preload" href="media/flight.mp4" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="assets/fonts/culture-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/culture-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Culture;font-weight:300;font-display:block;src:url(assets/fonts/culture-300.woff2) format("woff2")}
 @font-face{font-family:Culture;font-weight:400;font-display:block;src:url(assets/fonts/culture-400.woff2) format("woff2")}
 @font-face{font-family:Culture;font-weight:500;font-display:block;src:url(assets/fonts/culture-500.woff2) format("woff2")}
 @font-face{font-family:Culture;font-weight:600;font-display:block;src:url(assets/fonts/culture-600.woff2) format("woff2")}
 </style>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=2">
 <script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -46,7 +45,7 @@
 <section class="hero" id="top">
   <div class="hero__stage">
     <div class="hero__media" id="heroMedia" aria-hidden="true">
-      <img class="hero__plate" id="plate" alt="" fetchpriority="high">
+      <picture><source media="(max-aspect-ratio: 3/5)" srcset="assets/img/plate-s.jpg"><source media="(max-aspect-ratio: 3/4)" srcset="assets/img/plate-m.jpg"><img class="hero__plate" id="plate" src="assets/img/plate.jpg" alt="" fetchpriority="high"></picture>
       <video class="hero__bal" id="balL" muted playsinline preload="auto"></video>
       <video class="hero__bal" id="balR" muted playsinline preload="auto"></video>
     </div>
@@ -442,7 +441,7 @@
   <small>© 2026 Causa Prima, Inc.</small>
 </footer>
 
-<script>window.__A={"plate": "assets/img/plate.jpg", "balL": "media/balL.mp4", "balR": "media/balR.mp4", "flight": "media/flight.mp4", "walk": "media/walk.mp4", "dusk": "media/dusk.mp4"};</script>
-<script src="assets/app.js" defer></script>
+<script>window.__A={"balL": "media/balL.mp4", "balR": "media/balR.mp4", "flight": "media/flight.mp4", "walk": "media/walk.mp4", "dusk": "media/dusk.mp4"};</script>
+<script src="assets/app.js?v=2" defer></script>
 </body>
 </html>
