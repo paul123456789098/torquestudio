@@ -21,6 +21,9 @@
 
 
 
+<link rel="preload" as="image" href="pmedia/3d2b5e3ef2cc.webp" fetchpriority="high" media="(prefers-reduced-motion:no-preference)"/>
+<link rel="preload" as="fetch" href="pmedia/c598b9ff2ef5.mp4" type="video/mp4" crossorigin media="(prefers-reduced-motion:no-preference)"/>
+<link rel="preload" as="image" href="pmedia/2c5db9a78557.webp" fetchpriority="high" media="(prefers-reduced-motion:reduce)"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23000'/><rect x='18' y='44' width='64' height='12' fill='%23fff'/></svg>"/>
 <style>
 :root{
@@ -41,7 +44,7 @@ img{display:block;max-width:100%}
 .u{text-transform:uppercase;letter-spacing:.1em}
 
 /* film grain over the whole page — it is what stops flat colour reading as a wireframe */
-.grain{position:fixed;inset:0;z-index:400;pointer-events:none;opacity:.5;mix-blend-mode:multiply}
+.grain{position:fixed;inset:0;z-index:400;pointer-events:none;opacity:.5}
 
 /* ---------- bar ---------- */
 .bar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:120;
@@ -134,6 +137,7 @@ img{display:block;max-width:100%}
   text-transform:uppercase;opacity:.65}
 .railprog{position:absolute;left:var(--gut);right:var(--gut);bottom:18px;z-index:4;
   height:1px;background:rgba(242,241,238,.2)}
+.railprog,.seqbar{contain:strict}
 .railprog i{display:block;height:100%;background:#f2f1ee;width:0}
 .railn{position:absolute;right:var(--gut);top:18px;z-index:4;font-size:10px;letter-spacing:.2em;
   text-transform:uppercase;opacity:.65;font-variant-numeric:tabular-nums}
@@ -190,6 +194,7 @@ img{display:block;max-width:100%}
 .mq-t span{font-size:clamp(18px,2.6vw,34px);letter-spacing:-.01em;text-transform:uppercase;
   font-weight:500;padding:0 24px}
 .mq-t i{font-style:normal;opacity:.4}
+.mq.off .mq-t{animation-play-state:paused}
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* ---------- the index (shop) ---------- */
@@ -662,7 +667,7 @@ body.locked{overflow:hidden}
     </div>
   </section>
 
-  <div class="mq"><div class="mq-t" id="mqt"></div></div>
+  <div class="mq off"><div class="mq-t" id="mqt"></div></div>
 
   <section id="index">
     <h2 class="ihead"><span>The index · six frames</span><span><b id="cnt">6</b> frames · 640 pairs</span></h2>
@@ -755,9 +760,40 @@ var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s));};
 
 /* one scroll listener, many readers — every pinned scene reads from the same frame */
-var SCROLLERS=[],raf=0;
-function onScroll(fn){SCROLLERS.push(fn);}
-function tickAll(){raf=0;for(var i=0;i<SCROLLERS.length;i++)SCROLLERS[i]();}
+var READ=[],WRITE=[],raf=0;
+/* all scenes measure first and write after, so a frame never lays the page out twice */
+function onScroll(read,write){READ.push(read);WRITE.push(write);}
+function tickAll(){raf=0;var i;for(i=0;i<READ.length;i++)READ[i]();for(i=0;i<WRITE.length;i++)WRITE[i]();}
+/* a write that touches the page only when the value is new */
+function setter(put){var last;return function(x){if(x!==last)put(last=x);};}
+function flag(el,name){return setter(function(on){el.classList.toggle(name,on);});}
+function through(sec){var r=sec.getBoundingClientRect(),span=r.height-innerHeight;
+  return span>0?Math.min(1,Math.max(0,-r.top/span)):0;}
+function onSight(el,margin,fn){
+  if(!window.IntersectionObserver){fn(true);return;}
+  new IntersectionObserver(function(es){fn(es[es.length-1].isIntersecting);},{rootMargin:margin}).observe(el);
+}
+
+/* ---------- what is loaded when: the opening alone, then the shelf, then the rest of the page in its order.
+   Pictures stay lazy for the browser as well, so one that comes close is loaded whatever the queue is doing. ---------- */
+var LATER=[],inFlight=0,allowed=0;
+function later(fn){LATER.push(fn);}
+function pump(){
+  while(inFlight<2&&allowed>0&&LATER.length){
+    allowed--;inFlight++;
+    (function(done){var over=false;LATER.shift()(function(){if(over)return;over=true;inFlight--;done();});})(pump);
+  }
+}
+function openQueue(n){if(n>allowed){allowed=n;pump();}}
+/* the first film is here (or will not come): two or six pictures of the shelf; the first move of the visitor: everything */
+var opened=false,moved=false;
+function openingDone(){
+  if(opened)return;opened=true;if(moved){openQueue(1e9);return;}
+  setTimeout(function(){openQueue(matchMedia('(max-width:640px)').matches?2:6);},300);
+}
+function move(){if(moved)return;moved=true;if(opened)openQueue(1e9);}
+addEventListener('scroll',function mv(){if(scrollY<4)return;removeEventListener('scroll',mv);move();},{passive:true});
+$('#bar').addEventListener('pointerenter',move);   /* the menu can jump anywhere */
 addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(tickAll);},{passive:true});
 addEventListener('resize',function(){if(!raf)raf=requestAnimationFrame(tickAll);},{passive:true});
 
@@ -793,6 +829,9 @@ var eur=function(v){return '€ '+v;};
 var VIEWS=4;          /* four frames exist per product */
 var PVVIEWS=3;        /* the product page still shows three */
 var IXORDER=[3,0,1,2];/* the index leads with the second cast, then the campaign set */
+/* the other views of a frame, ahead of the click or the sweep that shows them */
+var HAVE={};
+function views(i,ks){ks.forEach(function(k){var u=imgFor(i,k);if(!HAVE[u])(HAVE[u]=new Image()).src=u;});}
 function imgFor(p,k){return IMG[(p*VIEWS+k)%IMG.length];}
 $('#yr').textContent=new Date().getFullYear();
 $('#cnt').textContent=M.length;
@@ -802,7 +841,7 @@ $('#cnt').textContent=M.length;
   var c=$('#grain');if(!c)return;
   var n=document.createElement('canvas');n.width=n.height=160;
   var g=n.getContext('2d'),d=g.createImageData(160,160),a=d.data;
-  for(var i=0;i<a.length;i+=4){var v=220+Math.random()*35;a[i]=a[i+1]=a[i+2]=v;a[i+3]=26;}
+  for(var i=0;i<a.length;i+=4)a[i+3]=26-Math.round(Math.round(220+Math.random()*35)*26/255);
   g.putImageData(d,0,0);
   c.style.background='url('+n.toDataURL()+')';
   c.style.backgroundSize='160px 160px';
@@ -815,13 +854,15 @@ $('#cnt').textContent=M.length;
 /* ---------- the wordmark is measured, never masked ---------- */
 (function(){
   var sec=$('#top'),host=$('#mark'),span=$('#mark span');if(!host)return;
+  var had=0;
   function fit(){
+    if(had&&had===host.getBoundingClientRect().width)return;
     sec.style.setProperty('--mfs','100px');
     var w=span.getBoundingClientRect().width;
     if(!w)return;
     var avail=host.getBoundingClientRect().width;
     sec.style.setProperty('--mfs',(100*avail/w).toFixed(2)+'px');
-    sec.classList.add('fitted');
+    sec.classList.add('fitted');had=avail;
   }
   fit();
   addEventListener('load',fit);
@@ -832,86 +873,151 @@ $('#cnt').textContent=M.length;
 /* ---------- opening + spread + campaign imagery ---------- */
 function setImg(box,src,alt){
   var im=box.querySelector('img');if(!im)return;
-  im.src=src;if(alt)im.alt=alt;
+  im.loading='lazy';im.src=src;if(alt)im.alt=alt;
+  later(function(done){
+    if(im.complete)return done();
+    im.addEventListener('load',done);im.addEventListener('error',done);im.loading='eager';
+  });
 }
-/* ---------- one scrubber, used by every pinned film: scroll is the transport ---------- */
-function makeScrub(sec,v,mp4,webm,poster,onT){
-  var dur=0,cur=0,tgt=0,vraf=0,dead=false;
-  if(poster)v.poster=poster;
-  function drop(){if(dead)return;dead=true;v.style.display='none';if(onT)onT(1);}
-  if(RM){v.remove();if(onT)onT(1);return;}
+/* ---------- one scrubber, used by every pinned film: scroll is the transport ----------
+   Each film has a single key frame, so showing any moment by a seek decodes the film from its beginning. Two rules
+   follow: a moment inside the frame that is already on the screen is never asked for, and on the way forward (Chromium)
+   the film runs to its place at the speed the seeks used to approach it, which decodes every frame once. */
+var FPS=24;
+function frameAt(t){return Math.floor(t*FPS+.001);}
+function makeScrub(sec,v,mp4,webm,poster,onT,o){
+  var dur=0,cur=0,tgt=0,vraf=0,dead=false,asked=-1,t=0,last=0;
+  var going=false,watch=false,seen=-1,still=0,fixed=-1;
+  var runs='requestVideoFrameCallback' in v&&!!navigator.userAgentData;
+  function drop(){if(dead)return;dead=true;if(onT)onT(1);
+    o.still(function(){v.style.display='none';});if(o.ready)o.ready();}
+  if(RM){v.remove();if(onT)onT(1);o.still(function(){});return;}
   if(!mp4&&!webm){drop();return;}
   /* blobs are always fully seekable — a plain src over http can be clamped to frame 0 */
   var src=(v.canPlayType&&v.canPlayType('video/mp4; codecs="avc1.640029"'))?mp4:webm;
   if(!src){drop();return;}
   function use(u){v.src=u;v.load();}
-  if(typeof fetch==='function'&&src.slice(0,5)!=='data:'){
-    fetch(src).then(function(r){return r.blob();})
-      .then(function(bl){use(URL.createObjectURL(bl));}).catch(function(){use(src);});
-  } else use(src);
-  v.addEventListener('loadedmetadata',function(){dur=v.duration||0;try{v.pause();}catch(e){}frame();});
+  v.addEventListener('loadedmetadata',function(){dur=v.duration||0;try{v.pause();}catch(e){}read();write();});
   v.addEventListener('error',drop);
-  setTimeout(function(){if(!dur)drop();},14000);
-  function step(){
-    vraf=0;
-    var d=tgt-cur; cur+=d*0.26;
-    if(Math.abs(d)<0.004)cur=tgt;
-    if(v.readyState>0&&!v.seeking)try{v.currentTime=cur;}catch(e){}
-    if(cur!==tgt)vraf=requestAnimationFrame(step);
+  v.addEventListener('seeked',function(){if(going)return;
+    if(runs&&ahead(v.currentTime)){cur=v.currentTime;kick();}else show();});
+  /* the loop below stops in a hidden tab, the film must not run on without it */
+  v.addEventListener('timeupdate',function(){if(going&&v.currentTime>tgt+.1)halt();});
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&going)halt();});
+
+  var begun=false;
+  function start(done){
+    if(begun)return done&&done();begun=true;
+    if(poster)v.poster=poster;
+    setTimeout(function(){if(!dur)drop();},14000);
+    function ready(){if(o.ready)o.ready();if(done)done();}
+    if(typeof fetch==='function'&&src.slice(0,5)!=='data:'){
+      fetch(src).then(function(r){return r.arrayBuffer();})
+        .then(function(b){use(URL.createObjectURL(new Blob([b],{type:src===mp4?'video/mp4':'video/webm'})));ready();})
+        .catch(function(){use(src);ready();});
+    } else {use(src);ready();}
   }
-  function frame(){
-    var r=sec.getBoundingClientRect(),span=r.height-innerHeight;
-    var t=span>0?Math.min(1,Math.max(0,-r.top/span)):0;
+
+  function show(){
+    if(dead||v.seeking||v.readyState<1||frameAt(cur)===asked)return;
+    asked=frameAt(cur);try{v.currentTime=cur;}catch(e){}
+  }
+  function look(){if(!watch){watch=true;v.requestVideoFrameCallback(function(n,m){watch=false;seen=m.mediaTime;if(going)look();else rest();});}}
+  function halt(){
+    going=false;v.pause();cur=v.currentTime;asked=frameAt(cur);if(asked===frameAt(tgt))cur=tgt;
+    look();rest();
+  }
+  function rest(){clearTimeout(still);still=setTimeout(exact,160);}
+  /* the film has come to rest: if the frame on the screen is not the one the scroll asks for, that one is fetched */
+  function exact(){
+    if(going||dead||v.seeking||vraf)return;
+    if(Math.round(seen*FPS)!==frameAt(tgt)&&fixed!==tgt){fixed=tgt;asked=-1;}
+    cur=tgt;show();
+  }
+  function ahead(m){return frameAt(tgt)>frameAt(m);}
+  /* the aim is the middle of the wanted frame; the speed falls with the distance, as the easing of the seeks does */
+  function run(){
+    var rate=Math.min(16,Math.max(.5,((frameAt(tgt)+.5)/FPS-v.currentTime)*12));
+    if(!going){going=true;clearTimeout(still);look();}
+    if(Math.abs(rate-v.playbackRate)>rate*.04)v.playbackRate=rate;
+    if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(e){
+      if(e.name==='NotAllowedError'){runs=going=false;cur=v.currentTime;kick();}});}
+    kick();
+  }
+  function kick(){if(!vraf)vraf=requestAnimationFrame(step);}
+  function step(){
+    vraf=0;if(dead)return;
+    if(going){
+      var m=v.currentTime*FPS;
+      if(m<frameAt(tgt)+.4){run();return;}
+      halt();if(cur===tgt)return;
+      if(cur>tgt&&cur-tgt<.5){cur=tgt;show();return;}   /* ran a few frames too far: straight back, no steps on the way */
+    } else if(runs&&!v.seeking&&v.readyState>2&&ahead(v.currentTime)){run();return;}
+    var d=tgt-cur;cur+=d*0.26;
+    if(Math.abs(d)<0.004)cur=tgt;
+    show();
+    if(cur!==tgt)kick();
+  }
+  function read(){t=through(sec);}
+  function write(){
     if(onT)onT(t);
     if(dead||!dur)return;
     tgt=t*dur*0.998;
-    if(!vraf)vraf=requestAnimationFrame(step);
+    if(tgt!==last||asked<0){last=tgt;kick();}
   }
-  onScroll(frame);frame();
+  onScroll(read,write);
+  return start;
 }
 
 /* ---------- the opening: scroll runs the film, forward and back ---------- */
 (function(){
   var box=$('#openF'),sec=$('#top'),v=$('#openV'),on=$('#openA');
   if(!box)return;
-  on.src=HERO_ON;
-  makeScrub(sec,v,HERO_MP4,HERO_WEBM,HERO_FIRST,null);
+  /* under the film lies its first frame, the picture of the poster; the last one is fetched only where the film is not shown */
+  if(!RM)on.src=HERO_FIRST;
+  var start=makeScrub(sec,v,HERO_MP4,HERO_WEBM,HERO_FIRST,null,{ready:openingDone,still:function(then){
+    on.onload=on.onerror=then;on.src=HERO_ON;}});
+  if(start)start();else openingDone();
 })();
 
 /* ---------- the campaign band: a second film on the same transport ---------- */
-(function(){
+function campaign(){
   var sec=$('#campaign'),v=$('#campV'),po=$('#campPoster'),fill=$('#seqFill');
   if(!sec||!v)return;
-  po.src=CAMP_POSTER;
-  makeScrub(sec,v,CAMP_MP4,CAMP_WEBM,CAMP_POSTER,function(t){
-    if(fill)fill.style.width=(t*100).toFixed(1)+'%';
-  });
-})();
+  po.loading='lazy';po.src=CAMP_POSTER;
+  var width=setter(function(x){fill.style.width=x;});
+  var start=makeScrub(sec,v,CAMP_MP4,CAMP_WEBM,CAMP_POSTER,function(t){if(fill)width((t*100).toFixed(1)+'%');},
+    {still:function(then){then();}});
+  function go(done){po.loading='eager';if(start)start(done);else if(done)done();}
+  later(go);
+  onSight(sec,'200% 0px',function(near){if(near)go();});
+}
 
 /* iOS will not decode a frame for a film that has never been played, so the
    first touch nudges both of them once and puts them straight back.
    Pointer devices never reach this. */
 (function(){
-  if(RM||!matchMedia('(hover:none)').matches)return;
-  var done=false;
+  if(RM||navigator.userAgentData||!matchMedia('(hover:none)').matches)return;
+  var left=['openV','campV'];
   function unlock(){
-    if(done)return;done=true;
-    removeEventListener('touchstart',unlock);
-    ['openV','campV'].forEach(function(id){
+    left=left.filter(function(id){
       var v=document.getElementById(id);
-      if(!v||!v.play)return;
+      if(!v||!v.play)return false;
+      if(v.readyState<1)return v.style.display!=='none';
       var t=v.currentTime;
-      var pr;try{pr=v.play();}catch(e){return;}
+      var pr;try{pr=v.play();}catch(e){return false;}
       var back=function(){try{v.pause();v.currentTime=t;}catch(e){}};
       if(pr&&pr.then)pr.then(back,function(){});else back();
+      return false;
     });
+    if(!left.length)removeEventListener('touchstart',unlock);
   }
   addEventListener('touchstart',unlock,{passive:true});
 })();
 
-(function(){
+function spreadPictures(){
   $$('#spread .f').forEach(function(f,i){setImg(f,SPREAD[i]);});
-})();
+}
 
 /* ---------- the editorial spread is alive: scrubbed words, layered drift, a lightbox ---------- */
 (function(){
@@ -941,17 +1047,15 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
     f.addEventListener('click',function(){openLB(i,f);});
   });
 
-  function frame(){
-    if(words.length&&tEl){
-      var p2=Math.min(1,Math.max(0,(innerHeight*0.88-tEl.getBoundingClientRect().top)/(innerHeight*0.45)));
-      var k=Math.round(p2*words.length);
-      words.forEach(function(w,i){w.classList.toggle('up',i<k);});
-    }
-    var seen=0;
+  var k=0,seen=0;
+  var lift=setter(function(k){words.forEach(function(w,i){w.classList.toggle('up',i<k);});});
+  var count=setter(function(n){if(num)num.textContent='0'+n;});
+  onScroll(function(){
+    if(words.length&&tEl)
+      k=Math.round(Math.min(1,Math.max(0,(innerHeight*0.88-tEl.getBoundingClientRect().top)/(innerHeight*0.45)))*words.length);
+    seen=0;
     plates.forEach(function(p,i){if(p.getBoundingClientRect().top<innerHeight*0.62)seen=i;});
-    if(num)num.textContent='0'+(seen+1);
-  }
-  onScroll(frame);frame();
+  },function(){lift(k);count(seen+1);});
 
   /* lightbox — the plate you clicked grows into it, nothing fades */
   var lb=$('#lb'),lbImg=$('#lbImg'),cur=0;
@@ -1003,14 +1107,11 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
 /* ---------- pinned statement: the lines come up one at a time ---------- */
 (function(){
   var sec=$('#statement'),lines=$$('.sayl',sec);if(!sec)return;
-  function frame(){
-    var r=sec.getBoundingClientRect(),span=r.height-innerHeight;
-    var t=span>0?Math.min(1,Math.max(0,-r.top/span)):0;
+  var k=0,lift=setter(function(k){lines.forEach(function(l,i){l.classList.toggle('on',i<=Math.min(lines.length-1,k));});});
+  onScroll(function(){
     /* all three lines are up by 55% of the scene — no one should scroll for a sentence */
-    var k=Math.floor(Math.min(1,t/0.55)*lines.length*0.999);
-    lines.forEach(function(l,i){l.classList.toggle('on',i<=Math.min(lines.length-1,k));});
-  }
-  onScroll(frame);frame();
+    k=Math.floor(Math.min(1,through(sec)/0.55)*lines.length*0.999);
+  },function(){lift(k);});
 })();
 
 /* ---------- pinned collection rail: scroll moves the camera sideways ---------- */
@@ -1029,19 +1130,23 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
     a.addEventListener('click',function(e){
       e.preventDefault();openPV(i,true,a.querySelector('.f'));
     });
+    a.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')views(i,[1,2]);});
     track.appendChild(a);
   });
+  spreadPictures();campaign();
   var travel=0;
   function measure(){
     travel=Math.max(0,track.scrollWidth-innerWidth+parseInt(getComputedStyle(document.documentElement).getPropertyValue('--gut'))*2);
     sec.style.height=(innerHeight+travel)+'px';
   }
-  function frame(){
-    var r=sec.getBoundingClientRect(),span=r.height-innerHeight;
-    var t=span>0?Math.min(1,Math.max(0,-r.top/span)):0;
-    track.style.transform='translate3d('+(-t*travel).toFixed(1)+'px,0,0)';
-    fill.style.width=(t*100).toFixed(1)+'%';
-    num.textContent='0'+Math.min(M.length,Math.floor(t*M.length)+1);
+  var t=0,move=setter(function(x){track.style.transform=x;}),width=setter(function(x){fill.style.width=x;}),
+      count=setter(function(n){num.textContent='0'+n;});
+  function read(){if(!mq.matches)t=through(sec);}
+  function write(){
+    if(mq.matches)return;
+    move('translate3d('+(-t*travel).toFixed(1)+'px,0,0)');
+    width((t*100).toFixed(1)+'%');
+    count(Math.min(M.length,Math.floor(t*M.length)+1));
   }
   /* on a phone the shelf is scrolled by hand, so the count and the bar
      follow the shelf itself and the section keeps its natural height */
@@ -1065,17 +1170,17 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
   function phone(){
     var sw=stage.scrollWidth-stage.clientWidth;
     var t=sw>0?Math.min(1,Math.max(0,stage.scrollLeft/sw)):0;
-    fill.style.width=(t*100).toFixed(1)+'%';
     var k=Math.round(stage.scrollLeft/(stage.clientWidth*0.76+14));
-    num.textContent='0'+Math.min(M.length,Math.max(1,k+1));
+    width((t*100).toFixed(1)+'%');
+    count(Math.min(M.length,Math.max(1,k+1)));
   }
   function apply(){
     if(mq.matches){ lift(); sec.style.height='auto'; phone(); }
-    else { drop(); measure(); frame(); }
+    else { drop(); measure(); read(); write(); }
   }
   stage.addEventListener('scroll',function(){ if(mq.matches)phone(); },{passive:true});
   apply();
-  onScroll(function(){ if(!mq.matches)frame(); });
+  onScroll(read,write);
   if(mq.addEventListener)mq.addEventListener('change',apply);
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(apply,120);});
 })();
@@ -1085,6 +1190,7 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
   var t=$('#mqt');if(!t)return;
   var unit='<span>Drop 04 <i>·</i> 640 pairs <i>·</i> made until the batch runs out <i>·</i> Barcelona</span>';
   t.innerHTML=unit+unit+unit+unit;
+  onSight(t.parentNode,'80px 0px',function(on){t.parentNode.classList.toggle('off',!on);});
 })();
 
 /* ---------- the index ---------- */
@@ -1112,6 +1218,7 @@ function makeScrub(sec,v,mp4,webm,poster,onT){
       im.src=imgFor(i,IXORDER[k]);vl.textContent=m.n+' · view 0'+(k+1);
       dm.textContent=SHOTS[IXORDER[k]];
     });
+    a.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')views(i,[0,1,2]);});
     a.addEventListener('mouseleave',function(){
       if(pos===0)return;pos=0;im.src=imgFor(i,IXORDER[0]);
       vl.textContent=m.n+' · view 01';dm.textContent=SHOTS[IXORDER[0]];
@@ -1306,13 +1413,14 @@ addEventListener('keydown',function(e){
     if(want!==shown){shown=want;el.classList.toggle('on',want);}
   };
   if(coarse||RM)return;
+  var fades=0;   /* it still follows the pointer while it fades out */
   addEventListener('pointermove',function(e){
     if(e.target.closest&&e.target.closest('#top'))return;   /* the opening handles its own */
-    el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';
     var t=e.target.closest?e.target.closest('.it,.slide,.sp-a .f,.sp-b .f,.sp-c .f'):null;
     var want=!!t&&!document.body.classList.contains('locked');
+    if(want||shown||e.timeStamp<fades){el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}
     if(want)el.textContent='Open';
-    if(want!==shown){shown=want;el.classList.toggle('on',want);}
+    if(want!==shown){shown=want;if(!want)fades=e.timeStamp+260;el.classList.toggle('on',want);}
   },{passive:true});
   addEventListener('mouseleave',function(){shown=false;el.classList.remove('on');});
 })();
@@ -1322,15 +1430,13 @@ addEventListener('keydown',function(e){
   var bar=$('#bar'),darks=[$('#collection'),$('#campaign'),$('#access')].filter(Boolean);
   var links=$$('.bar nav a');
   var secs=['collection','campaign','index','house'].map(function(id){return document.getElementById(id);});
-  function frame(){
+  var inv=false,cur=-1,flip=flag(bar,'inv'),mark=setter(function(cur){links.forEach(function(a,i){a.classList.toggle('on',i===cur);});});
+  onScroll(function(){
     var y=bar.getBoundingClientRect().bottom-2;
-    var inv=darks.some(function(s){var r=s.getBoundingClientRect();return r.top<=y&&r.bottom>=y;});
-    bar.classList.toggle('inv',inv);
-    var cur=-1;
+    inv=darks.some(function(s){var r=s.getBoundingClientRect();return r.top<=y&&r.bottom>=y;});
+    cur=-1;
     secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=innerHeight*0.4)cur=i;});
-    links.forEach(function(a,i){a.classList.toggle('on',i===cur);});
-  }
-  onScroll(frame);frame();
+  },function(){flip(inv);mark(cur);});
 })();
 
 /* ---------- countdown ---------- */
@@ -1338,13 +1444,15 @@ addEventListener('keydown',function(e){
   var el=$('#cd'),top=$('#cdTop');if(!el)return;
   var end=new Date();end.setDate(end.getDate()+6);end.setHours(20,0,0,0);
   function pad(n){return (n<10?'0':'')+n;}
+  var onScreen=false,line=setter(function(x){top.innerHTML=x;}),clock=setter(function(x){el.textContent=x;});
+  onSight(el,'0px',function(on){onScreen=on;if(on)tick();});
   function tick(){
     var s=Math.max(0,Math.floor((end-new Date())/1000));
     var d=Math.floor(s/86400);s-=d*86400;
     var h=Math.floor(s/3600);s-=h*3600;
     var m=Math.floor(s/60);s-=m*60;
-    el.textContent=pad(d)+':'+pad(h)+':'+pad(m)+':'+pad(s);
-    if(top)top.innerHTML='640 pairs<i> · closes in '+d+'d '+pad(h)+'h</i>';
+    if(onScreen)clock(pad(d)+':'+pad(h)+':'+pad(m)+':'+pad(s));
+    if(top)line('640 pairs<i> · closes in '+d+'d '+pad(h)+'h</i>');
   }
   tick();setInterval(tick,1000);
 })();
@@ -1435,7 +1543,11 @@ addEventListener('keydown',function(e){
     });
   }
   showVisible();addEventListener('load',showVisible);
-  setTimeout(function(){$$('.rev').forEach(function(el){el.classList.add('in');});},4000);
+  setTimeout(function(){
+    var far=$$('.rev:not(.in)').map(function(el){var r=el.getBoundingClientRect();return [el,r.top>innerHeight*2||r.bottom<-innerHeight];});
+    far.forEach(function(p){if(p[1])p[0].style.transition='none';p[0].classList.add('in');});
+    setTimeout(function(){far.forEach(function(p){p[0].style.transition='';});},100);
+  },4000);
 })();
 
 tickAll();
@@ -1450,10 +1562,11 @@ tickAll();
  /* out of the way while reading (scrolling down), back as soon as you scroll up, and always at the very top and the end */
  var last=scrollY, shown=true, raf=0;
  function show(v){ if(v===shown) return; shown=v; b.style.transform=v?'':'translateY(calc(100% + 90px))'; b.style.opacity=v?'':'0'; b.style.pointerEvents=v?'':'none'; }
- function upd(){ raf=0; var y=scrollY, d=y-last, end=document.documentElement.scrollHeight-innerHeight-y;
+ function upd(){ raf=0; if(!b.isConnected){ removeEventListener('scroll',ask); return; } var y=scrollY, d=y-last, end=document.documentElement.scrollHeight-innerHeight-y;
    if(y<120||end<240) show(true); else if(d>6) show(false); else if(d<-6) show(true);
    if(Math.abs(d)>6) last=y; }
- addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(upd); },{passive:true}); })();</script>
+ function ask(){ if(!raf) raf=requestAnimationFrame(upd); }
+ addEventListener('scroll',ask,{passive:true}); })();</script>
 <!-- /torque-back -->
 <!-- tqc:js --><script id="tqc-js">(function(){
   if(window.top!==window.self) return;            /* inside the Torque overlay the overlay has its own bar */
@@ -1466,8 +1579,8 @@ tickAll();
     function drop(){ document.querySelectorAll('a[data-torque-back]').forEach(function(a){ if(!b.contains(a)&&!a.classList.contains('tqc-btn')) a.remove(); }); }
     drop(); setTimeout(drop,600);
     function shift(){
-      var H=b.offsetHeight; document.documentElement.style.setProperty('--tqc-h',H+'px');
-      var all=document.body.querySelectorAll('*');
+      var H=b.offsetHeight;   /* the height is not written on the root: nothing on this page reads it, and the write restyled the whole document */
+      var all=document.body.querySelectorAll('.bar,.stage,.grain,.pv,.pvbar,.pvinfo,.lb,.scrim,.bag,.cur,.mnav');   /* everything on this page that is fixed or sticky */
       for(var i=0;i<all.length;i++){ var e=all[i]; if(e===b||b.contains(e)||e.__tqc) continue;
         var cs=getComputedStyle(e); if(cs.position!=='fixed'&&cs.position!=='sticky') continue;
         if(cs.top==='auto') continue; var r=e.getBoundingClientRect();
