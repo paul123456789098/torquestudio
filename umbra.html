@@ -710,7 +710,7 @@ window.Film=(function(){
       clearTimeout(idle); if(!open||dead) return;
       A=Math.max(0,c-(rest===true?10:dir>0?8:16)); B=Math.min(N-1,c+(rest===true?10:dir>0?16:6));
       if(rest===true){ lo=Math.min(lo,A); hi=Math.max(hi,B); } else { lo=A-(dir>0?4:12); hi=B+Q+4; }
-      sweep(); if(!on) return;
+      sweep(); if(!on) return free();
       for(var i=A,back=false;i<=B;i++) if(!has[i]&&i<=out&&(rest===true||i===c||((i-c)*dir>0&&Math.abs(i-c)<=12))) back=true;
       if(back){ run++; fed=0; out=-1; drained=false; }
       feed(); if(rest!==true) idle=setTimeout(plan,160,true);
@@ -728,14 +728,17 @@ window.Film=(function(){
       }catch(e){ return lost(e); }
       if(!watch) watch=setTimeout(check,120);
     }
-    /* some decoders hold back more frames than others before they give the first one: they get more. Four seconds of silence is a failure */
+    /* some decoders hold back more frames than others before they give the first one: one that has taken everything in and gives
+       nothing gets more. Four seconds of silence is a failure */
     function check(){
       watch=0; if(dead||!on||!need()||(!here()&&fed<N)) return;
-      if(got!==seen){ seen=got; still=0; } else if(++still>33) return fail('silence'); else if(Q<40) Q+=4;
+      if(got!==seen){ seen=got; still=0; } else if(++still>33) return fail('silence'); else if(Q<40&&dec&&!dec.decodeQueueSize) Q+=4;
       feed(); if(!watch) watch=setTimeout(check,120);
     }
+    /* out of reach nothing is held, neither frames nor the decoder */
+    function free(){ var d=dec; dec=null; out=-1; fed=0; given=got; try{ if(d&&d.state!=='closed') d.close(); }catch(e){} }
     /* a tab left in the background may lose its decoder: a new one is made when a frame is wanted again */
-    function lost(e){ dec=null; out=-1; fed=0; given=got; if(e&&e.name==='QuotaExceededError') return; if(++bad>3) fail(e); else setTimeout(feed,60); }
+    function lost(e){ free(); if(e&&e.name==='QuotaExceededError') return; if(++bad>3) fail(e); else setTimeout(feed,60); }
 
     function frame(f){
       var k=Math.round(f.timestamp/us),i=k%N,cut=crop; got++; bad=0;
@@ -792,7 +795,7 @@ window.Film=(function(){
         if(pic[m.i]) pic[m.i].p.close(); pic[m.i]=m;
         if(shown!==c&&!asked) asked=requestAnimationFrame(draw); };
       ask();
-      (file||fetch(src)).then(function(r){ if(!r.ok) throw Error(r.status);
+      (file||fetch(src)).then(function(r){ if(!r.ok) throw Error(r.status); if(dead) return r.body&&r.body.cancel();
         thread.postMessage({size:+r.headers.get('content-length')||1<<20});
         if(!r.body) return r.arrayBuffer().then(function(b){ thread.postMessage({b:new Uint8Array(b)},[b]); });
         tap=r.body.getReader(); return (function next(){ return tap.read().then(function(q){ if(q.done||dead) return;
