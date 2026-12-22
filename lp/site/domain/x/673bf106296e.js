@@ -3856,7 +3856,7 @@ function tqGrain(post){
 var tqTex=(()=>{let P={},R={},k=["floor","brick"];for(let n of k)P[n]=new Promise(r=>R[n]=r);let done=(n,b)=>R[n](b),self=()=>tqGrain(done);
   try{let u=URL.createObjectURL(new Blob(["("+tqGrain+")((n,b)=>postMessage([n,b],[b]))"],{type:"text/javascript"})),w=new Worker(u);w.onmessage=e=>{done(...e.data);if(e.data[0]==="brick"){w.terminate();URL.revokeObjectURL(u)}};w.onerror=()=>{w.terminate();self()}}catch{self()}
   return P})();
-var tqFill=async(t,n)=>{let b=await tqTex[n],c=t.image,x=c.getContext("2d");x.putImageData(new ImageData(new Uint8ClampedArray(b),c.width,c.height),0,0);t.needsUpdate=!0;return x};
+var tqFill=async(t,n)=>{let b=await tqTex[n],c=t.image,x=c.getContext("2d");x.putImageData(new ImageData(new Uint8ClampedArray(b),c.width,c.height),0,0);t.needsUpdate=!0};
 
 /* pictures are decoded in another thread; Safari before 17 and Firefox before 98 keep the old way */
 var tqUA=navigator.userAgent,tqBmp=!!window.createImageBitmap&&!(/^((?!chrome|android).)*safari/i.test(tqUA)&&+(/Version\/(\d+)/.exec(tqUA)||[0,0])[1]<17)&&!(+(/Firefox\/(\d+)/.exec(tqUA)||[0,99])[1]<98);
@@ -3910,7 +3910,7 @@ function _g(i,t){let e=Il(i,!0);e.toneMappingExposure=1.12;e.debug.checkShaderEr
     up=Promise.resolve(),put=M=>up=up.then(tqTick).then(()=>{e.initTexture(M)}),R=M=>{put(M);--b===0&&w()},A=new Ee;A.anisotropy=8,A.wrapS=A.wrapT=bn,A.repeat.set(3,3),tqLoad(t.bump,A).then(()=>{Pt=!0;R(A);go()}).catch(()=>{});
   let U=Zo(7),it=[];for(let M=0;M<p;M++){let _=new hn(v,f,24,30),D=_.attributes.position.array.slice(),Rt=new Ee;Rt.colorSpace=xe,Rt.anisotropy=8;let W=_r(new Xe({color:"#f7f5f1",map:Rt,bumpMap:A,bumpScale:.6,roughness:.82,side:Ve}),c);
     tqLoad(t.docs[T[M]],Rt).then(()=>{W.map||(W.map=Rt,W.needsUpdate=!0),W.color.set("#ffffff"),Pt=!0,R(Rt),go()}).catch(()=>{});
-    let q=new Yt(_,W);q.castShadow=!0,q.receiveShadow=!0,r.add(q);let X=26+M*9,_t=Math.max(0,X-46),et=new C(.13+(U()-.5)*.008,(U()-.5)*.008,4e-4+M*28e-5),ht=(-8+(U()-.5)*5)*ye,bt=M*2*Math.PI/p+(U()-.5)*.4,Q=.27+U()*.08,gt=new C(.13+Math.cos(bt)*Q*1.2-.02,Math.sin(bt)*Q*.85,.05+M*.016+U()*.03),Dt=new C((U()-.5)*24*ye,(U()-.5)*22*ye,(U()-.5)*140*ye);
+    let q=new Yt(_,W);q.castShadow=!0,q.receiveShadow=!0,/* from the top of the stack down, the table last: what lies underneath is not shaded */q.renderOrder=-1-M,r.add(q);let X=26+M*9,_t=Math.max(0,X-46),et=new C(.13+(U()-.5)*.008,(U()-.5)*.008,4e-4+M*28e-5),ht=(-8+(U()-.5)*5)*ye,bt=M*2*Math.PI/p+(U()-.5)*.4,Q=.27+U()*.08,gt=new C(.13+Math.cos(bt)*Q*1.2-.02,Math.sin(bt)*Q*.85,.05+M*.016+U()*.03),Dt=new C((U()-.5)*24*ye,(U()-.5)*22*ye,(U()-.5)*140*ye);
     it.push({mesh:q,g:_,base:D,land:X,start:_t,fpos:et,frz:ht,ppos:gt,prot:Dt,at:new Float32Array(6),a:NaN,b:NaN,c:new Float64Array(16)})}
   /* what the paper did last time: true if it moved, bent or turned since */
   function x(M,P,H,$,dt,_,D){let k=M.at,ch=!1,s=(j,z)=>{z=Math.fround(z);if(k[j]!==z){k[j]=z;ch=!0}};s(0,P.x);s(1,P.y);s(2,P.z);s(3,H);s(4,$);s(5,dt);if(_!==M.a||D!==M.b){M.a=_;M.b=D;tqBend(M.g,M.base,_/v,D/f);ch=!0}return ch}
@@ -3939,7 +3939,7 @@ function _g(i,t){let e=Il(i,!0);e.toneMappingExposure=1.12;e.debug.checkShaderEr
   return{ready:Mt,set(M){let _=xr(M,0,1);_!==Nt&&(Nt=_,go());globalThis.__DM3D_MANUAL&&!Ut&&(Ut=1,setTimeout(()=>{Ut=0,Et(!0)},250))},resize:tt,renderer:e,render:()=>Et(!0)}}
 function xg(i){let t=Il(i);t.toneMappingExposure=1;t.debug.checkShaderErrors=!1;t.shadowMap.autoUpdate=!1;let e=new zt("#00303C"),n=new qn;n.background=e.clone(),n.fog=new ir(e.clone(),3.6,7.2);let r=new Ze;r.rotation.x=-Math.PI/2,n.add(r);
   let a=new Ai(new zt(1,.93,.84),3.4);a.position.copy(we(-3,-1,2.3)),n.add(a,a.target),a.castShadow=!0,a.shadow.mapSize.set(2048,2048);let o=a.shadow.camera;o.left=o.bottom=-1.2,o.right=o.top=1.2,o.near=.5,o.far=8,a.shadow.bias=-5e-4,a.shadow.normalBias=.003,a.shadow.radius=4;
-  let c=new Ai(new zt(.62,.84,1),2.2);c.position.copy(we(1.6,2.2,2)),n.add(c),n.add(new es("#a9c7d0","#06333f",.38));let l=new Yt(new hn(30,30),new Xe({color:"#012a35",roughness:.42,metalness:0,envMapIntensity:.5}));l.position.z=8e-4,l.receiveShadow=!0,r.add(l);
+  let c=new Ai(new zt(.62,.84,1),2.2);c.position.copy(we(1.6,2.2,2)),n.add(c),n.add(new es("#a9c7d0","#06333f",.38));let l=new Yt(new hn(30,30),new Xe({color:"#012a35",roughness:.42,metalness:0,envMapIntensity:.5}));l.position.z=8e-4,l.receiveShadow=!0,l.renderOrder=1,r.add(l);
   let h=new Yn(tqBlank(1024));h.colorSpace=xe,h.wrapS=h.wrapT=bn,h.anisotropy=8;let d=gg(new Xe({map:h,roughness:.55,envMapIntensity:.6,fog:!1}),2.2),u=new wi({color:"#FF7A2E",emissive:"#FF6B1A",emissiveIntensity:.35,roughness:.08,clearcoat:1,clearcoatRoughness:.05,transparent:!0,opacity:.88,envMapIntensity:1.4,fog:!1,depthWrite:!1}),
     m=Z=>{let N=5e5,ot=[N];for(let nt=0;nt<30;nt++)N=N*(1+Z)+5e4,ot.push(N);return ot},g=m(.07),v=m(.06);g=g.map(Z=>5e5+(Z-5e5)*815e4/(g[30]-5e5)),v=v.map(Z=>5e5+(Z-5e5)*65e5/(v[30]-5e5));
   /* sixty two blocks in one buffer, both towers year by year. A block that has landed never moves again, so all of those are one draw; only the few still falling are drawn on their own, from the same buffer */
@@ -3961,7 +3961,7 @@ function xg(i){let t=Il(i);t.toneMappingExposure=1;t.debug.checkShaderErrors=!1;
   let near=0,NR=new Promise(k=>{let q=new IntersectionObserver(s=>{s[s.length-1].isIntersecting&&(near=1,q.disconnect(),k())},{rootMargin:"100% 0px"});q.observe(i)}),step=()=>near||!tqHero.open?tqTick():tqIdle(),calm=()=>near||!tqHero.open?0:Promise.race([tqHero.calm,NR]);
   let boot=(async()=>{await Promise.race([tqHero.built,NR,tqWait(6e3)]);for(let k=0;k<w.length;k++){k%6||await step();block(k)}await calm();
     let end=()=>{};try{end=await tqWarm(t,n,R,L,.22,step)}catch{}
-    let q=await tqFill(h,"brick"),k=Zo(5);for(let s=0;s<2600;s++){s%200||await step();let o=k()*1024,c=k()*1024,l=1+k()*7,h=.6+k()*1.6;q.fillStyle=`rgba(128,104,76,${.3+k()*.4})`,q.beginPath(),q.ellipse(o,c,l,h,0,0,Math.PI*2),q.fill()}h.needsUpdate=!0;
+    await tqFill(h,"brick");let q=h.image.getContext("2d"),k=Zo(5);for(let s=0;s<2600;s++){s%200||await step();let o=k()*1024,c=k()*1024,l=1+k()*7,h=.6+k()*1.6;q.fillStyle=`rgba(128,104,76,${.3+k()*.4})`,q.beginPath(),q.ellipse(o,c,l,h,0,0,Math.PI*2),q.fill()}h.needsUpdate=!0;
     await step();t.initTexture(h);await step();A=!0;try{B.setDrawRange(0,62*VN);tqOnce(t,w.map(s=>s.o),()=>{t.shadowMap.needsUpdate=!0;t.render(n,R)})}catch{}last=-1;K(!0);end();i.style.visibility="";go()})();
   go=Dl(i,K);function O(Z){let N=G[Z].clone().project(R);return{x:(N.x*.5+.5)*i.clientWidth,y:(-N.y*.5+.5)*i.clientHeight}}globalThis.__DM3D_MANUAL&&boot.then(()=>K(!0));
   return{ready:boot,set(Z){let N=xr(Z,0,1);N!==S&&(S=N,go());globalThis.__DM3D_MANUAL&&!x&&(x=1,setTimeout(()=>{x=0,K(!0)},250))},resize:z,project:O,renderer:t,render:()=>K(!0)}}

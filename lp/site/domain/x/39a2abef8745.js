@@ -347,7 +347,7 @@ document.getElementById('tNext').addEventListener('click', () => tGo(1));
 document.getElementById('tPrev').addEventListener('click', () => tGo(-1));
 // off screen the slides change places at once, nobody sees them travel
 let tSeen = false; onView(document.getElementById('tslider'), on => { tSeen = on; }, '100px');
-const tSkip = () => { const n = (ti + 1) % tslides.length; gsap.set(tslides[n], { xPercent: 0 }); gsap.set(tslides[ti], { xPercent: -100 }); ti = n; document.getElementById('tCount').textContent = `${ti + 1} / ${tslides.length}`; };
+const tSkip = () => { const n = (ti + 1) % tslides.length; gsap.killTweensOf(tslides); tslides.forEach((s, k) => gsap.set(s, { xPercent: k === n ? 0 : k === ti ? -100 : 100 })); ti = n; document.getElementById('tCount').textContent = `${ti + 1} / ${tslides.length}`; };
 let tAuto = setInterval(() => { if (!document.hidden) tSeen ? tGo(1) : tSkip(); }, 7000);
 document.getElementById('tslider').addEventListener('pointerenter', () => clearInterval(tAuto));
 if (!RM) gsap.from('#tslider', { clipPath: 'inset(12% 8% 12% 8% round 44px)', duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '#tslider', start: 'top 85%' } });
