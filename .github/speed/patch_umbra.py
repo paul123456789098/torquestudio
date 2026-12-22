@@ -9,7 +9,7 @@ SCRUBBED FILMS (the turning shoe of 01, the plate of 05)
      in order, on its own thread, a little ahead of the scroll; the frames around the current one are kept ready and the page
      only puts a ready picture on a canvas in the video's place. Same file, same frames. A browser without WebCodecs, a page
      opened from disk or any failure gets the plain <video> back, exactly as before.
-  F2 the first film was asked for by the last script of the page; now by the first one.
+  F2 the first film was asked for by the last script of the page; now in the head, after the fonts.
   F3 the poster of 05 (245 KB) stood in for a first frame that is itself 48 KB into its file: it is asked for only when the
      film cannot be decoded.
 SCROLL
@@ -48,7 +48,7 @@ FILM = r'''<script>
    scroll; the frames around the current one are kept ready, and the page only puts a ready picture on a canvas in the video's
    place. No WebCodecs, a page opened from disk, any failure: the page falls back to the plain <video>. */
 window.Film=(function(){
-  /* the thread. In: {u:address,r:width/height of the place} once, then {c:frame,d:direction,on:in reach,r:ratio}.
+  /* the thread. In: {size}, {b:the next piece of the file}..., {end}; {c:wanted frame,d:direction,on:in reach,r:width/height of the place}.
      Out: {n,fps,dur,w,h} once, {i,p:picture,x:its left edge}, {drop:[...]}, {fail} */
   function engine(post){
     var buf=new Uint8Array(0),len=0,                      /* the file, as much of it as has arrived */
@@ -80,14 +80,6 @@ window.Film=(function(){
       N=n; return t/u(hd+12);
     }
 
-    function load(u){
-      fetch(u).then(function(r){ if(!r.ok) throw Error(r.status);
-        buf=new Uint8Array(+r.headers.get('content-length')||1<<20);
-        if(!r.body) return r.arrayBuffer().then(function(b){ add(new Uint8Array(b)); });
-        var rd=r.body.getReader();
-        return (function next(){ return rd.read().then(function(q){ if(q.done) return; add(q.value); return next(); }); })();
-      }).then(function(){ if(!N) throw Error('mp4'); }).catch(fail);
-    }
     function add(b){
       if(len+b.length>buf.length){ var g=new Uint8Array(Math.max(buf.length*2,len+b.length)); g.set(buf.subarray(0,len)); buf=g; }
       buf.set(b,len); len+=b.length; if(N) return feed();
@@ -105,7 +97,7 @@ window.Film=(function(){
       step=tall?6:0;                                             /* there every 6th frame stays for good: a phone is slower to start over */
       has=[]; post({drop:-1});
     }
-    function keep(i){ return on&&((i>=lo&&i<=hi)||(step>0&&i%step===0)); }
+    function keep(i){ return on&&((i>=lo&&i<=hi)||(step>0?i%step===0:!has[c]&&i<c&&i%12===0)); }   /* catching up after a jump: some of the frames on the way are shown */
     function sweep(){ for(var i=0,d=[];i<N;i++) if(has[i]&&!keep(i)){ has[i]=0; d.push(i); } if(d.length) post({drop:d}); }
 
     /* which frames should be ready now. Forward the decoder simply goes on; backward it has to start from the key frame again,
@@ -152,16 +144,18 @@ window.Film=(function(){
       feed();
     }
     return function(m){
-      if(m.r) ratio=m.r;
-      if(m.u) return load(m.u);
-      c=m.c; dir=m.d; on=m.on; if(open) look(); plan();
+      if(m.size) buf=new Uint8Array(m.size);
+      else if(m.b) try{ add(m.b); }catch(e){ fail(e); }
+      else if(m.end){ if(!N) fail('mp4'); }
+      else { c=m.c; dir=m.d; on=m.on; ratio=m.r; if(open) look(); plan(); }
     };
   }
 
-  return function Film(src){
-    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',curtain=true,
+  /* src: address of the file; file: the answer to its request, if somebody has already made it */
+  return function Film(src,file){
+    var thread=null,pic=[],n=0,fps=0,dur=0,video=null,cv=null,cx=null,W=0,H=0,shown=-1,asked=0,dead='',curtain=true,tap=null,
         u=0,near=true,c=0,dir=1,ratio=innerWidth/innerHeight,sent='',ready=null,failed=null;
-    function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate();
+    function fail(m){ if(dead) return; dead=String(m&&m.message||m||'film'); if(thread) thread.terminate(); if(tap) tap.cancel().catch(function(){});
       pic.forEach(function(p){ p&&p.p.close(); }); pic=[]; if(cv){ cv.remove(); video.hidden=false; } if(failed) failed(dead); }
     /* the ready frame nearest to the wanted one; the wanted one itself is normally there */
     function draw(){
@@ -193,7 +187,13 @@ window.Film=(function(){
         if(m.n){ n=m.n; fps=m.fps; dur=m.dur; W=m.w; H=m.h; ask(); if(ready) ready(); return; }
         if(pic[m.i]) pic[m.i].p.close(); pic[m.i]=m;
         if(shown!==c&&!asked) asked=requestAnimationFrame(draw); };
-      thread.postMessage({u:new URL(src,document.baseURI).href,r:ratio});
+      ask();
+      (file||fetch(src)).then(function(r){ if(!r.ok) throw Error(r.status);
+        thread.postMessage({size:+r.headers.get('content-length')||1<<20});
+        if(!r.body) return r.arrayBuffer().then(function(b){ thread.postMessage({b:new Uint8Array(b)},[b]); });
+        tap=r.body.getReader(); return (function next(){ return tap.read().then(function(q){ if(q.done||dead) return;
+          thread.postMessage({b:q.value},[q.value.buffer]); return next(); }); })();
+      }).then(function(){ tap=null; if(!dead) thread.postMessage({end:1}); }).catch(fail);
     }catch(e){ fail(e); }
     /* put the film in the place of a <video> */
     this.stand=function(el,yes,no){ video=el; ready=yes; failed=no; if(dead) return no(dead); if(n) yes();
@@ -204,8 +204,11 @@ window.Film=(function(){
     this.fit=function(){ var b=video&&video.parentNode; if(b&&b.clientHeight){ if(cv) place(); ratio=b.clientWidth/b.clientHeight; ask(); } };
   };
 })();
-if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) window.heroFilm=new Film('pmedia/dd51bd823b51.mp4');
 </script>
+'''
+HEAD = '''<script>/* the film of the first screen is asked for here, right after the fonts; FILM below unpacks it */
+if(window.VideoDecoder&&window.fetch&&location.protocol!=='file:'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))
+  (window.heroFile=fetch('pmedia/dd51bd823b51.mp4')).catch(function(){});</script>
 '''
 
 P = []          # (what, old, new)
@@ -217,7 +220,15 @@ p('L1 fonts from the head', '''<meta name="theme-color" content="#0A0A0B">
 <link rel="preload" as="font" type="font/woff2" href="pmedia/a63b9e030089.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="pmedia/5501e7051f59.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="pmedia/70392a5e3aa6.woff2" crossorigin>
-''' + FILM)
+''' + HEAD)
+p('F1 the film thread', '''<script>
+(function(){
+  var root = document.documentElement;
+''', FILM + '''
+<script>
+(function(){
+  var root = document.documentElement;
+''')
 
 # ───────── styles
 p('F1 a film canvas is drawn like the video it replaces: 05', '.plate::after{content:"";position:absolute;inset:0;', '''.plate canvas,.herovid canvas{display:block;filter:var(--plate-grade)}
@@ -288,12 +299,12 @@ p('F1 the film is told the shape of the screen', '''    measureTrack();
 p('S3 widths', '''  var vh = 0, cur = 0, painted = NaN, latSpan = 0;
 ''', '''  var vh = 0, cur = 0, painted = NaN, latSpan = 0, dpr = 1, barW = 0, lastTs = 0, beat = 16.67, loop = 0;
 ''')
-p('F1 the plain video is the way back', '''  /* One scrubber per clip. Each owns''', '''  /* The film thread (see FILM in the head) draws the clip. Where it cannot, the scrubber below does it on the <video> itself. */
-  function Clip(el, src, film){
-    var old = null;
+p('F1 the plain video is the way back', '''  /* One scrubber per clip. Each owns''', '''  /* The film thread (see FILM above) draws the clip. Where it cannot, the scrubber below does it on the <video> itself. */
+  function Clip(el, src, file){
+    var film = null, old = null;
     this.load = function(){
       if (old || this.on) return;
-      this.on = true; film = film || new Film(src);
+      this.on = true; film = new Film(src, file);
       film.stand(el, again, function(){ film = null; old = new Scrubber(el, src);
         if (el.dataset.poster){ el.poster = el.dataset.poster; el.removeAttribute('data-poster'); }
         old.load(); again(); });
@@ -309,7 +320,7 @@ p('F1 hero', '''  var hero = new Scrubber(document.getElementById('spin'),
   var plate = new Scrubber(document.getElementById('plateVid'),
     'pmedia/edc031bc9e2a.mp4');
 ''', '''  var hero = new Clip(document.getElementById('spin'),
-    'pmedia/dd51bd823b51.mp4', window.heroFilm);
+    'pmedia/dd51bd823b51.mp4', window.heroFile);
   var plate = new Clip(document.getElementById('plateVid'),
     'pmedia/edc031bc9e2a.mp4');
 ''')
