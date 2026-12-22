@@ -14,7 +14,7 @@ The page (404.html)
   G3  the three fonts of the first screen are asked for together with the style sheet
 The digits (404.js)
   D1  the canvas of the digits is as big as the digits with their whole swing, not as the window (a spin by hand opens it to the window, as before).
-      The camera is cut to the same place (setViewOffset), on whole pixels, so every pixel is computed as it was.
+      The camera is cut to the same place (setViewOffset), so every pixel is computed as it was, and it stands on the screen where it stood.
   D2  the digits start after the first paint of the page. Shaders are linked by the driver in the background, all at once, and the page does not stand and wait for them; the brushed-metal picture is
       painted in slices in the meantime; textures go to the card before the first frame
   D3  the swing goes by the number of screen frames that have passed: a missed frame no longer slows it down. At a full frame rate the steps are the same
@@ -113,19 +113,20 @@ BOX = r'''
 function bb(rx,ry,o){var cx=Math.cos(rx),sx=Math.sin(rx),c=Math.cos(ry),q=Math.sin(ry),z0=s.position.z,K=z0*J;o=o||[1e9,1e9,-1e9,-1e9];
 for(var n=0;n<8;n++){var x=n&1?HB[0]:-HB[0],y=n&2?HB[1]:-HB[1],z=n&4?HB[2]:-HB[2],z1=z*c-x*q,D=1-(y*sx+z1*cx)/z0;if(D<.05)return[-1e9,-1e9,1e9,1e9];
 var u=((x*c+z*q+_.position.x)/(D*K*s.aspect)+1)/2*FW,v=(1-(y*cx-z1*sx+_.position.y)/(D*K))/2*FH;o[0]=Math.min(o[0],u);o[1]=Math.min(o[1],v);o[2]=Math.max(o[2],u);o[3]=Math.max(o[3],v)}return o}
-/* the canvas covers this part of the window (no arguments: all of it); its edges stand on whole pixels of the screen and on even pixels of the whole canvas, counted from the left and from the bottom:
-   the card works in blocks of 2 x 2 pixels, and with the same blocks it gets the same slopes of the relief and the same level of the texture */
-function place(l,t,W1,H1){full=l===void 0?1:0;if(full)l=t=0,W1=FW,H1=FH;
-if(W1!==bw||H1!==bh){var m=full?0:1e-5;bw=W1;bh=H1;e.setSize(bw+m,bh+m,!1);i.style.width=full?"100%":bw+"px";i.style.height=full?"100%":bh+"px"}
-if(l!==bx||t!==by)bx=l,by=t,i.style.transform=l||t?"translate("+l+"px,"+t+"px)":"";s.setViewOffset(FW,FH,bx,by,bw,bh)}
+/* the canvas covers this part of the window (in pixels of the whole canvas; no arguments: all of it). The pixels are the very ones the whole canvas would have:
+   the camera is cut to the same place, ex, ey (css px per pixel of the whole canvas) put them on the screen where they were, and the edges stand on even pixels
+   counted from the left and from the bottom: the card works in blocks of 2 x 2, and with the same blocks it gets the same slopes of the relief and the same level of the texture */
+function place(l,t,W1,H1){full=l===void 0?1:0;if(full)l=t=0,W1=PW,H1=PH;
+if(W1!==bw||H1!==bh)bw=W1,bh=H1,e.setDrawingBufferSize(bw,bh,1),i.style.width=full?"100%":bw+"px",i.style.height=full?"100%":bh+"px";
+bx=l;by=t;i.style.transform=full?"":"matrix("+ex+",0,0,"+ey+","+l*ex+","+t*ey+")";s.setViewOffset(PW,PH,l,t,bw,bh);s.aspect=FW/FH;s.updateProjectionMatrix()}
 /* the row with its whole swing from this moment on: the sums of the steps of the swing in closed form (.0018/.008 and .0011/.00672, a little more) */
 function sweep(){if(gt)return bb(_.rotation.x,_.rotation.y);var o,c=Math.cos(k*.5),q=Math.sin(k*.42);for(var a=0;a<49;a++)o=bb(_.rotation.x+20*O+.17*((a%7)/3-1-q),_.rotation.y+20*P+.23*(c-1+(a/7|0)/3),o);return o}
 /* before every frame (cut: the box ends at the top or bottom of the window, so it cannot travel): the canvas follows the digits on a scroll, opens to the window for a spin by hand, closes around the swing after it */
 function fit(ts){var o=bb(_.rotation.x,_.rotation.y),z;
-if(!Gd||N||!gt&&Math.abs(P)+Math.abs(O)>2e-4)(!full||bw<0)&&place(),tS=gt?0:ts+300;
-else{if(full&&ts>=tS){tS=ts+1500;z=sweep();cut=z[1]<16||z[3]>FH-16;var l=Math.max(0,Math.floor((z[0]-16)/Gd)*Gd),b=FH-Math.max(0,Math.floor((FH-z[3]-16)/Gd))*Gd,W1=Math.ceil((Math.min(FW,z[2]+16)-l)/Gd)*Gd,H1=Math.ceil((b-Math.max(0,z[1]-16))/Gd)*Gd,t=b-H1;W1*H1<.8*FW*FH&&(cy=_.position.y,fy=t,place(l,t,W1,H1))}
-else if(!full){var y=fy+Math.floor((cy-_.position.y)/(2*s.position.z*J)*FH/Gd)*Gd;y!==by&&(cut?(place(),tS=ts+300):place(bx,y,bw,bh))}
-if(bw<0||!full&&(bx>0&&o[0]<bx+1||by>0&&o[1]<by+1||bx+bw<FW&&o[2]>bx+bw-1||by+bh<FH&&o[3]>by+bh-1))place(),tS=ts+1500}return o}
+if(!Bx||N||!gt&&Math.abs(P)+Math.abs(O)>2e-4)(!full||bw<0)&&place(),tS=gt?0:ts+300;
+else{if(full&&ts>=tS){tS=ts+1500;z=sweep();cut=z[1]<16||z[3]>FH-16;var l=Math.max(0,Math.floor((z[0]-16)/ex/gx)*gx),b=PH-Math.max(0,Math.floor((PH-(z[3]+16)/ey)/gy))*gy,W1=Math.ceil((Math.min(PW,(z[2]+16)/ex)-l)/gx)*gx,H1=Math.ceil((b-Math.max(0,(z[1]-16)/ey))/gy)*gy;W1*H1<.8*PW*PH&&(cy=_.position.y,fy=b-H1,place(l,fy,W1,H1))}
+else if(!full){var y=fy+Math.floor((cy-_.position.y)/(2*s.position.z*J)*PH/gy)*gy;y!==by&&(cut?(place(),tS=ts+300):place(bx,y,bw,bh))}
+if(bw<0||!full&&(bx>0&&o[0]<bx*ex+1||by>0&&o[1]<by*ey+1||bx+bw<PW&&o[2]>(bx+bw)*ex-1||by+bh<PH&&o[3]>(by+bh)*ey-1))place(),tS=ts+1500}return o}
 /* something has changed: with reduced motion this is what asks for a frame */
 function ch(){gt&&Go&&!rq&&(rq=1,requestAnimationFrame(_t))}
 '''
@@ -137,7 +138,7 @@ if(dl.push(ts-l1)>40)dl.sort(function(a,b){return a-b}),per=dl[8],dl=[];l1=ts;
 var ph=innerWidth<=880&&!N&&!gt,sk=ph&&(St=St+1&1);if(sk&&bw>=0)return;
 /* phones draw every second frame; after a change of size (bw<0, the canvas is empty) the frame between is drawn too, without a step */
 if(!N&&!gt&&!sk){var g1=per>4?Math.round((ts-l2)/(ph?2*per:per)):1;for(g1=g1>1&&ts-l2<250?Math.min(g1,6):1;g1--;)P*=.95,O*=.95,_.rotation.y+=P,_.rotation.x+=O,k+=.016,_.rotation.y+=Math.sin(k*.5)*.0018,_.rotation.x+=Math.cos(k*.42)*.0011}l2=ts;
-var o=fit(ts),v=o[3]>=0&&o[1]<=FH;(v||pv)&&(e.render(n,s),window.__dg&&window.__dg(i,bx,by,bw,bh,o[1],o[3]));pv=v}
+var o=fit(ts),v=o[3]>=0&&o[1]<=FH;(v||pv)&&(e.render(n,s),window.__dg&&window.__dg(i,bx*ex,by*ey,bw*ex,bh*ey,o[1],o[3]));pv=v}
 /* the start in short steps: metal, shaders, light, tables of the shaders, textures, first frame */
 e.compile(n,s);(function(){var t0=performance.now(),L=[Lg,function(){e.info.programs.forEach(function(g){g.getUniforms(),g.getAttributes()})},function(){e.initTexture(d)},function(){Go=rq=1,requestAnimationFrame(_t)}];
 (function go(){if(!Mt()&&(performance.now()-t0>6e3||e.info.programs.every(function(g){return g.isReady()}))){L.shift()();if(!L.length)return}setTimeout(go,0)})()})()
@@ -157,9 +158,9 @@ a.rep(',d=(function(){var st=2048,at=document.createElement("canvas");', ',Mt,d=
 a.rep('function W(st){if(N){', 'function W(st){if(N){ch();', 'D4 spin')
 a.rep('t.classList.remove("grabbing")}t.addEventListener("pointerdown",q)', 't.classList.remove("grabbing"),ch()}t.addEventListener("pointerdown",q)', 'D4 end of spin')
 a.rep('ft=w*3+R*2;function V(){var st=Math.max(2,innerWidth),at=Math.max(2,innerHeight);e.setSize(st,at,!1),s.aspect=st/at;',
-      'ft=w*3+R*2,FW,FH,bx=0,by=0,bw=0,bh=0,fy=0,cy=0,cut=0,full=1,tS=0,Gd=0,HB=(function(){A.computeBoundingBox(),I.computeBoundingBox();var u=A.boundingBox.max,v=I.boundingBox.max;return[X[2]+Math.max(u.x,v.x),Math.max(u.y,v.y),Math.max(u.z,v.z)]})();'
+      'ft=w*3+R*2,FW,FH,bx=0,by=0,bw=0,bh=0,fy=0,cy=0,cut=0,full=1,tS=0,PW,PH,ex,ey,gx,gy,pr=e.getPixelRatio(),Bx=!/[?&]box=off\\b/.test(location.search+(window.__q404||"")),HB=(function(){A.computeBoundingBox(),I.computeBoundingBox();var u=A.boundingBox.max,v=I.boundingBox.max;return[X[2]+Math.max(u.x,v.x),Math.max(u.y,v.y),Math.max(u.z,v.z)]})();'
       + lean(BOX) +
-      'function V(){var st=FW=Math.max(2,innerWidth),at=FH=Math.max(2,innerHeight),dp=window.devicePixelRatio||1,pr=e.getPixelRatio();Gd=0;if(!/[?&]box=off\\b/.test(location.search+(window.__q404||"")))for(var g1=1;g1<=20&&!Gd;g1++)Math.abs(g1*dp-Math.round(g1*dp))<1e-4&&Math.abs(g1*pr/2-Math.round(g1*pr/2))<1e-4&&(Gd=g1);bw=-1,full=1,tS=0,ch(),s.aspect=st/at;', 'D1 box')
+      'function gr(k1){for(var g1=2,m=k1*(window.devicePixelRatio||1);g1<=40;g1+=2)if(Math.abs(g1*m-Math.round(g1*m))<1e-4)return g1;return 2}function V(){var st=FW=Math.max(2,innerWidth),at=FH=Math.max(2,innerHeight);PW=Math.floor(st*pr),PH=Math.floor(at*pr);ex=st/PW,ey=at/PH,gx=gr(ex),gy=gr(ey),bw=-1,full=1,tS=0,ch(),s.aspect=st/at;', 'D1 box')
 a.rep('_.position.y=(1-it/innerHeight*2)*vt*J}V(),', '_.position.y=(1-it/innerHeight*2)*vt*J,ch()}V(),', 'D4 scroll')
 a.rep('St=0;function _t(){requestAnimationFrame(_t),!document.hidden&&(innerWidth<=880&&!N&&(St=St+1&1)||(!N&&!gt&&(P*=.95,O*=.95,_.rotation.y+=P,_.rotation.x+=O,k+=.016,_.rotation.y+=Math.sin(k*.5)*.0018,_.rotation.x+=Math.cos(k*.42)*.0011),e.render(n,s)))}_t()})();',
       lean(LOOP) + '},0)});', 'D3 loop')
@@ -202,7 +203,7 @@ CUTS = [  # first characters cut, first characters kept after them, length, sha1
     ('Ju=`float getS', '$u=`#ifdef USE', 1359, '426f62e8'),
     ('td=`float spec', 'nd=`#if define', 258, 'b55733d1'),
     ('hd=`varying ve', 'Dd=`#define ST', 20152, '30a6f991'),
-    ('Od=`#define TO', 'Gd=`uniform ve', 6686, '58c74bff'),
+    ('Od=`#define TO', 'Ft={alphahash_', 7460, '076a0a5d'),
     ('ta=class exten', 'en=class exten', 85, 'f8f5f04c'),
     (',Up={type:"mov', ';function Dp(i', 10593, '8b879676'),
     (',na=class exte', ';var Os=class ', 22, '240bcf7c'),
