@@ -40,6 +40,11 @@ def cut(s, a, b):
     assert s.count(a) == 1, (s.count(a), a[:90]); i = s.index(a); j = s.index(b, i); return s[i:j]
 
 
+def lean(s):
+    """the readable blocks below without their comments and line breaks"""
+    return re.sub(r'\n\s*', '\n', re.sub(r'/\*.*?\*/', '', s, flags=re.S)).strip('\n')
+
+
 # ------------------------------------------------------------------ the script moves to a file of its own
 at = html.rindex('<script>'); end = html.index('</script>', at); app = html[at + 8:end]
 assert len(app) > 900000
@@ -74,7 +79,7 @@ NOISE = 'x/' + hashlib.md5(noise).hexdigest()[:12] + '.bin'; open(D + NOISE, 'wb
 js(m.group(0), 'tE=new Uint8Array(65536)')
 
 # ------------------------------------------------------------------ the scene
-js('var se={W:6.6,', r'''/* --- speed helpers (see .github/speed/patch_lp-tx.py) --- */
+js('var se={W:6.6,', lean(r'''/* --- speed helpers (see .github/speed/patch_lp-tx.py) --- */
 /* let the browser breathe between two pieces of work; a message, because chained timers are clamped to 4 ms */
 var tqMc=new MessageChannel,tqMq=[];tqMc.port1.onmessage=()=>tqMq.shift()();var tqTick=()=>new Promise(r=>{tqMq.push(r);tqMc.port2.postMessage(0)});
 /* the faces of the first screen (the fourth is the menu's, which phones do not show); the headline starts to rise only when they are there, so nothing jumps */
@@ -82,7 +87,7 @@ var tqFonts=Promise.race([Promise.all(["400 18px Barlow","600 17px Barlow","600 
 /* the scene is built after the headline has been painted */
 var tqPaint=tqFonts.then(()=>new Promise(r=>{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0)));setTimeout(r,400)}));
 /* rounded boxes of one material as one mesh (without a material: only the geometry): same corners, same triangle order, shared corners stored once. L: [geometry, its "segments", position, turn about z] */
-var tqBoxes=(L,mat)=>{let O={},n0=L.map(q=>6*(q[1]*2+2)**2),V=n0.reduce((a,b)=>a+b),I=new Uint16Array(L.reduce((a,q)=>a+q[0].attributes.position.count,0)),P=new Float32Array(V*3),N=new Float32Array(V*3),U=new Float32Array(V*2),v=0,w=0;
+var tqIx={},tqBoxes=(L,mat)=>{let O=tqIx,n0=L.map(q=>6*(q[1]*2+2)**2),V=n0.reduce((a,b)=>a+b),I=new Uint16Array(L.reduce((a,q)=>a+q[0].attributes.position.count,0)),P=new Float32Array(V*3),N=new Float32Array(V*3),U=new Float32Array(V*2),v=0,w=0;
   L.forEach(([g,seg,at,rz=0],i)=>{let q=seg*2+1,ix=O[q]||(O[q]=new Qn(1,1,1,q,q,q).index.array),A=g.attributes,c=Math.cos(rz),s=Math.sin(rz),p=A.position.array,m=A.normal.array,t=A.uv.array;
     for(let k=0,b=0,d=0;k<ix.length;k++,b+=3,d+=2){let j=ix[k]+v,a=j*3;I[w++]=j;P[a]=c*p[b]-s*p[b+1]+at[0];P[a+1]=s*p[b]+c*p[b+1]+at[1];P[a+2]=p[b+2]+at[2];N[a]=c*m[b]-s*m[b+1];N[a+1]=s*m[b]+c*m[b+1];N[a+2]=m[b+2];U[j*2]=t[d];U[j*2+1]=t[d+1]}v+=n0[i]});
   let G=new Ji;G.setAttribute("position",new oi(P,3));G.setAttribute("normal",new oi(N,3));G.setAttribute("uv",new oi(U,2));G.setIndex(new oi(I,1));if(!mat)return G;let M=new It(G,mat);M.castShadow=M.receiveShadow=!0;return M};
@@ -96,7 +101,7 @@ var tqClip=(()=>{let A=new Float64Array(96),B=new Float64Array(96),V=new Float64
 var tqHull=q=>{let p=[];for(let i=0;i<q.length;i+=2)p.push([q[i],q[i+1]]);p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let half=l=>{let h=[];for(let c of l){for(;h.length>1;){let a=h[h.length-2],b=h[h.length-1];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=1e-9)h.pop();else break}h.push(c)}h.pop();return h},h=half(p).concat(half(p.reverse())),E=[];
   h.forEach((a,i)=>{let b=h[(i+1)%h.length],x=b[1]-a[1],y=a[0]-b[0],l=Math.hypot(x,y);l>1e-6&&E.push(x/l,y/l,(x*a[0]+y*a[1])/l)});return E};
 var tqIn=(E,u,v,r)=>{for(let i=0;i<E.length;i+=3)if(E[i]*u+E[i+1]*v-E[i+2]>r)return!1;return!0};
-var se={W:6.6,''')
+''') + '\nvar se={W:6.6,')
 js('t.outputColorSpace=je;let i=new Xr', 't.outputColorSpace=je,t.debug.checkShaderErrors=!1;await tqTick();let i=new Xr')
 js('let l=r.fromScene(s,.015);', 'await tqTick();t.tqDry=!0;t.tqN=1e9;t.tqK=0;let l=r.fromScene(s,.015);t.tqDry=!1;await tqTick();')
 # the four frame bars and the strip stay separate meshes: their front faces lie in one plane where they cross, and which of the two wins there depends on each mesh's own matrix (stripes in the corners); one mesh would change that. Only their corners are stored once
@@ -105,7 +110,7 @@ js('let w=new It(new Ws(se.W,se.floor-se.bot,.22,4,.02),d.frame);', 'let w=new I
 js(cut(app, 'Fe=new It(new Ws(ot,.07,se.depth*2,3,.02),d.divider);', 'let b=e.sim,'), 'Fe=[new Ws(ot,.07,se.depth*2,3,.02),3,[(he+ge)/2,(fe+L)/2+.035,0],Math.atan2(L-fe,ge-he)];return Fe};u.add(tqBoxes([T(-1),T(1)],d.divider));', 'a3241017')
 js(cut(app, 'for(let ee=1;ee<b.nb;ee++){let he=new It(V,', 'let k=new po(se.ballR,26,16)'), 'let DV=[];for(let ee=1;ee<b.nb;ee++)DV.push([V,2,[-g+ee*se.dx,(se.binTop+se.floor)/2,0]]);u.add(tqBoxes(DV,e.coralDiv?d.coralDiv:d.divider));', '6dddd8ac')
 js('let Ae=new e0(t,{', 'await tqTick();let Ae=new e0(t,{')
-js(cut(app, 'let ue=new Set(e.coral||[])', 'function Pe(ee,he){'), r'''/* What the camera sees decides how much is worked on. The shadow map is only filled (depth, two blurs) where a visible point can read it, and only the pins and balls that can be seen or throw a shadow into view are drawn. */
+js(cut(app, 'let ue=new Set(e.coral||[])', 'function Pe(ee,he){'), lean(r'''/* What the camera sees decides how much is worked on. The shadow map is only filled (depth, two blurs) where a visible point can read it, and only the pins and balls that can be seen or throw a shadow into view are drawn. */
 let PM=R.instanceMatrix.array.slice(),PA=R.instanceMatrix.array,XA=X.instanceMatrix.array,YM=new at,ZM=new at,LM=null,EG=null,SL=0,IX=[],BY=0;
 R.frustumCulled=!1;R.instanceMatrix.setUsage(Bp);for(let L=0;L<b.N;L++)XA.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],L*16);
 let up=(o,n)=>{let q=o.instanceMatrix;o.count=n;o.visible=n>0;q.clearUpdateRanges();q.addUpdateRange(0,n*16);q.needsUpdate=!0};
@@ -146,12 +151,13 @@ let warm=async()=>{let F=[...u.children],V=F.map(q=>q.frustumCulled),A=Ae.passes
   /* pass by pass; the first one twice, because the shadow shader's key only settles once the lights have been counted */
   for(let k of[0,0,1,2])if(on[k])for(let n=-1;n!==I.length;){n=I.length;await tqTick();one(k,"tqDry",par?1e9:3);if(par)break;await read(n)}
   t.initTexture(h);for(;I.some(q=>!q.isReady());)await new Promise(q=>setTimeout(q,8));if(par)await read(0);
-  if(e.noise)try{ze.bluenoise.image.data.set(new Uint8Array(await e.noise));ze.bluenoise.needsUpdate=!0}catch(q){console.error(q)}
+  /* the noise table: waited for 2.5 s at most; if it comes later, the scene is drawn once more with it */
+  e.noise&&await Promise.race([e.noise.then(q=>{ze.bluenoise.image.data.set(new Uint8Array(q));ze.bluenoise.needsUpdate=!0;window.__world&&(window.__world.dirty=!0)}).catch(q=>console.error("noise",q)),new Promise(q=>setTimeout(q,2500))]);
   await tqTick();/* the generator remembers its last blur axis: put the first one back */r._blurMaterial.uniforms.poleAxis.value=new G(0,1,0);let q=r.fromScene(s,.015);i.environment=q.texture;l.dispose();await card();
   t.tqU=0;for(let k of[0,1,2])if(on[k])for(let n=-1;n!==t.tqU;){n=t.tqU;one(k,"tqWet",2);n!==t.tqU&&await card()}};
-''', '5331622a')
+''') + '\n', '5331622a')
 js('sync:be,resize:Pe', 'look,warm,resize:Pe')
-js(cut(app, '(async()=>{let n=document.querySelector(".world__cv")', 'document.querySelectorAll("[data-split]:not(.h-hero)'), r'''(async()=>{let n=document.querySelector(".world__cv"),e=Pr()||matchMedia("(pointer:coarse)").matches,t=md(240),i,nz=e?null:fetch("@@NOISE@@").then(I=>I.ok?I.arrayBuffer():Promise.reject(I.status));nz&&nz.catch(()=>{});try{if(window.__recMs)throw 0;let I=new Worker(URL.createObjectURL(new Blob([T0],{type:"text/javascript"})));i=w0(240,40,30),I.onmessage=({data:B})=>{i.push(B.start,B.count,B.buf),i.n>=i.F&&I.terminate()},I.postMessage({N:240,T:40,fps:30,sub:8})}catch{i=A0(t,40,30,8),i.work(12)}
+js(cut(app, '(async()=>{let n=document.querySelector(".world__cv")', 'document.querySelectorAll("[data-split]:not(.h-hero)'), lean(r'''(async()=>{let n=document.querySelector(".world__cv"),e=Pr()||matchMedia("(pointer:coarse)").matches,t=md(240),i,nz=e?null:fetch("@@NOISE@@").then(I=>I.ok?I.arrayBuffer():Promise.reject(I.status));nz&&nz.catch(()=>{});try{if(window.__recMs)throw 0;let I=new Worker(URL.createObjectURL(new Blob([T0],{type:"text/javascript"})));i=w0(240,40,30),I.onmessage=({data:B})=>{i.push(B.start,B.count,B.buf),i.n>=i.F&&I.terminate()},I.postMessage({N:240,T:40,fps:30,sub:8})}catch{i=A0(t,40,30,8),i.work(12)}
 nr.st=Ze.create({trigger:C0,start:"top top",end:"bottom bottom",onUpdate:I=>{nr.p=I.progress*(Pr()?L0:1),Qs>=0&&!Pr()&&(Qs=-1)}});
 /* the texts do not wait for the scene, and are only touched when the scroll position has changed */
 let tp=-1,tm;tqFonts.then(()=>wr.ticker.add(()=>{let N=nr.p,I=Pr();(N!==tp||I!==tm)&&(tp=N,tm=I,pE(N));N>=ls-.03&&sl(I||Qs>=0?Math.max(0,Qs):mE(N))}));
@@ -162,7 +168,7 @@ try{await r.warm()}catch(I){console.error(I)}
 _=performance.now();wr.ticker.add(()=>{let I=performance.now(),B=Math.min(.05,(I-_)/1e3);if(_=I,!i.work(window.__recMs||(e?4:6))&&i.n<2)return;let N=nr.p,V=N;N>=ls-.03&&(Pr()||Qs>=0)&&(V=ls+Math.max(0,Qs)*qa);if(!S&&!b)return;/* long at rest and nothing new since: not even the sums */let key=V+"|"+g+"|"+v+"|"+i.n+"|"+(N<.03&&d<12);if(key!==zk||x||window.__jump)zk=key,zn=0;else if(zn>240&&!(N<.03&&d<12))return;d=Math.min(12,d+B*(N<.03?.4:0));let k=Math.min(40,uE(V)+d*(1-V)),X=b||window.__jump;window.__jump=!1,h.t=X?k:h.t+(k-h.t)*Math.min(1,B*6);let q=i.at(h.t,s,a);let z=R0(V,o/l),K=X?1:Math.min(1,B*4.2);b=!1,h.pos.lerp(z.pos,K),h.tgt.lerp(z.tgt,K),h.obj.lerp(z.obj,K),h.fov+=(z.fov-h.fov)*K,h.ry+=(z.ry-h.ry)*K,h.fr+=(z.fr-h.fr)*K,m+=(g-m)*.04,p+=(v-p)*.04;let P=h.pos.distanceTo(h.tgt);C.subVectors(h.tgt,h.pos).cross(w).normalize(),r.camera.position.copy(h.pos).addScaledVector(C,m*P*.035).addScaledVector(w,-p*P*.025),r.camera.fov=h.fov,r.camera.updateProjectionMatrix(),r.camera.lookAt(h.tgt),r.board.rotation.y=h.ry,r.dof&&(r.dof.cocMaterial.worldFocusDistance=r.camera.position.distanceTo(h.obj),r.dof.cocMaterial.worldFocusRange=h.fr*2.2);
 /* q is the moment really shown (the recording may still be shorter than asked): nothing new to show, nothing drawn */
 let re=r.camera.position,Ae=1e-5,sh=x||Math.abs(q-R.t)>1e-4||Math.abs(h.ry-R.ry)>1e-5;if(sh||Math.abs(re.x-R.x)>Ae||Math.abs(re.y-R.y)>Ae||Math.abs(re.z-R.z)>Ae||Math.abs(h.tgt.x-R.tx)>Ae||Math.abs(h.tgt.y-R.ty)>Ae||Math.abs(h.fov-R.fov)>1e-4)zn=0,/* a new size empties the canvas: so it is set right before drawing, not after (that showed one black frame) */zy&&(zy=0,r.renderer.setPixelRatio(y),c()),r.look(sh,s,a),Object.assign(R,{t:sh?q:R.t,x:re.x,y:re.y,z:re.z,tx:h.tgt.x,ty:h.tgt.y,tz:h.tgt.z,fov:h.fov,ry:sh?h.ry:R.ry}),x=!1,r.render(),window.__frames=(window.__frames||0)+1,M=M*.92+(performance.now()-I)*.08,M>30&&y>1&&(y=Math.max(1,y-.25),M=16,x=!0,zy=1),n.classList.contains("is-on")||requestAnimationFrame(()=>n.classList.add("is-on"));else zn++}),window.__world={S:r,rec:i,cur:h,W:nr,get dirty(){return x},set dirty(I){x=I}}})();
-'''.replace('@@NOISE@@', NOISE), '019286ed')
+''').replace('@@NOISE@@', NOISE), '019286ed')
 
 # ------------------------------------------------------------------ the recording of the balls (in a worker): same numbers to the last bit, 40% less work
 old = cut(app, 'var T0=`', '`;wr.registerPlugin(Ze);'); w = old
