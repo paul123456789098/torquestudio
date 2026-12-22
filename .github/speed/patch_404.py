@@ -118,7 +118,7 @@ var u=((x*c+z*q+_.position.x)/(D*K*s.aspect)+1)/2*FW,v=(1-(y*cx-z1*sx+_.position
    counted from the left and from the bottom: the card works in blocks of 2 x 2, and with the same blocks it gets the same slopes of the relief and the same level of the texture */
 function place(l,t,W1,H1){full=l===void 0?1:0;if(full)l=t=0,W1=PW,H1=PH;
 if(W1!==bw||H1!==bh)bw=W1,bh=H1,e.setDrawingBufferSize(bw,bh,1),i.style.width=full?"100%":bw+"px",i.style.height=full?"100%":bh+"px";
-bx=l;by=t;i.style.transform=full?"":"matrix("+ex+",0,0,"+ey+","+l*ex+","+t*ey+")";s.setViewOffset(PW,PH,l,t,bw,bh);s.aspect=FW/FH;s.updateProjectionMatrix()}
+bx=l;by=t;i.style.transformOrigin="0 0";i.style.transform=full?"":"matrix("+ex+",0,0,"+ey+","+l*ex+","+t*ey+")";s.setViewOffset(PW,PH,l,t,bw,bh);s.aspect=FW/FH;s.updateProjectionMatrix()}
 /* the row with its whole swing from this moment on: the sums of the steps of the swing in closed form (.0018/.008 and .0011/.00672, a little more) */
 function sweep(){if(gt)return bb(_.rotation.x,_.rotation.y);var o,c=Math.cos(k*.5),q=Math.sin(k*.42);for(var a=0;a<49;a++)o=bb(_.rotation.x+20*O+.17*((a%7)/3-1-q),_.rotation.y+20*P+.23*(c-1+(a/7|0)/3),o);return o}
 /* before every frame (cut: the box ends at the top or bottom of the window, so it cannot travel): the canvas follows the digits on a scroll, opens to the window for a spin by hand, closes around the swing after it */
