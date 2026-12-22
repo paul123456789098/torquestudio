@@ -11,12 +11,6 @@
 
 <script>document.documentElement.className+=" js";</script>
 <meta name="theme-color" content="#0a0b0c">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/e316bd8d32ac.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/08079de55c44.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/dc3a0c0e201e.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/849d8918efee.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/8b94792d545c.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="pmedia/7d2692a95b42.woff2">
 
 <link rel="alternate" type="text/markdown" href="/llms.txt">
 
@@ -1421,16 +1415,17 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   var loading=0, decoding=0, wish=[], wished={}, dest=0, dir=1, far=false, asked=0, crop={x:0,w:0}, decode, thread=null, level=0;
   for(var n=0;n<N;n++){ state.push(0); pix.push(null); busy.push(0); tries.push(0); }
 
-  /* скачиваем обычным запросом с низким приоритетом; сжатый кадр остаётся в box */
+  /* низкий приоритет, сжатый кадр остаётся в box. force-cache: имя файла — хеш содержимого, поэтому кадр из кеша всегда верный,
+     а без этого повторный визит через десять минут переспрашивал бы сервер про каждый из 241 */
   function fetchFrame(i){
-    fetch(FRAMES[i],{priority:'low'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); })
+    fetch(FRAMES[i],{priority:'low',cache:'force-cache'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); })
       .then(function(b){ box[i]=b; got(i); },function(){ lost(i); });
   }
   /* раскодирование живёт в отдельном потоке; если он недоступен, та же функция работает в этом */
   function decoder(post){
     return function(m){
       (m.w?createImageBitmap(m.b,m.x,0,m.w,m.h):createImageBitmap(m.b))
-        .then(function(p){ post({i:m.i,p:p,x:m.w?m.x:0,w:p.width},[p]); },function(){ post({i:m.i}); });
+        .then(function(p){ post({i:m.i,p:p,x:m.w?m.x:0,w:p.width},[p]); }).catch(function(){ post({i:m.i}); });
     };
   }
   /* три ступени: отдельный поток; тот же код на странице; обычные картинки с decode() заранее (файл открыт с диска, старый браузер).
@@ -1442,14 +1437,15 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
     if(l<2&&!window.createImageBitmap) level=l=2;
     if(l===0) try{
       thread=new Worker(URL.createObjectURL(new Blob(['var d=('+decoder+')(function(m,t){postMessage(m,t||[])});onmessage=function(e){d(e.data)}'],{type:'text/javascript'})));
-      thread.onmessage=function(e){ back(e.data); };
-      thread.onerror=function(){ open(1); work(); };
-      decode=function(m){ thread.postMessage(m); };
+      var alive=false, watch=0, giveUp=function(){ if(level===0){ open(1); work(); } };
+      thread.onmessage=function(e){ alive=true; back(e.data); };
+      thread.onerror=thread.onmessageerror=giveUp;
+      decode=function(m){ thread.postMessage(m); if(!watch) watch=setTimeout(function(){ if(!alive) giveUp(); },4000); };   /* молчит — обходимся без него */
       return;
     }catch(e){ level=l=1; }
     decode=l===1?decoder(back):function(m){
       var im=m.b, put=function(){ back({i:m.i,p:im,x:0,w:im.width}); }, dec=function(){ if(im.decode) im.decode().then(put,put); else put(); };
-      if(im.tagName) dec(); else { im=new Image(); im.onload=dec; im.onerror=function(){ back({i:m.i}); }; im.src=URL.createObjectURL(m.b); } };
+      if(im.tagName) dec(); else { im=new Image(); im.onload=function(){ URL.revokeObjectURL(im.src); dec(); }; im.onerror=function(){ back({i:m.i}); }; im.src=URL.createObjectURL(m.b); } };
   }
   if(location.protocol==='file:'||!window.fetch) fetchFrame=function(i){ var im=new Image(); im.decoding='async';
     im.onload=function(){ box[i]=im; got(i); }; im.onerror=function(){ lost(i); }; im.src=FRAMES[i]; };
@@ -1474,7 +1470,9 @@ var FILM={count:FRAMES.length, step:FILM_MOB?2:1, good:0, dead:0, ok:false, stop
   /* что понадобится: этот кадр, те, через которые пройдёт доводка (её путь известен наперёд), и соседи места, где она встанет */
   function plan(p,to){
     wish=[]; wished={};
-    function add(i){ if(i>=0&&i<N&&!wished[i]){ wished[i]=1; wish.push(i); } }
+    function add(i){ if(i<0||i>=N||wished[i]) return; wished[i]=1; wish.push(i);
+      if(state[i]!==2) for(var d=STEP;d<=COARSE;d+=STEP){                            /* ещё качается: раскодируем ближайший из скачанных */
+        if(state[i-d]===2){ add(i-d); return; } if(state[i+d]===2){ add(i+d); return; } } }
     add(at(p)); dest=at(to); if(far) return;
     for(var k=0,q=p-to;k<14&&Math.abs(q)>0.002;k++){ q*=reduce?0:0.84; add(at(to+q)); }
     for(var s=0;s<=AHEAD;s++){ add(dest+dir*s*STEP); if(s%2===0) add(dest-dir*(s/2)*STEP); }
@@ -1592,6 +1590,7 @@ function tick(){
       camFor(active).draw(Math.min(1,Math.max(0,pos-active)), drift);
     }
   }
+  else if(FILM.ok && !need) FILM.draw(sp,gp);      /* лента за экраном и доехала: кадр, с которым её увидят, готов заранее */
 
   FILM.away(r.bottom<-innerHeight*1.5, sp);
 
