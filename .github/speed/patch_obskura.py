@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
 # Obskura (/obskura.html): the same page, less work. Exact replacements, each must match exactly once.
 # Run on a clean main:  python3 .github/speed/patch_obskura.py [path to obskura.html]
-import sys
+#
+# What and why (numbers in reports/obskura.md):
+#  1. films: both have a single key frame, so every seek decodes them from the beginning. On the way down the film now
+#     runs to its place instead (Chromium), a frame already shown is not asked for again, the frame at rest is checked;
+#  2. loading: the opening first, then the shelf, the rest in page order with the first move of the visitor;
+#  3. rest: the clock, the line at the top and the ticker work only where they are seen or have something new;
+#  4. scrolling: all scenes measure first and write after, and write only what has changed;
+#  5. grain: the same dots without a blend mode, so the page is not drawn through a buffer of its own;
+#  6. small things: pointer label, release valve of the reveals, two shared blocks that worked for nothing here.
+import sys, hashlib
 F = sys.argv[1] if len(sys.argv) > 1 else 'obskura.html'
 s = open(F, encoding='utf-8').read()
 
@@ -95,8 +104,10 @@ rep('pictures wait for their turn', '''  im.src=src;if(alt)im.alt=alt;
 ''')
 
 # ---- films
-i0 = s.index('/* ---------- one scrubber, used by every pinned film: scroll is the transport ---------- */')
-i1 = s.index('/* iOS will not decode a frame for a film')
+A, B = '/* ---------- one scrubber, used by every pinned film: scroll is the transport ---------- */', '/* iOS will not decode a frame for a film'
+if s.count(A) != 1 or s.count(B) != 1: sys.exit('films: the block is not found once')
+i0, i1 = s.index(A), s.index(B)
+if hashlib.sha1(s[i0:i1].encode()).hexdigest() != '350e9f70840bcfaa20f3551d55b629a637a022ca': sys.exit('films: the block has changed since this script was written')
 FILMS = r'''/* ---------- one scrubber, used by every pinned film: scroll is the transport ----------
    Each film has a single key frame, so showing any moment by a seek decodes the film from its beginning. Two rules
    follow: a moment inside the frame that is already on the screen is never asked for, and on the way forward (Chromium)
