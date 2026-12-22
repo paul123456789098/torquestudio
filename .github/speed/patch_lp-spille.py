@@ -80,7 +80,7 @@ let b=[g.boundingBox.min,g.boundingBox.max];for(let k=0;k<8;k++)v.set(b[k&1].x,b
 for(let h of _f)if(h.m===tqL)for(let k=0;k<4;k++)v.copy(h.sp.position).applyMatrix4(Bi.matrixWorld).applyMatrix4(V),v.x+=((k&1)-.5)*h.sp.scale.x,v.y+=((k>>1)-.5)*h.sp.scale.x,put();
 near&&(a=[-1,-1,1,1]);let x=Math.max(0,Math.floor((a[0]*.5+.5)*W)-2),y=Math.max(0,Math.floor((a[1]*.5+.5)*H)-2),X=Math.min(W,Math.ceil((a[2]*.5+.5)*W)+2),Y=Math.min(H,Math.ceil((a[3]*.5+.5)*H)+2);if(X<=x||Y<=y)return{w:0};
 let F=new hr().setFromProjectionMatrix(new Le().set(W/(X-x),0,0,(W-X-x)/(X-x),0,H/(Y-y),0,(H-Y-y)/(Y-y),0,0,1,0,0,0,0,1).multiply(rn.projectionMatrix).multiply(V));
-mn.traverse(h=>{(h.isMesh||h.isLight)&&(h.layers.mask=h.isLight||!h.frustumCulled||F.intersectsObject(h)?3:1)});return{x,y,w:X-x,h:Y-y}};
+let R=h=>{let g=h.geometry;if(!F.intersectsObject(h))return!1;if(h.isInstancedMesh)return!0;g.boundingBox||g.computeBoundingBox();return F.intersectsBox(g.boundingBox.clone().applyMatrix4(h.matrixWorld))};mn.traverse(h=>{(h.isMesh||h.isLight)&&(h.layers.mask=h.isLight||!h.frustumCulled||R(h)?3:1)});return{x,y,w:X-x,h:Y-y}};
 var tqPart=({x,y,w,h})=>{let p=qt.getPixelRatio();qt.setScissor(x/p,y/p,w/p,h/p);qt.setScissorTest(!0);rn.layers.mask=2;qt.render(mn,rn);rn.layers.mask=1;qt.setScissorTest(!1)};
 '''
 
