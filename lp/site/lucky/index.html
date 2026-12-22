@@ -4696,8 +4696,8 @@ var tqBmp=(u,lo)=>!window.createImageBitmap||/^data:/.test(u)?tqImg(u):fetch(u,l
 var tqLoad=(n,u,lo)=>{n.tqU=u;return n.tq=tqBmp(u,lo).then(b=>{n.image=b;n.needsUpdate=!0;n.onUpdate=()=>{n.onUpdate=null;b.close&&b.close()}},()=>{})};
 var tqUp=async(r,L,step)=>{await Promise.race([Promise.all(L.map(n=>n.tq)),new Promise(z=>setTimeout(z,2500))]);for(let n of L)if(n.version>0){await step();r.initTexture(n)}else n.tq.then(()=>{n.version>0&&r.initTexture(n)})};
 var tqBack=(cv,L)=>{cv.addEventListener("webglcontextlost",()=>L.forEach(n=>{n.image=null}));cv.addEventListener("webglcontextrestored",()=>L.forEach(n=>tqLoad(n,n.tqU)))};
-/* compile in the driver's own threads, then read the uniform tables one program at a time, so that no frame waits for a shader */
-var tqWarm=async(r,jobs,step=tqTick)=>{let w=new Set;for(let [s,c,t,root] of jobs){let a=r.getRenderTarget();r.setRenderTarget(t||null);r.compile(s,c,root||null).forEach(m=>w.add(m));r.setRenderTarget(a)}
+/* compile in the driver's own threads (the source of one program at a time: putting it together takes the main thread), then read the uniform tables one by one, so that no frame waits for a shader */
+var tqWarm=async(r,jobs,step=tqTick)=>{let w=new Set;for(let [s,c,t,root] of jobs){await tqTick();let a=r.getRenderTarget();r.setRenderTarget(t||null);r.compile(s,c,root||null).forEach(m=>w.add(m));r.setRenderTarget(a)}
   for(;[...w].some(m=>{let p=r.properties.get(m).currentProgram;return p&&!p.isReady()});)await new Promise(z=>setTimeout(z,10));
   for(let p of [...r.info.programs]){await step();p.getUniforms();p.getAttributes()}};
 /* stand-ins with the attributes and settings the real meshes have: enough to build the right program before a model arrives */
