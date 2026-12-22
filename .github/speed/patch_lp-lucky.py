@@ -19,13 +19,13 @@ WHEEL
   W2 the environment was parsed on the main thread and prefiltered in one block per scene. Now it is unpacked in a
      worker, once, and prefiltered level by level.
   W3 the model carried texture coordinates no shader reads and two pairs of parts that move together: 19 calls -> 15.
-  W5 the bowl was drawn first and then covered by the rotor: 7-10% of the shaded pixels were thrown away.
   W4 the page layout was read on every frame to place the grab ring; the ring's pulse repainted on the main thread.
+  W5 the bowl was drawn first and then covered by the rotor: 7-10% of the shaded pixels were thrown away.
 FIRST SCREEN BACKGROUND
   B1 three blobs with blur(90px) moved all the time: three full-screen blurs on every frame. The blur of a round gradient
      is again round, so its exact profile is computed once and moved as a small picture.
 LOAD
-  L1 environment 620 KB (339 KB with the host's gzip) -> 215 KB, model 1000 KB (255) -> 753 KB (213), both lossless.
+  L1 environment 620 KB (331 KB with the host's gzip) -> 211 KB, model 999 KB (255) -> 753 KB (214), both lossless.
   L2 the wheel's textures were requested only after the model had arrived; the chips' files competed with the wheel's.
 PAGE
   D1 at rest the main thread woke on every frame (four empty loops). Loops now stop when what they move is off screen,
