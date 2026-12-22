@@ -1507,7 +1507,7 @@ function qStart(){ if(qGo) return; qGo=true;
   Q.forEach(qWatch); qPump(); }
 addEventListener('scroll',qStart,{once:true,passive:true});
 addEventListener('load',function(){ var v=$('#heroVid');
-  if(!v||v.readyState>3) qStart(); else { v.addEventListener('canplaythrough',qStart,{once:true}); setTimeout(qStart,4000); } });
+  if(!v||v.readyState>3||v.networkState===3) qStart();          /* 3 = this browser cannot play the film: nothing to wait for */ else { v.addEventListener('canplaythrough',qStart,{once:true}); setTimeout(qStart,4000); } });
 
 /* an engraving that is shown as it is: the three specimens, and every figure when motion is reduced */
 function picture(order,el,watch){
@@ -1521,10 +1521,11 @@ var LOOPS=[];
 function loop(cv,plate,prep,step){
   var inView=false,open=false,raf=0,ready=false;
   function on(){ return inView&&(!STACK||open); }
+  function near(){ if(!ready){ ready=true; prep(); } }          /* measured when it comes near, not at load: the fonts change the height */
   function fr(){ raf=0; if(!on()) return; step(); raf=requestAnimationFrame(fr); }
-  function wake(){ if(!raf&&on()) fr(); }
+  function wake(){ if(!raf&&on()){ near(); fr(); } }
   new IntersectionObserver(function(e){ inView=e[e.length-1].isIntersecting; wake(); }).observe(cv);
-  var L={p:plate,near:function(){ if(!ready){ ready=true; prep(); } },set:function(v){ open=v; if(v) L.near(); wake(); }};
+  var L={p:plate,near:near,wake:wake,set:function(v){ open=v; wake(); }};
   LOOPS.push(L); return L;
 }
 
@@ -1532,7 +1533,8 @@ function loop(cv,plate,prep,step){
 (function(){
   var cv=$('#aqcv'); if(!cv||RM) return;
   var ctx=cv.getContext('2d'),W=0,H=0,d=[],dpr=Math.min(devicePixelRatio||1,2);
-  function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;
+  function size(){var r=cv.getBoundingClientRect();
+    W=STACK?cv.clientWidth:r.width;H=STACK?cv.clientHeight:r.height;          /* in the stack the sheet may be tilted at this moment: take its own size */
     cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     d=[];var n=Math.round(W*H/30000);
     for(var i=0;i<n;i++)d.push({x:Math.random()*W,y:Math.random()*H,r:.7+Math.random()*3.4,
@@ -1931,7 +1933,7 @@ function worldLayout(){
   if(!world) return;
   world.style.height=STACK?(TOT*innerHeight)+'px':'';
   if(STACK){ tearFiles(); qPump(); $$('.figw').forEach(function(w){ if(w.__wide) w.__wide(); }); }
-  else { seenAct=-1; Q.forEach(qWatch); LOOPS.forEach(function(l){ l.set(true); }); }
+  else { seenAct=-1; Q.forEach(qWatch); LOOPS.forEach(function(l){ l.wake(); }); }
   EHPX=Math.max(50,Math.min(150,Math.min(VW()*0.086,innerHeight*0.125)));
   measureRun();
 }
