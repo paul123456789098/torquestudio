@@ -11,8 +11,9 @@ Nothing here changes what the page looks like or how it behaves. What each patch
  S  seeks. The films run at 24 frames a second, but the page asked for a new position whenever it moved by 1/90 s: up to four seeks in a
     row landed on the frame already shown, and each one empties the decoder and decodes from the previous key frame (4-12 frames).
     A seek is made only when the frame changes; the frame shown at every moment is the same.
- W  Chromium only: while a film moves its frames come from the browser's decoder one after another (WebCodecs) instead of a seek for each;
-    when it stands, the <video> shows the same frame again. Everything else, and any failure, keeps seeking.
+ W  Chromium only: while a film moves its frames come from the browser's decoder one after another (WebCodecs) and are shown as a stream by a second
+    <video> lying on the first (0 pixels differ from the first on the same frame); a seek takes 430 ms in the lab, a frame 30. When the film stands,
+    the first <video> shows the same frame again and the second goes away. Other browsers, and any failure, keep seeking.
  L  loops. Three animation loops and a 250 ms poll ran for ever. Now they stop when nothing changes and start on the first event.
     At rest the ball kept swinging by 1e-10 of a pixel, and each change of sign swapped two full-screen films.
  M  measurements. Each frame of the first screen read the sizes of four labels between writing them (3-4 forced layouts).
@@ -21,7 +22,7 @@ Nothing here changes what the page looks like or how it behaves. What each patch
     invoice and the labels over the flight. It is switched off for exactly the time they are invisible.
  G  grain. A 200% x 200% noise layer with mix-blend-mode was moved six times a second under the page: every section covers it, and over
     the bare background (#fcfcfb) overlay at 7% changes nothing in 8 bits. Every step redrew the whole window. Removed: 0 pixels differ.
- A  css animations that are off screen or inside an invisible card stand still.
+ A  css animations that are off screen or inside an invisible card stand still; the sheets on the belt are moved by the browser, not by script.
  R  phones. The address bar hiding made the page re-measure every scroll trigger in the middle of a scroll (ScrollTrigger itself ignores
     that on purpose), and Lenis registered blocking touch listeners although it never cancels a touch here.
 """
@@ -96,33 +97,30 @@ var tqOff=(e,v)=>e.classList.toggle("tq-off",v),tqAway=new IntersectionObserver(
 j.r('Wi.on("scroll",I.update),vt.ticker.add(s=>Wi.raf(s*1e3)),vt.ticker.lagSmoothing(0));',
     'Wi.on("scroll",I.update),tqLenis(Wi,vt.ticker),vt.ticker.lagSmoothing(0));[".announce",".backed__rail",".verbs__stage"].forEach(s=>F(s)&&tqAway.observe(F(s)));', 'L Lenis, A')
 REEL = r"""/* A film by frames. Seeking a <video> empties the decoder and decodes again from the last key frame (4-12 frames) for every picture. Here the browser's own decoder (WebCodecs) gets only the frames
-   between the last picture and the next one. While the film moves, a canvas lying exactly on the <video> shows them; when it stands, the <video> is put on the same frame and the canvas goes away.
-   The files do not say how their colours are coded, so the <video>'s own guess (it goes by the height) is read from it and given to the decoder.
-   Any trouble, or no WebCodecs: the <video> is seeked, as before. For checking: ?seek in the address switches this off, ?hold leaves the canvas on when the film stands */
-var tqVD=!/[?&]seek\b/.test(location.search)&&navigator.userAgentData&&self.VideoDecoder&&self.EncodedVideoChunk?VideoDecoder.isConfigSupported({codec:"avc1.64001f",codedWidth:1280,codedHeight:720}).then(r=>r.supported,()=>!1):Promise.resolve(!1);
+   between the last picture and the next one. While the film moves, a second <video> lying on the first shows them as a stream: the same kind of element, so the same place, colours and smoothing.
+   When the film stands, the first <video> is put on the same frame and the second goes away. The files do not say how their colours are coded, so the first <video>'s guess is read and given to the decoder.
+   Any trouble, or a browser without this: the <video> is seeked, as before. For checking: ?seek in the address switches this off, ?hold leaves the second <video> on when the film stands */
+var tqVD=!/[?&]seek\b/.test(location.search)&&navigator.userAgentData&&self.VideoDecoder&&self.MediaStreamTrackGenerator?VideoDecoder.isConfigSupported({codec:"avc1.64001f",codedWidth:1280,codedHeight:720}).then(r=>r.supported,()=>!1):Promise.resolve(!1);
 var tqCut=ab=>{let d=new DataView(ab),B={},ty=o=>String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7)),w=(o,e)=>{for(let n;o+8<=e&&(n=d.getUint32(o))>7;o+=n){let t=ty(o);/^(moov|trak|mdia|minf|stbl)$/.test(t)?w(o+8,o+n):t==="stsd"?w(o+16,o+n):t==="avc1"?(B.w=d.getUint16(o+32),B.h=d.getUint16(o+34),w(o+86,o+n)):B[t]=o+8}};w(0,ab.byteLength);
   let U=(k,i)=>d.getUint32(B[k]+i*4),n=U("stsz",2),S=[],K=[],c=U("stco",1),r=U("stsc",1),a=0;if(U("stsz",1)||!B.avcC)throw 0;let ks=new Set;for(let i=0,m=U("stss",1);i<m;i++)ks.add(U("stss",2+i)-1);
   for(let k=0,p=0;k<c;k++){for(;a<r&&U("stsc",2+a*3)<=k+1;a++)p=U("stsc",3+a*3);for(let o=U("stco",2+k),i=0;i<p&&S.length<n;i++){let j=S.length;K.push(ks.has(j)?j:K[j-1]);S.push([o,U("stsz",3+j)]);o+=S[j][1]}}
   let x=B.avcC,z=d.getUint32(x-8)-8,D=new Uint8Array(ab,x,z).slice();return{S,K,w:B.w,h:B.h,cfg:{codec:"avc1."+[1,2,3].map(i=>D[i].toString(16).padStart(2,"0")).join(""),codedWidth:B.w,codedHeight:B.h,description:D,optimizeForLatency:!0}}};
-var tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,wait=0,cv=null,cx=null,W=0,H=0,D=1,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
-  stop=()=>{drop();q=[];last=-1;if(dec){let x=dec;dec=null;x.state!=="closed"&&x.close()}},
+var tqOk=0,tqReel=(ab,v)=>{let m=tqCut(ab),dec=null,q=[],last=-1,held=null,shown=-1,on=!1,at=0,bad=0,slow=0,wait=0,got=0,fl=0,cv=null,wr=null,R={dead:!1},drop=()=>{held&&held[1].close();held=null},
+  stop=()=>{drop();q=[];last=-1;got=fl=0;if(dec){let x=dec;dec=null;x.state!=="closed"&&x.close()}},
   fail=()=>{stop();++bad>2&&(R.dead=!0,R.hide())},
-  open=()=>{if(!m.cfg.colorSpace){let f=new VideoFrame(v);m.cfg.colorSpace=f.colorSpace.toJSON();f.close()}let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();wait=0;drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
+  open=()=>{if(!m.cfg.colorSpace){let f=new VideoFrame(v);m.cfg.colorSpace=f.colorSpace.toJSON();f.close()}let me=dec=new VideoDecoder({output:f=>{if(me!==dec){f.close();return}let i=q.shift();at=performance.now();wait=0;got=1;q.length||fl||(tqOk=1);drop();held=[i,f];tqGo()},error:()=>{me===dec&&fail()}});dec.configure(m.cfg)},
   feed=(a,b)=>{for(let i=a;i<=b;i++){let[o,z]=m.S[i];dec.decode(new EncodedVideoChunk({type:m.K[i]===i?"key":"delta",timestamp:Math.round(i*1e6/tqFps),data:new Uint8Array(ab,o,z)}));q.push(i)}wait||(at=performance.now());last=b};
-  /* the canvas is laid exactly where the browser lays the picture of the <video>: its size is rounded to whole device pixels first, then its corner */
-  let fit=()=>{if(!cv||!W)return;let c=getComputedStyle(v),p=c.objectPosition.split(" ").map(parseFloat),o=c.transformOrigin.split(" ").map(parseFloat),z=Math.max(W/m.w,H/m.h),w=m.w*z,h=m.h*z,x=Math.round((W-w)*p[0]/100)/D,y=Math.round((H-h)*p[1]/100)/D;
-    Object.assign(cv.style,{position:"absolute",inset:"auto",left:x+"px",top:y+"px",width:Math.round(w)/D+"px",height:Math.round(h)/D+"px",maxWidth:"none",objectFit:"fill",transformOrigin:o[0]-x+"px "+(o[1]-y)+"px"})};
-  new ResizeObserver(L=>{let e=L[L.length-1],z=e.devicePixelContentBoxSize,q;z&&(W=z[0].inlineSize,H=z[0].blockSize,q=W/e.contentRect.width,D=Math.abs(q-devicePixelRatio)<.01?devicePixelRatio:q||1,fit())}).observe(v,{box:"device-pixel-content-box"});
+  let make=()=>{let g=new MediaStreamTrackGenerator({kind:"video"});wr=g.writable.getWriter();cv=document.createElement("video");cv.muted=cv.playsInline=!0;cv.disableRemotePlayback=!0;cv.className=v.className;cv.setAttribute("aria-hidden","true");cv.style.cssText=v.style.cssText+";position:absolute;inset:0";cv.srcObject=new MediaStream([g]);v.after(cv)};
   R.style=(k,x)=>{cv&&(cv.style[k]=x)};R.on=()=>on;
-  R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden");clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
-  /* one step of the page's clock: draw what has come, ask for what is missing. b: the frame the <video> stands on. True while the wanted frame k is not on the canvas */
-  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(!W){drop();return!0}if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||(cv=document.createElement("canvas"),cv.width=m.w,cv.height=m.h,cv.className=v.className,cv.setAttribute("aria-hidden","true"),cv.style.cssText=v.style.cssText,cx=cv.getContext("2d",{alpha:!1}),v.after(cv),fit());cx.drawImage(f,0,0,m.w,m.h);shown=i;on||(on=!0,cv.style.visibility="")}drop()}
-    if(shown===k&&on)return!1;dec||open();let key=m.K[k];/* nothing has come for 20 steps of the page and 400 ms: some decoders keep their last pictures back until they are asked. Ask; the second time leave this film to the <video> */
-    let w=q.length&&++wait>20?performance.now()-at:0;if(w>3e3){fail();return!0}
-    if(w>400&&last>=0){last=-1;wait=0;dec.flush().catch(()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
+  R.hide=()=>{on&&(on=!1,cv.style.visibility="hidden",cv.pause());clearTimeout(R.t);R.t=setTimeout(()=>on||stop(),3e3)};
+  /* one step of the page's clock: show what has come, ask for what is missing. b: the frame the first <video> stands on. True while the wanted frame k has not been given to the second */
+  R.go=(k,b)=>{try{clearTimeout(R.t);k=Math.min(k,m.S.length-1);on||(shown=b);if(held){let[i,f]=held;if(i===k||(i-shown)*(k-i)>0){cv||make();on||(on=!0,cv.style.visibility="",cv.play().catch(()=>{on&&(R.dead=!0,R.hide())}));held=null;shown=i;wr.write(f).catch(()=>{})}else drop()}
+    if(shown===k&&on)return!1;dec||open();let key=m.K[k];let w=q.length&&++wait>20?performance.now()-at:0;if(w>3e3){fail();return!0}
+    /* some decoders keep their last pictures back until they are asked. Until one has handed over everything by itself (tqOk): when nothing comes, ask; the second time leave the film to the <video> */
+    if(!tqOk&&last>=0&&w>(got?400:1500)){last=-1;wait=0;fl=1;let me=dec;dec.flush().then(()=>{me===dec&&(fl=0)},()=>{});if(++slow>1){R.dead=!0;R.hide();stop();return!0}}
     if(q.includes(k)||q.length>4)return!0;k>last&&last>=0&&key<=last?feed(last+1,k):(k>last||q.length<3)&&feed(key,k);return!0}catch(e){fail();return!0}};
   return R};
-/* the film stands: the <video> goes to the frame on the canvas, and when that frame is on the screen the canvas is hidden */
+/* the film stands: the first <video> goes to the same frame, and when that frame is on the screen the second is hidden */
 var tqHold=/[?&]hold\b/.test(location.search),tqSync=s=>{if(tqHold)return;let k=s.k,v=s.el,F=s.f;if(s.vk===k){s.vp&&F.hide();return}s.vk=k,s.vp=!1;let f=(n,o)=>{s.vk===k&&(Math.abs(o.mediaTime*tqFps-k)<.6?requestAnimationFrame(()=>{s.vk===k&&(s.vp=!0,s.k===k&&F.hide())}):v.requestVideoFrameCallback(f))};v.requestVideoFrameCallback(f),v.currentTime=(k+.5)/tqFps};
 var tqSty=(s,k,x)=>{s.el.style[k]=x,s.f&&s.f.style(k,x)};
 """
@@ -181,6 +179,10 @@ j.r('Wt(".bars i",t).forEach((C,B)=>{C.style.setProperty("--k",Ae(.05+B*.02,.3+B
 # A: the blinking dot inside a card that has faded out; L: the section's progress wakes the loop
 j.r('e=F("#verbProg"),r=-1;function n(R){R!==r&&(r=R,', 'e=F("#verbProg"),r=-1,tqC;function n(R){R!==r&&(r=R,tqOff(t[R],!1),clearTimeout(tqC),tqC=setTimeout(()=>t.forEach((x,V)=>tqOff(x,V!==r)),520),', 'A')
 j.r('onUpdate(R){Vo.p=R.progress,e.style.transform', 'onUpdate(R){Vo.p=R.progress,tqGo(),e.style.transform', 'L verbs')
+
+# A: the sheets on the belt move at an even speed from side to side: the browser's own animation does that without the page's script in every frame
+j.r('vt.fromTo(R,{x:-60,rotate:-4},{x:tt+10,rotate:0,duration:4.2,ease:"none",onComplete:()=>R.remove()}),vt.delayedCall(2.6,()=>R.classList.add("is-ok")),vt.delayedCall(3,()=>{p+=1,u.textContent=$o(p)})}',
+    'R.animate([{transform:"translate(-60px,0px) rotate(-4deg)"},{transform:`translate(${tt+10}px,0px) rotate(0deg)`}],{duration:4200,fill:"both"}).onfinish=()=>R.remove(),setTimeout(()=>R.classList.add("is-ok"),2600),setTimeout(()=>{p+=1,u.textContent=$o(p)},3e3)}', 'A belt')
 
 # L: ScrollTrigger refreshes on load by itself, just before this; M: labels may have another width once the fonts are here
 j.r('addEventListener("load",()=>I.refresh());document.fonts&&document.fonts.ready.then(()=>I.refresh());', 'document.fonts&&document.fonts.ready.then(()=>{tqB=0,tqGo(),I.refresh()});', 'fonts')
