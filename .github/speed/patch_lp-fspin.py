@@ -15,7 +15,7 @@ PHYSICS (the "hold to win" coins)
 FIRST SCREEN AND THE FOUR PILLARS (one scene)
   G1 the red jewels are glass: for three of them the renderer drew the whole machine a second time, into a second
      full-size 4x multisampled buffer. The first pass already holds exactly that picture, so it is copied at the right moment.
-  G2 95 meshes in 7 moving parts: merged to one mesh per material and part, 28 draws.
+  G2 96 opaque meshes in 7 moving parts: merged to one mesh per material and part, 28 draws.
   G3 the composer alternated between two 4x multisampled half-float buffers and wrote the bloom back into one of them
      (a second multisample write and resolve, with depth). Now one buffer; the bloom is added in the last shader.
   G4 the lever hint's position was written into the page on every frame while the hint was invisible.
@@ -32,7 +32,7 @@ LOAD
      triangle by triangle). 1385 KB -> 971 KB, with the host's gzip 580 -> 385 KB. The coin model (below the fold) is no
      longer preloaded in front of the first screen's files.
 PAGE
-  D1 the partnership drum read layout five times per scroll frame, between writes.
+  D1 the partnership drum read layout up to four times per scroll frame, between writes.
   D2 decorative loops (hint arrows, the ring on the vault) ran, one of them repainting on the main thread at every frame,
      while off screen or fully transparent.
   D3 on phones the address bar fires "resize" without changing any size: three WebGL canvases were re-allocated and the
