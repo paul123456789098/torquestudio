@@ -31,14 +31,17 @@ rd(J); rd(H)
 # 1.1. ScrollTrigger держал вечный пустой цикл requestAnimationFrame и четыре раза в секунду сверял положение. Теперь то и другое работает,
 #      пока страницу листают, и ещё полторы секунды после. R = tqA-125: скорость первого события после покоя считается так же, как считалась с фоновой сверкой
 rep(J, 'function Jb(){return 34<st()-lt&&(T=T||requestAnimationFrame(K))}function Kb(){',
-    'var tqA=0,tqR=0;function tqL(){tqR=ct&&st()-tqA<1500?requestAnimationFrame(tqL):0}function Jb(){return tqR&&34<st()-lt&&(T=T||requestAnimationFrame(K))}'
+    'var tqA=0,tqR=0;function tqL(){tqR=ct&&st()-tqA<1500?requestAnimationFrame(tqL):0}function Jb(){return(tqR||lt)&&34<st()-lt&&(T=T||requestAnimationFrame(K))}'
     'function Kb(){tqA=st(),tqR||(R=tqA-125,tqL()),')
 rep(J, 'function _rafBugFix(){return ct&&requestAnimationFrame(_rafBugFix)}()', 'tqL()')
-# 1.2. Пока страница собирается по частям (ScrollTrigger.tqHold), разметка не пересчитывается после каждого созданного триггера:
-#      один общий пересчёт в конце сборки ставит всё на те же места
+# 1.2. Сборка по частям (раздел 7). tqHold: сцена не мерит себя сама, пока её не собрали до конца; измеряет её сборка, по одной.
+#      tqOwn: общего пересчёта всех сцен «на следующем кадре» после создания закреплённой сцены больше нет, он не нужен
 rep(J, 'Te.update=function(){Te.update=v,Ie.cache++,B||I||Te.refresh()}', 'Te.update=function(){ScrollTrigger.tqHold&&!B&&!I||(Te.update=v,Ie.cache++,B||I||Te.refresh())}')
-rep(J, 'q=.01,B=I=0}else Te.refresh();', 'q=.01,B=I=0}else ScrollTrigger.tqHold||Te.refresh();')
-rep(J, 'return e===kt&&Et(!0)', 'return e===kt&&!ScrollTrigger.tqHold&&Et(!0)')
+rep(J, 'return e===kt&&Et(!0)', 'return e===kt&&!ScrollTrigger.tqOwn&&Et(!0)')
+# 1.2а. Закреплённый раздел целиком переезжал в обёртку при создании, обратно перед измерением и снова в обёртку: три полных пересчёта каждого из четырёх разделов.
+#      Во время сборки он остаётся на месте и переезжает один раз, при измерении. Второе место: прокрутка, которую иначе запомнил бы пропущенный переезд
+rep(J, 'b=Fe.quickSetter(ae,he.a,_t),ic(ae,G,r),V=lc(ae)', 'b=Fe.quickSetter(ae,he.a,_t),ScrollTrigger.tqHold?Te.isReverted=!0:ic(ae,G,r),V=lc(ae)')
+rep(J, 'Te.isReverted||Te.revert(!0,!0),Te._subPinOffset=!1', 'Te.isReverted?void 0===re&&(re=Math.max(Ae(),Te.scroll.rec||0),Oe=0,ne=O&&O.progress()):Te.revert(!0,!0),Te._subPinOffset=!1')
 
 # 1.3. Библиотека сама включалась при разборе файла и сразу мерила страницу. Включает её первый кусок сборки, раздел 7
 rep(J, 'La()&&Fe.registerPlugin(re),e.ScrollTrigger=re', 'e.ScrollTrigger=re')
@@ -167,7 +170,7 @@ var film=(function(){
   /* кроме заказанного остаётся то, что рядом, и то, что лежит между сценой и местом, где она встанет: через эти кадры ещё ехать */
   function keep(i){return wished[i]||!far&&i<=St&&(Math.abs(i-want)<=SPARE*Me||(i-want)*(i-dest)<=0&&Math.abs(dest-want)<=30*Me)}
   /* что скачать следующим: каждый тридцатый кадр по всей длине, потом кадры поворота, если открыт первый экран, иначе соседей места, где сцена окажется,
-     каждый десятый, соседей, остальное. Листают быстрее, чем успевает сеть: сначала редкая сетка */
+     каждый десятый, соседей, остальное. Кадры поворота, если первый экран уже ушёл, в самом конце. Листают быстрее, чем успевает сеть: сначала редкая сетка */
   function next(){
     var fast=Math.abs(speed)/Me>LOADS*beat/net,best=-1,bs=1e9,i,d,near;
     for(i=0;i<=St;i+=Me){
@@ -176,7 +179,7 @@ var film=(function(){
       d+=i%30===0?0:near&&!hero&&!fast?1e3:i%10===0?3e3:near?4e3:5e3;
       if(d<bs)bs=d,best=i
     }
-    if(Kt&&bs>=(hero?1e3:5e3))for(i=0;i<Kt;i++)if(!state[P0+i])return P0+i;
+    if(Kt&&bs>=(hero?1e3:1e9))for(i=0;i<Kt;i++)if(!state[P0+i])return P0+i;
     return best
   }
   function work(){
@@ -369,53 +372,78 @@ rep(J, 'Math.abs(k-a[b])>.2&&(a[b]=k,i.style.fontVariationSettings=\'"wght" \'+k
 rep(J, 'var f=0;new ResizeObserver(', 'var f=t.clientWidth;new ResizeObserver(')
 # 6.3. Шапка читала scrollY сразу после того, как ScrollTrigger записал стили: ещё один пересчёт вёрстки на каждое событие прокрутки. Положение уже известно
 rep(J, 'addEventListener("scroll",function(){var t=scrollY;if(!(Math.abs(t-It)<6)){', 'addEventListener("scroll",function(){var t=l&&l.scrollTrigger?l.scrollTrigger.scroll():scrollY;if(!(Math.abs(t-It)<6)){')
+# прокрутить могли раньше, чем собрана сцена (возврат на середину страницы): часы на телефоне прячутся по той же границе, как только она известна
+rep(J, 'It=0;addEventListener("scroll"', 'It=0,ed=!1;function off(){H&&Oe.classList.toggle("is-off",!!(ed&&l&&l.scrollTrigger&&It>l.scrollTrigger.end))}addEventListener("scroll"')
+rep(J, 'if(ue.classList.toggle("is-hidden",e),H){var r=ScrollTrigger.getById("stage");Oe.classList.toggle("is-off",e&&r&&t>r.end)}ue.classList.toggle("is-plate",t>60),It=t}', 'ue.classList.toggle("is-hidden",ed=e),ue.classList.toggle("is-plate",t>60),It=t,off()}')
 
 # ============================================================ 7. сборка страницы по частям
 # Было: всё собиралось одним куском, потом разметка пересчитывалась целиком до шести раз (DOMContentLoaded, следующий кадр, шрифты, load дважды).
-# Внутри рамки на /design-for-saas/ это 197-268 мс прямо во время прокрутки. Стало: первый экран и сцена сразу, остальное кусками с паузами;
-# один общий пересчёт, когда всё собрано и шрифты на месте. На load и после шрифтов пересчёт повторяется, только если размеры и правда изменились
+# Внутри рамки на /design-for-saas/ это 197-268 мс прямо во время прокрутки. Стало: первый экран сразу, остальное кусками с паузами, каждая сцена
+# измеряется один раз, сразу после своей сборки. Общий пересчёт бывает, только если размеры и правда изменились или шрифты опоздали
 rep(J, 'var o=function(t,e){return(e||document).querySelector(t)},T=', js('''
-ScrollTrigger.tqHold=1;
-var CQ=[],SIG="",framed=window.parent!==window;
+ScrollTrigger.tqHold=ScrollTrigger.tqOwn=1;
+var CQ=[],SIG="",late=0,framed=window.parent!==window;
+/* plain: обычное открытие с начала. При обновлении, возврате назад и адресе с якорем браузер сам ставит страницу на место, и делает это до load:
+   к тому времени высота страницы (места под закреплённые сцены) уже должна быть окончательной. Поэтому тогда всё собирается сразу, без пауз, как раньше */
+var nav=window.performance&&performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
+/* в имени записи виден и якорь-цитата #:~:text=, которого нет в location.hash; performance.navigation нужен старым Сафари */
+var plain=!location.hash&&(nav?nav.type==="navigate"&&String(nav.name).indexOf("#")<0:!(window.performance&&performance.navigation&&performance.navigation.type));
 function ch(f){CQ.push(f)}
 function sig(){return document.documentElement.scrollHeight+"|"+innerWidth+"|"+innerHeight}
-function fit(){ScrollTrigger.tqHold=0,ScrollTrigger.sort(),ScrollTrigger.refresh(),SIG=sig()}
+function inked(){var f=document.fonts;return!f||!f.check||f.check('500 20px "Funnel Display Variable"')&&f.check('500 20px "Geist Variable"')}
+function fit(){ScrollTrigger.tqHold=0,ScrollTrigger.refresh(),ScrollTrigger.sort(),SIG=sig()}
+/* измерить сцену следующим куском */
+function gauge(t){CQ.unshift(function(){t.scrollTrigger.refresh()})}
 function build(){
   if(!CQ)return;
   var f=CQ.shift();
-  if(f){f();document.hidden?build():setTimeout(build,framed?16:0);return}
-  CQ=null,fit()
+  /* ошибка в одном куске не должна оставить страницу без остальных: она уходит в консоль, сборка идёт дальше */
+  if(f){try{f()}catch(e){setTimeout(function(){throw e})}plain&&!document.hidden?setTimeout(build,framed?16:0):build();return}
+  CQ=null;ScrollTrigger.tqHold=0;
+  /* шрифты пришли посреди сборки или что-то осталось неизмеренным: тогда общий пересчёт */
+  late&&inked()||ScrollTrigger.getAll().some(function(t){return!t.end})?fit():(ScrollTrigger.sort(),ScrollTrigger.update(),fresh(),SIG=sig());
+  off()
 }
 var o=function(t,e){return(e||document).querySelector(t)},T=
 '''))
 rep(J, 'document.documentElement.classList.add("js"),gsap.registerPlugin(ScrollTrigger);', 'document.documentElement.classList.add("js");')
+# внутри рамки страница начинается отдельным заданием после разбора библиотек, а вход первого экрана собирается первым куском: рамку ещё полсекунды после загрузки
+# закрывает плакат, увидеть это нельзя. На самой странице всё это по-прежнему одно задание, иначе заголовок мог бы мигнуть до своего появления
+rep(J, ';(function(){"use strict";document.documentElement', ';(function(run){window.parent!==window?setTimeout(run,0):run()})(function(){"use strict";document.documentElement')
 rep(J, 'ScrollTrigger.config({ignoreMobileResize:!0}),', 'ch(function(){gsap.registerPlugin(ScrollTrigger),ScrollTrigger.config({ignoreMobileResize:!0,autoRefreshEvents:"visibilitychange,resize"})}),')
 # сцена в три куска; вход первого экрана остаётся в первом проходе
 rep(J, 'l.to(T("#heroCopy > *"),{', 'ch(function(){l.to(T("#heroCopy > *"),{')
-rep(J, ',Ot(Q[0],2.3),', '}),ch(function(){Ot(Q[0],2.3),')
-rep(J, ',xt(G,"k3",5.05,.65),', '}),ch(function(){xt(G,"k3",5.05,.65),')
-rep(J, ',xt(G,"k1",7.3,.7),', '}),ch(function(){xt(G,"k1",7.3,.7),')
-rep(J, 'l.set({},{},10),L||(gsap.from(T(".h-hero .w")', 'l.set({},{},10)}),L||(gsap.from(T(".h-hero .w")')
+for k in (',wt(Q[0],.75),', ',Ot(Q[0],2.3),', ',wt(Q[1],2.85),', ',xt(G,"k3",5.05,.65),', ',wt(Q[2],5.6),', ',xt(G,"k1",7.3,.7),', ',wt(Q[3],7.6),'):
+    rep(J, k, '}),ch(function(){' + k[1:])
+rep(J, 'l.set({},{},10),L||(gsap.from(T(".h-hero .w")', 'l.set({},{},10)}),ch(function(){gauge(l)});function enter(){L||(gsap.from(T(".h-hero .w")')
+rep(J, 'stagger:.08,ease:"power3.out",delay:.6}));var Wt=[', 'stagger:.08,ease:"power3.out",delay:.6}))}framed?CQ.unshift(enter):enter();var Wt=[')
 rep(J, 'trigger:t,start:"top top",end:"+=130%",pin:!0', 'tqStill:1,trigger:t,start:"top top",end:"+=130%",pin:!0')
 rep(J, 'trigger:r,start:"top top",end:"+=170%",pin:!0', 'tqStill:1,trigger:r,start:"top top",end:"+=170%",pin:!0')
 rep(J, 'scrollTrigger:{trigger:d,start:"top top",end:function(){return"+="+f()}', 'scrollTrigger:{tqStill:1,trigger:d,start:"top top",end:function(){return"+="+f()}')
 rep(J, 'r=ScrollTrigger.getById("stage");Z(e==="morning"', 'r=ScrollTrigger.getById("stage");r&&Z(e==="morning"')
 rep(J, 'var e=ScrollTrigger.getById("stage");Z(e.start', 'var e=ScrollTrigger.getById("stage");e&&Z(e.start')
-rep(J, '(function(){var t=o(".mor-pin");if(t){', 'ch(function(){var t=o(".mor-pin");if(t){')
+# лист отчёта создаётся раньше самой сцены Morning: его место меряется по разделу, пока тот не закреплён, и раздел не приходится ради этого вынимать из обёртки.
+# В итоговом порядке триггеров он и раньше стоял первым
+SHEET = 'gsap.fromTo(".sheet",{opacity:0,xPercent:-12},{opacity:1,xPercent:0,duration:.9,ease:"power3.out",scrollTrigger:{trigger:t,start:"top 55%"}})'
+rep(J, ',' + SHEET + '}', ',gauge(e)}')
+rep(J, '(function(){var t=o(".mor-pin");if(t){', 'ch(function(){var t=o(".mor-pin");t&&' + SHEET + '}),ch(function(){var t=o(".mor-pin");if(t){')
 rep(J, 'var r=o(".nums-pin"),a=T(".num");if(r){', '}),ch(function(){var r=o(".nums-pin"),a=T(".num");if(r){')
+rep(J, 'n.set({},{},3)}', 'n.set({},{},3),gauge(n)}')
+rep(J, 'i.fromTo(".px-im img",{xPercent:5},{xPercent:-5,duration:1},0)}', 'i.fromTo(".px-im img",{xPercent:5},{xPercent:-5,duration:1},0),gauge(i)}')
 rep(J, 'var d=o(".prod-pin"),v=o("#railX");if(d&&v&&!H){', '}),ch(function(){var d=o(".prod-pin"),v=o("#railX");if(d&&v&&!H){')
 rep(J, 'var b=o("#spans"),g=o("#spansOut")', '}),ch(function(){var b=o("#spans"),g=o("#spansOut")')
 rep(J, 'b.addEventListener("input",E),E()}})(),ce.forEach(', 'b.addEventListener("input",E),E()}}),ce.forEach(')
 rep(J, 'T("[data-reveal]").forEach(function(t){', 'ch(function(){T("[data-reveal]").forEach(function(t){')
 rep(J, ';var Dt=T(".card");', '});ch(function(){var Dt=T(".card");')
+rep(J, 'scrollTrigger:{trigger:"#smap",start:"top 80%"}}),gsap.from("#suspects i"', 'scrollTrigger:{trigger:"#smap",start:"top 80%"}}))}),ch(function(){L||(gsap.from("#suspects i"')
+rep(J, 'scrollTrigger:{trigger:"#suspects",start:"top 78%"}}),gsap.from("#suspects li"', 'scrollTrigger:{trigger:"#suspects",start:"top 78%"}}))}),ch(function(){L||(gsap.from("#suspects li"')
 rep(J, ',(function(){var t=o("#stackP"),', '});ch(function(){var t=o("#stackP"),')
 rep(J, 'end:"bottom 45%",scrub:.4}})})(),L||(', 'end:"bottom 45%",scrub:.4}})});ch(function(){L||(')
 rep(J, ';var Tt=o("#copyBtn");', '});var Tt=o("#copyBtn");')
 rep(J, '(function(){var t=o("#play"),e=o("#playChart")', 'ch(function(){var t=o("#play"),e=o("#playChart")')
 rep(J, ',(function(){var t=o("#word"),e=o("#contact")', ',ch(function(){var t=o("#word"),e=o("#contact")')
 rep(J, 'document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){v(),ScrollTrigger.refresh()})})(),addEventListener("load",function(){ScrollTrigger.sort(),ScrollTrigger.refresh()}),window.__sonde={tl:l,st:y}})();', js('''
-var F0=document.fonts;
-F0&&F0.ready&&(!F0.check||!F0.check('500 20px "Funnel Display Variable"')||!F0.check('500 20px "Geist Variable"'))&&F0.ready.then(function(){v(),CQ||fit()})
+inked()||document.fonts.ready.then(function(){v(),CQ?late=1:fit()})
 }),
 ch(function(){
   /* стрелка «Keep scrolling» качается, только пока её видно */
@@ -423,10 +451,10 @@ ch(function(){
   t&&new IntersectionObserver(function(e){t.classList.toggle("is-away",!e[e.length-1].isIntersecting)},{rootMargin:"80px"}).observe(t)
 }),
 addEventListener("load",function(){CQ||sig()===SIG||fit()});
-var go1=0,start=function(){go1||(go1=1,build())};
-document.fonts&&document.fonts.ready?(document.fonts.ready.then(start),setTimeout(start,400)):start();
+var go1=0,start=function(){go1||(go1=1,late=inked()?0:1,build())};
+plain&&document.fonts&&document.fonts.ready?(document.fonts.ready.then(start),setTimeout(start,400)):start();
 window.__sonde={get tl(){return l},st:y,film:film}
-})();
+});
 '''))
 
 # ============================================================ 8. разметка
@@ -435,7 +463,9 @@ rep(H, 'html:not(.js) .screen{left:54vw;top:22vh}', 'html:not(.js) .screen{left:
 rep(H, '<link rel="preload" href="frames/d/f000.webp" as="image" media="(min-width:821px)">', '<link rel="preload" href="frames/d/f000.webp?v=%s" as="fetch" crossorigin media="(min-width:821px)">' % FV)
 rep(H, '<link rel="preload" href="frames/m/f000.webp" as="image" media="(max-width:820px)">', '<link rel="preload" href="frames/m/f000.webp?v=%s" as="fetch" crossorigin media="(max-width:820px)">' % FV)
 rep(H, '<script src="sonde.js" defer></script>', '<script src="sonde.js?v=%s" defer></script>' % V)
-rep(H, '@keyframes nudge{50%{transform:translate(6px)}}', '@keyframes nudge{50%{transform:translate(6px)}}.is-away span{animation-play-state:paused}')
+# две стрелки качаются бесконечной анимацией и будили видеокарту на каждом обновлении экрана по всей странице, хотя видны только в разделе Product.
+# Пока их не видно, они стоят (класс is-away вешает раздел 7). Два класса в правиле нужны: .px-hint span описан ниже по файлу и иначе перебил бы паузу
+rep(H, '@keyframes nudge{50%{transform:translate(6px)}}', '@keyframes nudge{50%{transform:translate(6px)}}.px-hint.is-away span,.play.is-away .slide-lab span{animation-play-state:paused}')
 
 if __name__ == '__main__':
     if '--check' not in sys.argv:
