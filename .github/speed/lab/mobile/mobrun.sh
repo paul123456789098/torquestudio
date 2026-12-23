@@ -1,0 +1,3 @@
+#!/bin/bash
+# layout only, 3D off: mobrun.sh <WxH> <dir> <log> pages...
+S=$1;D=$2;L=$3;shift 3;NOGL=1 MAX=${MAX:-40} node /home/claude/w/orch/mob.js http://127.0.0.1:${PORT:-8652} $S $D "$@" > $L 2>&1
