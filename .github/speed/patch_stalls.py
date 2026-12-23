@@ -42,4 +42,6 @@ else: block(L,'/* a picture goes to the video card in strips','var tqSeen=',LAMP
 # three more pictures were decoded and sent by the frame that first showed them (19 to 24 ms each)
 sub(L,'let i=UE.load(Cm[r]);return i.colorSpace=','let i=Ad(Cm[r],{flip:!0});return i.colorSpace=')
 sub(L,'let Ie=new ri().load(Cm.deco);Ie.flipY=!1,Ie.colorSpace=Ct','let Ie=Ad(Cm.deco);Ie.colorSpace=Ct')
+# the shader of the pass through the window was built last of all, after the slot machine and the wheel: whoever scrolled before that stood still for 75 to 240 ms at the first window
+sub(L,'tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{})})','tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{}),tqWarm(tqQuads([q.material]),PE,null,A.renderTarget1).catch(()=>{})})')
 s=rd('lamplight/index.html'); wr('lamplight/index.html',re.sub(r'lamplight\.js\?v=\d+','lamplight.js?v=5',s))
