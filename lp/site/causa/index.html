@@ -15,7 +15,12 @@
 @font-face{font-family:Culture;font-weight:600;font-display:block;src:url(assets/fonts/culture-600.woff2) format("woff2")}
 </style>
 <link rel="stylesheet" href="assets/style.css?v=2">
-<script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script><style id="tq-mob">@media(max-width:480px){
+<script>try{if(/[?&]diag\b/.test(location.search)){var s=document.createElement('script');s.src='/tq-diag.js?v=1';document.head.appendChild(s)}}catch(e){}</script><style id="tq-mob">:root{--lx:0px}@supports(height:1lvh){@media(max-width:820px){:root{--lx:calc(100lvh - 100svh)}}}@media(max-width:820px){
+.plat__pin,.verbs__pin{height:calc(100svh + var(--lx))}
+.hero__stage{height:calc(100svh + var(--lx)*var(--g,0))}.inv{bottom:calc(14px + var(--lx)*var(--g,0))}
+.verbs__pin{padding-bottom:var(--lx)}.verbs__stage{height:min(62vh,calc(100svh - 226px))}
+}
+@media(max-width:480px){
 .nav__logo svg{height:22px}.nav .btn--sm{padding:0 13px;font-size:11.5px}
 .hero__copy .h1{max-width:8em;margin-inline:auto}
 .fd__n{font-size:5.4vw;white-space:nowrap}
@@ -448,5 +453,6 @@
 
 <script>window.__A={"balL": "media/balL.mp4", "balR": "media/balR.mp4", "flight": "media/flight.mp4", "walk": "media/walk.mp4", "dusk": "media/dusk.mp4"};</script>
 <script src="assets/app.js?v=2" defer></script>
+<script id="tq-grow">(function(){var e=document.querySelector(".hero__stage"),l=-1;if(!e||innerWidth>820)return;function f(){var g=Math.min(1,Math.max(0,scrollY-8)/120);if(g!==l){l=g;e.style.setProperty("--g",g.toFixed(3))}}addEventListener("scroll",f,{passive:true});f()})()</script>
 </body>
 </html>

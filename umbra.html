@@ -1232,6 +1232,7 @@ window.Film=(function(){
         put(v,'bottom',((hi/MAXMM)*100*p3).toFixed(3) + '%');
       }
       setText(v.firstChild, String(val));
+      if(innerWidth<=860) put(v,'opacity',cl((p3-.2)/.15).toFixed(2));
     });
 
     releaseStills(t);
