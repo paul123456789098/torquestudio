@@ -77,3 +77,13 @@ D='lp/site/domain/x/ceb20a6fdb6c.js'
 sub(D,'up=up.then(tqTick).then(()=>{e.initTexture(M)})','up=up.then(tqTick).then(()=>tqCard(e,M))')
 helper(D,'var tqLoad=(u,t)=>new Promise(',TWO)
 sub('lp/site/domain/index.html','src="x/ceb20a6fdb6c.js"','src="x/ceb20a6fdb6c.js?v=2"')
+
+# ---- LuckyStreak: two chip scenes share one canvas and are not equally high. Giving the drawing buffer a new size waits for everything the card still has to do: 20 to 200 ms, twice in a scroll ----
+sub(U,'fit(w,h){(cv.width!==w||cv.height!==h)&&n.setSize(w,h,!1)}}})())}','''/* one drawing buffer large enough for both scenes, made before the scroll: the smaller scene is drawn into its lower part, the rest is empty and lies outside the section */
+    Z:new Map,fit(){let w=1,h=1;for(let[a,b]of this.Z.values())w=Math.max(w,a),h=Math.max(h,b);if(cv.width!==w||cv.height!==h){n.setSize(w,h,!1);cv.style.cssText="top:auto;right:auto;width:"+w/R+"px;height:"+h/R+"px"}}}})())}''')
+sub(U,'t.width=Math.floor(x*R),t.height=Math.floor(S*R),a.aspect=x/S,','t.width=Math.floor(x*R),t.height=Math.floor(S*R),T.Z.set(t,[t.width,t.height]),a.aspect=x/S,')
+sub(U,'T.fit(t.width,t.height),c.shadow.map||','T.fit(),c.shadow.map||')
+sub(U,'q.globalCompositeOperation="copy",q.drawImage(T.cv,0,0),parked=1','q.globalCompositeOperation="copy",q.drawImage(T.cv,0,t.height-T.cv.height),parked=1')
+
+# ---- Opply: the shared canvas changed its size in the same breath in which the last picture of the scene before it was drawn, and waited for that picture ----
+sub(O,'g.on!==S&&(tqLeave(g.on),g.on=S);tqUse(S);tqFit(S);','if(g.on!==S){let o=g.on;tqLeave(o);g.on=S;if(o&&(g.w!==S.w||g.h!==S.h)){for(let k=0;k<6;k++)await tqFrame();if(g.on!==S)return}}tqUse(S);tqFit(S);')
