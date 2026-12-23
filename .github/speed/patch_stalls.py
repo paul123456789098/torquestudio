@@ -32,7 +32,7 @@ var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getCo
 
 # ---- Lamplight: 25 pictures of 2048 x 2048 and larger. Behind the loader four strips a frame, afterwards one ----
 L='lamplight/js/lamplight.js'
-LAMP=strips('tqFree?8.8e6:2.2e6')+'''/* a picture that arrives late is laid out beside the texture that is on screen and changes places with it when it is complete */
+LAMP=strips('tqFree?6.6e6:2.2e6')+'''/* a picture that arrives late is laid out beside the texture that is on screen and changes places with it when it is complete */
 var tqTx={},tqLine=Promise.resolve(),tqUp=(t,s)=>tqLine=tqLine.catch(()=>{}).then(async()=>{let r=tqR;if(!r){t.image=s;t.needsUpdate=!0;return}let n=t.clone();n.source=new t.source.constructor(s);n.needsUpdate=!0;await tqCard(r,n);t.source=n.source;t.version++;tqV++;r.initTexture(t);n.dispose()});
 var tqSend=async L=>{for(let t of L){let i=t.image;if(!i||i.complete===!1||!i.width||!t.version||tqR.properties.get(t).__version===t.version)continue;await tqCard(tqR,t)}};
 '''
