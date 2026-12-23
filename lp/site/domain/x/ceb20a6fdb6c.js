@@ -3860,6 +3860,15 @@ var tqFill=async(t,n)=>{let b=await tqTex[n],c=t.image,x=c.getContext("2d");x.pu
 
 /* pictures are decoded in another thread; Safari before 17 and Firefox before 98 keep the old way */
 var tqUA=navigator.userAgent,tqBmp=!!window.createImageBitmap&&!(/^((?!chrome|android).)*safari/i.test(tqUA)&&+(/Version\/(\d+)/.exec(tqUA)||[0,0])[1]<17)&&!(+(/Firefox\/(\d+)/.exec(tqUA)||[0,99])[1]<98);
+/* a picture goes to the video card in strips of 2 MB, a few of them a frame. Sent whole, one of 2048 x 2048 is more than the browser's transfer buffer holds and the page stands still until the card has taken it: 30 to 60 ms on a fast laptop, up to 200 when the card is busy. In strips the same pixels take 7 ms in all, 1 ms a strip. Checked in Chrome's and Safari's engines, byte for byte; Firefox keeps the old way */
+var tqWhole=/firefox/i.test(navigator.userAgent),tqLeft=0,tqCap=0,tqTurn=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqTurn||(tqTurn=new Promise(z=>{let f=()=>{f&&(f=null,tqTurn=null,tqLeft=tqCap=4.4e6,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
+var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
+  if(h<=k||tqWhole||!window.ImageBitmap||!(b instanceof ImageBitmap)||!g.texStorage2D||t.format!==1023||t.type!==1009||Math.max(w,h)>r.capabilities.maxTextureSize){await tqPay(w*h*4);r.initTexture(t);return}
+  await tqPay(w*k*4);let v=r.properties.get(S).__version,c=r.info.memory.textures,u=t.onUpdate;t.onUpdate=null;S.dataReady=!1;r.initTexture(t);S.dataReady=!0;
+  if(v!==S.version||c!==r.info.memory.textures)for(let y=0;y<h;y+=k){let m=Math.min(k,h-y),q;y&&await tqPay(w*m*4);if(!(q=r.properties.get(t).__webglTexture))break;
+    r.state.bindTexture(g.TEXTURE_2D,q);g.pixelStorei(g.UNPACK_SKIP_ROWS,y);g.texSubImage2D(g.TEXTURE_2D,0,0,y,w,m,g.RGBA,g.UNSIGNED_BYTE,b);g.pixelStorei(g.UNPACK_SKIP_ROWS,0);y+k>=h&&t.generateMipmaps&&g.generateMipmap(g.TEXTURE_2D);r.state.unbindTexture()}
+  t.onUpdate=u;u&&u(t)};
+/*tq-end*/
 var tqLoad=(u,t)=>new Promise((ok,no)=>{let old=()=>{let i=new Image;i.crossOrigin="anonymous";i.onload=()=>{t.flipY=!0;t.image=i;t.needsUpdate=!0;ok()};i.onerror=no;i.src=u};if(!tqBmp)return old();
   fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>createImageBitmap(new Blob([b],{type:/jpg$/.test(u)?"image/jpeg":"image/webp"}),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"})).then(b=>{t.flipY=!1;t.image=b;t.onUpdate=()=>{t.onUpdate=null;b.close()};t.needsUpdate=!0;ok()}).catch(old)});
 
@@ -3907,7 +3916,7 @@ function _g(i,t){let e=Il(i,!0);e.toneMappingExposure=1.12;e.debug.checkShaderEr
   let g=new Yt(new hn(.42,.42),new Tn({map:new Yn(mg(.516,.666,3)),transparent:!0,opacity:0,depthWrite:!1}));g.position.set(.13,0,2e-4),g.rotation.z=-8*ye,r.add(g);
   let v=.216,f=.279,p=8,T=[6,3,0,2,4,1,7,5],b=9,w,F=new Promise(M=>w=M),
     /* pictures go to the graphics card one at a time, not all eight in the first frame */
-    up=Promise.resolve(),put=M=>up=up.then(tqTick).then(()=>{e.initTexture(M)}),R=M=>{put(M);--b===0&&w()},A=new Ee;A.anisotropy=8,A.wrapS=A.wrapT=bn,A.repeat.set(3,3),tqLoad(t.bump,A).then(()=>{Pt=!0;R(A);go()}).catch(()=>{});
+    up=Promise.resolve(),put=M=>up=up.then(tqTick).then(()=>tqCard(e,M)),R=M=>{put(M);--b===0&&w()},A=new Ee;A.anisotropy=8,A.wrapS=A.wrapT=bn,A.repeat.set(3,3),tqLoad(t.bump,A).then(()=>{Pt=!0;R(A);go()}).catch(()=>{});
   let U=Zo(7),it=[];for(let M=0;M<p;M++){let _=new hn(v,f,24,30),D=_.attributes.position.array.slice(),Rt=new Ee;Rt.colorSpace=xe,Rt.anisotropy=8;let W=_r(new Xe({color:"#f7f5f1",map:Rt,bumpMap:A,bumpScale:.6,roughness:.82,side:Ve}),c);
     tqLoad(t.docs[T[M]],Rt).then(()=>{W.map||(W.map=Rt,W.needsUpdate=!0),W.color.set("#ffffff"),Pt=!0,R(Rt),go()}).catch(()=>{});
     let q=new Yt(_,W);q.castShadow=!0,q.receiveShadow=!0,/* from the top of the stack down, the table last: what lies underneath is not shaded */q.renderOrder=-1-M,r.add(q);let X=26+M*9,_t=Math.max(0,X-46),et=new C(.13+(U()-.5)*.008,(U()-.5)*.008,4e-4+M*28e-5),ht=(-8+(U()-.5)*5)*ye,bt=M*2*Math.PI/p+(U()-.5)*.4,Q=.27+U()*.08,gt=new C(.13+Math.cos(bt)*Q*1.2-.02,Math.sin(bt)*Q*.85,.05+M*.016+U()*.03),Dt=new C((U()-.5)*24*ye,(U()-.5)*22*ye,(U()-.5)*140*ye);
