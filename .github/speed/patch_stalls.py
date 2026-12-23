@@ -93,3 +93,7 @@ sub(U,'q.globalCompositeOperation="copy",q.drawImage(T.cv,0,0),parked=1','q.glob
 
 # ---- Opply: the shared canvas changed its size in the same breath in which the last picture of the scene before it was drawn, and waited for that picture ----
 sub(O,'g.on!==S&&(tqLeave(g.on),g.on=S);tqUse(S);tqFit(S);','if(g.on!==S){let o=g.on;tqLeave(o);g.on=S;if(o&&(g.w!==S.w||g.h!==S.h)){for(let k=0;k<6;k++)await tqFrame();if(g.on!==S)return}}tqUse(S);tqFit(S);')
+
+# ---- the general page, Services: while two <video> elements are seen playing at once Chrome lowers the whole page to 30 frames a second (it takes them for a video call).
+# At every change of the front object the next film started before the last one was stopped: three or four frames of 33 ms, four times on the way through the section ----
+sub('index.html','function(t){t.__freeze=n!==e}','function(t){(t.__freeze=n!==e)&&!t.paused&&t.pause()}')
