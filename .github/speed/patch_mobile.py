@@ -335,3 +335,9 @@ land(P+'causa/index.html',SIDE+'''.hero__copy{top:98px;left:calc(20px + 21vw);wi
 .inv{left:calc(100vw - 166px);width:300px;bottom:10px}}''')
 for f in ('design-for-igaming/index.html','design-for-saas/index.html'):
     land(f,SIDE+'.st h1{top:98px!important;bottom:auto!important}}','</body>')
+
+# ---- the first screen of the general page fits a small phone (the 3D letter gives way), and the round sound button lay on the second button of the first screen while Safari's bars are open: at the top of the page it waits above the buttons
+s=rd('index.html'); s=re.sub(r'<script id="tq-sndup">.*?</script>\n?','',s,flags=re.S); s=re.sub(r'<style id="tq-sndcss">.*?</style>\n?','',s,flags=re.S)
+s=s.replace('</head>','<style id="tq-sndcss">@media(max-width:880px){#sndBtn.snd{translate:0 calc(var(--sd,0px)*-1);transition:color .3s,translate .45s cubic-bezier(.16,.84,.3,1)}.hero .hero-inner{--tqs:min(74vw,380px,max(clamp(128px,calc(100svh - 425px),190px),calc(100svh - 430px - 9vw)))}.hero .hero-inner .hero-hint{top:min(calc(var(--tqs)*.868 - 16px),calc(var(--tqs) - 44px))}.hero .hero-inner .hero-foot{margin-top:clamp(12px,calc(100svh - 545px),20px);gap:clamp(8px,calc(100svh - 547px),12px)}}</style>\n</head>',1)
+i=s.rfind('</body>'); wr('index.html',s[:i]+'''<script id="tq-sndup">(function(){var q=matchMedia("(max-width:880px)"),u=null,f=function(){var b=document.getElementById("sndBtn"),c=document.querySelector(".hero-cta");if(!b||!c||!c.lastElementChild)return;var d=0,y=scrollY;if(q.matches&&y<60){var H=innerHeight,k=c.lastElementChild.getBoundingClientRect(),t=k.top+y;if(k.right>document.documentElement.clientWidth-62&&t+k.height>H-62&&t<H-6)d=Math.round(H-14-t+8)}if(d!==u){u=d;b.style.setProperty("--sd",d+"px")}};addEventListener("scroll",f,{passive:true});addEventListener("resize",f);addEventListener("load",f);setTimeout(f,0);setTimeout(f,1600)})()</script>
+'''+s[i:])

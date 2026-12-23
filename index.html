@@ -126,6 +126,7 @@
 .rd-cmp5 tr{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
 .rd-cmp5 td:first-child{grid-column:1/-1}
 }</style>
+<style id="tq-sndcss">@media(max-width:880px){#sndBtn.snd{translate:0 calc(var(--sd,0px)*-1);transition:color .3s,translate .45s cubic-bezier(.16,.84,.3,1)}.hero .hero-inner{--tqs:min(74vw,380px,max(clamp(128px,calc(100svh - 425px),190px),calc(100svh - 430px - 9vw)))}.hero .hero-inner .hero-hint{top:min(calc(var(--tqs)*.868 - 16px),calc(var(--tqs) - 44px))}.hero .hero-inner .hero-foot{margin-top:clamp(12px,calc(100svh - 545px),20px);gap:clamp(8px,calc(100svh - 547px),12px)}}</style>
 </head>
 <body class="loading">
 <a href="#main" class="skip">Skip to content</a>
@@ -849,5 +850,6 @@ forms.forEach(function(form){
   .then(function(){ok(true)}).catch(bad)});
 });
 }();
-</script><link rel="modulepreload" media="(min-width:881px)" href="js/RGBELoader-3F43MRE7.js"><link rel="modulepreload" media="(min-width:881px)" href="js/DRACOLoader-XLDH4MFT.js"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="tq/T.glb"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="draco/draco_wasm_wrapper.js"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="draco/draco_decoder.wasm"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="tq/env3.hdr"></body>
+</script><link rel="modulepreload" media="(min-width:881px)" href="js/RGBELoader-3F43MRE7.js"><link rel="modulepreload" media="(min-width:881px)" href="js/DRACOLoader-XLDH4MFT.js"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="tq/T.glb"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="draco/draco_wasm_wrapper.js"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="draco/draco_decoder.wasm"><link rel="preload" media="(min-width:881px)" as="fetch" crossorigin href="tq/env3.hdr"><script id="tq-sndup">(function(){var q=matchMedia("(max-width:880px)"),u=null,f=function(){var b=document.getElementById("sndBtn"),c=document.querySelector(".hero-cta");if(!b||!c||!c.lastElementChild)return;var d=0,y=scrollY;if(q.matches&&y<60){var H=innerHeight,k=c.lastElementChild.getBoundingClientRect(),t=k.top+y;if(k.right>document.documentElement.clientWidth-62&&t+k.height>H-62&&t<H-6)d=Math.round(H-14-t+8)}if(d!==u){u=d;b.style.setProperty("--sd",d+"px")}};addEventListener("scroll",f,{passive:true});addEventListener("resize",f);addEventListener("load",f);setTimeout(f,0);setTimeout(f,1600)})()</script>
+</body>
 </html>
