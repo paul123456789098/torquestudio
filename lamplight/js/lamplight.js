@@ -4051,15 +4051,15 @@ var tqR=null,tqFree=1,tqW=0,tqX=0,tqFr=()=>new Promise(r=>requestAnimationFrame(
 for(let k of["add","remove"]){let f=Wt.prototype[k];Wt.prototype[k]=function(...a){return tqV++,tqW++,f.apply(this,a)}}
 /* a picture goes to the video card in strips of 2 MB, a few of them a frame. Sent whole, one of 2048 x 2048 is more than the browser's transfer buffer holds and the page stands still until the card has taken it: 30 to 60 ms on a fast laptop, up to 200 when the card is busy. In strips the same pixels take 7 ms in all, 1 ms a strip */
 var tqLeft=0,tqCap=0,tqGate=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqGate||(tqGate=new Promise(z=>{let f=()=>{f&&(f=null,tqGate=null,tqLeft=tqCap=tqFree?8.8e6:2.2e6,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
-var tqPut=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
+var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
   if(h<=k||!window.ImageBitmap||!(b instanceof ImageBitmap)||!g.texStorage2D||t.format!==1023||t.type!==1009||Math.max(w,h)>r.capabilities.maxTextureSize){await tqPay(w*h*4);r.initTexture(t);return}
   await tqPay(w*k*4);let v=r.properties.get(S).__version,c=r.info.memory.textures,u=t.onUpdate;t.onUpdate=null;S.dataReady=!1;r.initTexture(t);S.dataReady=!0;
   if(v!==S.version||c!==r.info.memory.textures)for(let y=0;y<h;y+=k){let m=Math.min(k,h-y),q;y&&await tqPay(w*m*4);if(!(q=r.properties.get(t).__webglTexture))break;
     r.state.bindTexture(g.TEXTURE_2D,q);g.pixelStorei(g.UNPACK_SKIP_ROWS,y);g.texSubImage2D(g.TEXTURE_2D,0,0,y,w,m,g.RGBA,g.UNSIGNED_BYTE,b);g.pixelStorei(g.UNPACK_SKIP_ROWS,0);y+k>=h&&t.generateMipmaps&&g.generateMipmap(g.TEXTURE_2D);r.state.unbindTexture()}
   t.onUpdate=u;u&&u(t)};
 /* a picture that arrives late is laid out beside the texture that is on screen and changes places with it when it is complete */
-var tqTx={},tqLine=Promise.resolve(),tqUp=(t,s)=>tqLine=tqLine.catch(()=>{}).then(async()=>{let r=tqR;if(!r){t.image=s;t.needsUpdate=!0;return}let n=t.clone();n.source=new t.source.constructor(s);n.needsUpdate=!0;await tqPut(r,n);t.source=n.source;t.version++;tqV++;r.initTexture(t);n.dispose()});
-var tqSend=async L=>{for(let t of L){let i=t.image;if(!i||i.complete===!1||!i.width||!t.version||tqR.properties.get(t).__version===t.version)continue;await tqPut(tqR,t)}};
+var tqTx={},tqLine=Promise.resolve(),tqUp=(t,s)=>tqLine=tqLine.catch(()=>{}).then(async()=>{let r=tqR;if(!r){t.image=s;t.needsUpdate=!0;return}let n=t.clone();n.source=new t.source.constructor(s);n.needsUpdate=!0;await tqCard(r,n);t.source=n.source;t.version++;tqV++;r.initTexture(t);n.dispose()});
+var tqSend=async L=>{for(let t of L){let i=t.image;if(!i||i.complete===!1||!i.width||!t.version||tqR.properties.get(t).__version===t.version)continue;await tqCard(tqR,t)}};
 var tqSeen=(I,f)=>I.traverseVisible?I.traverseVisible(f):I.traverse(f),tqTex=I=>{let Z=new Set;tqSeen(I,o=>{o.material&&[].concat(o.material).forEach(m=>{for(let k in m){let t=m[k];t&&t.isTexture&&!t.isRenderTargetTexture&&Z.add(t)}})});return[...Z]};
 /* build shaders for the buffer they are drawn into, in the driver's own threads, then read their tables a few at a time */
 var tqWarm=async(I,cam,scene,rt)=>{let r=tqR,a=r.getRenderTarget(),S,P=new Set;r.setRenderTarget(rt);try{S=r.compile({traverse:f=>tqSeen(I,f),traverseVisible(){}},cam,scene||I)}finally{r.setRenderTarget(a)}
