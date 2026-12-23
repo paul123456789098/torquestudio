@@ -31,7 +31,27 @@ def lxjs(f):
 def grow(f,sel):
     """a first screen keeps its composition while the browser's bars are open and takes the strip they free over the first 70 px of scroll"""
     s=rd(f); s=re.sub(r'<script id="tq-grow">.*?</script>\n?','',s,flags=re.S); i=s.rfind('</body>'); assert i>0,f
-    wr(f,s[:i]+'<script id="tq-grow">(function(){var e=document.querySelector("'+sel+'"),l=-1;if(!e||innerWidth>820)return;function f(){var g=Math.min(1,Math.max(0,scrollY-8)/120);if(g!==l){l=g;e.style.setProperty("--g",g.toFixed(3))}}addEventListener("scroll",f,{passive:true});f()})()</script>\n'+s[i:])
+    wr(f,s[:i]+'<script id="tq-grow">(function(){var e=document.querySelector("'+sel+'"),l=-1;if(!e||innerWidth>820)return;function f(){var g=Math.min(1,Math.max(0,scrollY-4)/70);if(g!==l){l=g;e.style.setProperty("--g",g.toFixed(3))}}addEventListener("scroll",f,{passive:true});f()})()</script>\n'+s[i:])
+
+def menu(f,head,links,extra):
+    """three projects had a menu button that opened nothing. The panel is built from the links of the computer version's own bar"""
+    s=rd(f); s=re.sub(r'<script id="tq-menu">.*?</script>\n?','',s,flags=re.S); i=s.rfind('</body>'); assert i>0,f
+    js='''<script id="tq-menu">(function(){var h=document.querySelector("%s"),b=h&&h.querySelector(".burger"),n=h&&h.querySelector("%s"),x=h&&h.querySelector("%s");if(!b||!n)return;
+var m=document.createElement("nav"),R=document.documentElement,y=0,on=function(){return R.classList.contains("tq-open")};m.className="tq-menu";m.id="tqMenu";m.setAttribute("aria-label","Menu");
+function set(o){R.classList.toggle("tq-open",o);b.setAttribute("aria-expanded",o?"true":"false");m.inert=!o;y=scrollY}
+function add(a,c){var k=a.cloneNode(true);[].forEach.call(k.querySelectorAll("span"),function(s){s.remove()});k.className=c;k.addEventListener("click",function(e){var t=k.getAttribute("href")||"";set(false);if(t.charAt(0)==="#"){e.preventDefault();a.click()}});m.appendChild(k)}
+[].forEach.call(n.querySelectorAll("a"),function(a){add(a,"")});x&&add(x,"x");h.appendChild(m);b.setAttribute("aria-controls","tqMenu");set(false);
+b.addEventListener("click",function(){set(!on())});document.addEventListener("click",function(e){on()&&!h.contains(e.target)&&set(false)});
+addEventListener("scroll",function(){on()&&Math.abs(scrollY-y)>60&&set(false)},{passive:true});addEventListener("keydown",function(e){e.key==="Escape"&&on()&&set(false)})})()</script>
+'''%(head,links,extra)
+    wr(f,s[:i]+js+s[i:])
+# the panel hangs under the bar and opens with the same movement everywhere; colours, type and corners come from each project
+MENU='''
+.tq-menu{position:absolute;z-index:1;left:0;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(-10px);transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.tq-open .tq-menu{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.tq-menu a{display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
+.burger i,.burger span,.burger span::before,.burger span::after{transition:transform .35s cubic-bezier(.2,.8,.2,1),top .35s,background .2s,box-shadow .2s,opacity .2s}
+'''
 
 # tables of 3 to 5 columns were cut at the right edge of a phone: there each row becomes a small card, every value under its column's name
 TABLE='''
@@ -139,7 +159,13 @@ sub(P+'spiko/index.html','a=document.documentElement.clientWidth,b=innerHeight,d
 lxjs(P+'spiko/index.html')
 sub(P+'spiko/index.html','.fromTo("#heroCcy",{y:0},{y:160,','.fromTo("#heroCcy",{y:0},{y:()=>160+tqLx(),')
 
-css(P+'opply/index.html',LX+'''@media(max-width:820px){
+css(P+'opply/index.html',LX+'''@media(min-width:1101px){.tq-menu{display:none}}@media(max-width:1100px){'''+MENU+'''
+.tq-menu{padding:12px 10px 10px;border-radius:34px;background:#120a35;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 70px -20px rgba(5,2,25,.95)}
+.tq-menu a{height:54px;padding:0 18px;border-radius:24px;font-family:Poppins,sans-serif;font-weight:600;font-size:20px;letter-spacing:-.02em;color:#fff}
+.tq-menu a:active{background:rgba(255,255,255,.07)}.tq-menu a:first-child{color:var(--teal)}
+.tq-menu .x{justify-content:center;height:52px;margin-top:8px;border:1.5px solid rgba(255,255,255,.22);border-radius:999px;font-size:16px;letter-spacing:-.01em}
+.tq-open .burger i:nth-child(1){transform:translateY(4px) rotate(45deg)}.tq-open .burger i:nth-child(2){transform:translateY(-4px) rotate(-45deg)}
+}@media(max-width:820px){
 .hero-stick,.why-stick{height:calc(100svh + var(--lx))}
 .hud{bottom:calc(clamp(20px,4vh,40px) + var(--lx))}.feed{bottom:calc(clamp(16px,3.5vh,36px) + 150px + var(--lx))}
 .hint{top:auto;bottom:calc(18px + var(--lx))}
@@ -147,6 +173,9 @@ css(P+'opply/index.html',LX+'''@media(max-width:820px){
 .why-copy .wp{font-size:calc(18px - .02*var(--k));line-height:1.55;margin-top:calc(22px - .08*var(--k))}
 .stats{gap:calc(18px - .08*var(--k))}.stat b{font-size:calc(46px - .08*var(--k))}.stat span{margin-top:calc(6px - .04*var(--k))}
 .pil-grid{width:calc(100% - var(--pad)*2)}
+.pil-stick{height:calc(100svh + var(--lx));padding-bottom:60px}.pil-text{min-height:268px}
+#stage.stage{height:clamp(300px,calc(100svh + var(--lx) - 384px),50vh)}
+.sc-intel .chart svg{height:clamp(56px,calc(150px - (844px - 100svh - var(--lx))*.91),150px)}
 .hint.gone{opacity:0;visibility:hidden}
 .lever-vis{height:auto;min-height:300px;padding:26px 16px}
 .price{align-items:stretch}.price .card{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
@@ -154,13 +183,16 @@ css(P+'opply/index.html',LX+'''@media(max-width:820px){
 .price .card b{white-space:nowrap;font-size:26px}.price .ui-label{line-height:1.45}.price .pill-up{margin-left:3px!important;white-space:nowrap}
 .terms .card{min-width:0}.terms .top{flex-wrap:wrap;gap:6px 10px}
 .cust-head{flex-direction:column;align-items:flex-start;gap:16px}.cust-head .link{white-space:nowrap}
-}''')
+.nav-logo{flex:none}
+}
+@media(max-width:380px){.nav-in{gap:10px;padding-left:20px}.nav-cta .btn{padding:0 17px;font-size:14px}}''')
 
 # a short screen (an iPhone while Safari's bars are open): the bottle and the things around it stand below the buttons instead of behind them
 sub(P+'opply/index.html','Oe=O?nn(11.5,14,ze)','tqS=O?ks((800-U)/136,0,1):0,Oe=O?nn(11.5+4*tqS,14,ze)')
 sub(P+'opply/index.html','gt=O?nn(2.75,.35,ze)','gt=O?nn(2.75+.92*tqS,.35,ze)')
 
 lxjs(P+'opply/index.html')
+menu(P+'opply/index.html','#nav','.nav-links','.nav-cta .sign')
 sub(P+'opply/index.html','a=Math.max(1,r.height);return S.w=s,S.h=a,S.c=s/Math.max(1,r.width),S.a.aspect=s/a,S.a.updateProjectionMatrix(),S.crop&&tqG.c&&S.in&&tqCss(S),[s,a]}',
     'a=Math.max(1,r.height),x=/-stick/.test(n.className)?tqLx():0;return S.w=s,S.h=a,S.c=s/Math.max(1,r.width),S.a.aspect=s/(a-x),x?S.a.setViewOffset(s,a-x,0,0,s,a):S.a.view&&S.a.clearViewOffset(),S.a.updateProjectionMatrix(),S.crop&&tqG.c&&S.in&&tqCss(S),[s,a-x]}')
 sub(P+'opply/index.html','Ye.set(xA,{x:0,y:0,yPercent:160})','Ye.set(xA,{x:0,y:0,yPercent:oh()?230:160})')
@@ -180,14 +212,21 @@ sub(P+'tx/app.js','.some(t=>t[0]-n<=40&&t[1]-n>40);document.body.classList.toggl
     '.some(t=>t[0]-n<=40&&t[1]-n>40);document.body.classList.toggle("n-light",!e),oE.classList.toggle("is-over",n>tqD[0][1]-innerHeight)')
 s=rd(P+'tx/index.html'); wr(P+'tx/index.html',re.sub(r'src="app\.js\?v=\w+"','src="app.js?v=2"',s))
 
-css(P+'vera/index.html',LX+'''@media(max-width:760px){
+css(P+'vera/index.html',LX+'''@media(min-width:1081px){.tq-menu{display:none}}@media(max-width:1080px){'''+MENU+'''
+.nav-cta .burger{display:flex}
+#nav .tq-menu{left:16px;right:16px;padding:8px 10px 10px;border-radius:30px;background:#fff;box-shadow:0 30px 80px -20px rgba(15,22,38,.3),0 0 0 1px var(--line) inset}
+#nav .tq-menu a{height:56px;padding:0 14px;font-family:var(--serif);font-size:26px;letter-spacing:-.012em;color:var(--ink);border-bottom:1px solid var(--line)}
+#nav .tq-menu .x{justify-content:center;height:50px;margin-top:10px;border:0;border-radius:999px;background:rgba(15,22,38,.05);font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:0}
+.tq-open .burger span{background:transparent}.tq-open .burger span::before{top:0;transform:rotate(45deg)}.tq-open .burger span::after{top:0;transform:rotate(-45deg)}
+}@media(max-width:760px){
 .stage-sticky{height:calc(100svh + var(--lx))}.steps{bottom:var(--lx)}.query{bottom:calc(7vh + var(--lx))}
-.eval-grid{grid-template-columns:minmax(0,1fr)}
-.models{width:100%;gap:2px;padding:3px}.models button{flex:1 1 auto;padding:0 3px;font-size:clamp(10px,2.95vw,13px)!important;white-space:nowrap}
+#eval .eval-grid{grid-template-columns:minmax(0,1fr)}
+#eval .models{width:100%;gap:2px;padding:3px}#eval .models button{flex:1 1 auto;padding:0 3px;font-size:clamp(10px,2.95vw,13px)!important;white-space:nowrap}
 .bar i{padding:0 9px}.bar i:nth-child(2){padding:0;justify-content:center}
 .f-back{align-items:flex-start}
 }''')
 lxjs(P+'vera/index.html')
+menu(P+'vera/index.html','#nav','.nav-links','.nav-cta .btn-ghost')
 sub(P+'vera/index.html','this.tqE=!0,this.camera.aspect=e/t,this.mobile=e<760;','this.tqE=!0;let L=tqLx(),h=this.tqh=t-L;this.camera.aspect=e/h,this.mobile=e<760;')
 sub(P+'vera/index.html','this.heroOff=this.mobile?.25:.05','this.heroOff=this.mobile?.25+Math.max(0,Math.min(1,(760-h)/96))*.03:.05')
 sub(P+'vera/index.html','this.camera.setViewOffset(e,t,-e*(this._offX||0),-t*(this._off||0),e,t)','this.camera.setViewOffset(e,h,-e*(this._offX||0),-h*(this._off||0),e,t)')
@@ -195,10 +234,18 @@ sub(P+'vera/index.html','let m=this.cw,g=this.ch;this.camera.setViewOffset(m,g,-
 # the evidence labels over the books lay on each other and ran off the left edge
 sub(P+'vera/index.html','tqSet(u,{autoAlpha:1,x:m.x,y:m.y-8-(1-t)*20,scale:.8+.2*t})','innerWidth<760&&(u.tqX=(u.tqW||(u.tqW=u.offsetWidth))/2+12,m.x=Math.min(Math.max(m.x,u.tqX),innerWidth-u.tqX),m.y-=d?0:40),tqSet(u,{autoAlpha:1,x:m.x,y:m.y-8-(1-t)*20,scale:.8+.2*t})')
 
-css(P+'domain/index.html',LX+'''@media(max-width:1180px){.hdr .acts{margin-left:auto}}
-@media(max-width:820px){.fee-pin,.fee canvas{height:calc(100svh + var(--lx))}.fee-hud{bottom:calc(72px + var(--lx))}}
-@media(max-width:640px){.hero-copy .inner{padding-top:clamp(76px,12svh,100px)}}''')
+css(P+'domain/index.html',LX+'''@media(min-width:1181px){.tq-menu{display:none}}@media(max-width:1180px){.hdr .acts{margin-left:auto}'''+MENU+'''
+.hdr .tq-menu{left:16px;right:16px;top:calc(100% + 2px);padding:6px 20px 20px;border-radius:32px;background:#fff;box-shadow:0 40px 90px -30px rgba(0,48,60,.4)}
+.hdr .tq-menu a{height:60px;font-family:Ivy,Georgia,serif;font-weight:300;font-size:30px;letter-spacing:-.015em;color:var(--teal);border-bottom:1px solid var(--line)}
+.hdr .tq-menu .x{justify-content:center;height:52px;margin-top:18px;padding:0;border:1.5px solid var(--teal);border-radius:999px;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:0}
+.burger span{position:relative}.burger span::after{content:"";position:absolute;inset:0;background:var(--teal);opacity:0}
+.tq-open .burger span{box-shadow:none;transform:rotate(45deg)}.tq-open .burger span::after{opacity:1;transform:rotate(-90deg)}
+}
+@media(max-width:820px){#feePoster:not([style*="hidden"])~.fee-val{display:none}.fee-pin,.fee canvas{height:calc(100svh + var(--lx))}.fee-hud{bottom:calc(72px + var(--lx))}}
+@media(max-width:640px){.hero-pin{min-height:640px}.hero-copy .inner{padding-top:clamp(76px,12svh,100px)}
+.hero canvas,.hero-poster{height:clamp(120px,calc(100svh - 520px),max(220px,calc(100svh - 550px)))}}''')
 lxjs(P+'domain/index.html')
+menu(P+'domain/index.html','#hdr','.nav','.acts .btn-line')
 DM=[os.path.relpath(x,R) for x in glob.glob(os.path.join(R,P+'domain/x/*.js')) if 'function vr(i,t,e,n,s,r=0)' in open(x,encoding='utf-8').read()]
 assert len(DM)==1,DM
 sub(DM[0],'i.projectionMatrix.elements[9]=2*r,i.projectionMatrixInverse.copy(i.projectionMatrix).invert())}',
@@ -212,7 +259,9 @@ css(P+'causa/index.html',LX+'''@media(max-width:820px){
 }
 @media(max-width:480px){
 .nav__logo svg{height:22px}.nav .btn--sm{padding:0 13px;font-size:11.5px}
-.hero__copy .h1{max-width:8em;margin-inline:auto}
+.hero__copy{top:clamp(76px,calc(76px + (100svh - 620px)*.6),102px)}
+.hero__copy .h1{max-width:8em;margin-inline:auto;font-size:clamp(26px,min(8.4vw,4.95svh),40px)}
+.hero__sub{font-size:min(15px,3.78vw)}
 .fd__n{font-size:5.4vw;white-space:nowrap}
 }''')
 grow(P+'causa/index.html','.hero__stage')
@@ -234,11 +283,14 @@ css(P+'clover/index.html','html.nogl body.dark{background:#060a14}@media(max-wid
 css('sonde/index.html',LX+'''@media(max-width:820px){.hero-copy{padding-top:clamp(68px,10.3svh,86px)}
 .stage{box-shadow:0 var(--lx) 0 var(--bg)}.mor-pin{box-shadow:0 var(--lx) 0 #cdbfae}.nums-pin{position:relative;box-shadow:0 var(--lx) 0 var(--alert)}
 .mor,.nums,.prod{position:relative}
-}''')
+}
+@media(max-width:380px){.hero-cta{flex-wrap:nowrap;gap:12px}.hero-cta .btn{padding:0 17px;font-size:14.5px;white-space:nowrap}.hero-cta .btn--ghost{padding:0;font-size:min(14.5px,3.8vw)}}''')
 css('obra-gris.html',LX+'''@media(max-width:860px){.field canvas{object-fit:cover}}
+@media(max-width:1080px){.mobile.glass{background:rgba(11,12,14,.99)!important}}
 @media(max-width:820px){.stage{height:calc(100svh + var(--lx))}.scene-copy{bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--lx))}}''')
 
 css('umbra.html','''@media(max-width:860px){
+#deck .m{text-shadow:0 0 10px rgba(10,9,9,.9),0 0 3px rgba(10,9,9,.85)}
 :root{--top:6.6rem}
 .lat{top:calc(var(--top) + 4.2rem)}
 .col:not(.drop) .v{margin-bottom:0;left:.5rem;transform:translateY(calc(100% + .7rem))}
@@ -256,6 +308,30 @@ sub('obra-gris.html','shift(); setTimeout(shift,900); setTimeout(shift,2500);','
 css('obskura.html',LX+'''@media(max-width:640px){
 .seq .stage{height:calc(100svh + var(--lx) - var(--bar))}
 .open .stage{height:calc(100svh + var(--lx)*var(--g,0) - var(--bar))}.mark{bottom:calc(13svh + env(safe-area-inset-bottom) + var(--lx)*var(--g,0))}
+.mnav{padding-top:calc(var(--bar) + 66px)}
 .seqcap{bottom:calc(38px + var(--lx))}.seqbar{bottom:calc(58px + env(safe-area-inset-bottom) + var(--lx))}
 }''')
 grow('obskura.html','.open .stage')
+sub('obskura.html',"if(cs.top==='auto') continue; var r=e.getBoundingClientRect();","if(cs.top==='auto') continue; if(e.matches('.pv,.bag,.lb')){ e.__tqc=1; e.style.setProperty('top',H+'px','important'); continue; } var r=e.getBoundingClientRect();")
+sub('undergrove.html','@media(max-width:900px) and (max-height:560px){','@media(max-width:900px) and (max-height:560px) and (orientation:landscape){')
+
+# ---- a phone on its side: 844x390 and, with Safari's bars, about 340 px of height. Most pages give it the computer layout, whose texts then rise under the header.
+def land(f,text,end='</head>'):
+    s=rd(f); s=re.sub(r'<style id="tq-land">.*?</style>\n?','',s,flags=re.S)
+    i=s.find(end) if end=='</head>' else s.rfind(end); assert i>0,(f,end)
+    s=s[:i]+'<style id="tq-land">'+re.sub(r'\n\s*','\n',text.strip())+'</style>\n'+s[i:]; wr(f,s)
+SIDE='@media(orientation:landscape) and (max-height:480px) and (max-width:960px){'
+# the closed menu is one screen tall and waits above the top edge; its links are taller than a sideways screen and hung out over the first screen
+def shut(sel,opened,t): return f'{sel}{{visibility:hidden;transition:transform {t} var(--ease),visibility 0s {t}}}{opened}{{visibility:visible;transition:transform {t} var(--ease)}}{SIDE}{sel}{{justify-content:flex-start;overflow:auto;padding-top:92px}}}}'
+land(P+'tx/index.html',shut('.menu','body.menu-open .menu','.7s')+SIDE+'''.menu a{font-size:26px}
+.ch--a{right:auto;width:54vw!important;bottom:18px}.ch--a .h-hero{font-size:28px}.ch--a .lead{margin:8px 0 12px;font-size:14px;line-height:1.4}}''')
+land(P+'boom/index.html',shut('.menu','.menu.open','.6s')+SIDE+'.menu a{font-size:26px}}')
+land(P+'lucky/index.html',shut('.drawer','.drawer.is-open','.7s')+SIDE+'.drawer a{font-size:24px;padding:2px 0}}')
+land(P+'opply/index.html',SIDE+'''.hero-copy{top:94px;transform:none;width:52vw}.hero h1{font-size:32px}.hero-copy p{font-size:14px;line-height:1.4;margin-top:10px}.hero-copy p~*{margin-top:14px}}''')
+land(P+'vera/index.html',SIDE+'''.hero-copy{justify-content:flex-start;padding-top:112px}.hero-copy h1{font-size:30px;max-width:none}.hero-copy p.sub{margin-top:2px;font-size:14px}.ask{margin-top:12px}}''','</body>')
+land(P+'domain/index.html',SIDE+'''.hero-copy{align-items:flex-start}.hero-copy .inner{padding-top:88px}.hero h1{font-size:34px;max-width:9em}.hero h2{margin-top:8px;font-size:15px}.hero .cta{margin-top:14px}}''')
+land('sonde/index.html',SIDE+'''.hero-copy{justify-content:flex-start;padding-top:80px}.h-hero{font-size:30px}.hero-copy p{font-size:14px;margin-top:8px}}''')
+land(P+'causa/index.html',SIDE+'''.hero__copy{top:98px;left:calc(20px + 21vw);width:42vw;text-align:left}.hero__copy .h1{font-size:25px;max-width:none}.hero__sub{font-size:14px;line-height:1.35;margin-top:8px}.hero__ctas{justify-content:flex-start;margin-top:12px}.hero__ctas .btn{height:40px;padding:0 14px}
+.inv{left:calc(100vw - 166px);width:300px;bottom:10px}}''')
+for f in ('design-for-igaming/index.html','design-for-saas/index.html'):
+    land(f,SIDE+'.st h1{top:98px!important;bottom:auto!important}}','</body>')

@@ -1,2 +1,29 @@
-const {chromium}=require('/opt/npm-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({args:['--no-sandbox']});for(let k=0;k<4;k++){const p=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})).newPage();await p.route(/cal\.com|googletagmanager|google-analytics|\.glb|\.mp4/,r=>r.abort());await p.addInitScript(()=>{try{localStorage.setItem('tq_consent2','no')}catch(e){}const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...r){return /webgl/.test(t)?null:g.call(this,t,...r)};window.__L=[];const st=window.scrollTo;window.scrollTo=function(...a){const e=document.getElementById('runs'),c=e&&e.querySelector(':scope > .about-plaque, :scope > .svc-plaque, :scope > .wrap');window.__L.push([Math.round(performance.now()),'to',Math.round(typeof a[0]==='object'?a[0].top:a[1]),'plaque',c&&Math.round(c.getBoundingClientRect().top+scrollY),'cls',c&&String(c.className).slice(-20),'pt',e&&getComputedStyle(e).paddingTop,'tr',c&&getComputedStyle(c).transform.slice(0,60),getComputedStyle(c||document.body).translate,'h',document.body.offsetHeight]);return st.apply(this,a)}});await p.goto('http://127.0.0.1:8651/#runs',{waitUntil:'load',timeout:60000});await p.waitForTimeout(4500);
-console.log(k,await p.evaluate(()=>{const e=document.getElementById('runs'),c=e.querySelector(':scope > .about-plaque, :scope > .svc-plaque, :scope > .wrap');let l=c,d=0,o=[];for(;l;){d+=l.offsetTop;o.push(l.tagName+'.'+String(l.className).slice(0,20)+':'+l.offsetTop);l=l.offsetParent}return JSON.stringify({y:scrollY,head:(h=>h?Math.round(h.getBoundingClientRect().top):null)(e.querySelector('h2')),plaque:c?Math.round(c.getBoundingClientRect().top+scrollY):null,kids:[...e.children].map(x=>x.tagName+'.'+x.className).join(' '),off:d,o,h:document.body.offsetHeight,L:window.__L},null,0)}));await p.close()}await b.close();process.exit(0)})()
+// which fixed/absolute things and headings collide when the phone lies on its side
+const { chromium } = require('playwright');
+(async()=>{
+  const [port,...pages]=process.argv.slice(2);
+  const b=await chromium.launch({args:['--disable-gpu']});
+  for(const p of pages){
+    const c=await b.newContext({viewport:{width:844,height:340},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'});
+    const g=await c.newPage();
+    try{ await g.goto(`http://127.0.0.1:${port}${p}`,{waitUntil:'domcontentloaded',timeout:30000}); }catch(e){}
+    await g.waitForTimeout(3500);
+    const r=await g.evaluate(()=>{
+      const out=[]; const vis=e=>{const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>.05};
+      const h=document.querySelector('h1'); const hb=h&&h.getBoundingClientRect();
+      const name=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).slice(0,2).join('.'):'');
+      if(hb) out.push('h1 '+name(h)+' y '+Math.round(hb.top)+'..'+Math.round(hb.bottom)+' parent '+name(h.parentElement));
+      for(const e of document.querySelectorAll('body *')){
+        const s=getComputedStyle(e); if(s.position!=='fixed') continue; const r=e.getBoundingClientRect();
+        if(!vis(e)) continue;
+        const kids=[...e.querySelectorAll('*')].map(k=>k.getBoundingClientRect()).filter(q=>q.height>0);
+        const low=Math.max(r.bottom,...kids.map(q=>q.bottom));
+        out.push('fixed '+name(e)+' y '+Math.round(r.top)+'..'+Math.round(r.bottom)+(low>r.bottom+2?' content to '+Math.round(low):'')+' z '+s.zIndex);
+      }
+      return out.slice(0,14);
+    });
+    console.log('\n== '+p); r.forEach(x=>console.log('  '+x));
+    await c.close();
+  }
+  await b.close();
+})();

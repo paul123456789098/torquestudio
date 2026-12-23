@@ -22,9 +22,13 @@
 }
 @media(max-width:480px){
 .nav__logo svg{height:22px}.nav .btn--sm{padding:0 13px;font-size:11.5px}
-.hero__copy .h1{max-width:8em;margin-inline:auto}
+.hero__copy{top:clamp(76px,calc(76px + (100svh - 620px)*.6),102px)}
+.hero__copy .h1{max-width:8em;margin-inline:auto;font-size:clamp(26px,min(8.4vw,4.95svh),40px)}
+.hero__sub{font-size:min(15px,3.78vw)}
 .fd__n{font-size:5.4vw;white-space:nowrap}
 }</style>
+<style id="tq-land">@media(orientation:landscape) and (max-height:480px) and (max-width:960px){.hero__copy{top:98px;left:calc(20px + 21vw);width:42vw;text-align:left}.hero__copy .h1{font-size:25px;max-width:none}.hero__sub{font-size:14px;line-height:1.35;margin-top:8px}.hero__ctas{justify-content:flex-start;margin-top:12px}.hero__ctas .btn{height:40px;padding:0 14px}
+.inv{left:calc(100vw - 166px);width:300px;bottom:10px}}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -453,6 +457,6 @@
 
 <script>window.__A={"balL": "media/balL.mp4", "balR": "media/balR.mp4", "flight": "media/flight.mp4", "walk": "media/walk.mp4", "dusk": "media/dusk.mp4"};</script>
 <script src="assets/app.js?v=2" defer></script>
-<script id="tq-grow">(function(){var e=document.querySelector(".hero__stage"),l=-1;if(!e||innerWidth>820)return;function f(){var g=Math.min(1,Math.max(0,scrollY-8)/120);if(g!==l){l=g;e.style.setProperty("--g",g.toFixed(3))}}addEventListener("scroll",f,{passive:true});f()})()</script>
+<script id="tq-grow">(function(){var e=document.querySelector(".hero__stage"),l=-1;if(!e||innerWidth>820)return;function f(){var g=Math.min(1,Math.max(0,scrollY-4)/70);if(g!==l){l=g;e.style.setProperty("--g",g.toFixed(3))}}addEventListener("scroll",f,{passive:true});f()})()</script>
 </body>
 </html>
