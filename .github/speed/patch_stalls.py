@@ -32,8 +32,9 @@ var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getCo
 
 # ---- Lamplight: 25 pictures of 2048 x 2048 and larger. Behind the loader four strips a frame, afterwards one ----
 L='lamplight/js/lamplight.js'
-LAMP=strips('tqFree?6.6e6:2.2e6')+'''/* a picture that arrives late is laid out beside the texture that is on screen and changes places with it when it is complete */
-var tqTx={},tqLine=Promise.resolve(),tqUp=(t,s)=>tqLine=tqLine.catch(()=>{}).then(async()=>{let r=tqR;if(!r){t.image=s;t.needsUpdate=!0;return}let n=t.clone();n.source=new t.source.constructor(s);n.needsUpdate=!0;await tqCard(r,n);t.source=n.source;t.version++;tqV++;r.initTexture(t);n.dispose()});
+LAMP=strips('tqFree?6.6e6:performance.now()-tqSc<200?2.2e6:4.4e6')+'''/* a picture that arrives late is laid out beside the texture that is on screen and changes places with it when it is complete. tqAll: every picture that was asked for */
+var tqTx={},tqAll=[],tqSc=-1e9,tqLine=Promise.resolve(),tqUp=(t,s)=>tqLine=tqLine.catch(()=>{}).then(async()=>{let r=tqR;if(!r){t.image=s;t.needsUpdate=!0;return}let n=t.clone();n.source=new t.source.constructor(s);n.needsUpdate=!0;await tqCard(r,n);t.source=n.source;t.version++;tqV++;r.initTexture(t);n.dispose()});
+addEventListener("scroll",()=>{tqSc=performance.now()},{passive:!0});
 var tqSend=async L=>{for(let t of L){let i=t.image;if(!i||i.complete===!1||!i.width||!t.version||tqR.properties.get(t).__version===t.version)continue;await tqCard(tqR,t)}};
 '''
 s=rd(L)
@@ -42,6 +43,11 @@ else: block(L,'/* a picture goes to the video card in strips','var tqSeen=',LAMP
 # three more pictures were decoded and sent by the frame that first showed them (19 to 24 ms each)
 sub(L,'let i=UE.load(Cm[r]);return i.colorSpace=','let i=Ad(Cm[r],{flip:!0});return i.colorSpace=')
 sub(L,'let Ie=new ri().load(Cm.deco);Ie.flipY=!1,Ie.colorSpace=Ct','let Ie=Ad(Cm.deco);Ie.colorSpace=Ct')
+# the loader opens when the pictures that have arrived are on the card, and the reflections are taken when all of them are
+sub(L,'return}fetch(r).then(s=>s.blob()).then(s=>createImageBitmap(s,','return}tqAll.push(fetch(r).then(s=>s.blob()).then(s=>createImageBitmap(s,')
+sub(L,'.then(s=>tqUp(n,s)).catch(()=>mb.load(r,s=>{n.image=s.image,n.flipY=e,n.needsUpdate=!0}))};','.then(s=>tqUp(n,s)).catch(()=>mb.load(r,s=>{n.image=s.image,n.flipY=e,n.needsUpdate=!0})))};')
+sub(L,'.then(()=>tqSend(tqTex(I))).catch(ft=>console.error(ft)).then(O)','.then(()=>tqSend(tqTex(I))).then(()=>tqFree?tqLine:0).catch(ft=>console.error(ft)).then(O)')
+sub(L,'l("warm:start");await Promise.all(tqA);try{','l("warm:start");await Promise.all(tqA);await Promise.race([Promise.all(tqAll),new Promise(z=>setTimeout(z,2e4))]);try{')
 # the shader of the pass through the window was built last of all, after the slot machine and the wheel: whoever scrolled before that stood still for 75 to 240 ms at the first window
 sub(L,'tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{})})','tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{}),tqWarm(tqQuads([q.material]),PE,null,A.renderTarget1).catch(()=>{})})')
 s=rd('lamplight/index.html'); wr('lamplight/index.html',re.sub(r'lamplight\.js\?v=\d+','lamplight.js?v=5',s))
