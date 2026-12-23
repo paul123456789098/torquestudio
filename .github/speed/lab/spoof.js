@@ -1,2 +1,0 @@
-// runs in the page first: the page believes it has a real graphics card (it otherwise switches to a simpler mode in a lab without one)
-module.exports=()=>{const N='ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)';for(const P of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){if(!P)continue;const g=P.prototype.getParameter;P.prototype.getParameter=function(q){if(q===0x9246){g.call(this,q);return N}return g.call(this,q)}}};
