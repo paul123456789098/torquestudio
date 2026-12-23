@@ -4050,7 +4050,7 @@ vTpN=normalize(mat3(tpInv)*mat3(tpM)*objectNormal);`);let u=`uniform mat4 tpInv;
 var tqR=null,tqFree=1,tqW=0,tqX=0,tqFr=()=>new Promise(r=>requestAnimationFrame(r)),tqT=0,tqStep=async()=>{tqFree||performance.now()-tqT<4||(await tqFr(),tqT=performance.now())};
 for(let k of["add","remove"]){let f=Wt.prototype[k];Wt.prototype[k]=function(...a){return tqV++,tqW++,f.apply(this,a)}}
 /* a picture goes to the video card in strips of 2 MB, a few of them a frame. Sent whole, one of 2048 x 2048 is more than the browser's transfer buffer holds and the page stands still until the card has taken it: 30 to 60 ms on a fast laptop, up to 200 when the card is busy. In strips the same pixels take 7 ms in all, 1 ms a strip */
-var tqLeft=0,tqCap=0,tqGate=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqGate||(tqGate=new Promise(z=>{let f=()=>{f&&(f=null,tqGate=null,tqLeft=tqCap=tqFree?6.6e6:2.2e6,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
+var tqLeft=0,tqCap=0,tqTurn=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqTurn||(tqTurn=new Promise(z=>{let f=()=>{f&&(f=null,tqTurn=null,tqLeft=tqCap=tqFree?6.6e6:2.2e6,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
 var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
   if(h<=k||!window.ImageBitmap||!(b instanceof ImageBitmap)||!g.texStorage2D||t.format!==1023||t.type!==1009||Math.max(w,h)>r.capabilities.maxTextureSize){await tqPay(w*h*4);r.initTexture(t);return}
   await tqPay(w*k*4);let v=r.properties.get(S).__version,c=r.info.memory.textures,u=t.onUpdate;t.onUpdate=null;S.dataReady=!1;r.initTexture(t);S.dataReady=!0;

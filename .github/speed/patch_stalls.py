@@ -21,7 +21,7 @@ def block(f,start,end,new):
 # tqPay: how much may go to the card in one frame. tqCard: like renderer.initTexture(t), in strips when the picture is a large ImageBitmap.
 def strips(mb):
     return '''/* a picture goes to the video card in strips of 2 MB, a few of them a frame. Sent whole, one of 2048 x 2048 is more than the browser's transfer buffer holds and the page stands still until the card has taken it: 30 to 60 ms on a fast laptop, up to 200 when the card is busy. In strips the same pixels take 7 ms in all, 1 ms a strip */
-var tqLeft=0,tqCap=0,tqGate=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqGate||(tqGate=new Promise(z=>{let f=()=>{f&&(f=null,tqGate=null,tqLeft=tqCap=%s,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
+var tqLeft=0,tqCap=0,tqTurn=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqTurn||(tqTurn=new Promise(z=>{let f=()=>{f&&(f=null,tqTurn=null,tqLeft=tqCap=%s,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
 var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
   if(h<=k||!window.ImageBitmap||!(b instanceof ImageBitmap)||!g.texStorage2D||t.format!==1023||t.type!==1009||Math.max(w,h)>r.capabilities.maxTextureSize){await tqPay(w*h*4);r.initTexture(t);return}
   await tqPay(w*k*4);let v=r.properties.get(S).__version,c=r.info.memory.textures,u=t.onUpdate;t.onUpdate=null;S.dataReady=!1;r.initTexture(t);S.dataReady=!0;
@@ -45,3 +45,35 @@ sub(L,'let Ie=new ri().load(Cm.deco);Ie.flipY=!1,Ie.colorSpace=Ct','let Ie=Ad(Cm
 # the shader of the pass through the window was built last of all, after the slot machine and the wheel: whoever scrolled before that stood still for 75 to 240 ms at the first window
 sub(L,'tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{})})','tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{}),tqWarm(tqQuads([q.material]),PE,null,A.renderTarget1).catch(()=>{})})')
 s=rd('lamplight/index.html'); wr('lamplight/index.html',re.sub(r'lamplight\.js\?v=\d+','lamplight.js?v=5',s))
+
+# ---- the other projects with large pictures: two strips a frame. tqSwap is for a texture that may be on screen before its picture is there ----
+HEAD='/* a picture goes to the video card in strips'
+SWAP='''/* the same for a texture that may be on screen already: the picture is laid out beside it and changes places with it when it is complete */
+var tqSwap=async(r,t)=>{let n=t.clone(),u=t.onUpdate;n.source=new t.source.constructor(t.image);t.version=0;n.needsUpdate=!0;await tqCard(r,n);t.source=n.source;t.version++;r.initTexture(t);n.dispose();u&&u(t)};
+'''
+def helper(f,before,text):
+    """the helper goes in front of the line that uses it; replaced when the script runs again"""
+    s=rd(f); s=re.sub(re.escape(HEAD)+r'.*?\n(?=/\*tq-end\*/\n)/\*tq-end\*/\n','',s,flags=re.S)
+    assert s.count(before)==1,(f,s.count(before),before[:80]); i=s.find(before); wr(f,s[:i]+text+'/*tq-end*/\n'+s[i:])
+TWO=strips('4.4e6')
+
+B='lp/site/boom/index.html'
+sub(B,'for(let t of new Set(list))t&&(await step(),r.initTexture(t))};','for(let t of new Set(list))t&&(await step(),await tqCard(r,t))};')
+helper(B,'var tqUp=async(r,list,step=tqTick)=>',TWO)
+
+U='lp/site/lucky/index.html'
+sub(U,'if(n.version>0){await step();r.initTexture(n)}else n.tq.then(()=>{n.version>0&&r.initTexture(n)})};','if(n.version>0){await step();await tqCard(r,n)}else n.tq.then(()=>n.version>0&&tqSwap(r,n))};')
+helper(U,'var tqUp=async(r,L,step)=>',TWO+SWAP)
+
+V='lp/site/vera/index.html'
+sub(V,'t.image=i;t.needsUpdate=!0;r.initTexture(t);if(b)','t.image=i;await tqSwap(r,t);if(b)')
+helper(V,'var tqUp=async(r,t)=>{if(t.tqG)return t.tqG;',TWO+SWAP)
+
+O='lp/site/opply/index.html'
+sub(O,'await step();tqG.r.initTexture(t);t.image.close','await step();await tqCard(tqG.r,t);t.image.close')
+helper(O,'var tqUp=(L,step)=>Promise.all(',TWO)
+
+D='lp/site/domain/x/ceb20a6fdb6c.js'
+sub(D,'up=up.then(tqTick).then(()=>{e.initTexture(M)})','up=up.then(tqTick).then(()=>tqCard(e,M))')
+helper(D,'var tqLoad=(u,t)=>new Promise(',TWO)
+sub('lp/site/domain/index.html','src="x/ceb20a6fdb6c.js"','src="x/ceb20a6fdb6c.js?v=2"')

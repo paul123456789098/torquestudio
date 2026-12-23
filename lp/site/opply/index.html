@@ -6344,7 +6344,16 @@ var tqGet=(u,o)=>{let m=window.tqEarly,p=m&&m[u];p&&delete m[u];return(p?p.catch
 var tqBm=!!window.tqBm;
 var tqPic=async(u,o)=>{if(tqBm)try{return await createImageBitmap(new Blob([await tqGet(u,o)],{type:"image/webp"}),{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"})}catch(e){}let m=window.tqEarly,n=m&&m[u];n&&n.decode?delete m[u]:(n=new Image,n.src=u);await n.decode();return n};
 var tqSet=(r,n)=>{r.flipY=!n.close;r.image=n;r.needsUpdate=!0;return r};
-var tqUp=(L,step)=>Promise.all(L.map(async t=>{await t.tqp;await step();tqG.r.initTexture(t);t.image.close&&t.image.close()}));
+/* a picture goes to the video card in strips of 2 MB, a few of them a frame. Sent whole, one of 2048 x 2048 is more than the browser's transfer buffer holds and the page stands still until the card has taken it: 30 to 60 ms on a fast laptop, up to 200 when the card is busy. In strips the same pixels take 7 ms in all, 1 ms a strip */
+var tqLeft=0,tqCap=0,tqTurn=null,tqPay=async n=>{for(;!tqCap||tqLeft<n&&tqLeft!==tqCap;)await(tqTurn||(tqTurn=new Promise(z=>{let f=()=>{f&&(f=null,tqTurn=null,tqLeft=tqCap=4.4e6,z())};requestAnimationFrame(()=>f&&f());setTimeout(()=>f&&f(),150)})));tqLeft-=n};
+var tqCard=async(r,t)=>{let b=t.image,w=b&&b.width||0,h=b&&b.height||0,g=r.getContext(),k=Math.max(16,Math.floor(524288/w)),S=t.source;
+  if(h<=k||!window.ImageBitmap||!(b instanceof ImageBitmap)||!g.texStorage2D||t.format!==1023||t.type!==1009||Math.max(w,h)>r.capabilities.maxTextureSize){await tqPay(w*h*4);r.initTexture(t);return}
+  await tqPay(w*k*4);let v=r.properties.get(S).__version,c=r.info.memory.textures,u=t.onUpdate;t.onUpdate=null;S.dataReady=!1;r.initTexture(t);S.dataReady=!0;
+  if(v!==S.version||c!==r.info.memory.textures)for(let y=0;y<h;y+=k){let m=Math.min(k,h-y),q;y&&await tqPay(w*m*4);if(!(q=r.properties.get(t).__webglTexture))break;
+    r.state.bindTexture(g.TEXTURE_2D,q);g.pixelStorei(g.UNPACK_SKIP_ROWS,y);g.texSubImage2D(g.TEXTURE_2D,0,0,y,w,m,g.RGBA,g.UNSIGNED_BYTE,b);g.pixelStorei(g.UNPACK_SKIP_ROWS,0);y+k>=h&&t.generateMipmaps&&g.generateMipmap(g.TEXTURE_2D);r.state.unbindTexture()}
+  t.onUpdate=u;u&&u(t)};
+/*tq-end*/
+var tqUp=(L,step)=>Promise.all(L.map(async t=>{await t.tqp;await step();await tqCard(tqG.r,t);t.image.close&&t.image.close()}));
 var tqDot=(c,t)=>{let r=new ts(new Uint8Array(c),1,1);r.wrapS=r.wrapT=$i;r.repeat.set(t[0],t[1]);r.needsUpdate=!0;return r};
 var tqSkyFile=async()=>{let b=await tqGet(iA),r;try{r=await new Promise((y,n)=>{let u=URL.createObjectURL(new Blob([`var qn=${qn},qr=(${JS})(),Sp={toHalfFloat:${KS}},C=(${tqExr})(class{},${Jn},Sp,"${ln}",${Un},${Tn},${Aa},"${Gn}",${ft});onmessage=e=>{let r=new C().parse(e.data);postMessage({data:r.data,width:r.width,height:r.height,format:r.format,type:r.type},[r.data.buffer])}`],{type:"text/javascript"})),w=new Worker(u);w.onmessage=e=>{y(e.data);w.terminate();URL.revokeObjectURL(u)};w.onerror=e=>{w.terminate();n(e)};w.postMessage(b)})}catch(e){r=new(tqExr(Hu,Jn,Sp,ln,Un,Tn,Aa,Gn,ft))().parse(b)}
   let t=new ts(r.data,r.width,r.height,r.format,r.type);t.mapping=wl,t.colorSpace=ln,t.minFilter=ft,t.magFilter=ft,t.generateMipmaps=!1,t.flipY=!0,t.needsUpdate=!0;return t};
