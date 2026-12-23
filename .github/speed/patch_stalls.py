@@ -97,3 +97,26 @@ sub(O,'g.on!==S&&(tqLeave(g.on),g.on=S);tqUse(S);tqFit(S);','if(g.on!==S){let o=
 # ---- the general page, Services: while two <video> elements are seen playing at once Chrome lowers the whole page to 30 frames a second (it takes them for a video call).
 # At every change of the front object the next film started before the last one was stopped: three or four frames of 33 ms, four times on the way through the section ----
 sub('index.html','function(t){t.__freeze=n!==e}','function(t){(t.__freeze=n!==e)&&!t.paused&&t.pause()}')
+
+# ---- CloverStone, the change between light and dark: every frame of it restyles and repaints all text of the sections on screen (200 to 350 elements), 96 times in .8 s on a fast screen.
+# The curve falls off quickly: after a third of the time a frame moves a colour by less than one level of 255. The same curve in 31 steps: at least 1/60 s and half a percent each ----
+def stairs(x1,y1,x2,y2,n=48,least=.005):
+    def f(x):
+        if x<=0: return 0.
+        if x>=1: return 1.
+        lo,hi=0.,1.
+        for _ in range(60):
+            t=(lo+hi)/2
+            if 3*(1-t)**2*t*x1+3*(1-t)*t*t*x2+t**3<x: lo=t
+            else: hi=t
+        t=(lo+hi)/2; return 3*(1-t)**2*t*y1+3*(1-t)*t*t*y2+t**3
+    a=0; out=['0 0%']
+    while a<n:
+        b=a+1
+        while b<n and f(b/n)-f(a/n)<least: b+=1
+        v='1' if b>=n else ('%.4f'%f((a+b)/2/n)).lstrip('0'); out+=['%s %.4g%%'%(v,100*a/n),'%s %.4g%%'%(v,100*b/n)]; a=b
+    return 'linear('+','.join(out)+')'
+C='lp/site/clover/index.html'
+s=rd(C); s=re.sub(r'/\*tq-stairs\*/.*?/\*tq-end\*/\n?','',s,flags=re.S)
+m=re.search(r'\.tqh,main>section,footer\{color:var\(--ink\);transition:[^}]*\}',s); assert m
+wr(C,s[:m.end()]+'/*tq-stairs*/@supports(transition-timing-function:linear(0,1)){body,.tqh,main>section,footer{transition-timing-function:'+stairs(.22,1,.36,1)+'}}/*tq-end*/\n'+s[m.end():])
