@@ -43,14 +43,15 @@ else: block(L,'/* a picture goes to the video card in strips','var tqSeen=',LAMP
 # three more pictures were decoded and sent by the frame that first showed them (19 to 24 ms each)
 sub(L,'let i=UE.load(Cm[r]);return i.colorSpace=','let i=Ad(Cm[r],{flip:!0});return i.colorSpace=')
 sub(L,'let Ie=new ri().load(Cm.deco);Ie.flipY=!1,Ie.colorSpace=Ct','let Ie=Ad(Cm.deco);Ie.colorSpace=Ct')
-# the loader opens when the pictures that have arrived are on the card, and the reflections are taken when all of them are
+# the loader opens when every picture asked for so far is on the card (until 24.12 it opened as soon as the model was there: on a slow line the building stood black for 7 s, on a fast one it flashed black),
+# and the reflections are taken when all of them are
 sub(L,'return}fetch(r).then(s=>s.blob()).then(s=>createImageBitmap(s,','return}tqAll.push(fetch(r).then(s=>s.blob()).then(s=>createImageBitmap(s,')
 sub(L,'.then(s=>tqUp(n,s)).catch(()=>mb.load(r,s=>{n.image=s.image,n.flipY=e,n.needsUpdate=!0}))};','.then(s=>tqUp(n,s)).catch(()=>mb.load(r,s=>{n.image=s.image,n.flipY=e,n.needsUpdate=!0})))};')
-sub(L,'.then(()=>tqSend(tqTex(I))).catch(ft=>console.error(ft)).then(O)','.then(()=>tqSend(tqTex(I))).then(()=>tqFree?tqLine:0).catch(ft=>console.error(ft)).then(O)')
+sub(L,'.then(()=>tqSend(tqTex(I))).catch(ft=>console.error(ft)).then(O)','.then(()=>tqSend(tqTex(I))).then(()=>tqFree?Promise.race([Promise.all(tqAll).then(()=>tqLine),new Promise(z=>setTimeout(z,25e3))]):0).catch(ft=>console.error(ft)).then(O)')
 sub(L,'l("warm:start");await Promise.all(tqA);try{','l("warm:start");await Promise.all(tqA);await Promise.race([Promise.all(tqAll),new Promise(z=>setTimeout(z,2e4))]);try{')
 # the shader of the pass through the window was built last of all, after the slot machine and the wheel: whoever scrolled before that stood still for 75 to 240 ms at the first window
 sub(L,'tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{})})','tqWarm(tqQuads([ye.material]),PE,null,null).catch(()=>{}),tqWarm(tqQuads([q.material]),PE,null,A.renderTarget1).catch(()=>{})})')
-s=rd('lamplight/index.html'); wr('lamplight/index.html',re.sub(r'lamplight\.js\?v=\d+','lamplight.js?v=5',s))
+s=rd('lamplight/index.html'); wr('lamplight/index.html',re.sub(r'lamplight\.js\?v=\d+','lamplight.js?v=6',s))
 
 # ---- the other projects with large pictures: two strips a frame. tqSwap is for a texture that may be on screen before its picture is there ----
 HEAD='/* a picture goes to the video card in strips'
