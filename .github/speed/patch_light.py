@@ -87,7 +87,7 @@ html.hz .hero{z-index:195;clip-path:none!important}html.hz .crow .pic:after{cont
 HZ_JS = r"""/* speed: .github/speed/patch_light.py */
 !function(){var W=window,D=document,root=D.documentElement,bg=D.querySelector("body>.bg"),f=D.getElementById("fluid"),nav=D.getElementById("nav"),top=D.getElementById("top"),inner=D.querySelector(".hero-inner"),cta=D.querySelector(".hero-cta"),sub=D.querySelector(".hero-sub"),q=0,on=0,O,F,C,FR,T,B,L,R,sw,w=0,h=0,gain=0,p3=matchMedia("(color-gamut:p3)"),st={};
 W.__navS=function(r,u,p){return p};
-if(!bg||!f||!nav||!top||!inner||!("filter"in CanvasRenderingContext2D.prototype)||!("roundRect"in CanvasRenderingContext2D.prototype)||/[?&]frame=old\b/.test(location.search)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+if(!bg||!f||!nav||!top||!inner||!(W.chrome||/Chrome\//.test(navigator.userAgent))||!("filter"in CanvasRenderingContext2D.prototype)||!("roundRect"in CanvasRenderingContext2D.prototype)||/[?&]frame=old\b/.test(location.search)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
 function soft(){return/^(software|no hardware)/.test(W.__tqFlat||"")}
 function cv(c,a){var e=D.createElement("canvas");e.className=c;e.__lgChk=1;e.setAttribute("aria-hidden","true");return e.getContext("2d",{alpha:!!a,colorSpace:p3.matches?"display-p3":"srgb"})}
 function el(t,c,p){var e=D.createElement(t);e.className=c;e.__lgChk=1;p.appendChild(e);return e}
