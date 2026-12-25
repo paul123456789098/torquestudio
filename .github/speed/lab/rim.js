@@ -1,0 +1,7 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,port,path,y,out,x0,y0,w,h]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:1512,height:827}})).newPage();p.setDefaultTimeout(60000);
+await p.addInitScript(()=>{/*IDLE*/window.requestIdleCallback=f=>setTimeout(()=>f({timeRemaining:()=>50,didTimeout:false}),0);for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+path,{waitUntil:'load'});await p.waitForTimeout(5000);
+await p.evaluate(()=>{const c=[...document.querySelectorAll('button')].find(x=>/necessary/i.test(x.textContent));c&&c.click()});await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),+y);
+let n=0;for(let i=0;i<14;i++){await p.waitForTimeout(1000);n=await p.evaluate(()=>[document.querySelectorAll('.lgx-css').length,document.querySelectorAll('.lgx-on').length,document.querySelectorAll('main .pl').length]);if(n[0]>8)break}
+await p.waitForTimeout(1500);console.log(port,n.join('/'));await p.screenshot({path:out,clip:{x:+x0,y:+y0,width:+w,height:+h}});await b.close()})();

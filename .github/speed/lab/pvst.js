@@ -1,6 +1,6 @@
 const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,port,out]=process.argv;
 (async()=>{const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:1512,height:827}})).newPage();
-await p.addInitScript(()=>{for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.addInitScript(()=>{/*IDLE*/window.requestIdleCallback=f=>setTimeout(()=>f({timeRemaining:()=>50,didTimeout:false}),0);for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
 await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+'/?glass=full',{waitUntil:'load'});await p.waitForTimeout(6000);
 await p.evaluate(()=>{const c=[...document.querySelectorAll('button')].find(x=>/necessary/i.test(x.textContent));c&&c.click()});
 await p.evaluate(async()=>{for(let i=1;i<=6;i++){scrollTo({top:3700*i/6,behavior:'instant'});await new Promise(r=>requestAnimationFrame(r))}});await p.waitForTimeout(4500);
