@@ -1,0 +1,8 @@
+// other modes: node modes.js <port> <out> <mode: flat|rm|nogl|plain>
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,port,out,mode]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'].concat(mode==='nogl'?['--disable-gpu','--disable-software-rasterizer','--disable-webgl','--disable-webgl2']:[])});const p=await (await b.newContext({viewport:{width:1512,height:827},reducedMotion:mode==='rm'?'reduce':'no-preference'})).newPage();const er=[];p.on('pageerror',e=>er.push(String(e).slice(0,220)));
+if(mode!=='nogl')await p.addInitScript(()=>{for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+'/?glass='+(mode==='flat'?'flat':'full'),{waitUntil:'load'});await p.waitForTimeout(5500);
+await p.evaluate(()=>{const c=[...document.querySelectorAll('button')].find(x=>/necessary/i.test(x.textContent));c&&c.click()});
+for(const y of [0,218,900,3700,8300]){await p.evaluate(async y=>{const a=scrollY;for(let i=1;i<=5;i++){scrollTo({top:a+(y-a)*i/5,behavior:'instant'});await new Promise(r=>requestAnimationFrame(r))}},y);await p.waitForTimeout(1500);await p.screenshot({path:`${out}-${mode}-${y}.png`})}
+console.log(port,mode,await p.evaluate(()=>document.documentElement.className+' | flat '+window.__tqFlat),'errors',er.slice(0,4));await b.close()})();

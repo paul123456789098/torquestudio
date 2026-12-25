@@ -1,0 +1,7 @@
+// the first screen while it is being scrolled away, two builds in one window size: node herocmp.js <W> <H> <dpr> <y,y,y> <out>
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,W,H,D,ys,out]=process.argv;
+(async()=>{for(const [k,port] of [['old',8650],['new',8651]].filter(x=>!process.env.ONLY||x[0]===process.env.ONLY)){const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:+W,height:+H},deviceScaleFactor:+D})).newPage();
+await p.addInitScript(()=>{for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+'/',{waitUntil:'load'});await p.waitForTimeout(6500);
+for(const y of ys.split(',')){await p.evaluate(async y=>{const a=scrollY;for(let i=1;i<=8;i++){scrollTo({top:a+(y-a)*i/8,behavior:'instant'});await new Promise(r=>requestAnimationFrame(r))}},+y);await p.waitForTimeout(1200);await p.screenshot({path:`${out}-${k}-${y}.png`}).catch(e=>console.log('shot',String(e).slice(0,80)))}
+console.log(k,await p.evaluate(()=>JSON.stringify({y:scrollY,flat:window.__tqFlat||''})));await b.close()}})();

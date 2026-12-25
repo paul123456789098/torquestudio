@@ -1,0 +1,8 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,port]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:1512,height:827}})).newPage();p.on('pageerror',e=>console.log('ERR',String(e).slice(0,300)));
+await p.addInitScript(()=>{for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+'/?glass=full',{waitUntil:'load'});await p.waitForTimeout(6000);
+await p.evaluate(()=>{const c=[...document.querySelectorAll('button')].find(x=>/necessary/i.test(x.textContent));c&&c.click()});
+await p.evaluate(async()=>{for(let y=0;y<=3700;y+=100){scrollTo({top:y,behavior:'instant'});await new Promise(r=>requestAnimationFrame(r))}});
+for(const t of [300,700,1500,3000]){await p.waitForTimeout(t);console.log(t,await p.evaluate(()=>JSON.stringify({n:window.__pic(),pics:document.querySelectorAll('.pic').length,cards:[...document.querySelectorAll('.crow.sl')].map(c=>{const g=c.querySelector('.sl-glass'),m=c.querySelector('.sl-img'),s=c.querySelector('.sl-sh');return (g.previousElementSibling&&g.previousElementSibling.className)+' img:'+(m.style.backgroundImage?1:0)+' tr:'+getComputedStyle(m).transform.slice(0,30)+' sh:'+getComputedStyle(s).opacity+' rim:'+g.className.replace(/sl-glass|lgx-on/g,'').trim()}).slice(0,4)})))}
+await b.close()})();

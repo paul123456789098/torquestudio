@@ -1,0 +1,15 @@
+// switch All -> iGaming -> All and menu anchors: node swt.js <port> <out>
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const [,,port,out]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:1512,height:827}})).newPage();const er=[];p.on('pageerror',e=>er.push(String(e).slice(0,220)));
+await p.addInitScript(()=>{for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());await p.goto('http://127.0.0.1:'+port+'/?glass=full',{waitUntil:'load'});await p.waitForTimeout(5500);
+await p.evaluate(()=>{const c=[...document.querySelectorAll('button')].find(x=>/necessary/i.test(x.textContent));c&&c.click()});await p.waitForTimeout(600);let n=0;const shot=async()=>p.screenshot({path:`${out}-${String(n++).padStart(2,'0')}.png`}).catch(e=>console.log(String(e).slice(0,80)));
+const st=()=>p.evaluate(()=>location.pathname+' y'+Math.round(scrollY)+' | '+document.documentElement.className.slice(0,80)+' | hfr '+(document.querySelector('.hfr')?getComputedStyle(document.querySelector('.hfr')).display:'none'));
+const click=async t=>{const r=await p.evaluate(t=>{const e=[...document.querySelectorAll('.tqsw a')].filter(x=>x.textContent.trim()===t&&x.checkVisibility()).pop();if(!e)return null;const z=e.getBoundingClientRect();return[z.left+z.width/2,z.top+z.height/2]},t);console.log(t,r&&r.map(Math.round).join());r&&await p.mouse.click(r[0],r[1])};
+const until=async(re,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(re.test(await p.evaluate(()=>location.pathname)))return Date.now()-t;await p.waitForTimeout(150)}return -1};
+p.setDefaultTimeout(9000);
+if(process.argv[4]==='menu'){for(const h of ['Services','Pricing','FAQ']){await p.evaluate(h=>{const a=[...document.querySelectorAll('#nav a')].find(x=>x.textContent.trim()===h);a.click()},h);await p.waitForTimeout(4500);await shot();console.log(h,await st())}}
+else{p.on('console',m=>/TQ|done|FAIL|\[sw/.test(m.text())&&console.log('  >',m.text().slice(0,200)));
+await p.evaluate(()=>[...document.querySelectorAll('.tqsw a')].filter(x=>x.textContent.trim()==='iGaming').pop().click());console.log('igaming after',await until(/igaming/,40000));await p.waitForTimeout(1500);console.log(await st());
+for(const f of p.frames())await f.evaluate(()=>{const e=[...document.querySelectorAll('.tqsw a')].filter(x=>x.textContent.trim()==='All'&&window!==top).pop();e&&e.click()}).catch(()=>{});console.log('all after',await until(/^\/$/,30000));for(let i=0;i<2;i++){await p.waitForTimeout(1500);await shot()}console.log(await st())}
+console.log(port,'errors',er.slice(0,5));await b.close()})();
