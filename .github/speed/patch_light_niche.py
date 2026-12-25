@@ -68,7 +68,7 @@ l.forEach(function(z){var o=z[0],r=z[1],k=z[2]?r.width/z[2]:1,c=o.x.canvas;if(!r
 if(pill){fill(NP);css(NP.x.canvas,"transform","translate(-17px,-15px)")}css(C.canvas,"opacity",pill?Math.max(0,Math.min(1,(e-20)/100)).toFixed(2):"0")}
 function fill(o){var s=sat.canvas,c=o.x.canvas;if(o.n===ver)return;o.n=ver;if(c.width!==s.width||c.height!==s.height){c.width=s.width;c.height=s.height}o.x.drawImage(s,0,0);css(c,"width",w+"px");css(c,"height",h+"px")}
 /* the picture of the background, a quarter of its size; asked for right after the 3D has been drawn */
-W.__glc=function(g){if(!wide()||!(g.width>2)||W.__tqFlat)return;if(!nz){nz=1;raw=cv("");sat=cv("");C=cv("hcv");D.body.appendChild(C.canvas);root.classList.add("nz");nav.__nz&&["webkitBackdropFilter","backdropFilter"].forEach(function(k){css(nav,k,"none")});[].forEach.call(D.querySelectorAll(".lgx-on"),function(t){t.__lgk!=="skip"&&(t.__lgk=null)});W.LGX&&W.LGX.lite();plates()}
+W.__glc=function(g){if(!wide()||!(g.width>2)||/^(software|no hardware)/.test(W.__tqFlat||""))return;if(!nz){nz=1;raw=cv("");sat=cv("");C=cv("hcv");D.body.appendChild(C.canvas);root.classList.add("nz");nav.__nz&&["webkitBackdropFilter","backdropFilter"].forEach(function(k){css(nav,k,"none")});[].forEach.call(D.querySelectorAll(".lgx-on"),function(t){t.__lgk!=="skip"&&(t.__lgk=null)});W.LGX&&W.LGX.lite();plates()}
 if(!use())return;var n=performance.now();if(ver&&n-last<28)return;last=n;var a=Math.ceil(innerWidth/4),b=Math.ceil(innerHeight/4),i,z,t;w=innerWidth;h=innerHeight;if(raw.canvas.width!==a||raw.canvas.height!==b){raw.canvas.width=sat.canvas.width=C.canvas.width=a;raw.canvas.height=sat.canvas.height=b;C.canvas.height=30;css(C.canvas,"height","120px")}
 raw.drawImage(g,0,0,a,b);sat.filter="saturate(1.4)";sat.drawImage(raw.canvas,0,0);sat.filter="blur(3.5px) saturate(1.4)";sat.drawImage(raw.canvas,0,0);ver++;
 z=C;z.globalCompositeOperation="copy";z.drawImage(raw.canvas,0,0);t=z.createLinearGradient(0,85/4,0,106/4);for(i=0;i<=8;i++){var x=i/8;t.addColorStop(x,"rgba(0,0,0,"+(1-x*x*(3-2*x)).toFixed(3)+")")}z.globalCompositeOperation="destination-in";z.fillStyle=t;z.fillRect(0,0,a,30);hang()};
@@ -94,6 +94,8 @@ for page in ['design-for-igaming', 'design-for-saas']:
     h.s = h.s[:j] + JS + h.s[j:]
     h.rep('u||l(u=o[s]="lgx"+ ++a,r,i,n,e),t.style.setProperty(', 'u||l(u=o[s]="lgx"+ ++a,r,i,n,e);if(window.__rimOnly&&window.__rimOnly(t,u))return;t.style.setProperty(', 'N3 lens')
     h.rep('for(;u.length&&t.timeRemaining()>4;){var e=u.shift();', 'for(var _k=0;u.length&&(t.timeRemaining()>4||t.didTimeout&&!_k);_k=1){var e=u.shift();', 'N3 lens queue')
+    # a laptop under 20% of battery (Chrome holds every page at 30 frames a second) was taken for a slow computer and lost its glass
+    h.rep('function flat(why,keep){if(window.__tqFlat)return;', 'function flat(why,keep){if(window.__tqFlat||/^(frames|slow taps)/.test(why)&&D.classList.contains("nz"))return;', 'N3 battery')
     h.save()
     out.append(page + ' app.js?v=' + ver)
 print('\n'.join(out))

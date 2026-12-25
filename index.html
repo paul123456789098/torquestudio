@@ -808,7 +808,7 @@ function lite(){if(window.__lgxLite)return;window.__lgxLite=1;window.LGX&&LGX.li
 function strip(v){return"none"}
 function sel(s){s=s.trim();return/^(html|:root)\b/.test(s)?s.replace(/^(html|:root)/,"html.tq-flat"):"html.tq-flat "+s}
 function walk(rs,acc){for(var i=0;i<rs.length;i++){var r=rs[i],a;try{if(r.selectorText!=null&&r.style){var v=r.style.getPropertyValue("backdrop-filter")||r.style.getPropertyValue("-webkit-backdrop-filter");if(v&&/blur|url/.test(v)){v=strip(v);var ss=r.selectorText.split(",").filter(function(x){return!/(^|\s|[>+~])(#nav|header)\b|\.nav(?![-\w])/.test(x)});ss.length&&acc.push(ss.map(sel).join(",")+"{-webkit-backdrop-filter:"+v+"!important;backdrop-filter:"+v+"!important}")}}else if(r.cssRules&&r.conditionText!=null){a=[];walk(r.cssRules,a);a.length&&acc.push((r.type===12?"@supports ":"@media ")+r.conditionText+"{"+a.join("")+"}")}}catch(e){}}}
-function flat(why,keep){if(window.__tqFlat)return;window.__tqFlat=why;lite();var acc=[];for(var i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,acc)}catch(e){}}
+function flat(why,keep){if(window.__tqFlat||/^(frames|slow taps)/.test(why)&&D.classList.contains("hz"))return;window.__tqFlat=why;lite();var acc=[];for(var i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,acc)}catch(e){}}
 acc.push("html.tq-flat [style*=backdrop-filter]:not(#nav){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}");
 var st=document.createElement("style");st.id="tqFlat";st.textContent=acc.join("\n");document.head.appendChild(st);D.classList.add("tq-flat");
 tag("flat "+why)}

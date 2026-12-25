@@ -146,6 +146,8 @@ h.rep('n.setTransform(s,0,0,s,-X*s,-Y*s);z=n.createLinearGradient(0,0,0,O);z.add
 h.rep('new MutationObserver(function(){if(o.card.classList.contains("on"))off(o,1e9);', 'new MutationObserver(function(){if(root.classList.contains("hz"))return;if(o.card.classList.contains("on"))off(o,1e9);', 'G1 open card')
 h.rep('hn=rn=0;heroOff();L.forEach(function(o){off(o)})', 'hn=rn=0;heroOff();L.forEach(function(o){o.card&&!W.__tqFlat&&root.classList.contains("hz")||off(o)})', 'G1 covers stay while a project is open')
 h.rep('function heroCan(){return!hero&&', 'function heroCan(){return!1&&!hero&&', 'G1 first screen pictures')
+# the flat mode takes live glass away from a slow computer; here there is none left to take, and a laptop under 20% of battery (Chrome holds every page at 30 frames) was taken for a slow one
+h.rep('function flat(why,keep){if(window.__tqFlat)return;', 'function flat(why,keep){if(window.__tqFlat||/^(frames|slow taps)/.test(why)&&D.classList.contains("hz"))return;', 'G1 battery')
 # R1 ring
 h.rep('e.style.opacity=s.toFixed(2),e.style.zIndex=Math.round(o+1e3),e.style.filter=o<0?"brightness(.55) saturate(.75) blur("+(-o/y*2).toFixed(1)+"px)":"",', 'e.style.opacity=(document.documentElement.classList.contains("hz")?s*(o<0?Math.max(.6,1+2*o/y):1):s).toFixed(2),e.style.zIndex=Math.round(o+1e3),e.style.filter=o<0&&!document.documentElement.classList.contains("hz")?"brightness(.55) saturate(.75) blur("+(-o/y*2).toFixed(1)+"px)":"",', 'R1 depth')
 sw = File('lp/switch.js')
