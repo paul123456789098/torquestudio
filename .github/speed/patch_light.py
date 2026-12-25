@@ -7,10 +7,17 @@ A constant load of 72% of what the card can do holds 120 there for 45 seconds, s
   T2  60 pictures a second at most, also while one material turns into another (that was 120, with two letters at once); crystal and ice 30
   T3  fire, crystal and ice are worked out at 1.5 points per pixel instead of 2 and enlarged with the light of the picture
   W1  cards of "Why us": no live glass behind them (behind them there is only the soft background)
-  W2  only the front card's icon plays; the blurred ones wait for their turn"""
+  W2  only the front card's icon plays; the blurred ones wait for their turn
+  B1  the page background is one plain picture: light, shade at the edges and frame colour are put together in a small canvas when the light moves (24 a second,
+      never during a scroll); the noise is a still sheet of dots on top. There were two full-window groups with a blend mode, a colour filter and a mask
+  F1  the frame of the first screen is four small still pieces that only move (it was a window-sized box repainted at every step of a scroll)
+  F2  the first screen leaves with the lower edge of the frame and dissolves under the menu. It used to turn half transparent as a whole, be cut by the frame
+      and be crossed by the switch, and stayed so wherever the scroll stopped
+  G1  the switch, the sound button and the pill of the hint stand over the bare background: their rim is drawn, there is no live lens under them
+  ?frame=old brings the former first screen back (for comparison)"""
 import hashlib, os, re, sys
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+ROOT = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 
 class File:
@@ -44,13 +51,72 @@ a.rep('var o=new W;a.getDrawingBufferSize(o),(!b.rt', 'var o=new W;a.getDrawingB
 a.rep('function Wa(){', 'function tqSc(v){var k=innerWidth>880&&a.getPixelRatio()>1.6?1.5/a.getPixelRatio():1;k<1&&v.set(Math.round(v.x*k),Math.round(v.y*k))}function Wa(){', 'T3 scale')
 
 # W1 cards
-h.rep('</style>\n</head>', '</style>\n<style id="spd-light">@media(min-width:901px){html .why-slide.glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}</style>\n</head>', 'W1')
+h.rep('</style>\n</head>', '</style>\n<style id="spd-light">@media(min-width:901px){html .why-slide.glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.why-slide:after{will-change:opacity}}@media(min-width:881px){html.hz body>.tqsw.lgx-css{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.lgx-ready .snd.lgx-css{box-shadow:0 22px 48px -26px #000000a6,0 2px 8px -3px #0000004d!important}}</style>\n</head>', 'W1')
 # W2 icons
 h.rep('window.__vcL.forEach(function(o){if(o.vis&&(any=!0,', 'window.__vcL.forEach(function(o){if(o.vis&&o.i>=0&&innerWidth>900&&(o.sl===void 0&&(o.sl=o.c.closest(".why-slide")),o.sl)&&o.sl.classList.contains("back")){any=!0;o.v.paused||(o.v.pause(),o.v.__lastPlay=0);return}if(o.vis&&(any=!0,', 'W2')
+
+# B1, F1, F2: the first screen and the background
+HZ_CSS = r"""html.hz .bg>.mesh,html.hz .bg>.vignette{display:none!important}html.hz #fluid{visibility:hidden}html.hz .bg>.grain{mix-blend-mode:normal;opacity:1;background-image:var(--gr,none);display:block}
+.bgo{position:absolute;left:0;top:0;width:100%;height:100%;display:block}.bgf{position:absolute;left:16px;right:16px;top:14px;border-radius:48px;overflow:hidden;contain:strict}.bgf canvas{position:absolute;left:-16px;top:-14px;display:block}
+.hcv{position:fixed;left:0;top:0;width:100%;height:150px;z-index:196;pointer-events:none;will-change:opacity}
+.hfr{position:fixed;left:16px;right:16px;top:14px;height:0;z-index:197;pointer-events:none;will-change:opacity,translate}.hfr>i{position:absolute;overflow:hidden;will-change:transform}.hfr b{position:absolute;box-sizing:border-box;height:300px;border:1px solid transparent;border-radius:48px;box-shadow:0 1px #ffffff38 inset,0 -1px #ffffff0d inset,0 44px 90px -58px #0009}html.lgx-ready .hfr b{box-shadow:inset 1.2px 1.2px 0 -.2px #ffffff4d,inset -1px -1px 0 -.2px #ffffff1c,0 22px 48px -26px #000000a6}
+.hfr .t{left:-24px;right:-24px;top:-10px;height:98px}.hfr .t b{left:24px;right:24px;top:10px}.hfr .d{left:-24px;right:-24px;top:-88px;height:158px}.hfr .d b{left:24px;right:24px;bottom:70px}.hfr .l,.hfr .r{top:88px;width:34px;height:100px;transform-origin:0 0}.hfr .l{left:-24px}.hfr .r{right:-24px}.hfr .l b{left:24px;width:300px;top:-100px}.hfr .r b{right:24px;width:300px;top:-100px}
+html.hz .hero{z-index:195;clip-path:none!important}html.hz #nav:not(.pill){box-shadow:none!important}html.hz .hero-cta,html.hz .hero-sub{will-change:opacity}
+@media(max-width:880px){.bgo,.bgf,.hcv,.hfr{display:none!important}html.hz #fluid{visibility:visible}}"""
+
+HZ_JS = r"""/* speed: .github/speed/patch_light.py */
+!function(){var W=window,D=document,root=D.documentElement,bg=D.querySelector("body>.bg"),f=D.getElementById("fluid"),nav=D.getElementById("nav"),top=D.getElementById("top"),inner=D.querySelector(".hero-inner"),cta=D.querySelector(".hero-cta"),sub=D.querySelector(".hero-sub"),q=0,on=0,O,F,C,FR,T,B,L,R,sw,w=0,h=0,gain=0,p3=matchMedia("(color-gamut:p3)"),st={};
+W.__navS=function(r,u,p){return p};
+if(!bg||!f||!nav||!top||!inner||!("filter"in CanvasRenderingContext2D.prototype)||!("roundRect"in CanvasRenderingContext2D.prototype)||/[?&]frame=old\b/.test(location.search)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+function soft(){return/^(software|no hardware)/.test(W.__tqFlat||"")}
+function cv(c,a){var e=D.createElement("canvas");e.className=c;e.__lgChk=1;e.setAttribute("aria-hidden","true");return e.getContext("2d",{alpha:!!a,colorSpace:p3.matches?"display-p3":"srgb"})}
+function el(t,c,p){var e=D.createElement(t);e.className=c;e.__lgChk=1;p.appendChild(e);return e}
+function css(e,k,v){var n=k+(e.__hz||(e.__hz=++q));if(st[n]!==v){st[n]=v;e.style[k]=v}}
+/* the noise of the page as still black dots: the same brightness steps, no blend mode */
+function noise(u){var i=new Image;if(!u)return;i.onload=function(){try{var n=160*Math.min(2,Math.max(1,Math.round(W.devicePixelRatio||1))),c=D.createElement("canvas"),x,d,v=new Float32Array(n*n),k,a,M=0,s;c.width=c.height=n;x=c.getContext("2d",{willReadFrequently:!0});x.drawImage(i,0,0,n,n);d=x.getImageData(0,0,n,n);a=d.data;for(k=0;k<v.length;k++){v[k]=.1*.8*a[4*k+3]/255*(2*(a[4*k]+a[4*k+1]+a[4*k+2])/765-1)}s=v.slice().sort();M=Math.max(0,s[Math.floor(.995*(s.length-1))]);for(k=0;k<v.length;k++){a[4*k]=a[4*k+1]=a[4*k+2]=0;a[4*k+3]=Math.round(255*Math.max(0,(M-v[k])/(1+M)))}x.putImageData(d,0,0);root.style.setProperty("--gr","url("+c.toDataURL()+")");gain=M;W.__fluidRe&&on&&fresh()}catch(e){}};i.src=u[1]}
+/* light + shade at the edges, the same inside the frame with its colour, and the strip that covers what goes under the menu */
+function paint(e){var x=O,a=e.width,b=e.height,c=x.canvas,k=a/w,z,g,y=150;if(c.width!==a||c.height!==b){c.width=F.canvas.width=a;c.height=F.canvas.height=b;C.canvas.width=a;C.canvas.height=Math.ceil(y*k)}
+x.globalCompositeOperation="source-over";x.globalAlpha=1;x.drawImage(e,0,0);if(gain){x.globalCompositeOperation="lighter";x.globalAlpha=gain;x.drawImage(e,0,0);x.globalCompositeOperation="source-over";x.globalAlpha=1}
+x.setTransform(1.25*a,0,0,.95*b,.5*a,.3*b);g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(.36,"rgba(7,5,4,0)");g.addColorStop(.72,"rgba(7,5,4,.5)");g.addColorStop(1,"rgba(7,5,4,.92)");x.fillStyle=g;x.fillRect(-9,-9,18,18);x.setTransform(1,0,0,1,0,0);
+if(!(on&1))return;F.filter="saturate(1.4)";F.drawImage(c,0,0);F.filter="none";
+z=C;z.globalCompositeOperation="copy";z.drawImage(c,0,0);z.save();z.beginPath();z.roundRect(16*k,14*k,a-32*k,(h-34)*k,48*k);z.clip();z.globalCompositeOperation="source-over";z.drawImage(F.canvas,0,0);z.restore();g=z.createLinearGradient(0,0,0,y*k);[[0,1],[.6,1],[.7,.9],[.8,.62],[.9,.25],[1,0]].forEach(function(t){g.addColorStop(t[0],"rgba(0,0,0,"+t[1]+")")});z.globalCompositeOperation="destination-in";z.fillStyle=g;z.fillRect(0,0,a,y*k+1)}
+function fresh(){W.__fluidRe();paint(f)}
+function size(){w=bg.clientWidth;h=bg.clientHeight;css(F.canvas,"width",w+"px");css(F.canvas,"height",h+"px")}
+function start(){O=cv("bgo");var n=D.createElement("div");n.className="bgf";n.__lgChk=1;F=cv("");if(!O||!F||!(C=cv("hcv",1)))return O=null;n.appendChild(F.canvas);var g=bg.querySelector(".grain");bg.insertBefore(O.canvas,g);bg.insertBefore(n,g);F.b=n;D.body.appendChild(C.canvas);FR=el("div","hfr",D.body);FR.setAttribute("aria-hidden","true");T=el("i","t",FR);L=el("i","l",FR);R=el("i","r",FR);B=el("i","d",FR);[T,L,R,B].forEach(function(e){el("b","",e)});n=/url\("?(.*?)"?\)$/.exec(getComputedStyle(g).backgroundImage);root.classList.add("hz");noise(n);return 1}
+W.__bgCopy=function(e){if(W.innerWidth<=880||soft()||!(e.width>2))return;if(!O){if(W.__hzOff||!start())return void(W.__hzOff=1);on=2;size();paint(e);W.__navO&&(nav.__k="",W.__navO());return}if(w!==bg.clientWidth||h!==bg.clientHeight)size();paint(e)};
+/* r: how far the frame has closed into the menu bar (0..1), y: the scroll */
+W.__hz=function(r,y,hk){if(!O||W.innerWidth<=880||soft()||!W.__fluidRe)return 0;var H=innerHeight,d=H-34,s=(d-72)*r,u=d-s,pill=r>.85,g=pill?W.__navGlass||"blur(18px) saturate(1.3)":"none",m=y-s,o,vis;if(w!==bg.clientWidth||h!==bg.clientHeight)size();
+css(nav,"height",(pill?u.toFixed(1):72)+"px");nav.classList.toggle("pill",pill);css(nav,"webkitBackdropFilter",g);css(nav,"backdropFilter",g);W.__navSat=pill?null:"saturate(1.4)";
+vis=pill?"none":"block";css(F.b,"display",vis);css(FR,"display",vis);css(C.canvas,"display",pill||s<1?"none":"block");if(pill)on=2;else{if(on===2){on=3;fresh()}css(F.b,"height",u.toFixed(1)+"px");css(B,"transform","translateY("+u.toFixed(1)+"px)");css(L,"transform",o="scaleY("+Math.max(0,(u-176)/100).toFixed(4)+")");css(R,"transform",o);css(C.canvas,"opacity",Math.min(1,s/36).toFixed(2))}
+hk(r);css(top,"marginBottom","");css(top,"clipPath","none");top.classList.toggle("hero-off",r>.74);
+o=pill?0:Math.max(0,Math.min(1,(.8-r)/.14));css(inner,"transform",y?"translateY("+m.toFixed(1)+"px)":"none");css(inner,"opacity","1");css(inner,"visibility",pill?"hidden":"");[cta,sub].forEach(function(e){e&&css(e,"opacity",o.toFixed(3))});
+sw||(sw=D.querySelector("body>.tqsw"));if(sw&&sw.parentNode===D.body){css(sw,"translate",pill?"":"0 "+m.toFixed(1)+"px");css(sw,"opacity",o.toFixed(3));css(sw,"pointerEvents",o<.5?"none":"")}
+W.__tqCut=.62*H*.54;return 1};
+/* a narrow window goes back to the layout of a phone */
+addEventListener("resize",function(){if(O&&W.innerWidth<=880){st={};[inner,cta,sub,sw].forEach(function(e){if(e){e.style.opacity=e.style.transform=e.style.visibility=e.style.translate=e.style.pointerEvents=""}})}});
+p3.addEventListener&&p3.addEventListener("change",function(){location.reload})}();"""
+i = h.s.index('<script id="spd-frame">'); j = h.s.index('</script>', i)
+h.s = h.s[:i] + '<script id="spd-frame">' + HZ_JS + h.s[j:]
+h.rep('</style>\n</head>', HZ_CSS + '</style>\n</head>', 'HZ css')
+h.rep('s.__k=K;t&&t.offsetHeight;var c=s.getBoundingClientRect()', 's.__k=K;if(t&&window.__hz&&window.__hz(r,window.pageYOffset||0,__hk)){i=!1;return}t&&t.offsetHeight;var c=s.getBoundingClientRect()', 'HZ scroll')
+# G1 plates over the bare background: drawn rim, no lens
+h.rep('if(e.offsetWidth*n>4e4)return i.skip=!0,i;', 'if(e.offsetWidth*n>4e4||e.matches(".tqsw,.snd"))return i.skip=!0,i;', 'G1 lens')
+h.rep('function heroCan(){return!hero&&', 'function heroCan(){return!1&&!hero&&', 'G1 first screen pictures')
+sw = File('lp/switch.js')
+sw.rep("function chrome(){return all('header.nav').slice(0,1)}\n", "function chrome(){return all('header.nav').slice(0,1).concat(all('body>.hfr'))}\n", 'F1 with the menu')
+sw.save()
 
 a.save()
 ver = hashlib.sha256(a.s.encode()).hexdigest()[:8]
 h.s, n = re.subn(r'app\.js\?v=[0-9a-f]+', 'app.js?v=' + ver, h.s)
 assert n >= 1
+sv = hashlib.sha256(sw.s.encode()).hexdigest()[:8]
 h.save()
-print('app.js?v=' + ver)
+print('app.js?v=' + ver, 'switch.js?v=' + sv)
+for q in ['index.html'] + [os.path.join(d, n) for d, _, ns in os.walk(ROOT) for n in ns if n.endswith('.html') and '.github' not in d and os.sep + '.git' not in d]:
+    q = os.path.join(ROOT, os.path.relpath(q, ROOT)) if os.path.isabs(q) else os.path.join(ROOT, q)
+    t = open(q, encoding='utf-8', newline='').read()
+    z = re.sub(r'(lp/switch\.js\?v=)[0-9a-f]+', r'\g<1>' + sv, t)
+    if z != t:
+        open(q, 'w', encoding='utf-8', newline='').write(z)
+        print('  switch version in', os.path.relpath(q, ROOT))

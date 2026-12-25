@@ -165,7 +165,7 @@ function home(){var cvs=doc.getElementById('heroLogo3d'),comp=doc.getElementById
  function words(){if(!comp)return[];var r=comp.getBoundingClientRect(),c=r.left+r.width/2;return all('.hero-title .w',comp).sort(function(a,b){var p=a.getBoundingClientRect(),s=b.getBoundingClientRect();return Math.abs(p.left+p.width/2-c)-Math.abs(s.left+s.width/2-c)})}
  function lines(){return all('.hero-hint').concat(all('.hero-foot'))}
  function light(){return all('body>.bg,.hero-media')}
- function chrome(){return all('header.nav').slice(0,1)}
+ function chrome(){return all('header.nav').slice(0,1).concat(all('body>.hfr'))}
  function ready3(){return new Promise(function(res){var n=0;(function f(){if(q3()||(comp&&/no3d/.test(comp.className)&&n>40)||n>360)return res(q3());n++;requestAnimationFrame(f)})()})}
  function yawOf(q){var V=q.position.constructor;q.updateMatrixWorld(true);var n=q.getWorldDirection(new V());return Math.atan2(n.x,n.z)}
  function ctr(){if(!cvs)return null;var r=cvs.getBoundingClientRect();return r.width?[r.left+r.width/2,r.top+r.height/2]:null}
