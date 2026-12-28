@@ -2,14 +2,15 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <header id="top">
   <a class="logo" href="#hero" aria-label="LuckyStreak, back to top"><img src="@logo" alt="LuckyStreak" width="420" height="278"></a>
-  <nav aria-label="Main"><a href="#live">Live dealer</a><a href="#connect">LuckyConnect</a><a href="#week">Integration</a><a href="#partners">Partners</a><a href="#faq">FAQs</a></nav>
+  <nav id="menu" aria-label="Main"><a href="#live">Live dealer</a><a href="#connect">LuckyConnect</a><a href="#week">Integration</a><a href="#partners">Partners</a><a href="#faq">FAQs</a><div class="end"><a class="cta big" href="#contact">Talk to us</a><a class="mailto" href="mailto:Hello@luckystreaklive.com">Hello@luckystreaklive.com</a></div></nav>
   <a class="cta" href="#contact">Talk to us</a>
+  <button class="mn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
 </header>
 <main>
 <section class="pin" id="hero" style="--h:3.7">
   <div class="stick">
     <div id="screen">
-      <img id="poster" src="@poster" alt="A roulette wheel of walnut and brass on a purple LuckyStreak table">
+      <picture><source media="(max-aspect-ratio:1/1)" srcset="@tallposter"><img id="poster" src="@poster" alt="A roulette wheel of walnut and brass on a purple LuckyStreak table"></picture>
       <h1>Leading casino<br>software provider</h1>
       <div class="lead"><p>Live dealer tables streamed from our studio in Riga, and 13,000+ games from 90+ providers. One secure API brings you both.</p><a class="cta big" href="#contact">Talk to us</a></div>
       <button id="spin" aria-label="Spin the wheel"></button>
@@ -23,7 +24,7 @@
     <h2 class="ink">Cover one. Or&nbsp;cover&nbsp;both.</h2>
     <p class="ink cream">We do two things. Live tables with real dealers from our own studio, and a library of everyone else’s games. <span class="hand">Put a chip on what you need.</span></p>
     <div class="bets">
-      <svg class="ink" viewBox="0 0 1400 430" preserveAspectRatio="none" aria-hidden="true"><path d="M18 418 V120 Q18 60 78 50 Q300 14 498 6 V418 Z M518 418 V5 Q700 0 882 5 V418 Z M902 418 V6 Q1100 14 1322 50 Q1382 60 1382 120 V418 Z" fill="none" stroke="#fff" stroke-width="5"/></svg>
+      <svg class="ink" viewBox="0 0 1400 430" preserveAspectRatio="none" aria-hidden="true"><path d="M18 418 V120 Q18 60 78 50 Q300 14 498 6 V418 Z M518 418 V5 Q700 0 882 5 V418 Z M902 418 V6 Q1100 14 1322 50 Q1382 60 1382 120 V418 Z" fill="none" stroke="#fff" stroke-width="5"/></svg><svg class="ink tl" viewBox="0 0 696 1020" preserveAspectRatio="none" aria-hidden="true"><path d="M5 328 V64 Q5 5 64 5 H632 Q691 5 691 64 V328 Z M5 352 H691 V668 H5 Z M5 692 H691 V956 Q691 1015 632 1015 H64 Q5 1015 5 956 Z" fill="none" stroke="#fff" stroke-width="6"/></svg>
       <button data-bet="live"><b class="ink">LIVE DEALER</b><span class="ink cream">Blackjack, baccarat and roulette, dealt by people around the clock in&nbsp;Riga.</span></button>
       <button data-bet="both"><b class="ink">BOTH</b><span class="ink cream">Through one API, on&nbsp;one&nbsp;invoice.</span></button>
       <button data-bet="connect"><b class="ink">LUCKYCONNECT</b><span class="ink cream">Slots, crash, mines and instant win from 90+ providers, kept up to&nbsp;date for&nbsp;you.</span></button>
@@ -33,11 +34,11 @@
     <h2 class="ink">Five live tables, always&nbsp;open</h2>
     <p class="ink cream">Every hand is dealt and every ball is spun in front of a camera, in real time. <span class="hand">Turn a card for the details.</span></p>
     <div class="cards">
-      <button data-card="0"><b class="ink">Blackjack</b><span class="sr">The world’s most popular casino game, dealt by hand. Professional dealers, live chat. Built for mobile first.</span></button>
-      <button data-card="1"><b class="ink">Baccarat</b><span class="sr">A slow squeeze for the last card. Side bets on every round. Built for mobile first.</span></button>
-      <button data-card="2"><b class="ink">European Roulette</b><span class="sr">Racetrack bets. Live chat with the dealer. Expert dealers, day and night.</span></button>
-      <button data-card="3"><b class="ink">Auto Roulette</b><span class="sr">A real wheel, no dealer. Up to 90 spins an hour. Voiceovers in many languages.</span></button>
-      <button data-card="4"><b class="ink">Dual Play Roulette</b><span class="sr">Real tables on the floors of Oracle and Portomaso, Malta. Online players bet beside the people in the room.</span></button>
+      <button data-card="0" style="--i:0"><b class="ink">Blackjack</b><span class="sr">The world’s most popular casino game, dealt by hand. Professional dealers, live chat. Built for mobile first.</span></button>
+      <button data-card="1" style="--i:1"><b class="ink">Baccarat</b><span class="sr">A slow squeeze for the last card. Side bets on every round. Built for mobile first.</span></button>
+      <button data-card="2" style="--i:2"><b class="ink">European Roulette</b><span class="sr">Racetrack bets. Live chat with the dealer. Expert dealers, day and night.</span></button>
+      <button data-card="3" style="--i:3"><b class="ink">Auto Roulette</b><span class="sr">A real wheel, no dealer. Up to 90 spins an hour. Voiceovers in many languages.</span></button>
+      <button data-card="4" style="--i:4"><b class="ink">Dual Play Roulette</b><span class="sr">Real tables on the floors of Oracle and Portomaso, Malta. Online players bet beside the people in the room.</span></button>
     </div>
   </section>
   <section id="yours" class="yours">
@@ -111,7 +112,7 @@
   <section id="contact" class="bet">
     <h2 class="ink">Place your&nbsp;bet</h2>
     <p class="ink cream"><span class="hand">Put a chip on everything you want to hear about.</span> We will bring the right people to the&nbsp;call.</p>
-    <div class="fields"><svg class="ink" viewBox="0 0 1352 270" preserveAspectRatio="none" aria-hidden="true"><path d="M30 6 H1322 Q1346 6 1346 30 V240 Q1346 264 1322 264 H30 Q6 264 6 240 V30 Q6 6 30 6 Z M274 6 V264 M542 6 V264 M810 6 V264 M1078 6 V264" fill="none" stroke="#fff" stroke-width="5"/></svg><svg class="ink rings" viewBox="0 0 1352 270" preserveAspectRatio="none" aria-hidden="true"><path d="M73 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M343 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M614 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M884 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M1154 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0" fill="none" stroke="#fff" stroke-width="3.4"/></svg>
+    <div class="fields"><svg class="ink" viewBox="0 0 1352 270" preserveAspectRatio="none" aria-hidden="true"><path d="M30 6 H1322 Q1346 6 1346 30 V240 Q1346 264 1322 264 H30 Q6 264 6 240 V30 Q6 6 30 6 Z M274 6 V264 M542 6 V264 M810 6 V264 M1078 6 V264" fill="none" stroke="#fff" stroke-width="5"/></svg><svg class="ink tl" viewBox="0 0 696 792" preserveAspectRatio="none" aria-hidden="true"><path d="M44 5 H652 Q691 5 691 44 V748 Q691 787 652 787 H44 Q5 787 5 748 V44 Q5 5 44 5 Z M348 5 V528 M5 264 H691 M5 528 H691" fill="none" stroke="#fff" stroke-width="6"/></svg><svg class="ink tl" viewBox="0 0 696 792" preserveAspectRatio="none" aria-hidden="true"><path d="M103 160 a73 73 0 1 0 146 0 a73 73 0 1 0 -146 0 M447 160 a73 73 0 1 0 146 0 a73 73 0 1 0 -146 0 M103 424 a73 73 0 1 0 146 0 a73 73 0 1 0 -146 0 M447 424 a73 73 0 1 0 146 0 a73 73 0 1 0 -146 0 M275 688 a73 73 0 1 0 146 0 a73 73 0 1 0 -146 0" fill="none" stroke="#fff" stroke-width="4"/></svg><svg class="ink rings" viewBox="0 0 1352 270" preserveAspectRatio="none" aria-hidden="true"><path d="M73 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M343 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M614 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M884 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0 M1154 164 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0" fill="none" stroke="#fff" stroke-width="3.4"/></svg>
       <button data-field="live" aria-pressed="false"><b class="ink">LIVE DEALER</b></button>
       <button data-field="connect" aria-pressed="false"><b class="ink">LUCKYCONNECT</b></button>
       <button data-field="smart" aria-pressed="false"><b class="ink">SMARTSTUDIO</b></button>

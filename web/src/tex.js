@@ -36,8 +36,8 @@ export async function maps(G, buf) {
 // screens, screws and seams of the camera: slope from the height in green, ink, bare metal
 export const decal = (G, img, cut = 0) => make(G, 'uniform sampler2D a; float h(vec2 u){return textureLod(a,u,0.).g;} void main(){ vec2 e=1./vec2(textureSize(a,0)); vec2 s=vec2(h(u0+e*vec2(1.,0.))-h(u0-e*vec2(1.,0.)),h(u0+e*vec2(0.,1.))-h(u0-e*vec2(0.,1.)))*.5; vec4 c=textureLod(a,u0,0.); o=vec4(.5-s*1.5,c.r,c.b); }', { a: tex(img, { ...R, mip: false }) }, img.width, { cut });
 // the photograph of the veneer the way pictures are stored anyway: light in full, colour at half size. A third of the memory
-export function lumachroma(G, img) {
-  const n = img.width, src = tex(img, { ...R, mip: false }), o = { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 8 }, a = G.rt(n, n, { ...o, format: T.RedFormat }), b = G.rt(n / 2, n / 2, { ...o, format: T.RGFormat });
+export function lumachroma(G, img, less = 1) {
+  const n = img.width / less, src = tex(img, { ...R, mip: false }), o = { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 8 }, a = G.rt(n, n, { ...o, format: T.RedFormat }), b = G.rt(n / 2, n / 2, { ...o, format: T.RGFormat });
   const M = f => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'out vec2 u0; void main(){ u0=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; in vec2 u0; out vec4 o; uniform sampler2D a; void main(){ vec3 c=textureLod(a,u0,0.).rgb; float y=dot(c,vec3(.299,.587,.114)); ' + f + ' }', uniforms: { a: { value: src } }, depthTest: false, depthWrite: false }), m = M('o=vec4(y,0.,0.,1.);'), k = M('o=vec4((c.b-y)*.564334+128./255.,(c.r-y)*.713267+128./255.,0.,1.);');
   G.pass(m, a); G.pass(k, b); m.dispose(); k.dispose(); src.dispose(); return [a.texture, b.texture];
 }

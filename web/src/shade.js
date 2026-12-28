@@ -405,9 +405,9 @@ void main(){
   if(th>0.){vec3 Nt=normalize(N*.75+(T*s0.y+B*s0.z)*.85); c=mix(c,vec3(.50,.33,.125)*(lampDiffuse(vP,Nt,0.)+ambient(Nt))*s0.w+.035*soft(vP,Nt,V,.40),th);} OUTPUT(c,a,E);
 }`;
 const SKY = /* glsl */`
-uniform sampler2D tBack; uniform vec3 uEye; uniform vec4 uTab; uniform float uDim; uniform int uBl;
+uniform sampler2D tBack; uniform vec3 uEye; uniform vec4 uTab; uniform float uDim,uTop; uniform int uBl;
 void main(){ COVERED vec3 d=normalize(vP-uCam); if(d.z<-1e-4){ float t=-uCam.z/d.z; vec2 g=uCam.xy+d.xy*t,m=vec2(.003+t*.0015); if(all(greaterThan(g,uTab.xy+m))&&all(lessThan(g,uTab.zw-m)))discard; }   // the table is in front of it here
-  vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); float B=float(uBl); vec2 S=vec2(textureSize(tBack,uBl)),x=eqUV(e)*S+(vec2(hash12(gl_FragCoord.xy),hash12(gl_FragCoord.yx+7.))-.5)*(uBl>0?.10:.55)-.5,f=fract(x); x-=f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/S,h1=(x+1.5+w3/g1)/S; vec3 k=(textureLod(tBack,h0,B).rgb*g0.x+textureLod(tBack,vec2(h1.x,h0.y),B).rgb*g1.x)*g0.y+(textureLod(tBack,vec2(h0.x,h1.y),B).rgb*g0.x+textureLod(tBack,h1,B).rgb*g1.x)*g1.y; vec3 c=decEnv(k)*uDim; OUTPUT(c,c,vec3(1.)); }`;
+  vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); float B=float(uBl); vec2 S=vec2(textureSize(tBack,uBl)),x=eqUV(e)*S+(vec2(hash12(gl_FragCoord.xy),hash12(gl_FragCoord.yx+7.))-.5)*(uBl>0?.10:.55)-.5,f=fract(x); x-=f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/S,h1=(x+1.5+w3/g1)/S; vec3 k=(textureLod(tBack,h0,B).rgb*g0.x+textureLod(tBack,vec2(h1.x,h0.y),B).rgb*g1.x)*g0.y+(textureLod(tBack,vec2(h0.x,h1.y),B).rgb*g0.x+textureLod(tBack,h1,B).rgb*g1.x)*g1.y; vec3 c=decEnv(k)*uDim*(1.-uTop*smoothstep(-.03,.075,e.z)); OUTPUT(c,c,vec3(1.)); }`;   // uTop: the tall picture looks higher, up there the softboxes stay out of it
 export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY, SHADE, METAL };
 export function mat(U, frag, def = {}, uni = {}, opt = {}) {
   const uniforms = { ...U }; for (const k in uni) uniforms[k] = { value: uni[k] };
