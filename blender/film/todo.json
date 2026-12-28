@@ -162,8 +162,7 @@
 "shot": "fin",
 "f": "0:96",
 "spp": 36,
-"dir": "fin_a",
-"crop": ".14,.86,.06,1"
+"dir": "fin_a"
 },
 {
 "shot": "fin",
