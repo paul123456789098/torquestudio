@@ -1,0 +1,7 @@
+/* copies laid out text of an element into a canvas, letter for letter, so paper that moves in 3D carries the same print as the page */
+export function domPrint(root,c,{x=0,y=0,k=1,color=null}={}){
+  c.save(); c.setTransform(k,0,0,k,-x*k,-y*k); c.textAlign='left'; c.textBaseline='alphabetic';
+  const all=[root,...root.querySelectorAll('*')]; for(const n of all){ const s=getComputedStyle(n),r=n.getBoundingClientRect(); for(const [side,a] of[['Top',0],['Bottom',1]]){ const w=parseFloat(s['border'+side+'Width']); if(w>0&&s['border'+side+'Style']!=='none'){ c.fillStyle=color||s['border'+side+'Color']; c.fillRect(r.left,a?r.bottom-w:r.top,r.width,w); } } }
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),g=document.createRange(); let t; while(t=tw.nextNode()){ const s=t.data; if(!s.trim())continue; const st=getComputedStyle(t.parentElement); c.font=`${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; c.letterSpacing=st.letterSpacing==='normal'?'0px':st.letterSpacing; c.fillStyle=color||st.color; const as=c.measureText('H').fontBoundingBoxAscent; let line=null; const flush=()=>{ if(line)c.fillText(line.s,line.x,line.y); line=null; };
+    const re=/\S+/g; let m; while(m=re.exec(s)){ g.setStart(t,m.index); g.setEnd(t,m.index+m[0].length); for(const r of g.getClientRects()){ if(line&&Math.abs(line.t-r.top)<2){ line.s+=(/\u00a0/.test(s[m.index-1]||'')?'\u00a0':' ')+m[0]; } else { flush(); line={s:m[0],x:r.left,y:r.top+as,t:r.top}; } break; } } flush(); }
+  c.restore(); }

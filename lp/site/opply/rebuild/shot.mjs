@@ -1,0 +1,8 @@
+// node shot.mjs name w h dpr scroll... : opens the dev page once and photographs it at several places (values with h suffix are window heights)
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const [,,name,w,h,dpr,...ys]=process.argv; const url=process.env.U||'http://localhost:8130/dev/index.html';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox','--allow-file-access-from-files']});
+const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+dpr}); p.on('console',m=>{ if(['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels|404/.test(m.text()))console.log(m.type(),m.text().slice(0,700)); }); p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,500)));
+await p.goto(url,{waitUntil:'load',timeout:120000}); await p.waitForFunction('window.READY',null,{timeout:120000}).catch(()=>console.log('not ready')); if(process.env.JS)await p.evaluate(process.env.JS); let i=0;
+for(const q of ys){ const m=process.env.MOVE?.split(','); if(m)await p.mouse.move(+m[0],+m[1]); const y=await p.evaluate(q=>{ const L=OP.L,h=OP.V.h; const y=/^[a-z]/.test(q)?(()=>{const [k,d]=q.split(/(?=[+-])/);return L[k]+(d?parseFloat(d)*h:0)})():/h$/.test(q)?parseFloat(q)*h:+q; OP.hold=0; OP.set(y); OP.hold=1; return Math.round(OP.V.y); },q); await p.waitForTimeout(+(process.env.WAIT||900)); await p.screenshot({path:`shots/${name}_${i}.png`}); console.log(i++,q,y); } console.log(await p.evaluate(()=>JSON.stringify(OP.L)));
+await b.close();
