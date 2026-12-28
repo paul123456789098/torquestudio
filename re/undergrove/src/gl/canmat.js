@@ -4,18 +4,18 @@ export const ENVFS=`uniform samplerCube envMap; vec3 ENV(vec3 d,float r){ return
 /* condensation: four sizes of drops on jittered grids, each one is a lens with its own centre, so it can grow, be wiped and stay whole */
 export const DEWFS=`
 vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
-uniform sampler2D wet; uniform float dewA; uniform vec4 run[8]; uniform float spin;
-float wetAt(vec2 c){ return texture2D(wet,vec2(fract(c.x/180.327+.5),c.y/155.73)).r; }
+uniform sampler2D wet; uniform float dewA; uniform vec4 run[8]; uniform float spin,dofs;
+float wetAt(vec2 c){ return texture2D(wet,vec2(fract(c.x/180.327+.5),(c.y-dofs)/155.73)).r; }
 /* q.xy slope inside the drop, q.z how high it stands 0..1, q.w shade it throws */
 void dewL(vec2 p,float s,vec2 rr,float dens,float sd,inout vec4 q,inout float R0){
   mat2 m=mat2(cos(sd),-sin(sd),sin(sd),cos(sd)); vec2 g=m*p/s, b=floor(g-.5); for(int i=0;i<2;i++)for(int j=0;j<2;j++){ vec2 k=b+vec2(float(i),float(j)); vec3 h=h3(k+sd*17.); if(h.z>dens) continue; vec2 c=((k+.5+(h.xy-.5)*.72)*m)*s; float w=wetAt(c); float h2=fract(h.z*91.7+h.x*13.1); float r=mix(rr.x,rr.y,h2*h2)*smoothstep(h.x*.62,h.x*.62+.38,w)*dewA; if(r<.02) continue;
     vec2 d=p-c; float an=atan(d.y,d.x); r*=1.+.075*sin(an*2.+h.x*6.)+.045*sin(an*3.+h.y*6.); d.y*=d.y>0.?.90:1.04; float l=length(d); if(l<r&&r>R0){ R0=r; float n=l/r; q.xy=d/r; q.z=sqrt(1.-n*n); } vec2 e=d-vec2(.30,-.34)*r; float l2=length(e); q.w=max(q.w,(1.-smoothstep(r*.72,r*1.18,l2))*.8*min(1.,r/.35)); } }
-vec4 dew(vec2 p,out float R0){ vec4 q=vec4(0.); R0=0.; p+=.10*vec2(sin(p.y*2.3+p.x),sin(p.x*2.9-p.y));
+vec4 dew(vec2 p,out float R0){ vec4 q=vec4(0.); R0=0.; p.y+=dofs; p+=.10*vec2(sin(p.y*2.3+p.x),sin(p.x*2.9-p.y));
   dewL(p,5.6,vec2(.7,2.05),.50,.31,q,R0); dewL(p,2.5,vec2(.34,.98),.72,1.13,q,R0); if(R0==0.){ dewL(p,1.18,vec2(.20,.50),.86,2.21,q,R0); if(R0==0.) dewL(p,.62,vec2(.10,.27),.92,.77,q,R0); }
-  for(int i=0;i<8;i++){ vec4 D=run[i]; if(D.z<=0.) continue; vec2 d=p-D.xy; d.x-=180.327*floor(d.x/180.327+.5); d.y*=d.y>0.?1./(1.+D.w):1.; float l=length(d)/D.z; if(l<1.){ q.xy=d/D.z; q.z=sqrt(1.-l*l); R0=D.z; } q.w=max(q.w,(1.-smoothstep(.7,1.2,length(d/D.z-vec2(.3,-.34))))*.7); }
+  for(int i=0;i<8;i++){ vec4 D=run[i]; if(D.z<=0.) continue; vec2 d=p-D.xy; d.y-=dofs; d.x-=180.327*floor(d.x/180.327+.5); d.y*=d.y>0.?1./(1.+D.w):1.; float l=length(d)/D.z; if(l<1.){ q.xy=d/D.z; q.z=sqrt(1.-l*l); R0=D.z; } q.w=max(q.w,(1.-smoothstep(.7,1.2,length(d/D.z-vec2(.3,-.34))))*.7); }
   return q; }`;
 export function canMaterial(o){
-  const u={label:{value:o.label},envMap:{value:o.env},ink:{value:new THREE.Vector3(...(o.ink||[.01,.05,.03]))},sSeed:{value:0},spin:{value:0},wet:o.dew?o.dew.uWet:{value:null},dewA:{value:o.dew?1:0},run:o.dew?o.dew.uRun:{value:Array.from({length:8},()=>new THREE.Vector4())},shade:{value:1},seat:{value:0},...o.sun.u};
+  const u={label:{value:o.label},envMap:{value:o.env},ink:{value:new THREE.Vector3(...(o.ink||[.01,.05,.03]))},sSeed:{value:0},spin:{value:0},wet:o.dew?o.dew.uWet:{value:null},dewA:{value:o.dew?1:0},run:o.dew?o.dew.uRun:{value:Array.from({length:8},()=>new THREE.Vector4())},shade:{value:1},seat:{value:0},dofs:{value:0},...o.sun.u};
   const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.FrontSide,defines:o.dew?{DEW:1}:{},vertexShader:`attribute vec4 tangent; varying vec3 W,N,T; varying vec2 vU; varying vec3 O; void main(){ O=position; vec4 w=modelMatrix*vec4(position,1.); W=w.xyz; N=normalize(mat3(modelMatrix)*normal); T=normalize(mat3(modelMatrix)*tangent.xyz); vU=uv; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`#include <common>
     uniform sampler2D label; uniform vec3 ink; uniform float shade,seat; varying vec3 W,N,T,O; varying vec2 vU; ${ENVFS} ${SUNFS} ${DEWFS}
@@ -25,7 +25,7 @@ export function canMaterial(o){
       vec3 n=normalize(N), t=normalize(T), V=normalize(W-cameraPosition); vec2 p=vec2((vU.x-.5)*180.327-spin*28.7,vU.y*155.73); 
       vec3 b=vec3(0.,1.,0.); vec4 dq=vec4(0.); float dr=0.; float wt=0.;
       #ifdef DEW
-      float body=smoothstep(3.,20.,p.y)*smoothstep(150.,130.,p.y); wt=wetAt(p); if(dewA>0.&&body>0.){ dq=dew(p,dr); dq*=body; wt*=body*dewA; } else wt=0.;
+      float body=smoothstep(3.,20.,p.y)*smoothstep(150.,130.,p.y); wt=wetAt(p+vec2(0.,dofs)); if(dewA>0.&&body>0.){ dq=dew(p,dr); dq*=body; wt*=body*dewA; } else wt=0.;
       #endif
       vec2 lp=p; if(dq.z>0.) lp-=dq.xy*dr*(.20+.55*(1.-dq.z)); vec2 lu=vec2(lp.x/180.327+.5,1.-lp.y/155.73); float L=texture2D(label,lu).r; float e=.0011; float Lx=texture2D(label,lu+vec2(e*.35,0.)).r-texture2D(label,lu-vec2(e*.35,0.)).r, Ly=texture2D(label,lu-vec2(0.,e*.4)).r-texture2D(label,lu+vec2(0.,e*.4)).r;
       float ik=clamp(L*2.,0.,1.), cr=clamp(L*2.-1.,0.,1.); float px=fwidth(p.x)+fwidth(p.y); float fine=1.-smoothstep(.05,.5,px);
@@ -51,7 +51,7 @@ export function canMaterial(o){
 }
 /* the film of water on the hero can: how wet each spot is, who wiped it, and a few drops heavy enough to run */
 export class Dew{
-  constructor(){ const mk=()=>new THREE.WebGLRenderTarget(512,442,{type:THREE.HalfFloatType,format:THREE.RedFormat,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping}); this.a=[mk(),mk()]; this.uWet={value:this.a[0].texture}; this.uRun={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
+  constructor(){ const mk=()=>new THREE.WebGLRenderTarget(512,442,{type:THREE.HalfFloatType,format:THREE.RedFormat,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping}); this.a=[mk(),mk()]; this.uWet={value:this.a[0].texture}; this.uRun0={value:Array.from({length:8},()=>new THREE.Vector4())}; this.uRun={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
     this.p=new Pass('uniform sampler2D a;uniform float dt,first;uniform vec4 s[10];uniform vec4 e[10];uniform int n;float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;q.x-=180.327*floor(q.x/180.327+.5);return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-4),0.,1.));}void main(){float w=first>0.?1.:min(1.,texture(a,v).r+dt);vec2 p=vec2((v.x-.5)*180.327,v.y*155.73);for(int i=0;i<10;i++){if(i>=n)break;float d=seg(p,s[i].xy,e[i].xy);w*=mix(1.,smoothstep(s[i].z*.72,s[i].z,d),s[i].w);}o=vec4(w,0.,0.,1.);}',{a:{value:null},dt:{value:0},first:{value:1},s:{value:Array.from({length:10},()=>new THREE.Vector4())},e:{value:Array.from({length:10},()=>new THREE.Vector4())},n:{value:0}});
     this.p.run(this.a[0]); this.p.u.first.value=0; this.left=0; this.d=[]; this.next=1.5; this.r=rnd(12); this.edge=0; }
   spawn(x,y,r){ if(this.d.length<8) this.d.push({x,y,r,v:0,hold:.25+this.r()*.8,s:.2,ph:this.r()*9,stop:4+this.r()*26}); }

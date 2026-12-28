@@ -56,9 +56,9 @@ def bud(p,n,R,seed):
 def stem(pts,r0,r1,n=70,q=True):
     P,L=curve(sq(pts) if q else pts,n); s=np.linspace(0,1,n); tube(P,r0*(1-s)+r1*s,under(np.maximum.accumulate(P[:,1]))*(1-.1*s)[:,None],12); return P
 def bract(p,d,L,W,seed): leaf([p,np.array(p)+np.array(d)*L*.35+[0,L*.10,0],np.array(p)+np.array(d)*L*.75+[0,L*.08,0],np.array(p)+np.array(d)*L+[0,-L*.06,0]],W,seed,teeth=2,depth=.25,s0=.02,ripple=.3)
-# the crown sits at x 4.6, 31 mm under the rim; the mouth is centred at x 10.6
-cx,cy=4.6,H-32.5; mx=10.4; my=H-3.2
-def way(dx,dz): return [(cx+dx*.75,cy,dz*.6-.4),(cx+dx*1.1+1.6,cy+13,dz*.8-.2),(mx+dx*.92,my,dz)]
+# the crown sits at x 8.7, 31 mm under the rim; the mouth is centred at x 10.6
+cx,cy=8.7,H-32.5; mx=10.4; my=H-3.2
+def way(dx,dz): return [(cx+dx*.75,cy,dz*.6-.4),(cx+dx*1.0+.6,cy+13,dz*.8-.2),(mx+dx*.92,my,dz)]
 leaf(way(-6.0,-1.5)+[(-8,H+20,-3),(-23,H+35,2),(-39,H+35,10),(-52,H+20,17)],13.0,1,(.25,1,.15),8,.55,.27,.15)
 leaf(way(5.6,-2.2)+[(25,H+21,-5),(44,H+35,-4),(66,H+33,3),(82,H+16,8)],13.0,2,(-.2,1,.1),8,.52,.27,-.2)
 leaf(way(-3.2,3.6)+[(0,H+11,15),(-10,H+13,29),(-19,H-2,39),(-24,H-27,42)],12.0,3,(.1,1,-.1),7,.54,.26,.25)

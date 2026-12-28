@@ -10,7 +10,7 @@ export function sweep(prof,a0,a1,seg,flip=false,uvAll=true){
       if(j<seg&&i<N-1){ const a=k,b=k+1,c=k+N,d=k+N+1; flip?ix.push(a,b,c,b,d,c):ix.push(a,c,b,b,c,d); } } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setAttribute('tangent',new THREE.BufferAttribute(tan,4)); g.setIndex(k>65535?new THREE.BufferAttribute(new Uint32Array(ix),1):ix); return g;
 }
-const inner=prof=>{const n=normals2(prof);return prof.map((p,i)=>[Math.max(0,p[0]-n[i][0]*T),p[1]-n[i][1]*T])};
+export const inner=prof=>{const n=normals2(prof);return prof.map((p,i)=>[Math.max(0,p[0]-n[i][0]*T),p[1]-n[i][1]*T])};
 export function edge(prof,deg){ /* the flat strip between outside and inside at a cut */
   const q=inner(prof),N=prof.length,pos=[],nor=[],ix=[],th=deg*Math.PI/180,sn=Math.sin(th),cs=Math.cos(th),nz=[cs,0,-sn],s=Math.abs(deg)===90?1:-1; const nn=deg>0?[-cs,0,sn]:[cs,0,-sn];
   for(let i=0;i<N;i++){ for(const p of[prof[i],q[i]]){ pos.push(p[0]*sn,p[1],p[0]*cs); nor.push(0,0,1);} if(i<N-1){const a=i*2; ix.push(a,a+1,a+2,a+1,a+3,a+2);} }
@@ -21,4 +21,6 @@ export function bodyParts(seg=96){
   return { frontOut:sweep(wall,-90,90,seg), frontIn:sweep(i,-90,90,seg>>1,true), backOut:sweep(wall,90,270,seg), backIn:sweep(i,90,270,seg,true), edgeL:edge(o,-90), edgeR:edge(o,90),
     seam:sweep(P.seam,-180,180,seg*2), ring:sweep(P.ring,-180,180,seg*2) };
 }
+/* the long can you travel through: same shoulder, same base, more wall between them */
+export function longParts(add){ const o=P.outer.map(([r,y])=>[r,y>90?y:y-add]), i=inner(o); return { wall:sweep(i,90,270,96,true), edgeL:edge(o,-90), edgeR:edge(o,90) }; }
 export const profile=P;
