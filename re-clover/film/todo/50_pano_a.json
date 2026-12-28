@@ -1,0 +1,1 @@
+{"name": "pano", "script": "t8b.py", "w": 8784, "h": 1344, "spp": 40, "sec": 110, "args": "hdri=apartment rot=60 az=-40 el=20 ce=31 f=9 fo=0 sr=1.15 sg=.44 sb=.04 env=.5 sun=0 F=0", "frames": [["env", {}]]}

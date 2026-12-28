@@ -1,0 +1,1 @@
+{"name": "table", "script": "t9.py", "w": 2268, "h": 3072, "spp": 40, "sec": 60, "args": "hdri=apartment rot=40 az=-52 el=36", "frames": [["env", {"env": ".5", "sun": "0"}], ["sun", {"env": "0", "sun": "4", "spp": "32"}]]}

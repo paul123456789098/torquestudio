@@ -1,12 +1,19 @@
-import re,base64,subprocess,sys,os
-S='/home/claude/w/site/'; rel='--release' in sys.argv
-r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8']+['--define:__DEV__='+('true' if '--dev' in sys.argv or not rel else 'false')]+(['--minify'] if rel else []),capture_output=True,text=True); 
+# python3 build.py [--release] [out.html]
+import re,base64,subprocess,sys,os,json,math
+S='/home/claude/w2/site/'; MD='/home/claude/w2/media/'; rel='--release' in sys.argv
+def dolly():
+    t=json.load(open('/home/claude/film/todo/20_dolly.json')); F=sorted(t['frames']); o=[]
+    for n,a in F:
+        C=[float(a['cx']),float(a['cy']),float(a['ch'])]; L=[float(a['lx']),float(a['ly']),float(a['lz'])]; P=(6.1,-1.3,6.5); z=[C[i]-L[i] for i in range(3)]; m=math.sqrt(sum(q*q for q in z)); z=[q/m for q in z]; x=[-z[1],z[0],0]; m=math.hypot(*x[:2]); x=[q/m for q in x]; y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]]; d=[P[i]-C[i] for i in range(3)]; dz=-sum(d[i]*z[i] for i in range(3)); f=55/36; o.append([round(.5+f*sum(d[i]*x[i] for i in range(3))/dz,6),round(.5-f*sum(d[i]*y[i] for i in range(3))/dz*t['w']/t['h'],6),round(10/dz,6)])
+    return o
+meta={f[:-5]:json.load(open(MD+f)) for f in sorted(os.listdir(MD)) if f.endswith('.json')}
+if 'dolly' in meta: meta['dolly']['al']=dolly()
+wall=json.load(open('/home/claude/film/fin/wall2.json'))
+r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8','--define:__META__='+json.dumps(meta,separators=(',',':')),'--define:__WALL__='+json.dumps(wall,separators=(',',':')),'--define:__DEV__='+('false' if rel else 'true')]+(['--minify'] if rel else []),capture_output=True,text=True)
 if r.returncode: print(r.stderr[:3000]); sys.exit(1)
-js=r.stdout; css=open(S+'style.css').read(); font=base64.b64encode(open(S+'fonts/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2','rb').read()).decode()
-css=css.replace('/*FONT*/','data:font/woff2;base64,'+font); logo=open(S+'logo.svgpart').read()
-h=open(S+'page.html').read().replace('/*HERO*/','data:image/webp;base64,'+base64.b64encode(open(S+'hero.webp','rb').read()).decode()).replace('/*CSS*/',css).replace('<!--LOGO-->',logo)
+js=r.stdout; css=open(S+'style.css').read(); font=base64.b64encode(open(S+'fonts/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2','rb').read()).decode(); css=css.replace('/*FONT*/','data:font/woff2;base64,'+font); css=css.replace('/*PRINTS*/',''.join('.ph%d{background-image:url(data:image/webp;base64,%s)}'%(i,base64.b64encode(open(MD+'p%d.webp'%i,'rb').read()).decode()) for i in range(5))); logo=open(S+'logo.svgpart').read(); po=MD+'poster.webp'
+h=open(S+'page.html').read().replace('/*POSTER*/','data:image/webp;base64,'+base64.b64encode(open(po,'rb').read()).decode() if os.path.exists(po) else '').replace('/*CSS*/',css).replace('<!--LOGO-->',logo)
 if rel:
-    used=sorted(f for f in os.listdir('/home/claude/w/pk') if f.endswith(('.bin','.avif','.webp'))); parts=[]
-    for f in used: parts.append(f'<script type="text/plain" id="a:{f}">'+base64.b64encode(open('/home/claude/w/pk/'+f,'rb').read()).decode()+'</script>')
+    parts=[f'<script type="text/plain" id="a:{f}">'+base64.b64encode(open(MD+f,'rb').read()).decode()+'</script>' for f in sorted(os.listdir(MD)) if f.endswith(('.av1','.bin')) or ('_' in f and f.endswith('.webp'))]
     h=h.replace('<script>/*JS*/</script>','\n'.join(parts)+'\n<script>/*JS*/</script>')
 h=h.replace('/*JS*/',js.replace('</script','<\\/script')); out=sys.argv[-1] if sys.argv[-1].endswith('.html') else S+'index.html'; open(out,'w').write(h); print(out,len(h)//1024,'KB')
