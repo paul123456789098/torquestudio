@@ -12,7 +12,7 @@ for k,f,sc in(('w','white',.6),('g','g1',.6),('h','g2',1.)):
         a=gray(np.maximum(X[g]-B[g][cr[1]:cr[3],cr[0]:cr[2]],0),g); a=cv2.resize(a,None,fx=sc,fy=sc,interpolation=cv2.INTER_AREA) if sc<1 else a; s,z=enc(a,f'{tag}_{k}{g}',q-6); R['g'][g][k]=s; add(k,z)
 X=cleaned(src+'_paint.exr')
 for g in G: s,z=enc(gray(np.maximum(X[g],0),g),f'{tag}_p{g}',q-8); R['g'][g]['p']=s; add('p',z)
-wr=layers(src+'_wear.exr')['Combined'][:,:,0]; lo,hi=.55,1.15; Image.fromarray((np.clip((wr-lo)/(hi-lo),0,1)*255+.5).astype(np.uint8)).save(OUT+tag+'_wr.avif',quality=70,speed=3,subsampling='4:0:0'); R['wr']=[lo,hi]; add('wr',os.path.getsize(OUT+tag+'_wr.avif'))
+wr=layers(src+'_wear.exr')['Combined'][:,:,0]; lo,hi=.55,1.15; Image.fromarray((np.clip((wr-lo)/(hi-lo),0,1)*255+.5).astype(np.uint8)).convert('RGB').save(OUT+tag+'_wr.avif',quality=70,speed=3,subsampling='4:2:0'); R['wr']=[lo,hi]; add('wr',os.path.getsize(OUT+tag+'_wr.avif'))
 X=cleaned(src+'_fog.exr')
 for g in G: a=cv2.resize(gray(np.maximum(X[g],0),g),(480,int(round(480*h/w))),interpolation=cv2.INTER_AREA); s,z=enc(a,f'{tag}_f{g}',70); R['g'][g]['f']=s; add('f',z)
 import glob

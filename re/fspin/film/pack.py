@@ -9,7 +9,7 @@ def cleaned(p,names=None):
     if os.path.exists(c) and os.path.getmtime(c)>os.path.getmtime(p): return pickle.load(open(c,'rb'))
     t=time.time(); d=layers(p); L=clean(d,names); L['_z']=d.get('Depth'); pickle.dump(L,open(c,'wb')); print('cleaned',p,round(time.time()-t,1)); return L
 def enc(a,name,q=80,top=99.95,cap=14.,mn=1e-3):
-    s=float(min(cap,max(mn,np.percentile(a,top)))); e=np.clip(a/s,0,1)**(1/2.2)*255; r=np.random.default_rng(3).uniform(-.5,.5,a.shape); u=np.clip(e+r*.6+.5,0,255).astype(np.uint8); Image.fromarray(u).save(OUT+name+'.avif',quality=q,speed=3,subsampling='4:0:0'); return round(s,5),os.path.getsize(OUT+name+'.avif')
+    s=float(min(cap,max(mn,np.percentile(a,top)))); e=np.clip(a/s,0,1)**(1/2.2)*255; r=np.random.default_rng(3).uniform(-.5,.5,a.shape); u=np.clip(e+r*.6+.5,0,255).astype(np.uint8); Image.fromarray(u).convert('RGB').save(OUT+name+'.avif',quality=q,speed=3,subsampling='4:2:0'); return round(s,5),os.path.getsize(OUT+name+'.avif')
 def split(L,groups):
     """white lights share one picture of colour; what is left of each is grey"""
     wh=[g for g in groups if g in WC]; A={g:np.maximum(L[g],0)/np.array(WC[g],np.float32) for g in wh}; T=None

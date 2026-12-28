@@ -9,7 +9,7 @@ TH=math.radians(F('tilt',20.)); CT,ST=math.cos(TH),math.sin(TH)
 # the strip: x across, y up the page, 0 where the cards begin
 X0,X1,Y0,Y1=(-.80,.80,-1.22,1.66) if not PORT else (-.42,.42,-2.32,2.23)
 ROWS=[1.196,.748,.300] if not PORT else [2.2-.356*(.52+k) for k in range(6)]; BAND=.166 if not PORT else .125
-CARD=[(-.108,-.425,.10),(.210,-.572,-.075),(.524,-.462,.05)] if not PORT else [(-.172,-1.44,.10),(.172,-1.52,-.07),(-.050,-1.835,.05)]
+CARD=[(-.108,-.425,.10),(.210,-.572,-.075),(.524,-.462,.05)] if not PORT else [(-.172,-1.44,.10),(.172,-1.52,-.07),(-.118,-1.930,.05)]
 CARD=[(x,y,r) for x,y,r in CARD]; CW,CH=.300,.415
 exec(compile(open(os.path.join(HERE,'ground.py')).read(),'ground.py','exec'))
 RG=F('gr',1250.); PIT=.448 if not PORT else .356

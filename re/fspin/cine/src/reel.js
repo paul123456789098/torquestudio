@@ -1,7 +1,13 @@
 import {gl,Prog,mesh,tex,rt,into,quad} from './gl.js'; import {bitmap,json} from './assets.js';
 /* The tyres. Their light comes from the set (white, soft gloss, sharp gloss), their skin turns under it. */
 const VS=`layout(location=0) in vec3 a;layout(location=1) in vec2 n;uniform mat4 pv;uniform vec4 pl,vw;uniform vec4 par;uniform vec3 at;uniform vec2 win;out vec3 vT;out vec3 vP;
-void main(){float t=a.z*6.28318531,s=sin(t),c=cos(t);float r=a.y+n.y*.0012,x=a.x+n.x*.0012;vec3 P=vec3(at.x+x,at.y+r*s,at.z+r*c);vec4 q=pv*vec4(P,1.);vT=a;vP=vec3(q.xy,q.w);
+void main(){float t=a.z*6.28318531,s=sin(t),c=cos(t);float r=a.y+n.y*.0012,x=a.x+n.x*.0012;
+#ifdef STACK
+  vec3 P=vec3(at.x-r*c,at.y+r*s,at.z+x);
+#else
+  vec3 P=vec3(at.x+x,at.y+r*s,at.z+r*c);
+#endif
+vec4 q=pv*vec4(P,1.);vT=a;vP=vec3(q.xy,q.w);
   vec2 d=pl.xy+vec2(q.x/q.w*.5+.5,.5-q.y/q.w*.5)*(pl.zw-pl.xy);d+=par.xy*(1./q.w-par.z);vec2 w=win*.5+(d-vw.xy)*vw.z;vec2 e=vec2(w.x/win.x*2.-1.,1.-w.y/win.y*2.);gl_Position=vec4(e*q.w,q.z,q.w);}`;
 export const SKIN=`
 #define PI 3.14159265
@@ -14,16 +20,37 @@ uniform sampler2D tR;uniform vec4 pr;uniform vec2 pw;
 
 ${SKIN}
 float gPh=0.;
+#ifdef STACK
+#define TQ(u,x) vec2((.5-fract((u)*6.))*1.5325+.5,(x)/.2953+.5)
+#define TH vec2(.1231,.14765)
+#else
 #define TQ(u,x) vec2((x)/.2953+.5,(fract((u)*6.)-.5)*1.0638+.5)
 #define TH vec2(.14765,.1772)
-vec4 tileAt(float u,float x,vec2 dx,vec2 dy){float k=mod(floor(u*6.),6.);vec2 q=TQ(u,x);if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);float l=float(uTile[int(k)]);if(l<0.)return vec4(0.);vec4 c=textureGrad(tTiles,vec3(q.x,1.-q.y,l),dx,dy);if(l>=9.&&l<26.5){gPh=1.;vec2 e=abs(q-.5)*2.*TH-(TH-.020);float d=length(max(e,0.))-.020+min(max(e.x,e.y),0.);c.a=1.-ss(-.0006,.0006,d);}return c;}
+#endif
+vec4 tileAt(float u,float x,vec2 dx,vec2 dy){float k=mod(floor(u*6.),6.);vec2 q=TQ(u,x);
+#ifdef STACK
+  if(uTile[int(k)]>26){q.x=(q.x-.5)*.665+.5;dx.x*=.665;dy.x*=.665;}      // letters take the whole width of a notch
+#endif
+  if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);float l=float(uTile[int(k)]);if(l<0.)return vec4(0.);vec4 c=textureGrad(tTiles,vec3(q.x,1.-q.y,l),dx,dy);if(l>=9.&&l<26.5){gPh=1.;vec2 e=abs(q-.5)*2.*TH-(TH-.020);float d=length(max(e,0.))-.020+min(max(e.x,e.y),0.);c.a=1.-ss(-.0006,.0006,d);}return c;}
 void main(){float x=vT.x,rad=vT.y,an=vT.z,tn=an+turn,side=ss(.176,.181,abs(x)),sg=x<0.?-1.:1.,u=tn+1./3.;
   vec2 pu=vec2(vP.x/vP.z*.5+.5,.5-vP.y/vP.z*.5),cu=(pu-crop.xy)/(crop.zw-crop.xy);cu.y=1.-cu.y;
   // how far the picture moves when the surface turns by one unit: a bump is looked up where the light would meet it
   vec2 g1=dFdx(vec2(mix(x,rad,side),an)),g2=dFdy(vec2(mix(x,rad,side),an));if(abs(g1.y)>.4||abs(g2.y)>.4){g1.y=0.;g2.y=.001;}float det=g1.x*g2.y-g2.x*g1.y;vec2 k=abs(det)>1e-12?vec2(-g2.x,g1.x)/det:vec2(0.);vec2 J=(dFdx(cu)*k.x+dFdy(cu)*k.y);float jl=length(J);J*=min(1.,3.2/max(jl,1e-4));
   // paint
-  vec2 g=vec2(x/.2953,an*6.*1.0638),dx=dFdx(g),dy=dFdy(g);if(abs(dx.y)>.5||abs(dy.y)>.5){dx.y=0.;dy.y=0.;}dx.y=-dx.y;dy.y=-dy.y;float j=h12(gl_FragCoord.xy+fr)-.5;vec4 t=vec4(0.);
-  if(blur<.0008)t=tileAt(u,x,dx,dy);else{const float N=14.;vec2 e=vec2(0.,blur*6./N*1.1);for(float i=0.;i<N;i++){vec4 c=tileAt(u+blur*((i+.5+j)/N-.5),x,dx,vec2(0.,max(abs(dy.y),e.y)));t+=vec4(c.rgb*c.a,c.a);}t/=N;t.rgb/=max(t.a,1e-3);}
+  
+#ifdef STACK
+  vec2 g=vec2(-an*6.*1.5325,x/.2953),dx=dFdx(g),dy=dFdy(g);if(abs(dx.x)>.5||abs(dy.x)>.5){dx.x=0.;dy.x=0.;}dx.y=-dx.y;dy.y=-dy.y;
+#else
+  vec2 g=vec2(x/.2953,an*6.*1.0638),dx=dFdx(g),dy=dFdy(g);if(abs(dx.y)>.5||abs(dy.y)>.5){dx.y=0.;dy.y=0.;}dx.y=-dx.y;dy.y=-dy.y;
+#endif
+  float j=h12(gl_FragCoord.xy+fr)-.5;vec4 t=vec4(0.);
+  if(blur<.0008)t=tileAt(u,x,dx,dy);else{const float N=14.;vec2 e=vec2(0.,blur*6./N*1.1);for(float i=0.;i<N;i++){
+#ifdef STACK
+    vec4 c=tileAt(u+blur*((i+.5+j)/N-.5),x,vec2(max(abs(dx.x),e.y*1.5325),0.),vec2(0.,abs(dy.y)));
+#else
+    vec4 c=tileAt(u+blur*((i+.5+j)/N-.5),x,dx,vec2(0.,max(abs(dy.y),e.y)));
+#endif
+    t+=vec4(c.rgb*c.a,c.a);}t/=N;t.rgb/=max(t.a,1e-3);}
 #ifdef PRINT
   // the drum carries the line it is about to print: a point of the tread shows what the ground gets when it comes down there
   {float dl=pr.y>0.?fract(.5-an):fract(an-.5),gx=pr.x+pr.y*dl*6.2831853*.36*pw.y;vec2 r=vec2(gx/pw.x+.5,(pr.z+x/.405+.5)/pr.w);float m=0.;if(r.x>0.&&r.x<1.){vec2 rx=vec2(6.2831853*.36*pw.y/pw.x*max(abs(dFdy(an))+abs(dFdx(an)),blur*.6),0.),ry=vec2(0.,(abs(dFdx(x))+abs(dFdy(x)))/.405/pr.w);if(rx.x>.05)rx.x=.004;m=textureGrad(tR,r,rx,ry).r;}t=vec4(.80,.79,.76,m*.96);gPh=.6;}
@@ -43,10 +70,10 @@ void main(){float x=vT.x,rad=vT.y,an=vT.z,tn=an+turn,side=ss(.176,.181,abs(x)),s
   vec3 D=texture(tD,mix(cu,cb,.85)).rgb,G=texture(tG,mix(cu,cb,.7)).rgb,Hh=texture(tH,cb).rgb;
   float cav=mix(1.,ss(.05,.55,H)*.45+.55,.8*(1.-p*.5));float shp=mix(.10,.42,p)+damp*.55,sft=mix(1.05,.62,p)*(1.-damp*.45);sft*=1.+(.5-Du)*.9;
   vec3 c=col*D*cav*(1.-damp*.35)+(G*sft*gk.x+Hh*shp*gk.y)*cav;o=vec4(max(c,0.),1.);}`;
-export async function skin(){const[rh,rd,nz,sh,sp]=await Promise.all(['rub_h','rub_d','noise','side_h','side_p'].map(n=>bitmap(n+'.webp')));
+export async function skin(small=false){const[rh,rd,nz,sh,sp]=await Promise.all(['rub_h','rub_d','noise','side_h','side_p'].map(n=>bitmap(n+'.webp')));
   const rel=new Prog(`in vec2 vU;out vec4 o;uniform sampler2D a,b;uniform vec2 px,mm;uniform float amp;void main(){vec2 u=vU;float l=textureLod(a,u-vec2(px.x,0.),0.).r,r=textureLod(a,u+vec2(px.x,0.),0.).r,d=textureLod(a,u-vec2(0.,px.y),0.).r,t=textureLod(a,u+vec2(0.,px.y),0.).r,h=textureLod(a,u,0.).r;o=vec4(vec2(r-l,t-d)*amp/(2.*px*mm),h,textureLod(b,u,0.).r);}`);
   const mk=(h,x,w,hh,mm,amp)=>{const a=tex(h,{wrap:true}),b=tex(x,{wrap:true}),o=rt(w,hh);into(o);rel.use({a,b,px:[1/w,1/hh],mm,amp});quad();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);const e=gl.getExtension('EXT_texture_filter_anisotropic');e&&gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,12);gl.deleteTexture(a.t);gl.deleteTexture(b.t);return o};
-  return{tRub:mk(rh,rd,1024,1024,[256,256],1),tSide:mk(sh,sp,4096,512,[942,118],1.6),tNoise:tex(nz,{wrap:true,mip:true}),tAir:air()}}
+  return{tRub:mk(rh,rd,1024,1024,[256,256],1),tSide:mk(sh,sp,small?2048:4096,small?256:512,[942,118],1.6),tNoise:tex(nz,{wrap:true,mip:true}),tAir:air()}}
 /* four sheets of soft tileable cloud */
 function air(){const o=rt(512,512);into(o);new Prog(`in vec2 vU;out vec4 o;float h(vec2 p,float n,float s){p=mod(p,n);vec3 q=fract(vec3(p.xyx+s*17.13)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float v(vec2 p,float n,float s){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i,n,s),h(i+vec2(1,0),n,s),f.x),mix(h(i+vec2(0,1),n,s),h(i+vec2(1,1),n,s),f.x),f.y);}
@@ -56,4 +83,4 @@ void main(){o=vec4(wf(vU,1.),wf(vU,5.),wf(vU,9.),wf(vU,13.));}`).use();quad();gl
 export async function lathe(seg=300){const P=(await json('tyre.json')).ov,K=P.length,n=(seg+1)*K,A=new Float32Array(n*3),N=new Float32Array(n*2),I=new Uint32Array(seg*(K-1)*6);let o=0;
   for(let j=0;j<=seg;j++)for(let i=0;i<K;i++){const q=j*K+i,a=P[Math.max(0,i-1)],b=P[Math.min(K-1,i+1)],nx=-(b[1]-a[1]),nr=b[0]-a[0],l=Math.hypot(nx,nr)||1;A.set([P[i][0],P[i][1],j/seg-.5],q*3);N.set([nx/l,nr/l],q*2)}
   for(let j=0;j<seg;j++)for(let i=0;i<K-1;i++){const a=j*K+i,b=a+K;I.set([a,a+1,b+1,a,b+1,b],o);o+=6}return mesh([[A,3],[N,2]],I)}
-let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let prp=null;export const printProg=()=>prp||=new Prog(FS,VS,{PRINT:1});
+let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let prp=null;let pst=null;export const stackProg=()=>pst||=new Prog(FS,VS,{STACK:1});export const printProg=()=>prp||=new Prog(FS,VS,{PRINT:1});

@@ -29,5 +29,5 @@ export class Post{
     // weights from sharp to wide; red travels further, as in film without its black backing
     const W=[[.040,.034,.030],[.070,.030,.026],[.046,.018,.016],[.020,.011,.010],[.010,.008,.008],[.007,.006,.006],[.004,.004,.004]],n=this.lv.length;let b=this.lv[n-1],wb=W[n-1];
     for(let i=n-2;i>=0;i--){into(this.tm[i]);this.up.use({a:this.lv[i],b,px:[1/b.w,1/b.h],wa:W[i],wb});quad();b=this.tm[i];wb=[1,1,1]}this.b=b}
-  show(hdr,cw,ch,t,{ex=1,k=1,css=1512}={}){this.cw0=css;if(t-this.gt>41){this.gt=t;this.g=[Math.random()*7,Math.random()*7]}into(null);this.fin.use({a:hdr,b:this.b,s:this.st,n:this.n,res:[cw,ch],gr:[this.g[0],this.g[1],1/512/(cw/this.cw0>1.4?1:.62),k],ex,ca:.007});quad()}
+  show(hdr,cw,ch,t,{ex=1,k=1,css=1512,ca=.007}={}){this.cw0=css;if(t-this.gt>41){this.gt=t;this.g=[Math.random()*7,Math.random()*7]}into(null);this.fin.use({a:hdr,b:this.b,s:this.st,n:this.n,res:[cw,ch],gr:[this.g[0],this.g[1],1/512/(cw/this.cw0>1.4?1:.62),k],ex,ca});quad()}
 }

@@ -2,7 +2,7 @@
 import sys; from pack import *
 tag=''; tot={}; add=lambda k,z:tot.__setitem__(k,tot.get(k,0)+z)
 COL=dict(O0=(1.,.96,.90),O1=(1.,.96,.90),O2=(1.,.96,.90),O3=(1.,.96,.90),B=(1.,.94,.86),K=(.86,.92,1.),R=RED,W=(.93,.965,1.),T=(.93,.965,1.),S=(.90,.94,1.),T1=(1.,.86,.66),T2=(1.,.95,.86),T3=(1.,.94,.84))
-def sv(a,n,q,col=False): p=OUT+n+'.avif'; Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(p,quality=q,speed=3,**({} if col else dict(subsampling='4:0:0'))); return os.path.getsize(p)
+def sv(a,n,q,col=False): p=OUT+n+'.avif'; Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).convert('RGB').save(p,quality=q,speed=3,subsampling='4:2:0'); return os.path.getsize(p)
 def encc(a,name,q=74,top=99.95,cap=14.):
     s=float(min(cap,max(1e-4,np.percentile(a.max(2),top)))); e=np.clip(a/s,0,1)**(1/2.2)*255; r=np.random.default_rng(3).uniform(-.3,.3,a.shape[:2])[...,None]; Image.fromarray(np.clip(e+r+.5,0,255).astype(np.uint8)).save(OUT+name+'.avif',quality=q,speed=3); return round(s,5),os.path.getsize(OUT+name+'.avif')
 def tint(L,G,al=None):
@@ -15,7 +15,7 @@ def layer(L,G,name,q,keep=.0012,alpha=None,ts=.5):
         a=np.maximum(L[g],0); c=np.array(COL.get(g,(1,1,1)),np.float32)
         if g in('P','B'):      # many lamps of many colours: a picture of its own
             if np.percentile(a.max(2),99.7)<keep: continue
-            s,z=encc(a,f'{tag}_{name}{g}',q); R['g'][g]=dict(c=[1.,1.,1.],s=s,t=2); add(name,z); continue
+            ar=cv2.resize(a,None,fx=.66,fy=.66,interpolation=cv2.INTER_AREA) if name in('b','k') and max(a.shape)>1500 else a; s,z=encc(ar,f'{tag}_{name}{g}',q); R['g'][g]=dict(c=[1.,1.,1.],s=s,t=2); add(name,z); continue
         if g in('H','L','R'): mc=a.reshape(-1,3).sum(0); c=mc/max(mc.max(),1e-9); v=(a*c).sum(2)/(c*c).sum()
         else: t=T*c; v=(a*t).sum(2)/(t*t).sum(2)
         if np.percentile(v,99.7)<keep: continue
