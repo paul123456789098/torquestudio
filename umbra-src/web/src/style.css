@@ -87,7 +87,7 @@ main{position:relative;z-index:1}
 .label button[type=submit]{height:66px;border:0;border-radius:12px;background:#c8380a;color:#fff6ec;font:inherit;font-weight:760;font-size:24px;cursor:pointer}.label button[type=submit]:hover{background:#a92d05}
 .label button i{font-style:normal}
 .label .ok{position:absolute;right:32px;bottom:-2px;font-size:18px;font-weight:650;display:none}
-#end{height:max(820px,100vh)}
+#end{height:max(660px,100vh)}
 .tq{position:absolute;left:var(--m);right:var(--m);top:110px;display:flex;justify-content:space-between;gap:60px;align-items:flex-start}
 .tq h2{font-weight:800;font-stretch:88%;font-size:min(5vw,9.4vh);line-height:.96;letter-spacing:-.03em;width:9.2em}
 .tq p{width:20em;color:#cfc8bb;font-size:19px;margin:6px 0 26px}
