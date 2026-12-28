@@ -5,6 +5,7 @@ import { Painter } from './paint.js';
 import { tex } from './obj.js';
 import { Hero, Services, More, Fee, Pricing, How, Advisors, Homes, Press, Faq, End } from './sections.js';
 
+const mk = k => window.__lg && __lg.push(['@' + k, Math.round(performance.now() - (window.__t0 || 0))]);
 const A = window.__A || {}, q = new URLSearchParams(location.search), DEV = q.has('dev'), $ = s => document.querySelector(s);
 const C = { st: null, W: 0, H: 0, s: 1, v: 0, y: 0, D: 1, A, $, DEV, q, dirty: true };
 const SEC = [['hero', Hero, '#F8F6F2'], ['services', Services, '#F8F6F2'], ['more', More, '#FF6B1A'], ['fee', Fee, '#00303C'], ['pricing', Pricing, '#F8F6F2'], ['how', How, '#F1ECE3'], ['advisors', Advisors, '#F8F6F2'], ['homes', Homes, '#00303C'], ['press', Press, '#F8F6F2'], ['faq', Faq, '#F8F6F2'], ['end', End, '#00303C']];
@@ -16,10 +17,10 @@ function room(r) { // the room the things reflect: tall window on the left, pale
 }
 (async () => {
   if (q.has('bench')) window.__lg = []; let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
-  window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
+  mk('stage'); window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
   const bar = $('#hdr'); let ly = 0;
-  const [pl] = await Promise.all([tex(A.plaster, false, true), document.fonts.load('300 40px Ivy'), document.fonts.load('italic 400 40px Ivy'), document.fonts.load('400 20px Proxima'), document.fonts.load('600 20px Proxima'), document.fonts.load('700 20px Proxima')]); U.uPl.value = pl;
-  const sm = shadowMats(); st.depthMat = st.idepthMat = sm.depthMat; st.maskMat = st.imaskMat = sm.maskMat; st.scene.environment = room(st.r);
+  const [pl] = await Promise.all([tex(A.plaster, false, true), document.fonts.load('300 40px Ivy'), document.fonts.load('italic 400 40px Ivy'), document.fonts.load('400 20px Proxima'), document.fonts.load('600 20px Proxima'), document.fonts.load('700 20px Proxima')]); U.uPl.value = pl; mk('fonts');
+  const sm = shadowMats(); st.depthMat = st.idepthMat = sm.depthMat; st.maskMat = st.imaskMat = sm.maskMat; st.scene.environment = room(st.r); mk('room');
   const S = C.S = SEC.map(([id, K, col]) => { const x = new K(C, $('#' + id)); x.col = col; x.id = id; return x; }); let pins = [];
   const virt = y => { let v = y; for (const p of pins) v -= Math.min(Math.max(y - p.top, 0), p.len); return v; }; C.real = (id) => { const e = $('#' + id); return e ? e.offsetTop : 0; };
   const layout = () => {
@@ -29,9 +30,9 @@ function room(r) { // the room the things reflect: tall window on the left, pale
     C.v = virt(C.y = window.scrollY); let k = 0; U.uPc.value.forEach(p => p.set(1, 1, 1, 1e9)); for (const x of S) { if (k && x.col === S[S.indexOf(x) - 1].col) continue; U.uPc.value[k].set(...lin(x.col).toArray(), k ? x.top : -1e6); U.uPg.value[k].set(x.id === 'end' ? 2 : x.col === '#00303C' ? .74 : x.col === '#FF6B1A' ? .62 : .56, 0, .30, 0); k++; }
     for (const x of S) x.layout(); P.build(box => { const x = S.find(x => x.el === (box.closest('section'))); return x.top; }); C.dirty = true;
   };
-  await document.fonts.ready; layout(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
+  await document.fonts.ready; layout(); mk('layout'); const pg = st.prepPage(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
   C.relayout = layout; C.kick = () => { C.dirty = true; };
-  await Promise.all(S.slice(0, DEV ? 99 : 1).map(x => x.init())); for (const x of S.slice(0, DEV ? 99 : 1)) { x.ready = true; x.layout(); }
+  await Promise.all(S.slice(0, DEV ? 99 : 1).map(x => x.init())); mk('hero init'); await Promise.all([pg, st.prep(S[0].g)]); mk('programs'); for (const x of S.slice(0, DEV ? 99 : 1)) { x.ready = true; x.layout(); } mk('settle');
   const prog = x => { x.p = x.len ? Math.min(1, Math.max(0, (C.y - x.rtop) / x.len)) : Math.min(1, Math.max(0, (C.v + C.H - x.top) / (C.H + x.h))); };
   const frame = dt => { // returns true when something moved
     let m = false; for (const x of S) { const on = !!x.ready && x.near(C.v); x.g.visible = on; if (!on) continue; prog(x); x.gust(sc.v); if (x.update(dt)) m = true; } P.cull(C.v, C.H); return m; };
@@ -45,7 +46,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href').slice(1); e.preventDefault(); sc.to(id === 'top' ? 0 : C.real(id)); }));
   let last = performance.now(), idle = 0;
   function hdr() { const y = C.y; if (y < 40) { bar.className = ''; ly = y; } else if (y > ly + 6) { bar.className = 'hide'; ly = y; } else if (y < ly - 6) { bar.className = 'solid'; ly = y; } } C.hdr = hdr;
-  const loop = t => { requestAnimationFrame(loop); const c0 = performance.now(); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt) || sc.y !== C.y; if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); idle = 0; C.dirty = false; C.cpu = performance.now() - c0; } else if (++idle > 3 && C.st.nAcc < 20) st.still(C.v); };
+  const loop = t => { requestAnimationFrame(loop); const c0 = performance.now(); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt) || sc.y !== C.y; if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); if (!C.f1) { C.f1 = 1; mk('frame 1'); } idle = 0; C.dirty = false; C.cpu = performance.now() - c0; } else if (++idle > 3 && C.st.nAcc < 20) st.still(C.v); };
   requestAnimationFrame(loop); requestAnimationFrame(() => { document.documentElement.classList.add('ready'); setTimeout(() => { document.documentElement.classList.add('painted'); S[0].go = true; }, 520); });
   const rest = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 60 }) : setTimeout(r, 12)));
   for (const x of S.slice(1)) { try { const q0 = performance.now(); await x.init(); window.__lg && __lg.push(['INIT ' + x.id, Math.round(performance.now() - q0)]); x.layout(); await st.warm(x.g, rest); x.ready = true; C.dirty = true; } catch (e) { console.error(x.id, e); } }

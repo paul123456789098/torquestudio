@@ -95,13 +95,18 @@ export class Stage {
   pass(mat, target) { this.fs.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsS, this.fsC); }
   prof(n) { const P = this.P; if (!P) return; const gl = this.r.getContext(); if (P.cur) { gl.endQuery(P.x.TIME_ELAPSED_EXT); P.cur = null; } if (n) { const q = gl.createQuery(); gl.beginQuery(P.x.TIME_ELAPSED_EXT, q); P.cur = q; P.w.push([n, q]); } else { P.w = P.w.filter(([k, q]) => { if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return true; (P.r[k] = P.r[k] || []).push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); return false; }); } }
   // get one scene ready off stage, a small piece at a time, so nothing has to be compiled or uploaded while the page moves
+  async prep(root) {
+    const ms = []; root.traverse(o => { if (o.isMesh) ms.push(o); }); const P = []; for (const k of [0, 1, 2]) { const M = ms.map(m => m.material); ms.forEach(m => { if (k) m.material = this.casters.has(m) ? m.userData[k > 1 ? 'maskMat' : 'depthMat'] || this[(m.isInstancedMesh ? 'i' : '') + (k > 1 ? 'maskMat' : 'depthMat')] : m.material; }); const v = root.visible; root.visible = true; P.push(this.r.compileAsync(root, this.cam, this.scene)); ms.forEach((m, i) => { m.material = M[i]; }); root.visible = v; }
+    return Promise.all(P).catch(() => 0);
+  }
+  prepPage() { const P = [this.mWall, this.mBlur, this.mGaus, this.mComp, this.mAcc].map(m => { this.fs.material = m; return this.r.compileAsync(this.fsS, this.fsC); }); if (this.textS.children.length) P.push(this.r.compileAsync(this.textS, this.fsC)); return Promise.all(P).catch(() => 0); }
   async warm(root, rest) {
     const r = this.r, ms = [], tx = new Set(), tw = this.tW = this.tW || new T.WebGLRenderTarget(8, 8, { samples: 4, depthBuffer: true, resolveDepthBuffer: false }); root.traverse(o => { if (o.isMesh) { ms.push(o); for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture) tx.add(t); } for (const t of o.material.userData.tx || []) tx.add(t); } });
     const LG = window.__lg, T0 = () => performance.now(), nt = (k, t) => LG && LG.push([k, Math.round(performance.now() - t)]);
     for (const t of tx) { const q = T0(); r.initTexture(t); nt('tex ' + (t.image?.width || 0), q); await rest(); }
     const one = (m, mat, geo, cam, target) => { const M = m.material, G = m.geometry, V = ms.map(o => o.visible), gv = root.visible, others = this.scene.children.filter(o => o !== root && o.visible && !o.isLight); for (const o of others) o.visible = false; root.visible = true; for (const o of ms) o.visible = o === m; m.material = mat || M; if (geo) m.geometry = geo; r.setRenderTarget(target); r.render(this.scene, cam); m.material = M; m.geometry = G; ms.forEach((o, i) => { o.visible = V[i]; }); root.visible = gv; for (const o of others) o.visible = true; r.setRenderTarget(null); };
     const mats = m => { const u = m.userData, i = m.isInstancedMesh ? 'i' : ''; return this.casters.has(m) ? [u.depthMat || this[i + 'depthMat'], u.maskMat || this[i + 'maskMat']] : []; };
-    for (const k of [0, 1, 2]) { const M = ms.map(m => m.material); ms.forEach(m => { if (k) m.material = mats(m)[k - 1] || m.material; }); const v = root.visible; root.visible = true; const q = T0(); const p = r.compileAsync(root, this.cam, this.scene); nt('compile ' + k, q); ms.forEach((m, i) => { m.material = M[i]; }); root.visible = v; try { await p; } catch (e) { void e; } await rest(); }
+    { const q = T0(); await this.prep(root); nt('compile', q); await rest(); }
     for (const m of ms) { let q = T0(); one(m, null, null, this.cam, tw); nt('mesh ' + (m.parent.name || m.type), q); await rest(); const [d, k] = mats(m); if (d) { q = T0(); one(m, d, m.userData.lod, this.sunCam, this.tSun); one(m, k, m.userData.lod, this.cam, tw); nt('shade ' + (m.parent.name || m.type), q); await rest(); } }
   }
   // when nothing moves, sixteen slightly shifted frames melt into one: clean edges, soft contact shadows
