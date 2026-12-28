@@ -1,6 +1,7 @@
 // The coin leaves the wall, falls and goes through the slot into the account.
 import * as THREE from 'three'; import { Sprite, Spring, clamp, lerp, smooth, ease, outC, deg } from './engine.js'; import { Coin } from './coin.js'; import { Turn } from './hand.js'; import { $, $$, tween, money } from './util.js';
 const R0 = [['Interest', 'This week', 1131.42], ['Interest', 'Week of 14 Dec', 7899.56], ['Instant withdrawal', '17 Dec 2026', -340000], ['Deposit', '15 Dec 2026', 1250000], ['Interest', 'Week of 7 Dec', 7277.62], ['Deposit', '9 Dec 2026', 900000], ['Interest', 'Week of 30 Nov', 6998.37], ['Instant withdrawal', '3 Dec 2026', -320000], ['Interest', 'Week of 23 Nov', 6814.03], ['Deposit', '26 Nov 2026', 1200000]]; const END = 14542235.23, INT = 142235.23;
+const WALL = { env: 'front', eye: .42 };
 export function dash(X) {
   const { E, L, hands } = X; const plate = E.add(new Sprite({ margin: 1.80, ax: 1, ay: .26, dist: 9, lift: .04, z: 9, visible: false, maxAcc: 24, light: { env: 'front', eye: .3 }, shade: [[3, 7, 8, .42], [5, 16, 20, .20]] })); const g = new THREE.Group(); g.rotation.x = Math.PI / 2; plate.scene.add(g); for (const k in X.props) if (X.props[k].group === 'slot') g.add(new THREE.Mesh(X.props[k].geometry, X.mat(X.props[k])));
   const c = new Coin(X, 'eur', { margin: 1.14, ax: 1, ay: 1, z: 8, shadow: false, dist: 8, lift: .02 }), T = new Turn({ snap: 2 * Math.PI }); hands.add({ hit: (x, y) => c.hit(x, y), down: () => T.down(), move: (dx, dy, dt) => T.move(dx / c.s.R, dt), up: q => T.up(q) });
@@ -27,7 +28,7 @@ export function dash(X) {
       if (u > 0) { let P; if (u < 1) { const q = smooth(u, 0, .30), w = clamp((u - .12) / .70), land = .82; const x = lerp(from.x, sx, smooth(u, .10, .74)); const top = sy - Rs * 2.9; let yy = u < land ? lerp(from.y, top, w * w * (3 - 2 * w)) : lerp(top, sy + Rs * 1.12, ((u - land) / (1 - land)) ** 2); const R = lerp(from.R, Rs, smooth(u, .06, .70)); P = { x, y: yy, R, yaw: smooth(u, .08, .50) * 2 * Math.PI, roll: -Math.sin(smooth(u, .06, .82) * Math.PI) * .5 }; mode = 'in'; hu = -2.12; out = false; } else {
           if (mode === 'fall') { hv -= 30 * dt; hu += hv * dt; busy = true; if (hu <= -2.12) { hu = -2.12; mode = 'in'; hv = 0; } } else if (mode === 'pop') { hv += ((-.55 - hu) * 150 - hv * 13) * dt; hu += hv * dt; busy = true; if (Math.abs(hu + .55) < .002 && Math.abs(hv) < .01) { mode = 'in'; hv = 0; } }
           P = { x: sx, y: sy - Rs * (1 + hu), R: Rs, yaw: 0, roll: 0 }; }
-        X.fall.x = P.x; X.fall.y = P.y; X.fall.R = P.R; X.fall.on = u < 1; if (P.y - P.R < sy) { c.s.visible = true; c.s.clip = u > .62 ? sy : undefined; P.yaw += T.u; if (c.set(P, dt)) busy = true; } }
+        X.fall.x = P.x; X.fall.y = P.y; X.fall.R = P.R; X.fall.on = u < 1; if (P.y - P.R < sy) { c.s.visible = true; c.s.clip = u > .62 ? sy : undefined; c.s.light = u < 1 && P.yaw < Math.PI / 2 ? WALL : null; P.yaw += T.u; if (c.set(P, dt)) busy = true; } }
       return busy;
     }
   };
