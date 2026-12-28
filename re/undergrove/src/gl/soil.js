@@ -25,15 +25,15 @@ export async function makeSoil(flat=false){
    vec3 surf(vec2 q,out vec3 N,out vec2 uv,out float am){
      float L=dEnd-dTop, top=26., t=q.y*(L+2.*top), x=q.x;
      #ifdef FLAT
-     float half_=34., ell=1., cv=0.;
+     float half_=34., ell=1., cv=0., ex=0.;
      #else
-     float half_=sqrt(max(0.,28.45*28.45-x*x)), ell=sqrt(max(0.,1.-x*x/812.)), cv=cave.w*smoothstep(cave.x,cave.y,dTop+t-top+1.6*n1(vec2(x,t)));
+     float half_=sqrt(max(0.,28.45*28.45-x*x)), ell=sqrt(max(0.,1.-x*x/812.)), dp=dTop+t-top, cv=cave.w*smoothstep(cave.x,cave.y,dp+1.6*n1(vec2(x,t))), ex=1.-smoothstep(dEnd-32.,dEnd-9.,dp);
      #endif
-     float zf=-1.4-cv*17.5*ell, dz=cv*17.5*x/(812.*max(ell,.16)); 
+     float zf=-1.4-cv*mix(17.5*ell,max(0.,half_-4.7),ex), dz=cv*x/max(half_,4.5)*mix(.614,1.,ex); 
      #ifndef FLAT
      zf-=2.7*smoothstep(9.6,6.2,abs(x-9.4))*(1.-smoothstep(27.,34.,dTop+t-top)); /* room for the stalks */
      #endif
-     vec3 p, F=normalize(vec3(-dz,0.,1.)); uv=vec2((x+sign(x)*8.2*cv*pow(1.-ell,1.6))/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
+     vec3 p, F=normalize(vec3(-dz,0.,1.)); uv=vec2((x+cv*mix(sign(x)*8.2*pow(1.-ell,1.6),28.45*asin(clamp(x/28.45,-.9995,.9995))-x,ex))/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
      float edge=1.1*n1(vec2(x*1.3,3.)), low=2.6*n1(vec2(x*1.1,11.))+1.5*n1(vec2(x*2.7,5.)); float tb=t-top-L;
      if(t<top){ float k=1.-t/top; uv.y=(top-k*(half_+zf))/57.4; float r=smoothstep(0.,.16,k); p=vec3(x,dTop+edge*.5+(1.-r)*1.2,mix(zf,-half_,k)); }
      else if(tb<0.){ p=vec3(x,dTop+edge*.5+(t-top)+(low*.9)*smoothstep(-9.,0.,tb),zf); }
@@ -66,7 +66,7 @@ export async function makeSoil(flat=false){
    ${SOILFS}
    void main(){
      vec3 al=soilAlb(vU)/2.2*tint.rgb; vec3 l=texture2D(tL,vU).rgb; l=l*l*1.15; vec3 nn=texture2D(tN,vU).rgb; float sk=nn.b*nn.b*1.1; vec3 n=vec3(nn.xy*2.-1.,0.); n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));
-     float sh=1.; float wet=0.; { float w1=sin(vW.x*.9+1.7*sin(vD*.7))*.9+sin(vD*1.3+vW.x*.4)*.8+(l.g-.3)*1.1; for(int i=0;i<4;i++){ vec4 B=damp[i]; vec2 a=vec2(B.x-vW.x,vW.x-B.y), b=vec2(B.z-vD,vD-B.w); vec2 q=vec2(max(a.x,a.y),max(b.x,b.y)); float d=length(max(q,0.))+min(max(q.x,q.y),0.)+w1; wet=max(wet,1.-smoothstep(-1.5,4.5,d)); } wet*=mac; } al*=mix(1.,.30,wet); 
+     float sh=1.; float wet=0.; { float w1=sin(vW.x*.9+1.7*sin(vD*.7))*.9+sin(vD*1.3+vW.x*.4)*.8+(l.g-.3)*1.1; for(int i=0;i<4;i++){ vec4 B=damp[i]; vec2 a=vec2(B.x-vW.x,vW.x-B.y), b=vec2(B.z-vD,vD-B.w); vec2 q=vec2(max(a.x,a.y),max(b.x,b.y)); float d=length(max(q,0.))+min(max(q.x,q.y),0.)+w1; wet=max(wet,1.-smoothstep(-1.5,4.5,d)); } wet*=mac; } al*=mix(1.,.36,wet); 
      #ifdef FLAT
      float edgeD=0.;
      #else

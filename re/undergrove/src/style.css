@@ -6,7 +6,7 @@
 html{background:var(--cream);-webkit-text-size-adjust:100%}
 body{color:var(--ink);font:400 clamp(16px,1.22vw,19px)/1.5 var(--t);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{font-family:var(--d);font-weight:400}
-a{color:inherit;text-decoration:none} ul,ol{list-style:none} button,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none} ul,ol{list-style:none} p{text-wrap:pretty} button,input{font:inherit;color:inherit}
 ::selection{background:var(--ink);color:var(--cream)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:4px}
 #gl{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:1;pointer-events:none;display:block}
@@ -48,11 +48,12 @@ h1{font-size:min(5.75vw,11.6vh);line-height:.94;letter-spacing:-.06em}
 #slices li{position:absolute;display:flex;align-items:flex-start;gap:20px;width:min(28.5vw,440px)}
 #slices b{flex:none;font:400 clamp(70px,9.4vw,150px)/.76 var(--d);letter-spacing:-.07em}
 #slices span{align-self:flex-end;font-size:clamp(16px,1.3vw,20px);line-height:1}
-#slices p{font-size:clamp(15px,1.12vw,17.5px);line-height:1.42;font-weight:500}#slices strong{font-weight:700;display:block}
+#slices p{font-size:clamp(15px,1.12vw,17.5px);line-height:1.42;font-weight:500;text-wrap:balance}#slices strong{font-weight:700;display:block}
 #slices .r{flex-direction:row-reverse;text-align:right}
 .water{height:calc(var(--k) * 42)}
-.water h2{position:absolute;left:var(--m);top:calc(var(--k) * 5)}
+.water h2{position:absolute;left:var(--m);top:calc(var(--k) * 7.2)}
 .water>p{position:absolute;right:var(--m);top:calc(var(--k) * 6);width:min(28vw,420px)}
+.water dl div:nth-child(3){padding-left:2.1vw}
 .water dl{position:absolute;left:var(--m);right:var(--m);top:calc(var(--k) * 24);display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 dt{font-size:clamp(15px,1.1vw,17px);font-weight:500;margin-bottom:.55em} dd{font-family:var(--d);letter-spacing:-.05em}
 .water dd{font-size:clamp(44px,5.6vw,90px);line-height:1}.water small{font:400 clamp(15px,1.1vw,17px)/1 var(--t);letter-spacing:0;margin-left:.55em;font-weight:500}
@@ -91,7 +92,7 @@ body.grab,body.grab *{cursor:grabbing!important}
  h1{font-size:min(13.4vw,8.6vh)}.h1a{top:calc(var(--bar) + 70px)}.h1b{left:var(--m);right:auto;top:calc(var(--bar) + 70px + 1.9em)}#poster{display:none}.hero-c{width:auto;right:var(--m);bottom:4vh}.hero-c p{margin-bottom:14px}
  .in h2,.case h2,.tq-end h2{font-size:11.4vw}.fibre h2{font-size:9.6vw}.five h2{font-size:10vw;white-space:normal}
  .plants p{width:auto;right:var(--m)}#slices li{width:64vw;gap:12px}#slices b{font-size:19vw}
- .water>p{left:var(--m);right:var(--m);width:auto;top:calc(var(--k) * 17)}.water dl{grid-template-columns:1fr 1fr;top:calc(var(--k) * 26)}.water dd{font-size:12vw}
+ .water>p{left:var(--m);right:var(--m);width:auto;top:calc(var(--k) * 17)}.water dl div:nth-child(3){padding-left:0}.water dl{grid-template-columns:1fr 1fr;top:calc(var(--k) * 26)}.water dd{font-size:12vw}
  .days-st p{width:auto}.days-st dl{grid-template-columns:1fr 1fr}.count{top:auto;bottom:34vh}.count b{font-size:34vw}
  .five li p,.five li a{display:none}.five h3{font-size:2.7vw;letter-spacing:-.02em}
  .case{min-height:210vh}.case-t{width:auto}.foot{grid-template-columns:1fr}
