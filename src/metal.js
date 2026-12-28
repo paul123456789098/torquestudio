@@ -60,7 +60,7 @@ ${TONE}
 // 1D brushing line baked with its mips: octaves disappear by themselves when they fall under a pixel
 uniform sampler2D tGrain;
 float grain(float x,float f0){ return (texture(tGrain,vec2(x*f0*(1./128.),.5)).r-.5)*2.; }
-vec3 env(vec3 d,float r){ r=clamp(r,0.,1.); return textureLod(uEnv,uEnvRot*d,uEnvLod*r*(2.-r)).rgb; }
+vec3 env(vec3 d,float r){ r=clamp(r,0.,1.); return textureLod(uEnv,vec3(d.x,d.z,-d.y),uEnvLod*r*(2.-r)).rgb; }
 mat3 frame(){ return mat3(vTx,vTy,vTz); }
 void main(){
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(cameraPosition-vW); vec3 Ve=normalize(cameraPosition*uEyeK-vW); mat3 F=frame();
@@ -76,7 +76,11 @@ void main(){
   #ifdef INST_DATA
   uv+=vInst.xy*7.31;
   #endif
+  #if MICRO==1
   vec4 mA=texture(tMicro,uv*1.35), mB=texture(tMicro,uv.yx*3.7+.37);
+  #else
+  const vec4 mA=vec4(.5,.5,.3,.5), mB=vec4(.5);
+  #endif
   vec2 hair=(mA.rg-.5)*1.0+(mB.rg-.5)*.7; float smudge=mA.b; float fine=mB.a;
   vec3 T=vec3(0.); float fan=0.; vec3 Np=N;
   vec3 e1=F[0], e2=F[1];
@@ -139,8 +143,8 @@ void main(){
     float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=min(col,vec3(1.6))*tint*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
   #endif
   if(uSpot.w>0.){ // a small lamp close to the work: only what it touches answers
-    vec3 Lv=uSpot.xyz-vW; float d2=dot(Lv,Lv); vec3 L=Lv/sqrt(d2); vec3 H=normalize(L+V); float at=uSpot.w/(d2+.03); float a2=max(rough,.09); a2*=a2; a2*=a2; float D=0.;
-    if(fan>0.){ float W=0.; for(int i=0;i<13;i++){ float t=float(i)/12.*2.-1.; float w=exp(-t*t*2.2); float th=t*fan*1.5; vec3 Ni=normalize(Np*cos(th)+T*sin(th)); float nh=max(dot(Ni,H),0.); float q=nh*nh*(a2-1.)+1.; D+=w*a2/(q*q); W+=w; } D/=W; } else { float nh=max(dot(Np,H),0.); float q=nh*nh*(a2-1.)+1.; D=a2/(q*q); }
+    vec3 Lv=uSpot.xyz-vW; float d2=dot(Lv,Lv); vec3 L=Lv/sqrt(d2); vec3 H=normalize(L+V); float at=uSpot.w/(d2+.03); float a2=max(rough,fan>0.?.24:.09); a2*=a2; a2*=a2; float D=0.;
+    if(fan>0.){ float W=0.; for(int i=0;i<5;i++){ float t=float(i)/4.*2.-1.; float w=exp(-t*t*2.2); float th=t*fan*1.5; vec3 Ni=normalize(Np*cos(th)+T*sin(th)); float nh=max(dot(Ni,H),0.); float q=nh*nh*(a2-1.)+1.; D+=w*a2/(q*q); W+=w; } D/=W; } else { float nh=max(dot(Np,H),0.); float q=nh*nh*(a2-1.)+1.; D=a2/(q*q); }
     float nl=max(dot(N,L),0.); vec3 lit=uSpotC*at*(D*.24+.06)*nl*mix(.4,1.,so);
     #if FINISH==9
     col+=uSpotC*at*nl*(uBase*.9+D*.06);
@@ -170,7 +174,7 @@ export function initMetal(env, lod, micro) {
 }
 const F = { lod: 11, gem: 9, snail: 10, flinque: 8, polish: 0, sun: 1, turn: 2, geneva: 3, perlage: 4, frost: 5, brush: 6, wave: 7 };
 export function metal(o = {}) {
-  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11, GEMK: o.gemk ? '1.' : '0.' }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face && o.finish !== 'lod') d.FACE_AO = 1; if (o.spring) d.SPRING = 1;
+  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11, GEMK: o.gemk ? '1.' : '0.', MICRO: o.finish === 'frost' || (o.smudge ?? .5) > .22 ? 1 : 0 }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face && o.finish !== 'lod') d.FACE_AO = 1; if (o.spring) d.SPRING = 1;
   const v = (a, b = 0, c = 0) => new Vector3(a, b, c), col = c => c.isColor ? new Vector3(c.r, c.g, c.b) : new Vector3(...c);
   return new ShaderMaterial({
     glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d, side: o.double ? DoubleSide : FrontSide,
