@@ -39,7 +39,7 @@ def leaf(pts,Wm,seed,up0=(0,1,0),teeth=6,depth=.42,s0=.30,twist=0.,ripple=1.0):
     z=.30*np.abs(X)*(1-.5*q)[:,None]+ripple*(np.abs(Tt)**2.2)*np.sin(q*teeth*3.6+seed+Tt*1.1)[:, :] if False else .26*np.abs(X)*(1-.4*q)[:,None]+ripple*(np.abs(Tt)**2.2)*np.sin((q*teeth*4.1)[:,None]+seed+Tt*1.1)*sm(.05,.3,q)[:,None]*(1.1+.8*np.sin(seed+q*5)[:,None])+.30*np.sin(q*22+seed)[:,None]*np.sin(Tt*2.6)
     v=P[:,None]+S[:,None]*X[...,None]+B[:,None]*z[...,None]-T[:,None]*bk[...,None]; v=v.reshape(-1,3); n=gnorm(v,nu,nv); 
     if (n*np.repeat(B,nv,0)).sum()<0: n=-n
-    uv=np.stack([np.broadcast_to(.5+.5*X/Wm,(nu,nv)).ravel(),np.repeat(s,nv)],1); u=under(np.maximum.accumulate(P[:,1])); col=np.repeat(u,nv,0); push(v,n,uv,col,1,gridf(nu,nv),flex(v[:,1])); tube(P-B*(.35+.9*(1-s))[:,None],1.55*(1-s)**.7+.16,u*(1-.25*sm(.2,1,s))[:,None]+np.array([.05,.0,.0])*sm(.1,.4,s)[:,None],8)
+    uv=np.stack([np.broadcast_to(.5+.5*X/Wm,(nu,nv)).ravel(),np.repeat(s,nv)],1); u=under(np.maximum.accumulate(P[:,1])); col=np.repeat(u,nv,0); push(v,n,uv,col,1,gridf(nu,nv),flex(v[:,1])); mk=min(1,Wm/9.); tube(P-B*(.35+.9*(1-s))[:,None]*mk,(1.55*(1-s)**.7+.16)*mk,u*(1-.25*sm(.2,1,s))[:,None]+np.array([.05,.0,.0])*sm(.1,.4,s)[:,None],8)
 def flower(p,n,R,seed,openn=1.0):
     r=np.random.default_rng(seed); n=nrmz(np.array(n,float)); a=nrmz(np.cross(n,[.31,.2,.93])); b=np.cross(n,a); p=np.array(p,float); k=19
     for i in range(k):

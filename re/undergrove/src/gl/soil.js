@@ -46,7 +46,7 @@ export async function makeSoil(flat=false){
      #ifdef FLAT
      w+=disp;
      #else
-     float rim=smoothstep(28.5,27.,abs(q.x)); w+=disp*rim; w.x=clamp(w.x,-28.42,28.42); w.z=max(w.z,.14-sqrt(max(0.,28.45*28.45-w.x*w.x)));
+     float rim=smoothstep(28.5,27.,abs(q.x)); w+=disp*rim; float rN=28.42-2.35*smoothstep(142.3,149.6,w.y); w.x=clamp(w.x,-rN,rN); w.z=max(w.z,.14-sqrt(max(0.,rN*rN-w.x*w.x)));
      #endif
      
      vU=uv; vD=d; vN=N; vTopF=N.y; vW=w; vec3 transformedNormal=normalMatrix*N; vec4 worldPosition=vec4(w,1.);

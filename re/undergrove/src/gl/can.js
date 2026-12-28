@@ -21,6 +21,8 @@ export function bodyParts(seg=96){
   return { frontOut:sweep(wall,-90,90,seg), frontIn:sweep(i,-90,90,seg>>1,true), backOut:sweep(wall,90,270,seg), backIn:sweep(i,90,270,seg,true), edgeL:edge(o,-90), edgeR:edge(o,90),
     seam:sweep(P.seam,-180,180,seg*2), ring:sweep(P.ring,-180,180,seg*2) };
 }
+/* a cheaper rim for the cans that stand further away */
+export const rimLite=()=>{ const th=(a,n)=>a.filter((_,i)=>i%n===0||i===a.length-1); return { seam:sweep(th(P.seam,2),-180,180,72), ring:sweep(th(P.ring,3),-180,180,72) }; };
 /* the long can you travel through: same shoulder, same base, more wall between them */
 export function longParts(add){ const o=P.outer.map(([r,y])=>[r,y>90?y:y-add]), i=inner(o); return { wall:sweep(i,90,270,96,true), edgeL:edge(o,-90), edgeR:edge(o,90) }; }
 export const profile=P;

@@ -6,9 +6,9 @@ export function innerMaterial(env,U){
    fragmentShader:`#include <common>
    uniform samplerCube envMap; vec3 ENV(vec3 d,float r){return textureLod(envMap,d,ENVMAP_MAX_LOD*r*(2.-r)).rgb;} varying vec3 W; ${LIQ}
    void main(){ vec3 V=normalize(W-cameraPosition); float r=length(W.xz); vec3 n=r>20.?normalize(vec3(-W.x,0.,-W.z)):vec3(0.,1.,0.); float s=atan(W.x,-W.z)*RR; float br=sin(s*7.3+sin(W.y*.05)*2.)*.5+sin(s*17.1+1.3)*.3+sin(s*41.7+W.y*.02)*.25+sin(s*97.)*.12; n=normalize(n+vec3(br*.022*n.z,0.,-br*.022*n.x));
-     vec3 q=reflect(V,n); float up=W.y-yL; float gap=exp(-max(0.,up)/9.); float cs=min(1.3,caus(vec2(s*.034,W.y*.050),time*.8))*gap*smoothstep(0.,1.5,up); float side=.4+.6*smoothstep(-26.,20.,s); float roof=smoothstep(14.,1.,yL+12.-W.y);
-     vec3 e=ENV(q,.40)*.26+ENV(n,1.)*.12; vec3 al=vec3(.80,.74,.60); vec3 l=lampP-W; float d=length(l); l/=d; vec3 h=normalize(l-V), t=normalize(vec3(-n.z,0.,n.x)); float ht=dot(h,t),hb=h.y; float sp=exp(-(ht*ht/.105+hb*hb/.030)/max(.05,dot(h,n)*dot(h,n)));
-     vec3 c=al*(e*side*(.35+.65*lit)*mix(1.,.45,roof*step(0.,up))+key*lit*(.17*cs+.010*gap)+lamp*(max(0.,dot(n,l))*.16+sp*.8)/(1.+d*d*.005)); gl_FragColor=vec4(c,1.); }`}); m.envMap=env; return m;
+     vec3 q=reflect(V,n); float up=W.y-yL; float gap=exp(-max(0.,up)/9.); float cs=min(3.5,caus(vec2(s*.030,W.y*.030),time*1.1))*exp(-max(0.,up)/3.2)*smoothstep(0.,1.2,up); float side=.4+.6*smoothstep(-26.,20.,s); float roof=smoothstep(14.,1.,yL+12.-W.y);
+     vec3 e=ENV(q,.34)*.20+ENV(n,1.)*.07; vec3 al=vec3(.74,.75,.70); vec3 l=lampP-W; float d=length(l); l/=d; vec3 h=normalize(l-V), t=normalize(vec3(-n.z,0.,n.x)); float ht=dot(h,t),hb=h.y; float sp=exp(-(ht*ht/.105+hb*hb/.030)/max(.05,dot(h,n)*dot(h,n)));
+     vec3 c=al*(e*side*(.35+.65*lit)*mix(1.,.45,roof*step(0.,up))+key*lit*(.030*cs+.006*gap)+lamp*(max(0.,dot(n,l))*.16+sp*.8)/(1.+d*d*.005)); gl_FragColor=vec4(c,1.); }`}); m.envMap=env; return m;
 }
 /* loose soil that comes away when you scroll, and one drop that keeps falling from the tip of the root */
 export class Crumbs{

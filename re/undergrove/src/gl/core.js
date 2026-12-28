@@ -37,16 +37,18 @@ vec3 agx(vec3 c){
  const mat3 O=mat3(vec3(1.1271005818144368,-.1413297634984383,-.14132976349843826),vec3(-.11060664309660323,1.157823702216272,-.11060664309660294),vec3(-.016493938717834573,-.016493938717834257,1.2519364065950405));
  c=I*(A*c);c=clamp((log2(max(c,1e-10))+12.47393)/(4.026069+12.47393),0.,1.);c=O*agxC(c);c=max(vec3(0.),c);c=pow(c,vec3(1.13));c=max(vec3(0.),mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.17));c=pow(c,vec3(2.2));return clamp(B*c,0.,1.);}
 vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(max(c,1e-6),vec3(1./2.4))-.055,step(.0031308,c));}`;
+export const S={v:1}; /* render scale while something moves */
 const addP=new Pass('uniform sampler2D a,b;uniform float k;void main(){vec4 c=texture(b,v);c.rgb=min(c.rgb,vec3(24.)*max(c.a,.001));o=mix(texture(a,v),c,k);}',{a:{value:null},b:{value:null},k:{value:1}});
-const outP=new Pass(AGX+`uniform sampler2D a;uniform float ex;uniform vec2 px;
-void main(){vec4 c=texture(a,v);if(c.a<.0005){o=vec4(0.);return;}vec3 r=c.rgb/c.a;r=toS(agx(r*ex));
- float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));r+=(n-.5)/255.;float A=c.a<.998?clamp(c.a+(n-.5)*1.4/255.,0.,1.):1.;o=vec4(clamp(r,0.,1.)*A,A);}`,{a:{value:null},ex:{value:1},px:{value:new THREE.Vector2()}});
+const outP=new Pass(AGX+`uniform sampler2D a;uniform float ex,sc;uniform vec2 px;
+void main(){vec4 c=texture(a,min(v*sc,vec2(sc)-px));if(c.a<.0005){o=vec4(0.);return;}vec3 r=c.rgb/c.a;r=toS(agx(r*ex));
+ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));r+=(n-.5)/255.;float A=c.a<.998?clamp(c.a+(n-.5)*1.4/255.,0.,1.):1.;o=vec4(clamp(r,0.,1.)*A,A);}`,{a:{value:null},ex:{value:1},sc:{value:1},px:{value:new THREE.Vector2()}});
 export const exposure=outP.u.ex;
+export const vp=moving=>{ const k=moving?S.v:1; rt.viewport.set(0,0,Math.round(V.W*k),Math.round(V.H*k)); rt.scissor.copy(rt.viewport); rt.scissorTest=k<1; };
 export function resize(w,h,dpr){ V.w=w;V.h=h;V.dpr=dpr;V.W=Math.round(w*dpr);V.H=Math.round(h*dpr); R.setPixelRatio(1); R.setSize(V.W,V.H,false); rt.setSize(V.W,V.H); acc.forEach(a=>a.setSize(V.W,V.H)); }
 export function setSamples(n){ if(rt.samples===n)return; rt.dispose(); rt=mk(n); rt.setSize(V.W,V.H); }
 let n=0; export const accN=()=>n; export const resetAcc=()=>{n=0};
 export function present(moving){
-  if(moving){ n=0; outP.u.a.value=rt.texture; outP.run(null); return; }
+  outP.u.px.value.set(.5/V.W,.5/V.H); if(moving){ n=0; outP.u.sc.value=S.v; outP.u.a.value=rt.texture; outP.run(null); return; } outP.u.sc.value=1;
   addP.u.a.value=acc[ai].texture; addP.u.b.value=rt.texture; addP.u.k.value=1/(n+1); ai^=1; addP.run(acc[ai]); n++; outP.u.a.value=acc[ai].texture; outP.run(null);
 }
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};

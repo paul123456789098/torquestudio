@@ -15,7 +15,7 @@ export function ui(world,lenis,L){
   show();
   mix.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; world.crate.step(+b.closest('li').dataset.f,+b.dataset.d); show(); });
   five.addEventListener('click',e=>{ const a=e.target.closest('a'); if(a) world.crate.fill(+a.dataset.f); });
-  addEventListener('click',e=>{ if(e.target.closest('a,button,input,label')) return; const c=world.crate, r=world.row; if(c.hot>=0) c.set(c.hot,(c.mix[c.hot]+1)%5); else if(r.hot>=0&&scrollY>L.shut&&scrollY<L.unpin+40){ c.fill(ORDER[r.hot]); const l=lenis(); l?l.scrollTo(L.case,{duration:1.8}):scrollTo(0,L.case); } });
+  addEventListener('click',e=>{ if(e.target.closest('a,button,input,label')) return; const c=world.crate, r=world.row; if(c.hot>=0) c.set(c.hot,(c.mix[c.hot]+1)%5); else if(r.hot>=0&&scrollY>L.shut&&scrollY<L.unpin+40){ c.fill(ORDER[r.hot]); const l=lenis(); l?l.scrollTo(L.case,{duration:1.9,easing:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}):scrollTo(0,L.case); } });
   const out=$('#shopOut'), pc=$('#pc'); $('#shop').addEventListener('submit',e=>{ e.preventDefault(); const v=pc.value.trim(); if(!/^\d{5}$/.test(v)){ out.textContent='Five digits, the way it is written on an envelope.'; pc.focus(); return; } const s=SHOPS.find(q=>q[0].test(v)); out.textContent=s?`${s[1]}, ${s[2]}. They pack mixed cases, so show them this one.`:'No shelf near you yet. Colmado Verd posts cases from Barcelona.'; });
   return { ready(){ world.crate.onchange=show; show(); } };
 }
