@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Causa Prima — End the chase | Agent-to-agent network for finance teams</title>
+<meta name="description" content="Causa Prima is the agent-to-agent network for finance teams.">
+<meta name="theme-color" content="#abcefe">
+<link rel="icon" href="%%ICON%%">
+<style>%%CSS%%</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="bar" id="bar" aria-hidden="true"><a class="bar__logo" href="#top" aria-label="Causa Prima, home">%%LOGO%%</a><nav><a href="#network">Product</a><a href="https://causaprima.com/about">About</a><a href="https://causaprima.com/news">News</a><a href="https://shop.causaprima.ai/" target="_blank" rel="noopener">Careers</a></nav><a class="btn btn--s" href="https://causaprima.com/contact">Book a demo</a></header>
+
+<main id="main">
+<section class="s s-hero" id="top" data-s="hero" data-pin="560"><div class="stage">
+  <a class="news" href="https://fortune.com/2026/10/13/startup-causa-prima-20-million-billing-disputes-ai-agents/" target="_blank" rel="noopener">We raised $30 million funding <span aria-hidden="true">↗</span></a>
+  <header class="nav"><nav><a href="https://causaprima.com/about">About</a><a href="#network">Product</a></nav><a class="nav__logo" href="#top" aria-label="Causa Prima, home">%%LOGO%%</a><nav class="r"><a href="https://causaprima.com/news">News</a><a href="https://shop.causaprima.ai/" target="_blank" rel="noopener">Careers</a></nav></header>
+  <h1 class="h1" id="h1"><span class="h1__l">Stop managing<br>your invoices,</span> <span class="h1__r">start controlling<br>your cash.</span></h1>
+  <p class="hero__sub">The Agent-to-Agent Platform for Enterprise Finance.</p>
+  <div class="hero__cta"><a class="btn" href="https://causaprima.com/contact">Book a demo</a><a class="btn btn--g" href="https://causaprima.com/about#film">Watch video</a></div>
+</div></section>
+
+<section class="s s-back" data-s="back"><div class="stage">
+  <h2 class="h2" id="backed">Backed by the<br>world’s best</h2>
+  <ul class="sr"><li>Creandum</li><li>Base10 Partners</li><li>QED Investors</li><li>Borusan Ventures</li><li>K Fund</li></ul>
+</div></section>
+
+<section class="s s-plat" id="network" data-s="plat"><div class="stage" id="platStage">
+  <h2 class="h2">One platform for your entire financial operations.</h2>
+  <div class="ui" id="ui" data-state="ask">
+    <div class="ui__l">
+      <p class="ui__from"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 0a12 12 0 1 1 0 24 12 12 0 0 1 0-24Zm0 5.2L5.2 12l6.8 6.8 6.8-6.8L12 5.2Z"/></svg><span>Message from Acme’s agent</span></p>
+      <div class="ui__say" aria-live="polite"><p data-on="ask">Acme’s agent agreed 2% off if we pay today. That saves you 970 €.</p><p data-on="paid">Done. Acme’s agent confirmed the 2% and the payment is on its way. You saved 970 €.</p></div>
+      <div class="inv">
+        <div class="inv__h"><b>Acme Corp.</b><span>INV-001</span><span>PO #A2A-01</span><em data-on="paid">Paid</em></div>
+        <dl class="inv__r" id="lines"><div><dt>Freight: Madrid to Munich</dt><dd>31.040 €</dd></div><div><dt>Warehousing</dt><dd>9.700 €</dd></div><div><dt>Handling</dt><dd>7.760 €</dd></div></dl>
+        <p class="inv__why" id="why" hidden>2% for paying 23 days early is worth about 32% a year. The lines match PO #A2A-01, it is within your 50.000 € limit and cash stays above your buffer.</p>
+        <div class="inv__t"><span>2% off for paying on day 7</span><s>48.500 €</s><b>47.530 €</b></div>
+      </div>
+      <div class="ui__do"><button class="btn" id="approve" data-on="ask">Approve</button><button class="btn btn--g" id="undo" data-on="paid">Undo</button><button class="btn btn--g" id="explain" aria-expanded="false" aria-controls="why">Explain</button></div>
+    </div>
+    <div class="ui__r">
+      <div class="cap30"><p>Discounts captured · 30 days</p><strong id="cap30">21.400 €</strong><div class="bars" id="bars" aria-hidden="true"></div><p class="bars__x"><span>21 Sep</span><span>Today</span></p></div>
+      <p class="ui__h">Doing for you</p>
+      <ul class="todo"><li id="tAcme"><b>Acme Corp.</b><span>INV-001</span><i>47.530 €</i><em data-on="ask">In talks</em><em data-on="paid" class="ok">Paid</em></li><li><b>Apex Office Co.</b><span>INV-8822</span><i>4.200 €</i><em class="ok">Paid</em></li><li><b>Brightline Retail</b><span>Asking their agent for a date</span><i>42.800 €</i><em>In talks</em></li></ul>
+      <p class="ui__h">Escalated to CFO</p>
+      <ul class="todo"><li><b>TechFlow Systems</b><span>Above your limit</span><i>87.500 €</i><em class="no">Needs you</em></li></ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="s s-auto" id="automate" data-s="auto" data-pin="1000"><div class="stage">
+  <div class="cap"><h3 class="h2">We automate</h3><p class="lead"><b>The busywork, handled.</b> Invoices matched, disputes cleared, approvals done, on both sides.</p></div>
+  <dl class="tally"><div><dt>Handled today</dt><dd id="handled">1.284</dd></div><div><dt>Exceptions resolved</dt><dd id="exc">36</dd></div><div><dt>Needs you</dt><dd>0</dd></div></dl>
+  <p class="mis" id="mis" data-state="0"><span>Mismatch · resolving with their agent</span><span>Resolved</span></p>
+</div></section>
+
+<section class="s s-neg" id="negotiate" data-s="neg"><div class="stage">
+  <div class="cap"><h3 class="h2">We negotiate</h3><p class="lead"><b>Cash on your terms.</b> Agents settle invoice terms directly with the other company, capturing millions in early payment discounts.</p></div>
+  <dl class="deal"><div class="deal__a"><dt id="dealT">Deal at</dt><dd id="dealP">2,0%</dd></div><div><dt>Total</dt><dd id="dealE">47.530 €</dd></div><div><dt>You save</dt><dd id="dealS">970 €</dd></div><div><dt>Paid on</dt><dd id="dealD">day 7</dd></div></dl>
+  <p class="horn horn--l">Your target 3%</p><p class="horn horn--r">Acme offers 0%</p>
+</div></section>
+
+<section class="s s-fore" id="forecast" data-s="fore" data-pin="1000"><div class="stage">
+  <div class="cap"><h3 class="h2">We forecast</h3><p class="lead"><b>Real-time visibility 24/7.</b> See cash before it moves. Know what suppliers will invoice and when customers will pay.</p></div>
+  <dl class="tally"><div><dt>Expected in</dt><dd id="fIn">139.600 €</dd></div><div><dt>Due out</dt><dd id="fOut">91.460 €</dd></div><div><dt>Range</dt><dd id="fR">±38.000 €</dd></div></dl>
+  <p class="tag" id="day" hidden></p>
+</div></section>
+
+<section class="s s-steer" id="steer" data-s="steer"><div class="stage">
+  <div class="cap"><h3 class="h2">You steer</h3><p class="lead"><b>Your working capital, your call.</b> Capture the discount when there’s room, hold it when the business needs it more.</p>
+    <div class="call" role="group" aria-label="TechFlow, 1,5% off"><p>TechFlow · 1,5% off</p><button class="btn btn--g" data-side="-1" aria-pressed="false">Pay early</button><button class="btn btn--g" data-side="1" aria-pressed="false">Hold to 6 Nov</button></div>
+    <dl class="deal deal--2"><div class="deal__a"><dt>Cash floor</dt><dd id="floor">105.000 €</dd></div><div><dt>You save</dt><dd id="sSave">0 €</dd></div></dl></div>
+</div></section>
+
+<section class="s s-integ" id="integrations" data-s="integ"><div class="stage">
+  <h2 class="h2">Running on systems<br>you already trust</h2>
+  <p class="works">Works inside <span id="works">SAP.</span></p>
+  <div class="cats" id="cats" role="group" aria-label="Integrations available from day one"></div>
+  <ul class="sr" id="syslist"></ul>
+</div></section>
+
+<section class="s s-proof" data-s="proof"><div class="stage">
+  <blockquote><p class="h2">“The agents close exceptions overnight that used to sit in inboxes for two weeks.”</p><cite>Head of Shared Services at a steel producer in Europe</cite></blockquote>
+  <ul class="sr"><li>86% touchless (from 34%)</li><li>€1.6M in discounts</li><li>11 to 2 days cycle time</li></ul>
+</div></section>
+
+<section class="s s-mani" data-s="mani" aria-label="Manifesto"><div class="stage"><div class="sr"><p>It’s 4:45 PM on a Friday. One company is chasing an approval. The other is chasing the payment. AI won’t make this simpler. It will multiply it. Tools for one side won’t end the chase. So we built agents for both.</p><p>Because in the end, it should be simple. You do the work. The money moves. No one chases anything.</p><p>We just made sure the second part actually works.</p></div></div></section>
+
+<section class="s s-film" data-s="film"><div class="stage">
+  <h2 class="h2">End the chase.</h2>
+  <a class="film" href="https://causaprima.com/about#film" aria-label="Watch the Causa Prima film, 0:44"><span class="btn">Watch video · 0:44</span></a>
+</div></section>
+
+<section class="s s-found" data-s="found"><div class="stage">
+  <h2 class="h2">25 years of moving money between companies.</h2>
+  <ul class="who">
+    <li><h3><a href="https://www.linkedin.com/in/ament" target="_blank" rel="noopener">Maex Ament</a></h3><p class="who__r">Co-Founder &amp; CEO</p><p>Invented dynamic discounting. Built Taulia (now part of SAP), moving $50B across 5M suppliers.</p></li>
+    <li><h3><a href="https://www.linkedin.com/in/henrik-gebbing" target="_blank" rel="noopener">Henrik Gebbing</a></h3><p class="who__r">Co-Founder &amp; COO</p><p>Built Finoa into $10B in assets under custody. Served Fortune 500 companies at McKinsey &amp; Company.</p></li>
+    <li><h3><a href="https://www.linkedin.com/in/philipstanislaus" target="_blank" rel="noopener">Philip Stanislaus</a></h3><p class="who__r">Co-Founder &amp; CTO</p><p>600+ security audits. Built the infrastructure enterprises trust with real money.</p></li>
+  </ul>
+</div></section>
+
+<section class="s s-press" id="press" data-s="press"><div class="stage"><h2 class="h2">Press</h2></div></section>
+
+<section class="s s-faq" id="faq" data-s="faq"><div class="stage">
+  <h2 class="h2">FAQ</h2>
+  <div class="faq" id="faqs">
+    <div class="q on"><h3><button aria-expanded="true">Is Causa Prima secure?</button></h3><div class="q__a"><div><p>Secure by design. Causa Prima is the easiest part of your security review.</p><ul class="cert"><li><b>SAP</b> certified</li><li><b>ISO 27001</b> certified</li><li><b>SOC 2 Type 2</b> ongoing</li><li><b>GDPR</b> compliant</li></ul></div></div></div>
+    <div class="q"><h3><button aria-expanded="false">How is this different from the tools we already have?</button></h3><div class="q__a"><div><p>Your current tools only see your side of the transaction. But disputes, delays and missed discounts happen between companies. Causa Prima brings your suppliers and customers onto the same network, so agents on both sides see live data from each company and resolve issues directly.</p></div></div></div>
+    <div class="q"><h3><button aria-expanded="false">Who’s the agent on the other side?</button></h3><div class="q__a"><div><p>If they’re already on the network, it’s your customer’s or supplier’s agent, running their rules, representing their side. If they’re not, our agent reaches out to them directly, by email, the same way a person on your team would today, so nothing changes on their end.</p></div></div></div>
+    <div class="q"><h3><button aria-expanded="false">Does this replace what we already run?</button></h3><div class="q__a"><div><p>No, we sit on top of what you run: SAP-certified, wrapping existing tools rather than replacing them. Nobody re-learns their job and no system gets ripped out.</p></div></div></div>
+    <div class="q"><h3><button aria-expanded="false">How do agents make decisions?</button></h3><div class="q__a"><div><p>It follows the rules you set, shows its reasoning, and flags anything it isn’t sure about instead of guessing. The system is secure by design, so every action is authorized, logged, and auditable. You decide what it does unsupervised.</p></div></div></div>
+  </div>
+</div></section>
+
+<section class="s s-final" id="final" data-s="final"><div class="stage">
+  <h2 class="h1" id="h1b"><span class="h1__l">Ready to end</span> <span class="h1__r">the chase?</span></h2>
+  <p class="paid"><b>INV-001</b> Paid 20 Oct<br>Day 7 · No chase</p>
+  <a class="btn final__cta" href="https://causaprima.com/contact">Book a demo</a>
+  <footer class="foot"><a class="foot__logo" href="#top" aria-label="Causa Prima, back to the top">%%LOGO%%</a><nav><a href="https://shop.causaprima.ai/" target="_blank" rel="noopener">Careers</a><a href="https://causaprima.com/contact">Contact</a><a href="https://trust.causaprima.com/" target="_blank" rel="noopener">Trust</a><a href="https://causaprima.com/imprint">Imprint</a><a href="https://causaprima.com/privacy">Privacy</a><a href="https://causaprima.com/cookies">Cookies</a></nav><span>© 2026 Causa Prima, Inc.</span></footer>
+</div></section>
+<div class="fleet" id="fleet">
+  <a href="https://fortune.com/2026/10/13/startup-causa-prima-20-million-billing-disputes-ai-agents/" target="_blank" rel="noopener"><span>fortune.com</span><b>Startup Causa Prima raises $20 million to tackle billing disputes with AI agents</b></a>
+  <a href="https://forbes.es/ultima-hora/1043071/la-tecnologica-causa-prima-capta-18-millones-de-euros-en-una-nueva-ronda-y-sube-su-financiacion-a-27-millones/" target="_blank" rel="noopener" lang="es"><span>forbes.es</span><b>La tecnológica Causa Prima capta 18 millones de euros en una nueva ronda y sube su financiación a 27 millones</b></a>
+  <a href="https://www.manager-magazin.de/unternehmen/tech/nach-mega-exit-an-sap-graebt-der-gruender-wieder-im-umfeld-a-b837f6f8-0782-4863-8334-f0a848f7db50" target="_blank" rel="noopener" lang="de"><span>manager-magazin.de</span><b>Causa Prima: Nach Mega-Exit an SAP gräbt der Gründer wieder im Umfeld</b></a>
+  <a href="https://causaprima.com/news/causa-prima-is-iso-iec-27001-certified"><span>causaprima.com</span><b>Causa Prima is ISO/IEC 27001 certified</b></a>
+  <a href="https://causaprima.com/news/causa-prima-is-sap-certified-no-csv-was-harmed"><span>causaprima.com</span><b>Causa Prima is SAP certified. No CSV was harmed.</b></a>
+</div>
+</main>
+<script>%%JS%%</script>
+</body></html>

@@ -1,0 +1,6 @@
+import {MeshoptSimplifier as S} from '/home/claude/w/app/node_modules/meshoptimizer/meshopt_simplifier.js'; import fs from 'fs'; await S.ready;
+const D='figraw/',man=JSON.parse(fs.readFileSync(D+'man.json')),out={},parts=[]; let off=0; const add=a=>{const b=Buffer.from(a.buffer,a.byteOffset,a.byteLength);parts.push(b);const r=[off,b.length];off+=b.length;return r};
+const rd=(f,T)=>{const b=fs.readFileSync(f);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};
+for(const k in man){const V=rd(D+k+'.v',Float32Array),A=rd(D+k+'.a',Float32Array),I0=rd(D+k+'.i',Uint32Array); let I=I0; if(man[k].t*3<I0.length)[I]=S.simplifyWithAttributes(I0,V,3,A,6,[.35,.35,.35,.1,.1,.2],null,man[k].t*3,.05,[]); const map=new Map(),VV=[],AA=[],J=new Uint32Array(I.length); for(let i=0;i<I.length;i++){let j=map.get(I[i]);if(j===undefined){j=map.size;map.set(I[i],j);VV.push(V[I[i]*3],V[I[i]*3+1],V[I[i]*3+2]);AA.push(A[I[i]*6+3],A[I[i]*6+4],A[I[i]*6+5])}J[i]=j}
+ out[k]={v:add(new Float32Array(VV)),a:add(new Float32Array(AA)),i:add(J)}}
+fs.writeFileSync('figs.bin',Buffer.concat(parts)); fs.writeFileSync('figs.json',JSON.stringify(out)); console.log(Object.keys(out).length,(off/1e6).toFixed(1)+'MB');

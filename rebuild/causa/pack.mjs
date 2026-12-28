@@ -1,0 +1,12 @@
+import {MeshoptEncoder as E} from 'meshoptimizer/encoder'; import {MeshoptSimplifier as S} from 'meshoptimizer/simplifier'; import fs from 'fs'; import zlib from 'zlib';
+await E.ready; await S.ready; const D='.raw/'; const src=JSON.parse(fs.readFileSync(D+'man.json')),man={}; const parts=[]; let off=0; const add=b=>{const p=Buffer.alloc((b.length+3)&~3);p.set(b);parts.push(p);const r=[off,b.length];off+=p.length;return r};
+const rd=(f,T)=>{const b=fs.readFileSync(f);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))}; let tot=0;
+for(const k in src){const s=src[k]; const V=rd(D+k+'.v',Float32Array),A=rd(D+k+'.a',Float32Array); let I=rd(D+k+'.i',Uint32Array); const t0=I.length/3;
+  if(s.t&&t0>s.t){const [r,er]=S.simplifyWithAttributes(I,V,3,A,6,[.35,.35,.35,.12,.12,.25],null,s.t*3,.04,['LockBorder'].slice(1)); I=r; s.e=er;}
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(const i of I)for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],V[i*3+c]);hi[c]=Math.max(hi[c],V[i*3+c])} const sz=hi.map((h,c)=>h-lo[c]);
+  const [remap,uniq]=E.reorderMesh(I,true,true); const P=new Uint16Array(uniq*4),N=new Uint8Array(uniq*4); const cl=x=>Math.min(1,Math.max(0,x));
+  for(let i=0;i<s.n;i++){const j=remap[i]; if(j===0xffffffff)continue; for(let c=0;c<3;c++)P[j*4+c]=Math.round((V[i*3+c]-lo[c])/sz[c]*65535); P[j*4+3]=Math.round(cl(A[i*6+5])*65535);
+    let x=A[i*6],y=A[i*6+1],z=A[i*6+2],l=Math.abs(x)+Math.abs(y)+Math.abs(z); x/=l;y/=l; if(z<0){const a=(1-Math.abs(y))*(x>=0?1:-1),b=(1-Math.abs(x))*(y>=0?1:-1);x=a;y=b} N[j*4]=Math.round((x*.5+.5)*255);N[j*4+1]=Math.round((y*.5+.5)*255);N[j*4+2]=Math.round(cl(A[i*6+3])*255);N[j*4+3]=Math.round(cl(A[i*6+4])*255);}
+  const m=man[k]={v:uniq,f:I.length,lo:lo.map(x=>+x.toFixed(4)),sz:sz.map(x=>+x.toFixed(4))}; tot+=I.length/3;
+  m.p=add(E.encodeVertexBuffer(new Uint8Array(P.buffer),uniq,8)); m.n=add(E.encodeVertexBuffer(N,uniq,4)); m.i=add(E.encodeIndexBuffer(new Uint8Array(I.buffer,I.byteOffset,I.length*4),I.length,4)); if(process.env.V)console.log(k,t0,'->',I.length/3,(s.e||0).toFixed(4)); }
+const h=Buffer.from(JSON.stringify(man)); const hl=Buffer.alloc(4); hl.writeUInt32LE(h.length); const pad=Buffer.alloc((4-(h.length%4))%4); const all=Buffer.concat([hl,h,pad,...parts]); const z=zlib.gzipSync(all,{level:9}); fs.writeFileSync('assets/geo.bin',z); console.log('geo',Object.keys(man).length,'tris',tot|0,'raw',(all.length/1e6).toFixed(2),'gz',(z.length/1e6).toFixed(2),'MB');
