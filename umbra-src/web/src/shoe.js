@@ -1,5 +1,5 @@
 import {T,S} from './engine.js';
-export const KIND={lower:'FOAM',upper:'FOAM',insole:'INSOLE',trim:'TRIM',rubber:'RUBBER',plate:'CARBON',shell:'SHELL',tongue:'TONGUE',cagel:'TPU',cagem:'TPU',lace:'LACE',tab:'TAB'};
+export const KIND={lower:'FOAM',upper:'FOAM',insole:'INSOLE',trim:'TRIM',rubber:'RUBBER',plate:'CARBON',shell:'SHELL',tongue:'TONGUE',cagel:'TPU',cagem:'TPU',lace:'LACE',tab:'TAB',sock:'SHELL'};
 export const sat=x=>x<0?0:x>1?1:x, ss=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}, mix=(a,b,t)=>a+(b-a)*t, damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const soleB=x=>{const h=Math.max(0,62-x)/62,t=Math.max(0,x-206)/99;return 40*Math.pow(h,2.55)+57*Math.pow(t,2.05)+3*Math.exp(-(((x-136)/20)**2))};
 const Q=(x,y,z,a)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(x,y,z),a);

@@ -109,6 +109,9 @@ uniform mat4 modelMatrix; uniform float uApart, uHot, uGlassZ; uniform vec4 uCli
 #ifdef LETTER
 const float uLetH=104.19;
 #endif
+#ifdef CAP
+uniform float uCx;
+#endif
 ${SHADOW}
 ${LIGHT}
 // normal from a tile laid on three planes (mm)
@@ -182,7 +185,7 @@ void main(){
   if(vK>.003){ float c3; vec3 w=tri(tFoam,vec3(vP.xy*.55,vP.z*1.9)+7.,on,34.,2.6,c3)-on; float kk=smoothstep(.02,.22,vK); s.n=normalize(s.n+M*w*kk*.9); s.cav*=mix(1.,c3*1.05,kk*.8); }
 #ifdef DECAL
   // the name printed on both walls: one row of the sheet for each side, never mirrored
-  if(abs(on.y)>.35){ float sd=on.y<0.?1.:-1.; vec2 d=vec2((vP.x-64.)/62.,(vP.z-47.+(vP.x-60.)*.052)/7.75); if(abs(d.x)<.5&&d.y>0.&&d.y<1.){ float hand=determinant(mat3(modelMatrix))<0.?-1.:1.; float k=texture(tDec,vec2(.5+d.x*sd*hand,(d.y+(sd>0.?1.:0.))*.5)).r; s.alb=mix(s.alb,vec3(.40,.050,.012),k*.95); s.rough=mix(s.rough,.42,k); s.sss*=1.-k*.6; } }
+  if(abs(on.y)>.35&&on.y*vP.y>0.){ float sd=on.y<0.?1.:-1.; vec2 d=vec2((vP.x-64.)/62.,(vP.z-47.+(vP.x-60.)*.052)/7.75); if(abs(d.x)<.5&&d.y>0.&&d.y<1.){ float hand=determinant(mat3(modelMatrix))<0.?-1.:1.; float k=texture(tDec,vec2(.5+d.x*sd*hand,(d.y+(sd>0.?1.:0.))*.5)).r; s.alb=mix(s.alb,vec3(.40,.050,.012),k*.95); s.rough=mix(s.rough,.42,k); s.sss*=1.-k*.6; } }
 #endif
 #ifdef SLAB
   if(hF){ // sawn face: open cells, thin walls that let light through
@@ -194,7 +197,7 @@ void main(){
 #elif defined(CAP)
   { vec2 q=vP.yz; N=normalize(vN); s.gn=s.ccn=N; vec3 t1=texture(tCell,q/21.).xyz, t2=texture(tCell,q/9.+.37).xyz; vec3 X=vec3(0.,1.,0.),Z=vec3(0.,0.,1.); vec2 nn=vec2(0.); s.sss=vec3(0.); s.rough=.62;
 #if CAP==0
-    nn=(t1.xy*2.-1.)*.95+(t2.xy*2.-1.)*.45; c=t1.z*mix(.7,1.,t2.z); s.alb=vec3(.86,.815,.735)*mix(.70,1.04,c); s.cav=mix(.45,1.,c); s.rough=.60; s.sss=vec3(1.,.72,.5)*.30; s.thin=.8;
+    nn=(t1.xy*2.-1.)*1.25+(t2.xy*2.-1.)*.45; c=t1.z*mix(.75,1.,t2.z); float wl=smoothstep(.35,1.,t1.z); s.alb=mix(vec3(.62,.565,.485),vec3(.870,.830,.755),wl); s.cav=mix(.26,1.,pow(c,1.2)); s.rough=.62; s.sss=vec3(1.,.80,.62)*mix(.10,.32,wl); s.thin=.8;
 #elif CAP==1
     vec3 tt=texture(tFoam,q/7.).xyz; nn=(tt.xy*2.-1.)*.35; s.alb=vec3(.017,.017,.018)*mix(.8,1.2,tt.z); s.rough=.5;
 #elif CAP==2
@@ -202,7 +205,7 @@ void main(){
 #elif CAP==3
     vec3 tt=texture(tCell,q/4.6).xyz; nn=(tt.xy*2.-1.)*.9; s.alb=vec3(.060,.068,.095)*mix(.45,1.2,tt.z); s.cav=mix(.4,1.,tt.z); s.rough=.85;
 #elif CAP==4
-    vec3 tt=texture(tKnit,q.yx/3.1).xyz; nn=(tt.xy*2.-1.)*.8; float nv_=smoothstep(118.,104.,vP.x+q.y*.12); s.alb=mix(vec3(.60,.595,.59),vec3(.035,.041,.060),nv_)*mix(.5,1.1,tt.z); s.cav=mix(.45,1.,tt.z); s.rough=.85;
+    vec3 tt=texture(tKnit,q.yx/3.1).xyz; nn=(tt.xy*2.-1.)*.8; float nv_=smoothstep(118.,104.,uCx+q.y*.12); s.alb=mix(vec3(.60,.595,.59),vec3(.035,.041,.060),nv_)*mix(.5,1.1,tt.z); s.cav=mix(.45,1.,tt.z); s.rough=.85;
 #elif CAP==5
     vec3 tt=texture(tCell,q/6.).xyz; nn=(tt.xy*2.-1.)*.7; s.alb=vec3(.66,.65,.635)*mix(.6,1.05,tt.z); s.cav=mix(.5,1.,tt.z); s.rough=.75;
 #elif CAP==6

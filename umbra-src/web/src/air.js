@@ -1,6 +1,6 @@
 import {T,S} from './engine.js'; import {View} from './view.js'; import {KIND,Turn,ss,sat,mix,damp} from './shoe.js'; import BOX from './boxes.json';
 // top to bottom: parts, grams, room it takes on the page in mm
-export const LAYERS=[['lace',['lace'],4,92],['cage',['cagel','cagem'],6,96],['shell',['shell','tongue','tab'],38,176],['insole',['insole'],6,104],['upper',['upper'],29,112],['trim',['trim'],5,92],['plate',['plate'],20,92],['lower',['lower'],42,118],['rubber',['rubber'],18,120]];
+export const LAYERS=[['lace',['lace'],4,92],['cage',['cagel','cagem'],6,96],['shell',['shell','sock','tongue','tab'],38,176],['insole',['insole'],6,104],['upper',['upper'],29,112],['trim',['trim'],5,92],['plate',['plate'],20,92],['lower',['lower'],42,118],['rubber',['rubber'],18,120]];
 const Q=(x,y,z,a)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(x,y,z),a);
 /** the shoe between two steps: every layer hangs on its own, seen from a lift that goes down past them */
 export class Air extends View{
