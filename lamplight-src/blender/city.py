@@ -21,9 +21,10 @@ STOPS={ # position, yaw (deg clockwise from +Y), pitch, vertical fov
  'D':orb(150,-.56,R=3.1,pitch=8.0),
  'E':orb(195,.32,R=2.9,pitch=3.0),
  'F':dict(p=(-1.18,1.31,1.92),yaw=206.7,pitch=2.1,fov=math.degrees(2*math.atan(.268))),
- 'J':dict(p=(-3.0,1.8,3.0),yaw=238,pitch=2.0,fov=FOV),
+ 'J':dict(p=(-1.9,1.5,3.2),yaw=239,pitch=0.5,fov=FOV),
  'G':dict(p=(-5.1,2.2,6.02),yaw=270,pitch=0,fov=FOV),
- 'H':dict(p=(-5.1,2.2,2.62),yaw=270,pitch=0,fov=FOV),
+ 'H':dict(p=(-5.1,2.2,2.15),yaw=270,pitch=0,fov=FOV),
+ 'K':dict(p=(-5.1,2.2,4.085),yaw=270,pitch=0,fov=FOV),
  'I':dict(p=(-2.77,-.2,1.92),yaw=309,pitch=3.8,fov=FOV),
 }
 def world(strength=1.0):
@@ -163,7 +164,7 @@ def blank(name,p0,p1,mat,H,door_=True):
     if door_:
         dh=(W-1.55,.14,1.0,2.3,.2); ho=[dh]; door(g,dh[0],.14,1.0,2.3,'paint|.018|.050|.075|.2|.35',rev=.2); g.box(dh[0]-.12,dh[0]+1.12,-.05,.05,2.44,2.70,'stone'); g.box(dh[0]-.14,dh[0],-.03,.1,0,2.44,'stone'); g.box(dh[0]+1.0,dh[0]+1.14,-.03,.1,0,2.44,'stone')
     g.wall(W,H,ho,mat,rev=.2); cornice(g,W,H,'stone',.8,dent=False); g.box(-.05,W+.05,-.03,.4,H+.45,H+.55,'stone'); g.box(-.02,W+.02,-.04,.02,0,.42,'stone'); pipe(g,W-.18,0,H-.05)
-    for x in (0,W): g.quad((x,0,0),(x,6,0),(x,6,H+.5),(x,0,H+.5),mat)
+    for x in ((0,) if door_ else (0,W)): g.quad((x,0,0),(x,6,0),(x,6,H+.5),(x,0,H+.5),mat)       # beside the door the alley has a wall of its own
     g.quad((0,.4,H+.5),(W,.4,H+.5),(W,6,H+.5),(0,6,H+.5),'slate'); lampwall(g,W-.62 if door_ else W*.52,3.15); g.done('H_'+name)
 def gable():
     """big plain gable end: the screen for the light"""
@@ -356,11 +357,11 @@ def beyond():
     for i in range(n): a=p+(q-p)*i/n; b=p+(q-p)*(i+1)/n; house('P%d'%i,tuple(a),tuple(b),K[i][1],K[i][0],style=K[i][2],ground='plain',lit=.42,seed=60+i)
 def bulbs():
     """strings of warm bulbs over the square"""
-    W=Geo(); G=Geo(); e=em(G,'prac'); S=[((8.95,3.3,6.6),(9.1,-5.6,6.4),13),((9.0,-5.7,6.2),(1.2,-9.2,3.75),15),((1.0,-9.3,3.75),(-3.6,-4.2,3.9),12)]
-    for p,q,n in S:
-        cable(W,[p,q],r=.006,sag=.75,n=30)
+    W=Geo(); G=Geo(); e=em(G,'prac'); S=[((8.95,3.3,6.6),(9.1,-5.6,6.4),13,.75),((9.0,-5.7,6.2),(6.85,-8.10,3.75),8,.28),((.55,-9.45,3.62),(-3.6,-4.2,3.9),12,.62)]
+    for p,q,n,sg in S:
+        cable(W,[p,q],r=.006,sag=sg,n=30)
         for i in range(n):
-            t=(i+.5)/n; x,y,z=[p[k]+(q[k]-p[k])*t for k in range(3)]; z-=.75*4*t*(1-t); W.push(Matrix.Translation((x,y,z-.055))).lathe([(.012,0),(.016,.012),(.016,.045),(.010,.055)],'flat|.02|.02|.02|.5',10).pop()
+            t=(i+.5)/n; x,y,z=[p[k]+(q[k]-p[k])*t for k in range(3)]; z-=sg*4*t*(1-t); W.push(Matrix.Translation((x,y,z-.055))).lathe([(.012,0),(.016,.012),(.016,.045),(.010,.055)],'flat|.02|.02|.02|.5',10).pop()
             e.push(Matrix.Translation((x,y,z-.095))).lathe([(.001,-.034),(.018,-.028),(.029,-.008),(.027,.012),(.014,.036),(.010,.042)],'emit|1|.62|.28|5',12,cap=False).pop()
             if i%3==1: light('POINT',(x,y,z-.15),(1,.62,.30),9,.03,'prac',name='bulb')
     W.done('bulb_wires',0)
@@ -419,18 +420,85 @@ def bench(x,y,ang,z=.112):
     g.pop(); g.done('bench_%.1f'%x,.004,2)
 def life():
     """things people leave in a street"""
-    cafe(-2.02,10.35,math.pi/2+.12); bicycle(2.98,9.72,math.pi/2+.10,lean=-.17)
+    cafe(-2.02,10.35,math.pi/2+.12); bicycle(2.86,9.72,math.pi/2+.08,lean=.13)
     m,W=T_(RING[4],RING[5]); dh=W-1.55
     for k,u in enumerate((dh-.36,dh+1.36)): p=m@Vector((u,-.30,0)); shrub(p.x,p.y,seed=11+k)
     for k,(x,y) in enumerate(((-2.42,14.75),(2.38,15.6))): shrub(x,y,seed=21+k,r=.21)
     m,W=T_(RING[8],RING[9]); p=m@Vector((W*.40,-.42,0)); d=m.to_3x3()@Vector((1,0,0)); bench(p.x,p.y,math.atan2(d.y,d.x))
+LEAF=[(0,-.12,0),(.30,-.06,.05),(.46,.16,.09),(.22,.34,.03),(.17,.62,.02),(0,1.0,-.07),(-.17,.62,.02),(-.22,.34,.03),(-.46,.16,.09),(-.30,-.06,.05),(0,.24,-.05)]
+def leaf(g,p,n,l,mat,q,down=.9):
+    """a lobed leaf at p that faces n, its tip looks down"""
+    n=Vector(n).normalized(); b=Vector((q.gauss(0,.45),q.gauss(0,.2),-down)); b=(b-n*b.dot(n)); b=b.normalized() if b.length>1e-3 else n.orthogonal().normalized(); t=b.cross(n); p=Vector(p)
+    g.add([tuple(p+(t*a+b*c+n*d)*l) for a,c,d in LEAF],[(10,i,(i+1)%10) for i in range(10)],mat,None,True)
+IVY=['flat|.022|.060|.016|.40','flat|.034|.084|.020|.36','flat|.016|.044|.014|.45','flat|.060|.105|.026|.40','flat|.085|.060|.018|.45']
+def ivy(g,seed=5,keep=None):
+    """climbs beside the rain pipe and leans over the first window"""
+    q=random.Random(seed); free=lambda x,z:not any(a-.06<x<a+w+.06 and b-.10<z<b+h+.06 for a,b,w,h in (keep or ()))
+    def grow(x,z,a,n,r,up,wide,dens):
+        P=[]
+        for i in range(n):
+            a+=q.gauss(0,.30); a+=(up-a)*.22; x2,z2=x+math.sin(a)*.085,z+math.cos(a)*.085
+            if not free(x2,z2): a=up+q.choice((-.5,.5)); x2,z2=x+math.sin(a)*.05,z+abs(math.cos(a))*.085
+            if not free(x2,z2): break
+            x,z=x2,z2; P.append((x,-.010-.012*q.random(),z)); k=1-i/n
+            for j in range(int(dens*(.45+.55*k)+q.random())):
+                px,pz=x+q.gauss(0,wide*(.35+.65*k)),z+q.gauss(0,.06)
+                if free(px,pz): leaf(g,(px,-.016-.13*q.random()**1.5*(.4+.6*k),pz),(q.gauss(0,.42),-1,q.gauss(.22,.32)),q.uniform(.040,.088),IVY[min(4,int(q.random()**1.25*4.3))] if q.random()>.05 else IVY[4],q)
+            if i>4 and q.random()<.085 and n>16: grow(x,z,up+q.choice((-1,1))*q.uniform(.6,1.3),int(n*q.uniform(.22,.42)),r*.6,up+q.choice((-1,1))*.7,wide*.7,dens*.75)
+        if len(P)>2: g.tube(P,r,'flat|.060|.040|.024|.8',6)
+    for x,n in ((2.78,96),(2.98,84),(3.16,66),(2.70,60)): grow(x,.12,0,n,.012,0,.105,7)
+    grow(3.10,6.86,1.2,34,.009,1.46,.060,7); grow(3.15,7.10,1.0,30,.008,1.35,.07,6); grow(3.12,3.62,1.3,20,.007,1.57,.045,5)
+def windowbox(g,xc,z,seed=0,pet=((.55,.012,.030),(.70,.030,.060))):
+    """a trough of geraniums on two brackets under a sill"""
+    q=random.Random(seed); w=.67; y0,y1=-.315,-.115; zt=z-.050; zb=zt-.19; m='paint|.018|.045|.040|.24|.25'
+    g.box(xc-w,xc+w,y0,y0+.016,zb,zt,m); g.box(xc-w,xc+w,y1-.016,y1,zb,zt,m); g.box(xc-w,xc-w+.016,y0+.016,y1-.016,zb,zt,m); g.box(xc+w-.016,xc+w,y0+.016,y1-.016,zb,zt,m); g.box(xc-w,xc+w,y0,y1,zb-.004,zb+.010,m); g.box(xc-w-.012,xc+w+.012,y0-.014,y0-.001,zt-.034,zt+.002,m); g.quad((xc-w,y0,zt-.03),(xc+w,y0,zt-.03),(xc+w,y1,zt-.03),(xc-w,y1,zt-.03),'flat|.030|.018|.012|.9')
+    for k in (-.44,.44): g.tube([(xc+k,-.005,zb-.20),(xc+k,-.05,zb-.16),(xc+k,-.16,zb-.10),(xc+k,-.28,zb-.012)],.009,'iron',8); g.tube([(xc+k,-.005,zb-.010),(xc+k,y0,zb-.010)],.008,'iron',8); g.box(xc+k-.02,xc+k+.02,-.012,0,zb-.24,zb+.01,'iron')
+    for i in range(760):
+        u=q.uniform(-w-.02,w+.02); v=q.uniform(y0-.05,y1+.015); h=(.17+.05*math.sin(u*9+seed))*q.random()**.8*(1-.5*abs(u/w)**4); leaf(g,(xc+u,v,zt+h),(q.gauss(0,.5),-.75+q.gauss(0,.4),.7+q.gauss(0,.35)),q.uniform(.030,.055),IVY[i%4],q,.4)
+    for i in range(13):
+        u=q.uniform(-w,w); n=q.randint(4,11); P=[(xc+u,y0+.03,zt)]+[(xc+u+q.gauss(0,.012)*j,y0-.024-.010*math.sin(j),zt+.01-.030*j) for j in range(n)]; g.tube(P,.0022,IVY[3],4)
+        for j,p in enumerate(P[1:]):
+            for _ in (0,1): leaf(g,(p[0]+q.gauss(0,.018),p[1]-.012*q.random(),p[2]),(q.gauss(0,.5),-1,q.gauss(.2,.4)),q.uniform(.026,.044),IVY[(i+j)%4],q)
+    for i in range(15):
+        u=(i+.5)/15*2*w-w+q.gauss(0,.03); v=q.uniform(y0-.03,y1-.02); h=q.uniform(.12,.25); c=Vector((xc+u,v,zt+h)); g.tube([(xc+u*.96,v+.02,zt),tuple(c)],.0022,IVY[3],4); mt='flat|%.3f|%.3f|%.3f|.5'%pet[i%len(pet)]; R=q.uniform(.026,.040)
+        for k in range(46):
+            d=Vector((q.gauss(0,1),q.gauss(0,1),q.gauss(.25,1))).normalized(); t=d.orthogonal().normalized(); t.rotate(Matrix.Rotation(q.uniform(0,6.28),3,d)); b=d.cross(t); o=c+d*R*q.uniform(.75,1.05); s=q.uniform(.008,.0125); g.add([tuple(o-t*s),tuple(o+b*s+d*.003),tuple(o+t*s),tuple(o-b*s+d*.003)],[(0,1,2,3)],mt,None,True)
+def cat(T,loc,s=1.0,turn=0.):
+    """a black cat that sits and watches the street"""
+    nu,nv=24,14; S=np.array([(math.sin(math.pi*j/nv)*math.cos(2*math.pi*i/nu),math.sin(math.pi*j/nv)*math.sin(2*math.pi*i/nu),-math.cos(math.pi*j/nv)) for j in range(nv+1) for i in range(nu)]); FS=[(j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i) for j in range(nv) for i in range(nu)]; VV=[]; FF=[]
+    def ball(c,r,rot=None): m=np.array(Matrix.Translation(c)@(rot or Matrix())@Matrix.Diagonal((*r,1))); b=len(VV)*len(S); VV.append(S@m[:3,:3].T+m[:3,3]); FF.extend((x+b,y+b,z+b,w+b) for x,y,z,w in FS)
+    def rod(a,b,r0,r1):
+        a,b=Vector(a),Vector(b)
+        for i in range(30): t=i/29; ball(a.lerp(b,t),(r0+(r1-r0)*t,)*3)
+    ball((0,.050,.086),(.084,.090,.086)); ball((0,.012,.170),(.060,.064,.112),Matrix.Rotation(.16,4,'X')); ball((0,-.016,.236),(.046,.046,.050)); ball((0,-.034,.292),(.0535,.050,.0455)); ball((0,-.074,.280),(.0235,.018,.0165))
+    for k in (-1,1):
+        ball((k*.024,-.066,.286),(.018,.016,.015)); rod((k*.030,-.030,.175),(k*.029,-.062,.020),.0215,.0150); ball((k*.029,-.074,.013),(.0175,.026,.013)); ball((k*.062,.026,.062),(.036,.064,.060)); ball((k*.062,-.052,.014),(.0165,.032,.0135))
+        a,b=Vector((k*.0285,-.024,.312)),Vector((k*.0445,-.022,.362))
+        for i in range(26): t=i/25; ball(a.lerp(b,t),(.0265*(1-t)**.85+.0026,.0125*(1-t)+.0024,.007))
+        ball((k*.030,-.050,.281),(.024,.026,.021))
+    P=curve([(.020,.120,.030),(.085,.100,.022),(.122,.040,.020),(.130,-.030,.018),(.132,-.078,.010),(.134,-.094,-.030),(.136,-.092,-.105),(.150,-.092,-.165),(.185,-.092,-.195)],5)
+    P=[Vector(P[i]).lerp(Vector(P[i+1]),j/4) for i in range(len(P)-1) for j in range(4)]
+    for i,p in enumerate(P): t=i/(len(P)-1); ball(p,(.0145*(1-t)+.0100*t,)*3)
+    me=bpy.data.meshes.new('cat'); me.from_pydata([tuple(v) for v in np.concatenate(VV)],[],FF); me.update(); o=bpy.data.objects.new('cat',me); bpy.context.scene.collection.objects.link(o); o.matrix_world=T@Matrix.Translation(loc)@Matrix.Rotation(turn,4,'Z')@Matrix.Scale(s,4)
+    r=o.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=.0032*s; r.use_smooth_shade=True; f=o.modifiers.new('s','SMOOTH'); f.factor=.5; f.iterations=9; me.materials.append(MAT('flat|.010|.0088|.0092|.42'))
+    g=Geo(); g.T=o.matrix_world.copy()
+    for k in (-1,1): g.push(Matrix.Translation((k*.0205,-.0795,.2985))@Matrix.Rotation(k*.34,4,'Z')@Matrix.Rotation(k*-.22,4,'Y')@Matrix.Diagonal((1.0,.55,.72,1))).lathe([(.0004,-.0080),(.0046,-.0066),(.0070,-.0038),(.0080,0),(.0070,.0038),(.0046,.0066),(.0004,.0080)],'glow|.60|.52|.06|.16',18,cap=False).pop().push(Matrix.Translation((k*.0205+k*.0014,-.0835,.2985))@Matrix.Diagonal((.30,.35,.70,1))).lathe([(.0004,-.0080),(.0070,-.0038),(.0080,0),(.0070,.0038),(.0004,.0080)],'flat|.002|.002|.002|.15',12,cap=False).pop()
+    g.done('cat_eyes',0)
+def front_garden():
+    """the house with the questions: ivy, boxes with flowers, two lamps, a bench, a bicycle and a cat"""
+    m,W=T_(RING[10],RING[0]); g=Geo(); g.T=m; cx,pit=7.4,2.14; X=[cx+(i-1.5)*pit for i in range(4)]; K=[(x-.76,z,1.52,2.10) for x in X for z in (1.10,4.42)]+[(.75,1.10,.92,2.0),(.75,4.42,.92,2.0)]
+    ivy(g,5,K); g.done('ivy',0); g=Geo(); g.T=m
+    for i,z,s in ((1,4.42,1),(3,4.42,2),(0,1.10,3),(2,1.10,4)): windowbox(g,X[i],z,s)
+    g.done('boxes',0); g=Geo(); g.T=m; lampwall(g,cx,5.70,30); lampwall(g,cx,2.46,30); g.done('house_lamps',.0015,2)
+    cat(m,(X[3]+.40,-.040,1.106),.95,-.35)
+    p=m@Vector((X[1]+.02,-.34,0)); bicycle(p.x,p.y,math.pi/2,lean=-.085,col='paint|.14|.016|.014|.18|.12'); p=m@Vector((X[0]+.05,-.46,0)); bench(p.x,p.y,math.pi/2); p=m@Vector((cx+pit,-.36,0)); shrub(p.x,p.y,seed=31,r=.24)
 def haze(): pass
 def build(show=False):
     bpy.ops.wm.read_factory_settings(use_empty=True); kit._M.clear(); quarter._LP.clear(); E.clear(); SIGNS.clear(); META.clear()
     sc=bpy.context.scene; vl=sc.view_layers[0]
     for n in ('amb','prac','lamp','win'): vl.lightgroups.add(name=n)
-    world(2.1); street(); ring(); kiosk(); blades(); lanterns(); beyond(); bulbs(); ground(); centre(show); life()
-    for i,(x,y,w,d,h,a) in enumerate([(12,24,14,8,19,.5),(20,14,12,8,17,1.1),(-17,20,12,8,16,-.7),(-20,4,12,8,18,-1.5),(20,-10,14,8,18,2.0),(16,-26,12,8,18,2.6),(-24,-10,12,8,17,-1.9),(2,48,22,9,16,.1),(-22,42,18,9,15,-.5)]): far_block(x,y,w,d,h,-a,i)
+    world(2.1); street(); ring(); kiosk(); blades(); lanterns(); beyond(); bulbs(); ground(); centre(show); life(); front_garden()
+    for i,(x,y,w,d,h,a) in enumerate([(12,24,14,8,19,.5),(20,14,12,8,17,1.1),(-17,20,12,8,16,-.7),(-20,4,12,8,18,-1.5),(31.5,-7.5,15,8,18,1.75),(16,-26,12,8,18,2.6),(-24,-10,12,8,17,-1.9),(2,48,22,9,16,.1),(-22,42,18,9,15,-.5)]): far_block(x,y,w,d,h,-a,i)
     for t in SIGNS:
         if t.data.materials and t.data.materials[0].name.startswith('neon'): t.lightgroup='prac'
     for grp,g in E.items():
@@ -438,7 +506,7 @@ def build(show=False):
     json.dump(dict(META=META,STOPS=STOPS,RING=RING,LEFT=LEFT,RIGHT=RIGHT),open(os.path.join(HERE,'meta.json'),'w'))
 PLX,PLY=.772,.407
 def plate_size(st,W):
-    hx,hy={'F':(.540,.285)}.get(st,(PLX,PLY)); return W,int(round(W*hy/hx/2)*2),hx,hy
+    W,hx,hy={'F':(W*15//13,.620,.360),'I':(W,PLX,.48),'J':(W,.800,.520)}.get(st,(W,PLX,PLY)); W=W//2*2; return W,int(round(W*hy/hx/2)*2),hx,hy
 def camera(st,aspect=1512/827,over=1.0,hx=None):
     s=STOPS[st] if isinstance(st,str) else st; c=bpy.data.cameras.new('cam'); o=bpy.data.objects.new('cam',c); bpy.context.scene.collection.objects.link(o)
     o.location=s['p']; y,p=math.radians(s['yaw']),math.radians(s['pitch']); d=Vector((math.sin(y)*math.cos(p),math.cos(y)*math.cos(p),math.sin(p))); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler()

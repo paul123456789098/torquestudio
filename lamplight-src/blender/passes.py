@@ -29,7 +29,7 @@ def comp(sc,vl,out,items,rl_build):
 def render_passes(stop,W,spp=256,spp2=96,gpu=False,out='/tmp/pv/',built=False,which='12',win=None):
     t=time.time()
     if not built: build()
-    W,H,hx,hy=plate_size(stop,W); win=(stop in 'GHI') if win is None else win
+    W,H,hx,hy=plate_size(stop,W); win=(stop in 'GHIJK') if win is None else win
     sc=bpy.context.scene; vl=sc.view_layers[0]; sc.render.resolution_x=W; sc.render.resolution_y=H; sc.render.resolution_percentage=100
     cam=camera(stop,hx=hx); cyc(sc,spp,gpu); vl.cycles.denoising_store_passes=True; vl.use_pass_z=True
     for a in ('use_pass_diffuse_direct','use_pass_diffuse_indirect','use_pass_diffuse_color','use_pass_glossy_direct','use_pass_glossy_indirect','use_pass_glossy_color','use_pass_transmission_direct','use_pass_transmission_indirect','use_pass_transmission_color','use_pass_emit'): setattr(vl,a,True)

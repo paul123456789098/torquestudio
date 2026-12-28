@@ -14,9 +14,9 @@ export const ST=[
  {id:'studio',k:'E',v:orb(195,.32,{R:2.9,pitch:3.0})},
  {id:'studio2',k:'E',v:orb(195,.32,{R:2.9,pitch:3.0})},
  {id:'promise',k:'F',v:{p:[-1.18,1.31,1.92],yaw:206.7,pitch:2.1,hy:.268}},
- {id:'turn',k:'J',v:{p:[-3.0,1.8,3.0],yaw:238,pitch:2.0,hy:HT}},
+ {id:'turn',k:'J',v:{p:[-1.9,1.5,3.2],yaw:241,pitch:6.0,hy:HT}},
  {id:'faq',k:'G',v:{p:[-5.1,2.2,6.02],yaw:270,pitch:0,hy:HT}},
- {id:'faq2',k:'H',v:{p:[-5.1,2.2,2.62],yaw:270,pitch:0,hy:HT}},
+ {id:'faq2',k:'H',v:{p:[-5.1,2.2,2.15],yaw:270,pitch:0,hy:HT}},
  {id:'mid',k:'I',v:{p:[-2.77,-.2,1.92],yaw:309,pitch:3.8,hy:HT}},
  {id:'contact',k:'A',v:{...A,yaw:348}},
 ];
@@ -26,16 +26,20 @@ export const EDGE=[.70,.70,-.72,.735,-.62,.53,.53,.478,0,0,0,0,.70];
 // where the light goes: middle of the picture, direction of the wall, width
 export const AIM=[
  [-6.47,8.2,3.79,0,1,7.0],[-7.02,8.2,3.89,0,1,5.9],[3.62+.763*4.35,8.26-.647*4.35,3.9,.647,.763,5.5],[9.17,2.21,3.9,.9722,.2343,5.5],[2.78,-12.04,6.15,.222,-.975,6.2],
- [2.78,-12.04,6.15,.222,-.975,6.2],[2.78,-12.04,6.15,.222,-.975,6.2],[-3,-14,6,-.2,-.98,7],[-9,-8,5,-.7,-.7,7],[-11.5,2.2,5.4,-1,0,6],[-11.5,2.2,2.4,-1,0,6],[-11.4,8.1,4.2,-.7,.7,6.5],[-6.47,8.2,3.79,0,1,7.0]];
+ [2.78,-12.04,6.15,.222,-.975,6.2],[2.78,-12.04,6.15,.222,-.975,6.2],[-3,-14,6,-.2,-.98,7],[-9,-8,5,-.7,-.7,7],[-8.62,8.2,3.26,0,1,4.7],[-8.62,8.2,3.26,0,1,4.7],[-8.62,8.2,3.26,0,1,4.7],[-6.47,8.2,3.79,0,1,7.0]];
+// the wall the light really lands on, where it is not the plane it is aimed at
+export const WALL={3:[[3.62,8.26,.647,.763],[9.0,3.7,.9933,.1157]]};
 // ambient, street lamps, thrown picture, leak of the lantern, exposure
 export const LIGHT=[
- [.78,.90,1.05,.085,4.6],[.78,.90,1.05,.075,4.6],[.78,.90,1.05,.06,4.6],[.78,.82,1.1,.07,4.6],[.86,.90,1.65,.07,4.6],
- [.80,.95,.0,.26,4.4],[.80,.95,.0,.26,4.4],[.8,.95,.0,.12,4.4],[.95,.90,.0,.16,4.5],[1.1,.85,.0,.20,4.6],[1.1,.85,.0,.20,4.6],[.9,.95,.3,.16,4.5],[.95,1.15,1.0,.16,4.6]];
+ [.82,1.30,1.05,.085,4.6],[.82,1.25,1.05,.075,4.6],[.82,1.25,1.05,.06,4.6],[.82,.95,1.1,.07,4.6],[.90,1.05,1.65,.07,4.6],
+ [.80,.95,.0,.26,4.4],[.80,.95,.0,.26,4.4],[.8,.95,.0,.12,4.4],[.95,.90,.0,.16,4.5],[1.1,1.0,.0,.20,4.6],[1.1,1.0,.0,.20,4.6],[.95,1.1,1.0,.16,4.5],[.95,1.30,1.0,.16,4.6]];
 // places where street lamps step back so that words and pictures read: x, y, radius, how much
-export const ZONE=[[-7,8,5,.25],[-7,8,5,.25],[9,3.6,5.5,.62],[9.3,1.6,6,.62],[3,-10.5,7,.35],[3.2,-8.6,9.5,.93],[3.2,-8.6,9.5,.93],[-9.5,-26,15,.72],[-9,-9,6,.2],[-11,2,6,0],[-11,2,6,0],[-9,6,6,.1],[-7,8,5,.25]];
+export const ZONE=[[-7,8,5,.25],[-7,8,5,.25],[9,3.6,5.5,.62],[9.3,1.6,6,.62],[3,-10,7.5,.70],[3.2,-8.6,9.5,.93],[3.2,-8.6,9.5,.93],[-9.5,-26,15,.72],[-9,-9,6,.2],[-11,2,6,0],[-11,2,6,0],[-9,6,6,.1],[-7,8,5,.25]];
 export const mixRow=(T,i,t)=>T[i].map((x,k)=>lerp(x,T[Math.min(i+1,T.length-1)][k],t));
 const ang=(a,b,t)=>a+(b-a)*t;
-export function pose(s){ s=clamp(s,0,N-1); const i=Math.min(Math.floor(s),N-2), u=s-i, a=ST[i].v, b=ST[i+1].v; const yb=b.yaw, yaw=ang(a.yaw,yb,u); let p; if(!a.p&&!b.p) p=posOf({yaw,fx:lerp(a.fx,b.fx,u),R:lerp(a.R,b.R,u),z:lerp(a.z,b.z,u)}); else { const q0=posOf(a),q1=posOf(b); p=q0.map((x,k)=>lerp(x,q1[k],u)) } let w=u; if(ST[i].k==='F'){ w=u*u*u; p[2]=lerp(posOf(a)[2],posOf(b)[2],w) } return {p,yaw,pitch:lerp(a.pitch,b.pitch,w),hy:lerp(a.hy,b.hy,w)} }
+// the house with the questions waits a moment while its headline turns away
+export const tune={h9:.14};
+export function pose(s){ s=clamp(s,0,N-1); const i=Math.min(Math.floor(s),N-2); let u=s-i; if(ST[i].id==='faq') u=clamp((u-tune.h9)/(1-tune.h9)); const a=ST[i].v, b=ST[i+1].v; const yb=b.yaw, yaw=ang(a.yaw,yb,ST[i].id==='turn'?1-Math.pow(1-u,1.7):u); let p; if(!a.p&&!b.p) p=posOf({yaw,fx:lerp(a.fx,b.fx,u),R:lerp(a.R,b.R,u),z:lerp(a.z,b.z,u)}); else { const q0=posOf(a),q1=posOf(b); p=q0.map((x,k)=>lerp(x,q1[k],u)) } let w=u; if(ST[i].k==='F'){ w=u*u*u; p[2]=lerp(posOf(a)[2],posOf(b)[2],w) } return {p,yaw,pitch:lerp(a.pitch,b.pitch,w),hy:lerp(a.hy,b.hy,w)} }
 export function basis(v){ const y=v.yaw*RAD,p=v.pitch*RAD,cp=Math.cos(p); const f=[Math.sin(y)*cp,Math.cos(y)*cp,Math.sin(p)], r=[Math.cos(y),-Math.sin(y),0]; const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]]; return {f,r,u,p:v.p} }
 export function viewProj(b,hx,hy,shx=0,shy=0){ const {r,u,f,p}=b; const d=(a)=>-(a[0]*p[0]+a[1]*p[1]+a[2]*p[2]); const n=.06; // infinite far plane
  // clip = P*V, column major
@@ -44,7 +48,9 @@ export function viewProj(b,hx,hy,shx=0,shy=0){ const {r,u,f,p}=b; const d=(a)=>-
 export const GAMES=[['velvet-sevens','Velvet Sevens'],['cherry-fuse','Cherry Fuse'],['gold-alley','Gold Alley'],['rooftop-raccoon','Rooftop Raccoon'],['disco-dynasty','Disco Dynasty'],['lantern-rush','Lantern Rush'],['night-diner','Night Diner'],['alley-magic','Alley Magic']];
 // what lies in the gate at every resting place: 8 headline, 9 last headline, 10 nothing
 // how far the shutter under the picture is open: a headline leaves room for the words below it
-export const GATE=[.80,1,1,1,1,1,1,1,1,1,1,1,.74];
-export const SHOW=[8,0,1,2,3,3,3,10,10,10,10,10,9];
+export const GATE=[.80,1,1,1,1,1,1,1,1,1,0,1,.74];
+// a third plate that closes what the two neighbours do not see
+export const EXTRA={6:'J',8:'H',10:'J'};
+export const SHOW=[8,0,1,2,3,3,3,10,10,10,10,5,9];
 // the page pushes the strips up, the lever throws them down
 export const CELL=[0,-4,-8,-12,-16,-18,-18,-20,-22,-24,-24,-26,-30];

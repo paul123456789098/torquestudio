@@ -24,7 +24,7 @@ main{position:relative;z-index:2;pointer-events:none}
 #front{position:fixed;inset:0;width:100vw;height:100vh;z-index:3;pointer-events:none;visibility:hidden}
 main>section{position:relative}
 .panel{position:fixed;inset:0;visibility:hidden;transform-origin:50% 50%;backface-visibility:hidden;pointer-events:none}
-.panel .t{position:absolute;pointer-events:auto}
+.panel .t{position:absolute;pointer-events:auto;user-select:text;-webkit-user-select:text}
 .panel h2{font:700 clamp(40px,4.15vw,74px)/1.02 Kanit,sans-serif;letter-spacing:-.012em;color:var(--moon);text-wrap:balance}
 .panel h3{font:600 clamp(22px,1.85vw,32px)/1.15 Kanit,sans-serif;color:var(--yellow)}
 .panel p{max-width:31em;color:#f6e6e2;text-wrap:pretty}
@@ -43,7 +43,8 @@ main>section{position:relative}
 .hdr nav a:hover::after,.hdr nav a[aria-current=true]::after{transform:none}
 .hdr .btn{min-height:42px;padding:0 20px;font-size:16px}
 /* words on the walls */
-.a0{left:clamp(24px,9.9vw,190px);top:62.5vh;width:min(38vw,640px)}
+.a0{--u:max(100vh,50.85vw);left:calc(50vw - .7353*var(--u));top:calc(50vh + .14994*var(--u));width:min(calc(.7381*var(--u)),640px)}
+#at-home .panel{visibility:visible}.deep #at-home .panel{visibility:hidden}
 .a0 p{font-size:clamp(16px,1.2vw,20px)}
 .g{width:min(35vw,560px)}.g p{margin-top:10px;font-size:clamp(15.5px,1.13vw,19px)}
 .g1{left:clamp(24px,9.9vw,190px);top:64.5vh}.g2{left:40.2vw;top:65.5vh}.g3{left:13.55vw;top:65.5vh}.g4{left:44.6vw;top:60vh;width:min(37vw,590px)}
@@ -62,6 +63,7 @@ main>section{position:relative}
 .q0{left:50%;white-space:nowrap;transform:translateX(-50%);top:15.5vh}
 .w{position:absolute;pointer-events:auto;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:#e9d3cb;font:400 14px/1.45 Prompt,sans-serif;border-radius:4px}
 .w span{position:absolute;inset:calc(var(--m)*.10) calc(var(--m)*.115) auto;display:block}
+.w span{transform-origin:50% calc(var(--m,100px)*.08)}
 .w b{display:block;font:600 calc(var(--m)*.132)/1.12 Kanit,sans-serif;text-wrap:balance}
 .w em{display:block;font-style:normal;font-size:calc(var(--m)*.0925);line-height:1.4;margin-top:calc(var(--m)*.06);visibility:hidden;color:#33120a}
 .w[aria-expanded=true] b{color:#2c0d06}.w[aria-expanded=true] em{visibility:inherit}
@@ -76,7 +78,7 @@ main>section{position:relative}
 /* narrow windows: the questions become a plain list */
 @media (max-aspect-ratio:8/5){
  #house{position:relative!important;inset:auto;visibility:visible!important;transform:none!important;background:#1c0b0c;padding:96px 22px 60px;display:grid;gap:12px;pointer-events:auto}
- #house .t{position:static!important;white-space:normal;margin-bottom:14px}#house .w{position:relative!important;inset:auto!important;width:auto!important;height:auto!important;padding:18px 20px;border-radius:12px;background:#30150f}
+ #house .t{position:static!important;white-space:normal;margin-bottom:14px;transform:none!important;visibility:visible!important}#house .w{position:relative!important;inset:auto!important;width:auto!important;height:auto!important;padding:18px 20px;border-radius:12px;background:#30150f}
  #house .w span{position:static}#house .w b{font-size:20px}#house .w em{font-size:16px;line-height:1.5;margin-top:8px;display:none}#house .w[aria-expanded=true]{background:#f3e3c4}#house .w[aria-expanded=true] em{display:block}
  #at-faq{height:auto!important}
 }
@@ -90,10 +92,10 @@ main>section{position:relative}
  .z0 h2.vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal;font-size:clamp(38px,11vw,72px);margin-bottom:14px}
  .panel p{font-size:16px}.panel h2{font-size:clamp(36px,9.6vw,64px)}.foot{left:22px;bottom:14px;font-size:12px}
 }
-.flat #stage,.flat #front{display:none}.flat #first{position:absolute;height:100vh;opacity:1}.flat main>section{height:auto!important;padding:clamp(80px,12vh,140px) clamp(22px,8vw,140px);background:#14080c}.flat #at-home{min-height:100vh;background:none}.flat .panel{position:static;visibility:visible}.flat .panel .t{position:static;transform:none;width:auto;max-width:640px}.flat .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal}.flat #house{display:grid;gap:12px}.flat .w{position:static;background:#f3e3c4;padding:18px 20px;border-radius:12px}.flat .w span{position:static}.flat .w b{font-size:20px;color:#2c0d06}.flat .w em{visibility:visible;font-size:16px}.flat [data-pull],.flat .parts i{display:none}
+.flat #stage,.flat #front{display:none}.flat #first{position:absolute;height:100vh;opacity:1}.flat main>section{height:auto!important;padding:clamp(80px,12vh,140px) clamp(22px,8vw,140px);background:#14080c}.flat #at-home{min-height:100vh;background:none}.flat .panel{position:static;visibility:visible}.flat .panel .t{position:static;transform:none;width:auto;max-width:640px}.flat .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal}.flat #house{display:grid;gap:12px}.flat .w{position:static;background:#f3e3c4;padding:18px 20px;border-radius:12px}.flat .w span{position:static}.flat .w b{font-size:20px;color:#2c0d06}.flat .w em{visibility:visible;font-size:16px}.flat [data-pull],.flat .parts i,.flat [data-rub]{display:none}.flat #at-home .panel{position:absolute;inset:0;height:100vh}.flat #at-home .t{position:absolute}.flat #at-home h1.vh{position:absolute!important;width:1px;height:1px;clip-path:inset(50%)}.flat #at-home{padding:0!important;height:100vh!important}
 .tkz{position:absolute;pointer-events:auto;touch-action:none}
 </style>
-<noscript><style>#stage,#front{display:none}#first{position:absolute}main{pointer-events:auto;padding-top:70vh;background:linear-gradient(#0000 40vh,#14080c 70vh)}.panel{position:static;visibility:visible}.panel .t{position:static;transform:none!important;width:auto;max-width:640px;margin:0 auto;padding:48px 24px}.panel .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal}.w{position:static;display:block;padding:14px 24px;max-width:640px;margin:0 auto}.w span{position:static}.w b{font-size:20px}.w em{visibility:visible;color:inherit;font-size:16px}</style></noscript>
+<noscript><style>#stage,#front{display:none}#first{position:absolute}main{pointer-events:auto;padding-top:70vh;background:linear-gradient(#0000 40vh,#14080c 70vh)}.panel{position:static;visibility:visible}.panel .t{position:static;transform:none!important;width:auto;max-width:640px;margin:0 auto;padding:48px 24px}.panel .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal}[data-rub],[data-pull]{display:none!important}.w{position:static;display:block;padding:14px 24px;max-width:640px;margin:0 auto}.w span{position:static}.w b{font-size:20px}.w em{visibility:visible;color:inherit!important;font-size:16px}.w b{color:inherit!important}</style></noscript>
 </head>
 <body>
 <!--first-->
@@ -110,7 +112,7 @@ main>section{position:relative}
 <section id="at-studio2" data-len="1.25"></section>
 <section id="at-promise" data-len="0.95"><div class="panel" data-flip data-at="7" data-d="9"><div class="t f0"><h2>Two Tickets, No Fine Print</h2><p>Content is everywhere. Games people come back to are rare. We build fewer of them, finish each one properly and keep the commercial side simple: fun for players, fair for partners.</p></div><button class="vh" type="button" data-rub="0">Scratch to reveal: Made for Players</button><button class="vh" type="button" data-rub="1">Scratch to reveal: Fair for Operators</button><i class="tkz"></i><i class="tkz"></i></div></section>
 <section id="at-turn" data-len="0.8"></section>
-<section id="at-faq" data-len="faq"><div class="panel" data-at="9" data-to="10" data-d="6.4" id="house"><div class="t q0"><h2>Who, What, How and Why.</h2></div><!--faq--></div></section>
+<section id="at-faq" data-len="faq"><div class="panel" data-at="9" data-to="10" data-d="6.6" id="house"><div class="t q0"><h2>Who, What, How and Why.</h2></div><!--faq--></div></section>
 <section id="at-faq2" data-len="0.8"></section>
 <section id="at-mid" data-len="0.8"></section>
 <section id="at-contact" data-len="1"><div class="panel" data-flip data-at="12" data-d="10.5"><div class="t z0"><h2 class="vh">Want this level of design every month?</h2><p>This is a concept we built from scratch. We do the same for real brands, on one monthly subscription.</p><div class="row"><a class="btn" href="/#contact" target="_top" data-torque-back>Book a discovery call →</a></div></div></div><div class="panel" data-at="12" data-d="10.5"><p class="foot">© 2026 Lamplight Gaming · a fictional studio · casino site template</p></div></section>
