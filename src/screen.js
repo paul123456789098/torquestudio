@@ -25,7 +25,7 @@ const FILM = COMMON + `uniform sampler2D A,B,F,G; uniform vec4 crop; uniform vec
 // light is added up as light: a highlight that runs leaves a bright trail
 vec3 up(vec3 c){ c=pow(c,vec3(2.2)); return c/(1.12-c); } vec3 dn(vec3 l){ l=1.12*l/(1.+l); return pow(max(l,0.),vec3(1./2.2)); }
 // motion is smooth inside a thing and never mixed across its outline
-vec4 mo(sampler2D M,vec2 u){ u=clamp(u,0.,1.); vec2 z=vec2(textureSize(M,0)); vec4 b=texture(M,u), n=texelFetch(M,ivec2(min(u*z,z-1.)),0); vec4 d=abs(b-n); return max(max(d.x,d.y),max(d.z,d.w))>.014?n:b; }
+vec4 mo(sampler2D M,vec2 u){ vec2 z=vec2(textureSize(M,0)); if(taps>1.5) u+=(fract(sin(vec2(dot(gl_FragCoord.xy,vec2(127.1,311.7)),dot(gl_FragCoord.xy,vec2(269.5,183.3))))*43758.5453)-.5)*1.4/z; u=clamp(u,0.,1.); vec4 b=texture(M,u), n=texelFetch(M,ivec2(min(u*z,z-1.)),0); vec4 d=abs(b-n); return max(max(d.x,d.y),max(d.z,d.w))>.014?n:b; }
 vec2 nx(vec2 u){ return (mo(F,u).xy*2.-1.)*S; } vec2 pv(vec2 u){ return (mo(G,u).zw*2.-1.)*S; }
 float len(vec2 d){ return length(d*vec2(1.,sz.y/sz.x)); }
 // which point of the scene stands here between two frames: asked from the first frame and from the second; what is hidden in one of them is taken from the other

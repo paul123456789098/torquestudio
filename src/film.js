@@ -1,7 +1,8 @@
 // The film library: which piece sits where on its plate, what is opened now, what may go back to the shelf.
 import META from './shots.json'; import { asset } from './assets.js'; import { Reel, stack } from './reel.js'; import { clamp } from './move.js';
+const CODEC = META.codec || 'hev1.2.4.L153.B0';
 export class Library {
-  constructor(S, wake) { this.S = S; this.wake = wake; this.r = new Map(); this.i = new Map(); this.k = new Map(); this.now = 0; this.off = !('VideoDecoder' in globalThis); }
+  constructor(S, wake) { this.S = S; this.wake = wake; this.r = new Map(); this.i = new Map(); this.k = new Map(); this.now = 0; this.off = !('VideoDecoder' in globalThis); if (!this.off) VideoDecoder.isConfigSupported({ codec: CODEC, codedWidth: 1920, codedHeight: 1050 }).then(q => { if (!q.supported) { this.off = true; window.__log?.push('no film here: ' + CODEC); this.stir(); } }).catch(() => {}); }
   meta(n) { return META[n]; }
   stir() { this.S.need = true; this.wake(); }
   reel(n, o = {}) {

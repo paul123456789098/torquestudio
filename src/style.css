@@ -1,7 +1,7 @@
 :root{--ink:#18181b;--navy:#001233;--deep:#00236b;--blue:#2376fb;--link:#2563eb;--mut:#5f6577;--pale:#a3b1cf;--soft:#f4f7ff;--soft2:#e6eeff;--gut:64px;--grad:linear-gradient(94deg,#001233 0%,#002a7c 38%,#2376fb 100%)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;background:#fff;overflow-anchor:none}
-body{color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip;background:#fff;position:relative}
+body{color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip;position:relative}
 a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer}img,svg{display:block}ul,ol{list-style:none}b{font-weight:600}em,i{font-style:normal}
 #gl{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block}
 #top{position:absolute;left:0;top:-40px}
@@ -37,7 +37,7 @@ main{position:relative;z-index:1}.sheet{position:relative}.sheet::before,.lift::
 /* the opening */
 .open{position:relative}.hero{height:calc(100vh - 130px);min-height:500px;padding:0 var(--gut) 2.4vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .hero h1{font-size:min(7.5vw,14.4vh);line-height:.97;letter-spacing:-.036em}.hero h1 .g{background:linear-gradient(100deg,#001233 0%,#00236b 40%,#2376fb 112%);-webkit-background-clip:text;background-clip:text}.hero p{margin:min(3.2vh,26px) 0 min(3.4vh,28px);font-size:21px;color:#26304d;line-height:1.42}.bt{display:flex;gap:12px}
-.lit{animation:lit 1.7s cubic-bezier(.45,0,.35,1) both}@keyframes lit{from{filter:brightness(0)}55%{filter:brightness(.42)}to{filter:brightness(1)}}
+html{animation:day 1s 2.8s both}@keyframes day{from{background:#010207}to{background:#fff}}.on{animation:none}.lit{animation:lit 1.6s 2.8s both}.on .lit{animation:lit1 1.6s cubic-bezier(.45,0,.35,1) both}@keyframes lit{from{filter:brightness(0)}to{filter:none}}@keyframes lit1{from{filter:brightness(0)}55%{filter:brightness(.42)}to{filter:none}}.flat .week,.flat .lock,.flat .drum,.flat .back,.flat .foot{background:#001033}
 .figs{padding:8vh var(--gut) 0;display:grid;gap:9vh}.figs dd{font-size:min(5.5vw,11vh);line-height:1;color:var(--navy);letter-spacing:-.05em}.figs dt{margin-top:8px;font-size:21px;color:#26304d}
 .week{margin:150vh 0 0 var(--gut);width:27vw;color:#fff;padding-bottom:36vh}.week h2{color:#fff;font-size:min(4.5vw,9vh);line-height:1}.week .lead{margin-top:16px;color:#b4c5f2}
 .days{margin-top:7vh}.days li{height:15vh;display:flex;align-items:baseline;gap:min(1.1vw,17px);font-family:Everett,sans-serif;font-weight:700;letter-spacing:-.035em;color:#33477f;cursor:pointer}
@@ -114,6 +114,6 @@ main{position:relative;z-index:1}.sheet{position:relative}.sheet::before,.lift::
 
 .spot,.bg,.wkn,.lim,.hold,.run{display:none}html,body{touch-action:pan-y}#svh,#lvh{position:absolute;left:0;top:0;width:0;height:100vh;visibility:hidden}#svh{height:100svh}#lvh{height:100lvh}
 @media (min-width:1080px) and (max-width:1380px){.app{grid-template-columns:204px 1fr 410px}.bal{padding:36px 26px 26px 30px}.act{padding:36px 26px 20px 0}.more{padding:15px 18px}.more b{font-size:16px}.more span{font-size:13.5px}.add button{padding:0 10px;font-size:14px}.sub b{font-size:16px}.hl p{font-size:19px;margin-bottom:22px}.hr{width:276px;gap:14px}.hr dd{font-size:36px}.gu p{font-size:16px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}html{background:#fff!important}}
 .nb{white-space:nowrap}
 [hidden]{display:none!important}

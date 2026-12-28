@@ -6,11 +6,11 @@ def ev_take(f): # same exposure ride as on set
     t=f/104; K=EVT; i=min(max(sum(1 for k in K if k[0]<=t)-1,0),len(K)-2); a,b=K[i],K[i+1]; s=(t-a[0])/(b[0]-a[0]); s=s*s*(3-2*s); return a[1]+(b[1]-a[1])*s
 A=827/1512
 # name: frames, exposure, crop (blender border), aspect, quality
-SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22),turn=dict(d='turn_a',n=120,ev=-1.,crop=(.33,.98,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.9,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.9,crop=(.45,1,0,.60),crf=22,loop=1),
- ways=dict(d='ways_a',n=60,ev=-1.,asp=800/1512,crf=22),lock=dict(d='lock_a',n=14,ev=-.45,crop=(.2,.8,0,1),crf=20,flow=0),porc=dict(d='porc_a',n=44,ev=-1.,crop=(.36,1,0,1),crf=22),year=dict(d='year_a',n=100,ev=-.62,crf=23),gear=dict(d='gear_a',n=50,ev=-1.,crop=(.30,1,0,1),crf=22,loop=1),drum=dict(d='drum_a',n=80,ev=-.6,asp=700/1512,crf=22,loop=1),night=dict(d='night_a',n=72,ev=-.25,crf=22,flow=0),fin=dict(d='fin_a',n=96,ev=-1.,crop=(.14,.86,.06,1),crf=22),drop=dict(d='drop_a',n=40,ev=-1.,asp=620/1512,crop=(.36,.92,0,1),crf=22),word=dict(d='word_a',n=36,ev=-.5,asp=560/1512,crf=22,flow=0),roll=dict(d='roll_a',n=60,ev=-.8,asp=1.,crf=22,loop=1))
+SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22),turn=dict(d='turn_a',n=80,ev=-1.,crop=(.33,.98,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.9,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.9,crop=(.45,1,0,.60),crf=22,loop=1),
+ ways=dict(d='ways_a',n=72,ev=-1.,asp=800/1512,crf=22),lock=dict(d='lock_a',n=14,ev=-.45,crop=(.2,.8,0,1),crf=20,flow=0),porc=dict(d='porc_a',n=44,ev=-1.,crop=(.36,1,0,1),crf=22),year=dict(d='year_a',n=100,ev=-.62,crf=23),gear=dict(d='gear_a',n=40,ev=-1.,crop=(.30,1,0,1),crf=22,loop=1),drum=dict(d='drum_a',n=60,ev=-.6,asp=700/1512,crf=22,loop=1),night=dict(d='night_a',n=54,ev=-.25,crf=22,flow=0),fin=dict(d='fin_a',n=96,ev=-1.,crop=(.14,.86,.06,1),crf=22),drop=dict(d='drop_a',n=40,ev=-1.,asp=620/1512,crop=(.36,.92,0,1),crf=22),word=dict(d='word_a',n=36,ev=-.5,asp=560/1512,crf=22,flow=0),roll=dict(d='roll_a',n=45,ev=-.8,asp=1.,crf=22,loop=1))
 X3=[(i-1.5)*2.75 for i in range(4)]
-for i,w in enumerate(('usd','eur','gbp','chf')): c=.5+X3[i]/11.87; SH['spin_'+w]=dict(d='spin_'+w,n=60,ev=-1.,asp=800/1512,crop=(c-.112,c+.112,.20,.78),crf=21,loop=1)
-ST=dict(hero=dict(p='big_take/0000',ev=-1.,log=1),week=dict(p='big_take/0104',ev=-1.9),ways=dict(p='big_ways/0059',ev=-1.),lock0=dict(p='big_lock/0000',ev=-.45),lock1=dict(p='big_lock/0013',ev=-.45),porc0=dict(p='big_porc/0000',ev=-1.),porc1=dict(p='big_porc/0043',ev=-1.),year0=dict(p='big_year/0000',ev=-.62),year1=dict(p='big_year/0099',ev=-.62),gear=dict(p='big_gear/0000',ev=-1.),drop=dict(p='big_drop/0039',ev=-1.),fin=dict(p='big_fin/0095',ev=-1.),drum=dict(p='big_drum/0000',ev=-.6))
+for i,w in enumerate(('usd','eur','gbp','chf')): c=.5+X3[i]/11.87; SH['spin_'+w]=dict(d='spin_'+w,n=40,ev=-1.,asp=800/1512,crop=(c-.112,c+.112,.20,.78),crf=21,loop=1)
+ST=dict(hero=dict(p='big_take/0000',ev=-1.,log=1),week=dict(p='big_take/0104',ev=-1.9),ways=dict(p='big_ways/0071',ev=-1.),lock0=dict(p='big_lock/0000',ev=-.45),lock1=dict(p='big_lock/0013',ev=-.45),porc0=dict(p='big_porc/0000',ev=-1.),porc1=dict(p='big_porc/0043',ev=-1.),year0=dict(p='big_year/0000',ev=-.62),year1=dict(p='big_year/0099',ev=-.62),gear=dict(p='big_gear/0000',ev=-1.),drop=dict(p='big_drop/0039',ev=-1.),fin=dict(p='big_fin/0095',ev=-1.),drum=dict(p='big_drum/0000',ev=-.6),night=dict(p='night_a/0026',ev=-.25),word=dict(p='word_a/0014',ev=-.5))
 for k in range(7): ST[f'day{k}']=dict(p=f'big_days/{k*6:04d}',ev=-1.9,crop=(.33,.46,.38,.60))
 def region(crop,W,H,w,h):
     if not crop: return [0,0,w/W,h/H]
@@ -25,7 +25,7 @@ if __name__=='__main__':
         if len(F)<s['n']: continue
         o=f'{a.out}/{k}.reel'
         if os.path.exists(o) and os.path.getmtime(o)>max(os.path.getmtime(f) for f in F) and k in J: continue
-        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)))
+        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)),scale=a.scale)
         x=oi.ImageBuf(F[0]).spec(); c=s.get('crop'); W=x.width if not c else None
         if c: # full plate size from the border
             for W in range(200,5000,2):
@@ -33,7 +33,12 @@ if __name__=='__main__':
                     H=int(round(W*s.get('asp',A)/2)*2)
                     if int(c[3]*H)-int(c[2]*H)==x.height: break
         else: H=x.height
-        J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w'],h['h'])],n=s['n'],loop=s.get('loop',0),plate=[W,H]); json.dump(J,open(jp,'w'))
+        J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w'],h['h'])],n=s['n'],loop=s.get('loop',0),plate=[W,H])
+        if k=='gear': # how far the rack goes in one loop, in heights of the plate: the page moves it pixel for pixel
+            m=[]
+            for f in F[::4]: v=np.load(f[:-4]+'.npz')['v'].astype(float)/64; h4,w4=v.shape[:2]; x0=int((.395-c[0])*W/4); x1=int((.435-c[0])*W/4); m.append(np.median(v[h4//4:h4*3//4,x0:x1,1]))
+            J[k]['step']=round(float(np.mean(m))*s['n']/H,5); print('rack goes',J[k]['step'],'of the height in a loop, spread',round(float(np.std(m)),3))
+        json.dump(J,open(jp,'w'))
     for k,s in ST.items():
         if only and k not in only: continue
         f=f"{a.src}/{s['p']}.exr"
@@ -42,4 +47,4 @@ if __name__=='__main__':
         if s.get('log'): e=2**s['ev']; x=np.minimum(rd(f)[...,:3]*e,60.)*np.array(G['tint'],np.float32); q=x.shape[1]/1920; g=.6*post.blur(x,6*q)+.3*post.blur(x,24*q)+.1*post.blur(x,90*q); x=x*(1-.035)+g*.035; hh=post.blur(np.maximum(x-1.4,0),9*q); x[:,:,0]+=hh[:,:,0]*.05; x[:,:,1]+=hh[:,:,1]*.05*.35; y=logenc(x/e)
         else: y=np.clip(dev(f,s['ev']),0,1)
         cv2.imwrite(o,(y[:,:,::-1]*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90 if s.get('log') else a.q]); h,w=y.shape[:2]; c=s.get('crop'); J['i_'+k]=dict(w=w,h=h,log=s.get('log',0),r=[round(q,6) for q in region(c,3024,int(round(3024*A/2)*2),w,h)] if c else [0,0,1,1]); print(k,f'{w}x{h}',os.path.getsize(o)//1024,'KB')
-    json.dump(J,open(jp,'w')); print('total',round(sum(os.path.getsize(x) for x in glob.glob(a.out+'/*.reel')+glob.glob(a.out+'/*.webp'))/1e6,2),'MB')
+    J['codec']=CODEC[a.codec]; json.dump(J,open(jp,'w')); print('total',round(sum(os.path.getsize(x) for x in glob.glob(a.out+'/*.reel')+glob.glob(a.out+'/*.webp'))/1e6,2),'MB')
