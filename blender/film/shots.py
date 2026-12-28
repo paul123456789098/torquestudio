@@ -76,13 +76,13 @@ def spring(t,w=13.,z=5.2): return 1-math.exp(-z*t)*(math.cos(w*t)+z/w*math.sin(w
 LAY=[(0.,0.,1.,1.),(9.,13.,.93,.55),(-9.,-13.,.93,.55),(4.5,-25.,.86,.50),(-4.5,25.,.86,.50),(13.,30.,.76,.42),(-13.,-30.,.76,.42)]
 @shot('porc')
 def porc(a):
-    reset(); M=materials(); PM=mats.props(); meta=json.load(open(a.geo+'set.json')); z=np.load(a.geo+'set.npz'); root=empty('p'); root.matrix_basis=Matrix.Rotation(math.radians(-24),4,'Z')@Matrix.Translation((0,0,-meta['low']*1.0+.002))@Matrix.Rotation(math.pi/2,4,'X')
+    reset(); M=materials(); PM=mats.props(); PM['porc']=mats.brushed('pporc2',(.50,.49,.485),.10,150.,'y',5.,.62,film=32.2,sm=.05,amp=2.6,tone=.10); meta=json.load(open(a.geo+'set.json')); z=np.load(a.geo+'set.npz'); root=empty('p'); root.matrix_basis=Matrix.Rotation(math.radians(-24),4,'Z')@Matrix.Translation((0,0,-meta['low']*1.0+.002))@Matrix.Rotation(math.pi/2,4,'X')
     part=lambda k,par: mesh(k,z[k+'|v'],z[k+'|f'],z[k+'|n'],PM['porc'],par); part('body.porc',root); B=[]
     for i,b in enumerate(meta['blades']):
         me=None
         for k,(ip,op,ln,th) in enumerate(LAY):
             e=empty(f'b{i}{k}',(0,0,0),root); o=part(f'blade{i}.porc',e) if me is None else link(bpy.data.objects.new(f'bl{i}{k}',me)); me=o.data; o.parent=e; o.scale=(ln,ln,th); B.append((e,i,k,b))
-    stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.8,right=.34)); camera((-.35,-4.5,.58),(0,0,.74),lens=37,focus=(-.45,-.30,.80),fstop=.20,shift=(-.165,.03))
+    stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.8,right=.34)); K_=a.set; silk('over',(-9.3,-4.8,17.6),(9,6),(0,0,.7),k=K_.get('over',26.),fall=2.6,hot=(.4,.55)); silk('over2',(1.6,-14.4,14.),(9,4.5),(0,0,.7),k=K_.get('over2',26.),fall=2.6,hot=(.6,.5)); camera((-.35,-4.5,.58),(0,0,.74),lens=37,focus=(-.45,-.30,.80),fstop=.20,shift=(-.165,.03))
     def pose(f):
         t=f/(N6-1)*1.25
         for e,i,k,b in B: ip,op,ln,th=LAY[k]; A=spring(t-.040*i-.018*k); ang=math.atan2(b['ax'][1],b['ax'][0]); e.matrix_basis=Matrix.Translation((*b['C'],0))@Matrix.Rotation(ang+math.radians((i-3)*-3.0+ip)*A,4,'Z')@Matrix.Rotation(-math.radians(op)*A,4,'Y')
@@ -91,7 +91,7 @@ def porc(a):
 N7=40
 @shot('drop')
 def drop(a):
-    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('plate',(.74,.755,.78),.24,130.,'x',.35,.75,sm=.04,big=5.); ch=empty('chute'); load(a.geo+'set.npz',PM,ch,only=lambda k:k.startswith('chute.')); rig=empty('coin'); load(a.geo+'coin.npz',M,rig)
+    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('plate',(.74,.755,.78),.22,72.,'x',.12,.74,sm=.04,big=5.,amp=7.,tone=.20); ch=empty('chute'); load(a.geo+'set.npz',PM,ch,only=lambda k:k.startswith('chute.')); rig=empty('coin'); load(a.geo+'coin.npz',M,rig)
     v=np.array([(math.cos(q)*.89,math.sin(q)*.89,-.112) for q in np.arange(256)*2*np.pi/256]+[(0,0,-.112)]); mesh('back',v,np.array([(i,256,(i+1)%256) for i in range(256)]),None,M['pol'],rig)
     r=np.random.default_rng(9); P,N=dust.disc(r,500,.5,4.,.0); dust.dust('cd',P,N,.0022,M['dust'],5); P,N=dust.disc(r,90,0,.89,.0985); dust.dust('cd2',P,N,.0011,M['dust'],6,rig)
     G=stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.9,right=.4,top=1.1)); bpy.data.objects['sweep'].location=(0,3.,-1.7)
@@ -112,17 +112,17 @@ def gear(a):
     stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.2,front=.9,right=.5)); 
     bpy.data.objects['sweep'].location=(0,1.6,-3.4)
     camera((-1.35,-5.2,.55),(0,0,0),lens=43,focus=(-.98,-.10,0),fstop=.20,shift=(-.285,0))
-    def pose(f): a_=f/N8*math.radians(60); w.matrix_basis=Matrix.Rotation(a_+PIT*.5,4,'Z'); rk.matrix_basis=Matrix.Translation((-1.,0,0))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,((a_/PIT)%10)*PIT,0))
+    def pose(f): a_=f/N8*math.radians(60); w.matrix_basis=Matrix.Rotation(a_,4,"Z"); rk.matrix_basis=Matrix.Translation((-1.,0,0))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,((a_/PIT)%10+.042)*PIT,0))
     run(a,[w,rk],pose)
 # ---------------------------------------------------------------- 9: clients on a drum
 N9=60
 @shot('drum')
 def drum(a):
-    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('drumx',(.66,.68,.72),.25,95.,'x',.30,.78,sm=.03,big=7.); r=empty('drum',(0,0,0)); load(a.geo+'set.npz',PM,r,only=lambda k:k.startswith('drum.')); world((.03,.07,.25),.18)
+    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('drumx',(.66,.68,.72),.23,52.,'x',.11,.74,sm=.04,big=7.,amp=5.,tone=.16); r=empty('drum',(0,0,0)); load(a.geo+'set.npz',PM,r,only=lambda k:k.startswith('drum.')); world((.03,.07,.25),.18)
     silk('key',(-8,-11,12),(24,8),(0,0,0),k=13,fall=1.2); silk('low',(6,-14,-9),(26,3),(0,0,0),k=3.4,fall=1.2); silk('rim',(4,10,8),(26,3.4),(0,0,0),k=9,fall=1.2); silk('front',(-5,-24,1.2),(26,7),(0,0,0),k=5.2,fall=2.2,hot=(.62,.5)); quad('room',(0,40,0),(200,120),(0,0,0),emitter('room',lambda t,e:(setattr(e.inputs[0],'default_value',(.018,.085,.42,1)),setattr(e.inputs[1],'default_value',.05))),cam=True)
     camera((.6,-17.5,1.9),(0,0,.05),lens=46,focus=(0,-2.62,0),fstop=.12,shift=(0,.066))
     def pose(f): r.matrix_basis=Matrix.Rotation(f/N9*2*math.pi,4,'X')@Matrix.Rotation(math.pi/2,4,'X')
-    run(a,[r],pose,ev=lambda f:-.6,aspect=900/1512)
+    run(a,[r],pose,ev=lambda f:-1.3,aspect=900/1512)
 # ---------------------------------------------------------------- 10: the movement at night, a lamp in the hand
 N10=54; ST=[(.196,-.112),(.330,-.318),(.182,-.436),(.014,-.468),(-.108,-.452),(-.305,-.385),(.043,.428),(.602,-.012)]
 @shot('night')

@@ -16,7 +16,7 @@ def tilts(w):
     for i in range(min(n,N)-1,-1,-1): t=back(t); th[i]=t
     return th
 def scene(M,geo,face='plain'):
-    keep={'rimf','beads','ring','reeds','band','caps','field','porc'}; parts=parts_of(geo+'coin.npz',lambda k:k.split('.')[0] in keep)
+    keep={'rimf','beads','ring','reeds','band','caps','letters','field','porc','stars'}; parts=parts_of(geo+'coin.npz',lambda k:k.split('.')[0] in keep)
     a=np.arange(128)*2*np.pi/128; v=np.concatenate([np.stack([.89*np.cos(a),.89*np.sin(a),np.full(128,-.112)],1),[[0,0,-.112]]]); f=np.stack([np.arange(128),np.full(128,128),(np.arange(128)+1)%128],1); parts.append(('pol',v,f,np.tile([0,0,-1.],(len(f),3,1))))
     m=merged('year',parts,M); C=[m]
     for i in range(N-1): o=m.copy(); link(o); C.append(o)

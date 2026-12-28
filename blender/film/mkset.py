@@ -46,6 +46,9 @@ def shape(d):
         if len(a)<4: continue
         q=Polygon(a).buffer(0); out=q if out is None else out.symmetric_difference(q)
     return out
+def applique(p,m,hi,ch):
+    """a mark cut from sheet and set on the steel: as high and as bevelled as its thinnest stroke allows, corners rounded so the bevel never folds"""
+    n=lambda q:0 if q.is_empty else (len(q.geoms) if hasattr(q,'geoms') else 1); t=next((w for w in np.arange(.004,.2,.002) if n(p.buffer(-w))!=n(p)),.2); ch=min(ch,.4*t); q=p.buffer(-1.7*ch,16).buffer(1.7*ch,16).simplify(.0002); plate(q,-.01,min(hi,.012+2.2*t),ch,m,m,m,step=.03,area=None)
 def onface(dst,S,i):
     """flat relief (x along the drum, y up the face, z out) wrapped to face i"""
     a=-i*2*math.pi/NF; c,s_=math.cos(a),math.sin(a)
@@ -65,10 +68,9 @@ for sg in (1,-1):
     x=sg*LN/2; A_=np.stack([np.full(len(L),x-sg*.08),L[:,0],L[:,1]],1); k=1-.08/AP; B_=np.stack([np.full(len(L),x),L[:,0]*k,L[:,1]*k],1); nb=(N3+np.array([sg,0,0]))/math.sqrt(2); geo.strip(M['pol_b'],A_,B_,nb,nb); cen=np.array([[x,0,0]]); j=np.arange(len(L)); M['gturn'].add(np.concatenate([B_,cen]),np.stack([j,(j+1)%len(L),np.full(len(L),len(L))],1),np.tile([float(sg),0,0],(len(L)+1,1)))
 for i,(k,yr,ww) in enumerate(C):
     o=LG[k]; p=shape(o['d']); sc=ww*6.3/math.sqrt(o['w']*o['h'])*.70; p=affinity.translate(p,-o['w']/2,-o['h']/2); p=affinity.scale(p,sc,-sc,origin=(0,0)); p=affinity.translate(p,-1.55,0); S=defaultdict(geo.Mesh)
-    plate(p.simplify(.0012),-.01,.020,.0055,S['word'],S['word'],S['word'],step=.03,area=None)
+    applique(p.simplify(.0012),S['word'],.050,.015)
     G,Lw=movement.text_poly(font(),f'Client since {yr}',.200,.005)
-    for q,x,wd in G: plate(affinity.translate(q,3.55-Lw/2,-.10),-.01,.016,.004,S['word'],S['word'],S['word'],step=.02,area=None)
-    plate(rr(.030,1.02,.014).buffer(0),-.01,.012,.003,S['word'],S['word'],S['word'],step=.03,area=None) if False else None
+    for q,x,wd in G: applique(affinity.translate(q,3.55-Lw/2,-.10),S['word'],.026,.008)
     onface(M,S,i)
 for k,x in M.items(): add('drum.'+k,x)
 np.savez_compressed(sys.argv[1],**{f'{k}|{q}':Z[k][i] for k in Z for i,q in enumerate('vfn')}); json.dump(meta,open(sys.argv[1][:-4]+'.json','w')); print({k:len(Z[k][1]) for k in Z},os.path.getsize(sys.argv[1])//1024,'KB face',round(FH,3))
