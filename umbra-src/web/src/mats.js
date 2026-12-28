@@ -96,6 +96,9 @@ uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; uniform vec4 uFa
 layout(location=0) out vec4 oC;
 uniform sampler2D tFoam,tCell,tRub,tCarb,tMesh,tKnit,tLace,tZone,tPrint;
 uniform mat4 modelMatrix; uniform float uApart, uHot, uGlassZ; uniform vec4 uClip; uniform vec3 uLampK; uniform float uSheet;
+#ifdef LETTER
+const float uLetH=104.19;
+#endif
 ${SHADOW}
 ${LIGHT}
 // normal from a tile laid on three planes (mm)
@@ -123,11 +126,18 @@ void main(){
 #if defined(FOAM)
   
 #ifdef LETTER
-  const float fk=.42;
+  const float fk=.30, fj=.10;
 #else
-  const float fk=.95;
+  const float fk=.66, fj=.22;
 #endif
-  vec3 q=tri(tFoam,vP,on,26.,fk,c); float c2; vec3 q2=tri(tFoam,vP.yzx*1.0+31.,on,8.5,.42,c2); q=normalize(q+(q2-on)*.8); s.n=normalize(M*q); s.cav=mix(.72,1.,c); s.alb=vec3(.815,.770,.690)*mix(.88,1.02,c); s.rough=mix(.62,.50,c); s.f0=vec3(.042); s.sss=vec3(1.,.70,.46)*.62;
+  vec3 q=tri(tFoam,vP,on,26.,fk,c); float c2; vec3 q2=tri(tFoam,vP.yzx*1.0+31.,on,8.5,fj,c2); q=normalize(q+(q2-on)); s.n=normalize(M*q); s.cav=mix(.72,1.,c); s.alb=vec3(.815,.770,.690)*mix(.88,1.02,c); s.rough=mix(.62,.50,c); s.f0=vec3(.042); s.sss=vec3(1.,.86,.72)*.36;
+#ifdef LETTER
+  s.sss=vec3(1.,.84,.66)*.16;
+#ifndef FACE
+  // light that goes in through the lit top and comes out just under the edge
+  { float dz=max(0.,uLetH-vP.z); float g=exp(-dz/7.)*.62+exp(-dz/22.)*.20; s.em+=s.alb*uKeyCol/PI*max(uKeyDir.z,0.)*g*vec3(1.,.86,.62)*.42*(1.-abs(N.z))*pcss(uSD,uSM,uSP,vec3(vW.x,vW.y+.12,max(vW.z,uLetH*.01+.01)),vec3(0.,0.,1.),2,4); }
+#endif
+#endif
   if(vK>.003){ float c3; vec3 w=tri(tFoam,vec3(vP.xy*.55,vP.z*1.9)+7.,on,34.,2.6,c3)-on; float kk=smoothstep(.02,.22,vK); s.n=normalize(s.n+M*w*kk*.9); s.cav*=mix(1.,c3*1.05,kk*.8); }
 #ifdef SLAB
   { float cut=smoothstep(.55,.25,on.z); vec2 qd=(vW.xy-uDeb.xy)*uDeb.zw; if(cut<.5&&all(greaterThan(qd,vec2(0.)))&&all(lessThan(qd,vec2(1.)))){ vec2 tx=1./vec2(textureSize(tDeb,0)); float d=texture(tDeb,qd).r,dx=texture(tDeb,qd+vec2(tx.x*1.5,0.)).r-texture(tDeb,qd-vec2(tx.x*1.5,0.)).r,dy=texture(tDeb,qd+vec2(0.,tx.y*1.5)).r-texture(tDeb,qd-vec2(0.,tx.y*1.5)).r; vec2 gd=vec2(dx*uDeb.z,dy*uDeb.w); gd/=max(length(gd),1e-5); float w=sat((-d+.075)/.13), sl=6.*w*(1.-w)/.13*uDeep; s.n=normalize(s.n-vec3(gd,0.)*sl); s.ao*=mix(1.,mix(.46,1.,smoothstep(.02,.34,-d)),smoothstep(-.02,.05,-d)); s.ao*=mix(1.,.9,smoothstep(.10,.0,abs(d))); }

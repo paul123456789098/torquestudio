@@ -17,7 +17,7 @@ nav{display:flex;gap:26px;margin-left:auto;color:#cfc8bb}
 main{position:relative;z-index:1}
 .pin{position:relative}
 .stage{position:sticky;top:0;height:100vh;width:100%}
-#s-hero{height:calc(100vh + 1260px)}
+#s-hero{height:calc(100vh + 1600px)}
 .split{position:absolute;inset:0 0 auto 0;height:100vh;pointer-events:none;font-weight:800;font-stretch:88%;font-size:min(5.9vw,11.4vh);line-height:.94;letter-spacing:-.025em}
 .split span{position:absolute;top:19vh}
 .split .l{left:var(--m);width:min-content}.split .r{right:var(--m);width:min-content;text-align:right}
@@ -26,7 +26,7 @@ main{position:relative;z-index:1}
 .scene{position:relative;width:100%}
 #rubber{height:max(1080px,130vh)}
 #rubber p{position:absolute;width:21em;color:#cfc8bb;font-size:19px}
-#rubber .t1{left:var(--m);bottom:120px}#rubber .t2{right:var(--m);bottom:120px;display:none}
+#rubber .t1{left:var(--m);top:calc(44px + (100% - 44px)*.47 + min(29vw,480px)*.0 + 232px)}#rubber .t2{display:none}
 #foam{height:115vw}
 #foam h2{position:absolute;right:var(--m);top:3.6vw;width:12em;text-align:right;font-weight:800;font-stretch:88%;font-size:3.95vw;line-height:1;letter-spacing:-.025em}
 #foam .h{position:absolute;transform:translate(-50%,-100%);font-size:2vw;font-weight:300;font-stretch:80%;color:#8f887c;white-space:nowrap}
@@ -35,9 +35,9 @@ main{position:relative;z-index:1}
 #foam .t1{left:16vw}#foam .t2{right:16vw}
 .link{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 #carbon{height:max(1020px,128vh)}
-#carbon h2{position:absolute;left:var(--m);top:150px;font-weight:800;font-stretch:88%;font-size:3.95vw;line-height:1;letter-spacing:-.025em;width:6.6em}
-#carbon p{position:absolute;bottom:110px;width:21em;color:#cfc8bb;font-size:19px}
-#carbon .t1{left:var(--m)}#carbon .t2{right:var(--m)}
+#carbon .row{position:absolute;left:var(--m);right:var(--m);bottom:96px;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:48px;align-items:end}
+#carbon h2{font-weight:800;font-stretch:88%;font-size:3.95vw;line-height:1;letter-spacing:-.025em;max-width:6.6em}
+#carbon p{color:#cfc8bb;font-size:19px;max-width:21em}
 #s-cut{height:calc(100vh + 1450px);color:#160502}
 #v-cut h2{position:absolute;left:var(--m);top:116px;font-weight:800;font-stretch:88%;font-size:min(3.95vw,7.4vh);line-height:1;letter-spacing:-.025em;width:5.4em}
 .read{position:absolute;left:var(--m);top:calc(116px + min(7.9vw,14.8vh) + 5vh)}
@@ -47,8 +47,8 @@ main{position:relative;z-index:1}
 .lay b{display:inline-block;width:2.7em;font-weight:850;font-stretch:104%}
 #v-cut p{position:absolute;right:var(--m);top:118px;width:18.5em;font-weight:560;font-size:18px}
 #mesh{height:max(1180px,142vh);margin-top:-190px;margin-bottom:-150px;z-index:2}
-#mesh p{position:absolute;bottom:250px;width:21em;font-size:19px;font-weight:520;color:#f1ebdf}
-#mesh .t1{left:var(--m)}#mesh .t2{right:var(--m)}
+#mesh p{position:absolute;bottom:262px;width:390px;font-size:18px;line-height:1.38;font-weight:560;color:#17120d;padding:20px 24px 21px}
+#mesh .t1{left:var(--m)}#mesh .t2{left:calc(var(--m) + 390px + 20px)}
 #air{height:3600px}
 #air h2{position:absolute;left:var(--m);top:230px;font-weight:300;font-stretch:78%;font-size:5.6vw;line-height:.98;letter-spacing:-.02em;width:10.4em}
 #air article{position:absolute;left:var(--m);width:300px;transform:translateY(-50%)}
@@ -86,3 +86,7 @@ main{position:relative;z-index:1}
 .tq{position:absolute;left:var(--m);right:var(--m);top:110px;display:flex;justify-content:space-between;gap:60px;align-items:flex-start}
 .tq h2{font-weight:800;font-stretch:88%;font-size:min(5vw,9.4vh);line-height:.96;letter-spacing:-.03em;width:9.2em}
 .tq p{width:20em;color:#cfc8bb;font-size:19px;margin:6px 0 26px}
+#trail{position:absolute;left:0;top:0;width:var(--m);height:0;z-index:3;pointer-events:none}
+#trail i{position:absolute;width:16px;height:37px;background:var(--bone);opacity:.8;-webkit-mask:var(--print) center/100% 100% no-repeat;mask:var(--print) center/100% 100% no-repeat}
+#steps{position:fixed;z-index:4;left:calc(var(--m)/2);bottom:26px;transform-origin:0 100%;transform:rotate(-90deg) translateY(50%);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;color:var(--bone);line-height:1}
+.ink #steps,#trail i.ink{color:#17120d}#trail i.ink{background:#17120d}
