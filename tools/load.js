@@ -1,6 +1,6 @@
-// opens the test build of a given commit on any plain page
+// opens the page built in a given commit (window.__sha) on any plain page of a real browser, window.__frame = [w, h] puts it in a frame of that size
 (async () => {
-  const B = 'https://raw.githubusercontent.com/paul123456789098/torquestudio/' + window.__sha + '/'; const h = await (await fetch(B + (window.__file || 'test/index.html'))).text();
+  const B = 'https://raw.githubusercontent.com/paul123456789098/torquestudio/' + window.__sha + '/'; const h = await (await fetch(B + (window.__file || 'dist/index.html'))).text();
   const T = 'window.__base="' + B + 'bin/";' + `
 window.REST=async ms=>{const D=[];let l=performance.now(),go=true;const c0=__stats.cpu,n0=__stats.n;const f=t=>{D.push(t-l);l=t;if(go)requestAnimationFrame(f)};requestAnimationFrame(f);await new Promise(r=>setTimeout(r,ms));go=false;D.shift();D.sort((a,b)=>a-b);return [Math.round(D.length/ms*1000)+'fps',+D[D.length>>1].toFixed(1),+D[Math.floor(D.length*.95)].toFixed(1),+D[Math.floor(D.length*.99)].toFixed(1),'long '+D.filter(x=>x>14).length,'cpu '+((__stats.cpu-c0)/Math.max(1,__stats.n-n0)).toFixed(2)].join(' ')};
 window.PERF=async(from,to,ms)=>{X.lenis.scrollTo(from,{immediate:true,force:true});X.wake();await new Promise(r=>setTimeout(r,600));X.lenis.scrollTo(to,{duration:ms/1000,easing:x=>x,force:true});X.wake();return await REST(ms)};
