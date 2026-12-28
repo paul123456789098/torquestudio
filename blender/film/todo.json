@@ -15,93 +15,21 @@
 },
 {
 "shot": "turn",
-"f": "0:120",
-"dir": "turn_a"
+"f": "0:80",
+"dir": "turn_a",
+"spp": 42
 },
 {
 "shot": "days",
 "f": "0:42",
-"dir": "days_a"
+"dir": "days_a",
+"spp": 44
 },
 {
 "shot": "beat",
 "f": "0:24",
 "spp": 64,
 "dir": "beat_a"
-},
-{
-"shot": "ways",
-"f": "0:60",
-"spp": 40,
-"dir": "ways_a"
-},
-{
-"shot": "lock",
-"f": "0:14",
-"w": 2400,
-"spp": 56,
-"dir": "lock_a",
-"crop": ".2,.8,0,1"
-},
-{
-"shot": "porc",
-"f": "0:44",
-"spp": 40,
-"dir": "porc_a",
-"crop": ".36,1,0,1"
-},
-{
-"shot": "year",
-"f": "0:100",
-"spp": 40,
-"dir": "year_a"
-},
-{
-"shot": "gear",
-"f": "0:50",
-"spp": 40,
-"dir": "gear_a",
-"crop": ".30,1,0,1"
-},
-{
-"shot": "drum",
-"f": "0:80",
-"spp": 48,
-"dir": "drum_a"
-},
-{
-"shot": "night",
-"f": "0:72",
-"spp": 48,
-"dir": "night_a"
-},
-{
-"shot": "fin",
-"f": "0:96",
-"spp": 40,
-"dir": "fin_a",
-"crop": ".14,.86,.06,1"
-},
-{
-"shot": "drop",
-"f": "0:40",
-"spp": 40,
-"dir": "drop_a",
-"crop": ".36,.92,0,1"
-},
-{
-"shot": "word",
-"f": "0:36",
-"spp": 48,
-"dir": "word_a"
-},
-{
-"shot": "roll",
-"f": "0:60",
-"w": 640,
-"h": 640,
-"spp": 48,
-"dir": "roll_a"
 },
 {
 "shot": "days",
@@ -115,12 +43,26 @@
 },
 {
 "shot": "ways",
-"f": "59",
+"f": "0:72",
+"spp": 36,
+"dir": "ways_a"
+},
+{
+"shot": "ways",
+"f": "71",
 "dir": "big_ways",
 "w": 3024,
 "spp": 100,
 "thresh": 0.012,
 "vec": 0
+},
+{
+"shot": "lock",
+"f": "0:14",
+"w": 2400,
+"spp": 56,
+"dir": "lock_a",
+"crop": ".2,.8,0,1"
 },
 {
 "shot": "lock",
@@ -132,13 +74,10 @@
 "vec": 0
 },
 {
-"shot": "porc",
-"f": "0:44:43",
-"dir": "big_porc",
-"w": 3024,
-"spp": 100,
-"thresh": 0.012,
-"vec": 0
+"shot": "year",
+"f": "0:100",
+"spp": 36,
+"dir": "year_a"
 },
 {
 "shot": "year",
@@ -150,13 +89,27 @@
 "vec": 0
 },
 {
-"shot": "gear",
-"f": "0",
-"dir": "big_gear",
+"shot": "porc",
+"f": "0:44",
+"spp": 36,
+"dir": "porc_a",
+"crop": ".36,1,0,1"
+},
+{
+"shot": "porc",
+"f": "0:44:43",
+"dir": "big_porc",
 "w": 3024,
 "spp": 100,
 "thresh": 0.012,
 "vec": 0
+},
+{
+"shot": "drop",
+"f": "0:40",
+"spp": 36,
+"dir": "drop_a",
+"crop": ".36,.92,0,1"
 },
 {
 "shot": "drop",
@@ -168,13 +121,26 @@
 "vec": 0
 },
 {
-"shot": "fin",
-"f": "95",
-"dir": "big_fin",
+"shot": "gear",
+"f": "0:40",
+"spp": 36,
+"dir": "gear_a",
+"crop": ".30,1,0,1"
+},
+{
+"shot": "gear",
+"f": "0",
+"dir": "big_gear",
 "w": 3024,
 "spp": 100,
 "thresh": 0.012,
 "vec": 0
+},
+{
+"shot": "drum",
+"f": "0:60",
+"spp": 42,
+"dir": "drum_a"
 },
 {
 "shot": "drum",
@@ -186,27 +152,63 @@
 "vec": 0
 },
 {
-"shot": "spin_usd",
-"f": "0:60",
+"shot": "night",
+"f": "0:54",
+"spp": 44,
+"dir": "night_a"
+},
+{
+"shot": "fin",
+"f": "0:96",
+"spp": 36,
+"dir": "fin_a",
+"crop": ".14,.86,.06,1"
+},
+{
+"shot": "fin",
+"f": "95",
+"dir": "big_fin",
+"w": 3024,
+"spp": 100,
+"thresh": 0.012,
+"vec": 0
+},
+{
+"shot": "word",
+"f": "0:36",
+"spp": 42,
+"dir": "word_a"
+},
+{
+"shot": "roll",
+"f": "0:45",
+"w": 640,
+"h": 640,
 "spp": 40,
-"dir": "spin_usd"
+"dir": "roll_a"
 },
 {
 "shot": "spin_eur",
-"f": "0:60",
-"spp": 40,
+"f": "0:40",
+"spp": 36,
 "dir": "spin_eur"
 },
 {
+"shot": "spin_usd",
+"f": "0:40",
+"spp": 36,
+"dir": "spin_usd"
+},
+{
 "shot": "spin_gbp",
-"f": "0:60",
-"spp": 40,
+"f": "0:40",
+"spp": 36,
 "dir": "spin_gbp"
 },
 {
 "shot": "spin_chf",
-"f": "0:60",
-"spp": 40,
+"f": "0:40",
+"spp": 36,
 "dir": "spin_chf"
 }
 ]

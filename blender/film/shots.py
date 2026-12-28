@@ -11,7 +11,7 @@ def ss(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
 def coinset(a,**k): reset(); M=materials(); MM=mats.movement(); rig,G=coin2(M,MM,a.geo); beat(G,.3,train=False); stage(M,**k); cam=camera((0,-3.9,.44),(0,0,.94),lens=29,focus=(-.42,-.58,.95),fstop=.24); return rig,G,cam
 @shot('turn')
 def turn(a):
-    rig,G,cam=coinset(a); cam_at(cam,0.); beat(G,.3,rotor=math.radians(ROLL),train=False); N=120
+    rig,G,cam=coinset(a); cam_at(cam,0.); beat(G,.3,rotor=math.radians(ROLL),train=False); N=80
     def pose(f): rig.matrix_basis=Matrix.Translation((0,0,1))@Matrix.Rotation(math.radians(YAW+f*360/N),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(SPIN),4,'Z')
     run(a,[rig],pose,crop=(.33,.98,0,1))
 N1=104
@@ -35,19 +35,19 @@ def wayset(a):
     reset(); M=materials(); F=mats.faces(); R=W.coins(M,F,a.geo,None); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.2,right=.30,front=.75,top=.9)); silk('fill',(0,-16,15),(30,7),(0,-4,0),k=1.5,fall=.8); camera((0,-15,2.05),(0,0,.72),lens=45.5,focus=(0,-.45,1),fstop=.15,shift=(0,.012)); return R
 def put(R,w,i,p,rock=0.):
     L=12.5*(1-p)+rock; d=(math.cos(math.radians(YAW3)),math.sin(math.radians(YAW3))); W.place(R[w],X3[i]+d[0]*L,d[1]*L,YAW3,ROLL3[i]-math.degrees(L))
-N3=60
+N3=72
 @shot('ways')
 def ways(a): # they roll in out of the blur and come to rest
     R=wayset(a)
     def pose(f):
         for i,w in enumerate(W.FACES):
-            t=f/(N3-1)*1.62-.17*i; q=min(1,max(0,t/.80)); p=1-(1-q)**2.5; u=max(0,t-.74); put(R,w,i,p,.075*math.sin(u*17)*math.exp(-u*7.5) if u>0 else 0.)
+            t=f/(N3-1)*1.62-.17*i; q=min(1,max(0,t/.80)); p=1-(1-q)**1.7; u=max(0,t-.74); put(R,w,i,p,.075*math.sin(u*17)*math.exp(-u*7.5) if u>0 else 0.)
     run(a,list(R.values()),pose,aspect=WAYASP)
 def onecoin(i):
-    def go(a): # the finger turns one of them, 60 positions
+    def go(a): # the finger turns one of them, 40 positions
         R=wayset(a); w=W.FACES[i]
         def pose(f):
-            for j,v in enumerate(W.FACES): W.place(R[v],X3[j],0,YAW3+(f*6. if j==i else 0),ROLL3[j])
+            for j,v in enumerate(W.FACES): W.place(R[v],X3[j],0,YAW3+(f*9. if j==i else 0),ROLL3[j])
         c=.5+X3[i]/11.87; run(a,[R[w]],pose,aspect=WAYASP,crop=(c-.112,c+.112,.20,.78))
     return go
 for i,w in enumerate(W.FACES): SHOTS['spin_'+w]=onecoin(i)
@@ -97,13 +97,13 @@ def drop(a):
     G=stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.9,right=.4,top=1.1)); bpy.data.objects['sweep'].location=(0,3.,-1.7)
     camera((-2.3,-8.2,3.0),(0,0,.62),lens=45,focus=(-.30,-.30,.75),fstop=.17,shift=(-.18,.0)); TOP=.075
     def pose(f): # free fall, a knock on the lip, then down
-        t=f/(N7-1)*.86; h0=3.7; g=26.; ti=math.sqrt(2*h0/g)
+        t=f/(N7-1)*.90; h0=3.7; g=26.; ti=math.sqrt(2*h0/g)
         if t<ti: z=h0-.5*g*t*t; roll=-30+27*(t/ti); lean=7.*(1-t/ti); y=0.
         else: u=t-ti; z=-(2.0*u+.5*24*u*u); roll=-3+5*math.sin(u*34)*math.exp(-u*13); lean=2.0*math.sin(u*41)*math.exp(-u*11)
         rig.matrix_basis=Matrix.Translation((0,0,TOP+1+z))@Matrix.Rotation(math.radians(lean),4,'X')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(roll),4,'Z')
     run(a,[rig],pose,aspect=620/1512)
 # ---------------------------------------------------------------- 8: the page is a rack, the wheel runs along it
-N8=50; PIT=2*math.pi/60
+N8=40; PIT=2*math.pi/60
 @shot('gear')
 def gear(a):
     reset(); M=materials(); PM=mats.props(); root=empty('g'); root.matrix_basis=Matrix.Rotation(math.pi/2,4,'X'); w=empty('wheel',(0,0,0),root); load(a.geo+'props.npz',PM,w,only=lambda k:k.startswith('wheel.')); rk=empty('rack',(0,0,0),root)
@@ -115,7 +115,7 @@ def gear(a):
     def pose(f): a_=f/N8*math.radians(60); w.matrix_basis=Matrix.Rotation(a_+PIT*.5,4,'Z'); rk.matrix_basis=Matrix.Translation((-1.,0,0))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,((a_/PIT)%10)*PIT,0))
     run(a,[w,rk],pose)
 # ---------------------------------------------------------------- 9: clients on a drum
-N9=80
+N9=60
 @shot('drum')
 def drum(a):
     reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('drumx',(.66,.68,.72),.25,95.,'x',.30,.78,sm=.03,big=7.); r=empty('drum',(0,0,0)); load(a.geo+'set.npz',PM,r,only=lambda k:k.startswith('drum.')); world((.03,.07,.25),.18)
@@ -124,7 +124,7 @@ def drum(a):
     def pose(f): r.matrix_basis=Matrix.Rotation(f/N9*2*math.pi,4,'X')@Matrix.Rotation(math.pi/2,4,'X')
     run(a,[r],pose,ev=lambda f:-.6,aspect=900/1512)
 # ---------------------------------------------------------------- 10: the movement at night, a lamp in the hand
-N10=72; ST=[(.196,-.112),(.330,-.318),(.182,-.436),(.014,-.468),(-.108,-.452),(-.305,-.385),(.043,.428),(.602,-.012)]
+N10=54; ST=[(.196,-.112),(.330,-.318),(.182,-.436),(.014,-.468),(-.108,-.452),(-.305,-.385),(.043,.428),(.602,-.012)]
 @shot('night')
 def night(a):
     reset(); M=materials(); MM=mats.movement(); rig,G=coin2(M,MM,a.geo); beat(G,.3,train=False); G['glass'].parent.matrix_basis=Matrix.Rotation(math.pi,4,'Y'); rig.matrix_basis=Matrix.Translation((0,0,.13))@Matrix.Rotation(math.pi,4,'Y')
@@ -139,7 +139,7 @@ def night(a):
     run(a,[],pose,ev=lambda f:-.25) if a.still else runlamp(a,L,pose)
 def runlamp(a,L,pose): run(a,[L],pose,ev=lambda f:-.25)
 # ---------------------------------------------------------------- 11: a coin rolling along the top of the pictures
-N11=60
+N11=45
 @shot('roll')
 def roll(a):
     reset(); M=materials(); rig=coin(M,(0,0,1.),24,4.,src=a.geo+'coin.npz'); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.3,front=1.,right=.42,top=1.3)); silk('white',(0,-8,16),(26,12),(0,0,0),k=4.,fall=.6); camera((0,-11.5,1.25),(0,0,1.0),lens=140,focus=(-.2,-.35,1),fstop=.16); bpy.data.objects['sweep'].visible_camera=False; bpy.context.scene.render.film_transparent=True; bpy.context.scene['alpha']=1

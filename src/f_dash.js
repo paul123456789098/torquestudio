@@ -1,7 +1,7 @@
 // A coin goes through the slot, and it is in the account below.
 import { clamp, lerp, smooth } from './move.js'; import { piece } from './film.js'; import { $, $$, tween, money, buzz } from './util.js';
 const R0 = [['Interest', 'This week', 1131.42], ['Interest', 'Week of 14 Dec', 7899.56], ['Instant withdrawal', '17 Dec 2026', -340000], ['Deposit', '15 Dec 2026', 1250000], ['Interest', 'Week of 7 Dec', 7277.62], ['Deposit', '9 Dec 2026', 900000], ['Interest', 'Week of 30 Nov', 6998.37], ['Instant withdrawal', '3 Dec 2026', -320000], ['Interest', 'Week of 23 Nov', 6814.03], ['Deposit', '26 Nov 2026', 1200000]], END = 14542235.23, INT = 142235.23;
-const A = 620 / 1512, N = 39, SEC = 1.05, HIT = .56; /* the moment it knocks on the lip */
+const A = 620 / 1512, N = 39, SEC = 1.05, HIT = .60; /* the moment it knocks on the lip */
 export function dash(X) {
   const { S, F, L, hands, lenis } = X; let P = null, on = false, x = 0, dir = 0, v = 0, rest = 0, came = false, pay = 0, come = 0;
   const box = $('#rows'), balE = $('#bal'), sE = $('#sEur'), si = $('#since em'); const li = R0.map(r => { const e = document.createElement('li'); e.innerHTML = `<i class="${r[0][0] === 'D' ? 'd' : r[2] < 0 ? 'w' : 'n'}"></i><b>${r[0]}</b><span>${r[1]}</span><em class="${r[2] > 0 ? 'p' : ''}">${(r[2] > 0 ? '+' : '') + money(r[2])}</em>`; box.appendChild(e); return e; }); let extra = [], shown = -1, cur = 0, ci = 0, add = 0;

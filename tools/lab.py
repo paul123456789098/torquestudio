@@ -33,7 +33,7 @@ if __name__=='__main__':
                     H=int(round(W*s.get('asp',A)/2)*2)
                     if int(c[3]*H)-int(c[2]*H)==x.height: break
         else: H=x.height
-        J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w'],h['h'])],n=s['n'],loop=s.get('loop',0),plate=[W,H])
+        J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w']/a.scale,h['h']/a.scale)],n=s['n'],loop=s.get('loop',0),plate=[W,H])
         if k=='gear': # how far the rack goes in one loop, in heights of the plate: the page moves it pixel for pixel
             m=[]
             for f in F[::4]: v=np.load(f[:-4]+'.npz')['v'].astype(float)/64; h4,w4=v.shape[:2]; x0=int((.395-c[0])*W/4); x1=int((.435-c[0])*W/4); m.append(np.median(v[h4//4:h4*3//4,x0:x1,1]))
