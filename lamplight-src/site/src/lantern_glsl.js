@@ -27,20 +27,26 @@ export const LAN_F=`in vec3 vP,vN,vO,vL; flat in int vM; in vec2 vA; in float vE
 ${THROW}
 ${DRUM}
 vec3 tri(sampler2D t,vec3 p,vec3 n,float s,out vec3 bump){ vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; vec3 a=texture(t,p.yz*s).xyz,b=texture(t,p.xz*s+.37).xyz,c=texture(t,p.xy*s+.71).xyz; bump=vec3(0.,a.xy*2.-1.)*w.x+vec3(b.x*2.-1.,0.,b.y*2.-1.)*w.y+vec3(c.xy*2.-1.,0.)*w.z; return vec3(a.z*w.x+b.z*w.y+c.z*w.z,0.,0.); }
-void main(){ vec3 Ng=normalize(vN)*(gl_FrontFacing?1.:-1.); vec3 V=normalize(uCam-vP); vec3 nO=normalize(uRotL*Ng); vec3 b1,b2,b3; float grain=tri(tIron,vO,nO,3.4,b1).x, slow=tri(tIron,vO.zxy,nO.zxy,.85,b3).x; b3=b3.yzx; float rn=tri(tRain,vO,nO,3.3,b2).x;
-  vec3 base; float rough,metal=0.,f0=.045,ku=.0,ks=0.; float ao=mix(1.,vA.x,uAO), inn=vA.y*uInner; float wet=uWet; float edge=smoothstep(.40,.85,vE+(grain-.5)*.6);
+vec3 nz(vec3 v){ float l=dot(v,v); return l>1e-10?v*inversesqrt(l):vec3(0.,0.,1.); }
+void main(){ vec2 vAc=clamp(vA,0.,1.); float vEc=clamp(vE,0.,1.); /* at the rim of a triangle these run past their ends */ vec3 Ng=nz(vN)*(gl_FrontFacing?1.:-1.); vec3 V=normalize(uCam-vP); vec3 nO=normalize(uRotL*Ng); vec3 b1,b2,b3; float grain=tri(tIron,vO,nO,3.4,b1).x, slow=tri(tIron,vO.zxy,nO.zxy,.85,b3).x; b3=b3.yzx; float rn=tri(tRain,vO,nO,3.3,b2).x;
+  vec3 base; float rough,metal=0.,f0=.045,ku=.0,ks=0.; float ao=mix(1.,vAc.x,uAO), inn=vAc.y*uInner; float wet=uWet; float edge=smoothstep(.40,.85,vEc+(grain-.5)*.6);
   if(vM==0){ base=mix(vec3(.0125,.0135,.0130)*mix(1.,1.8,slow),vec3(.16,.125,.095),edge*.75); rough=mix(mix(.17,.33,slow*.6+grain*.4),.42,edge); metal=edge*.6; ku=.045; ks=.085; }
   else if(vM==1){ float d=clamp(smoothstep(.62,.95,grain)*.18+(1.-ao)*.38,0.,1.)*(1.-.7*edge); base=mix(vec3(.90,.61,.25),vec3(.24,.115,.035),d); rough=mix(.13,.40,d)+.05*slow; metal=1.; ku=.018; ks=.03; wet*=.35; }
   else if(vM==2){ base=vec3(.62,.62,.64); rough=.13+.07*slow; metal=1.; ku=.010; ks=.02; wet*=.3; }
   else if(vM==3){ base=vec3(.33,.0035,.008); rough=.07; f0=.05; wet*=.12; }
-  else if(vM==4){ vec3 st=texture(tStone,vO.xy*.9).rgb; float sg=dot(lin(st),vec3(.33)); base=vec3(.50,.45,.41)*(.52+sg*.85); rough=.42; ku=.20; wet*=.45; }
+  else if(vM==4){ // the stone foot: nine wedges with worn joints, wet in places
+    float rr=length(vO.xy),an=atan(vO.y,vO.x),tw=smoothstep(.35,.75,nO.z); vec2 g1=vec2((vO.x*dFdx(vO.y)-vO.y*dFdx(vO.x))/(rr*rr)*.95493,dFdx(vO.z)*1.6464),g2=vec2((vO.x*dFdy(vO.y)-vO.y*dFdy(vO.x))/(rr*rr)*.95493,dFdy(vO.z)*1.6464);
+    float wa=an*1.4323945+.35,wf=fract(wa),wi=floor(wa); wi=wi>4.?wi-9.:wi; float dj=min(wf,1.-wf)/1.4323945*rr; vec2 sh=vec2(fract(wi*.37),fract(wi*.71));
+    vec3 st=mix(textureGrad(tStone,vec2(an*.95493,vO.z*1.6464)+sh,g1,g2).rgb,texture(tStone,vO.xy*1.65+sh).rgb,tw); float sg=dot(lin(st),vec3(.33)), lo_=texture(tIron,vO.xy*.62+sh*.5).z, fine=texture(tStone,vO.xy*5.1).g;
+    float jt=1.-smoothstep(.0022,.0060,dj), damp=smoothstep(.40,.62,lo_)*tw; base=vec3(.37,.335,.30)*(.02+pow(max(sg,.0),1.6)*3.3)*(.80+.40*fract(wi*.618+.2))*(.82+.36*fine); base*=mix(1.,.46,damp); base=mix(base,vec3(.030,.026,.022),jt*.92); float ft=smoothstep(.43,.265,rr)*tw; base=mix(base,vec3(.050,.026,.014),ft*.72); base*=1.+.55*smoothstep(.505,.548,rr)*smoothstep(-.05,-.012,vO.z)*(1.-damp);
+    rough=mix(.62,.20,damp)*(1.-.25*ft); f0=mix(.035,.028,damp); ku=mix(.30,.07,damp); wet*=.10+.25*damp; ao=mix(smoothstep(-.34,-.10,vO.z),mix(.22,1.,smoothstep(.262,.41,rr)),tw)*(1.-.55*jt); vec2 tg=vec2(-sin(an),cos(an))*(wf<.5?-1.:1.); nO=normalize(nO+vec3(tg,0.)*(1.-smoothstep(.003,.0125,dj))*.75); }
   else if(vM==5){ base=vec3(.24,.19,.14); rough=.5; wet=0.; }
   else { float gv=clamp(dot(Ng,V),0.,1.); o=vec4(mix(vec3(1.,.42,.10),vec3(1.,.72,.38),gv)*uReel*uGlow*(.35+.65*gv*gv),1.); o.rgb/=1.+max(o.r,max(o.g,o.b)); o.a=1.; return; }
   float up=smoothstep(-.05,.45,nO.z); wet*=up*smoothstep(.25,.6,ao); vec3 Nb=normalize(nO+b1*ku+b3*ks); float bead=smoothstep(.42,.62,rn)*wet; Nb=normalize(mix(Nb,normalize(nO+b2*1.7),bead)); rough=mix(rough,.035,bead); if(metal<.5) f0=mix(f0,.05,bead);
   vec3 N=normalize(uRotW*Nb); vec3 R=reflect(-V,N); float nv=clamp(dot(N,V),.02,1.); vec3 F0=mix(vec3(f0),base,metal); vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
   float occ=clamp(pow(nv+ao,exp2(-12.*rough-1.))-1.+ao,0.,1.); vec3 sp=env(R,rough*6.2)*occ*(1.-uOut);
   vec4 m=meet(vL,normalize(uRotL*R),rough); sp=mix(sp,m.rgb,m.a*smoothstep(0.,.12,max(inn*4.,.0)+step(vM==3?0.:1.,0.)));
-  vec3 avg=uInC*uReel*1.1; vec3 di=env(N,7.)*ao*(1.-uOut)+avg*inn*3.2; vec3 c=base*(1.-metal)*di*(1.-F)+sp*F+avg*inn*F*mix(rough*3.,1.9,metal);
+  vec3 avg=uInC*uReel*1.1; vec3 di=env(N,7.)*ao*(1.-uOut)+avg*inn*3.2; vec3 c=max(base*(1.-metal)*di*(1.-F)+sp*F+avg*inn*F*mix(rough*3.,1.9,metal),0.);
   float k=max(c.r,max(c.g,c.b)); o=vec4(c/(1.+k),1.); }`;
 export const SKIN_V=`layout(location=0) in vec2 aP; uniform mat4 uW2,uVP; uniform float uCol,uOpen; uniform vec3 uOff; out vec3 vP,vN,vQ; const float AXZ=__AX__,RR=__RR__,DW=__DW__,DG=__DG__;
 void main(){ float a=aP.y*6.2831853; vec3 n=vec3(0.,-cos(a),sin(a)); vec3 p=vec3((uCol-1.)*(DW+DG)+(aP.x-.5)*mix(DW-.017,DW+DG-.0016,uOpen),n.y*RR,AXZ+n.z*RR); vQ=p; vec4 w=uW2*vec4(p+uOff,1.); vP=w.xyz; vN=mat3(uW2)*n; gl_Position=uVP*w; }`;
