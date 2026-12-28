@@ -21,7 +21,7 @@ main{position:relative}
 .nav>*,.nav>.btn{transition:opacity .22s,visibility .22s,background .25s,color .25s}.nav.up:not(:has(:focus-visible))>*{opacity:0;visibility:hidden}.nav.up:not(:has(:focus-visible))::before{transform:translateY(-101%)}
 .nav.lt{color:var(--milk)}
 .brand{font:400 23px/1 var(--d);letter-spacing:-.045em}
-.nav nav{display:flex;gap:clamp(18px,2.1vw,34px);margin-left:auto;margin-right:clamp(20px,2.4vw,40px);font-size:16px;font-weight:500}
+.nav nav{display:flex;gap:clamp(14px,2.6vw - 9px,34px);margin-left:auto;margin-right:clamp(16px,3vw - 11px,40px);font-size:16px;font-weight:500}
 .nav nav a{position:relative;padding:8px 0}
 .nav nav a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .nav nav a:hover::after,.nav nav a.on::after{transform:scaleX(1);transform-origin:left}
