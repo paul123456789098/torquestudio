@@ -24,14 +24,17 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const sm = shadowMats(); st.depthMat = st.idepthMat = sm.depthMat; st.maskMat = st.imaskMat = sm.maskMat; st.scene.environment = room(st.r); mk('room');
   const S = C.S = SEC.map(([id, K, col]) => { const x = new K(C, $('#' + id)); x.col = col; x.id = id; return x; }); let pins = [];
   const virt = y => { let v = y; for (const p of pins) v -= Math.min(Math.max(y - p.top, 0), p.len); return v; }; C.real = (id) => { const e = $('#' + id); return e ? e.offsetTop : 0; };
+  // a phone's address bar comes and goes: the wall is built once for the tallest view
+  const coarse = matchMedia('(pointer:coarse)').matches, tall = () => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;top:0;height:100lvh;width:1px;visibility:hidden'; document.body.appendChild(e); const h = e.offsetHeight; e.remove(); return h; };
   const layout = () => {
-    const W = C.W = document.documentElement.clientWidth, H = C.H = innerHeight; const s = C.s = (DEV && +q.get('s')) || Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
+    const W = C.W = document.documentElement.clientWidth, H = C.H = coarse ? Math.max(innerHeight, tall()) : innerHeight; const s = C.s = (DEV && +q.get('s')) || Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
     const dr = devicePixelRatio || 1, dpr = DEV ? +(q.get('dpr') || 1) : Math.min(2, dr, dr * Math.min(1, screen.width / W)); st.resize(W, H, dpr * (C.q_ || 1)); C.D = st.D; pins = []; let cut = 0; C.tall = 0;
     for (const x of S) { const e = x.el, top = e.offsetTop, h = e.offsetHeight; x.rtop = top; x.top = top - cut; x.off0 = cut; x.hs = 0; if (e.classList.contains('pin')) { const k = e.firstElementChild, sh = k.offsetHeight, up = parseFloat(getComputedStyle(k).top) || 0, len = h - sh; x.rtop = top - up; pins.push({ top: x.rtop, len }); x.len = len; cut += len; x.h = x.hs = sh; if (sh < H - 1) C.tall = 1; } else { x.h = h; x.len = 0; } }
     C.v = virt(C.y = window.scrollY); let k = 0; U.uPc.value.forEach(p => p.set(1, 1, 1, 1e9)); for (const x of S) { if (k && x.col === S[S.indexOf(x) - 1].col) continue; U.uPc.value[k].set(...lin(x.col).toArray(), k ? x.top : -1e6); U.uPg.value[k].set(x.id === 'end' ? 2 : x.col === '#00303C' ? .74 : x.col === '#FF6B1A' ? .62 : .56, 0, .30, 0); k++; }
     for (const x of S) x.layout(); P.build(box => { const x = S.find(x => x.el === (box.closest('section'))); return x.top; }); C.dirty = true;
   };
-  await document.fonts.ready; layout(); mk('layout'); const pg = st.prepPage(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
+  await document.fonts.ready; layout(); mk('layout'); const pg = st.prepPage(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { // stay at the same place of the same scene
+    if (coarse && document.documentElement.clientWidth === C.W) return; const y = C.y, x = S.filter(x => x.rtop <= y + 1).at(-1) || S[0], f = (y - x.rtop) / (x.len || x.h); layout(); const t = Math.round(x.rtop + f * (x.len || x.h)); window.scrollTo(0, t); sc.y = sc.t = C.y = window.scrollY; sc.own = false; layout.done && layout.done(); C.v = virt(C.y); C.dirty = true; }, 60); });
   // in a window taller than a pinned scene its neighbours are in view as well: their text waits together with the wall
   const hold = () => { if (!C.tall && !C.held) return; C.held = C.tall; for (const x of S) { const q = x.len ? Math.min(Math.max(C.y - x.rtop, 0), x.len) : 0, d = C.tall ? Math.round(C.y - C.v - x.off0 - q) : 0; if (d !== (x.sh_ || 0)) { x.sh_ = d; x.el.style.transform = d ? `translateY(${d}px)` : ''; } } };
   C.relayout = layout; C.kick = () => { C.dirty = true; };
