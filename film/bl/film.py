@@ -88,18 +88,18 @@ def snap(path,ids=False):
     np.savez_compressed(path+'.npz',**ex)
     if MAC: sp=oi.ImageSpec(W,H,3,oi.HALF); sp.attribute('compression','dwaa:35'); w_=oi.ImageOutput.create(path+'.exr'); w_.open(path+'.exr',sp); w_.write_image(rgb.astype(np.float32)); w_.close()
     else: OpenEXR.File({'compression':OpenEXR.DWAA_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':rgb.astype(np.float16)}).write(path+'.exr')
-PROBE=dict(lamps=(0,1),push=(36,),sheets=(18,36),orb=(),board=(0,),docs=(0,1),council=(20,),cabinet=(4,22),peers=(2,3),dome=(24,),desk2=(0,1),foot=(0,1))
+PROBE=dict(lamps=(0,1,4,5),push=(36,),sheets=(18,36),orb=(),board=(0,),docs=(0,1),council=(20,),cabinet=(4,22),peers=(2,3),dome=(24,),desk2=(0,1),foot=(0,1))
 def roll(name,keys,pose,cam_,ids=False,left=lambda:1e9,out=None,need=22):
     """renders the keys that are not there yet; every key leaves its camera next to it"""
     d=(out or globals().get('OUTF') or '/home/claude/film/frames')+'/'+name; os.makedirs(d,exist_ok=True); done=True; st=globals().get('STEP',1)
     # first one or two frames of every take to look at, then every fourth, every second, the rest
     if st==0: keys=[q for q in keys if q[0] in PROBE.get(name,())]
-    elif st>1 and len(keys)>10: keys=[q for i,q in enumerate(keys) if q[0]%st==0 or i in(0,len(keys)-1)]
+    elif st>1 and len(keys)>12: keys=[q for i,q in enumerate(keys) if q[0]%st==0 or i in(0,len(keys)-1)]
     for k,u in keys:
         p='%s/%03d'%(d,k)
         if os.path.exists(p+'.json'): continue
         if left()<need: done=False; break
-        ex=pose(u) or {}; r=camrec(cam_); r.update(u=float(u),**ex); t=time.time(); snap(p,ids); r['t']=round(time.time()-t,1); open(p+'.json','w').write(json.dumps(r))
+        ex=pose(u) or {}; bpy.context.view_layer.update(); r=camrec(cam_); r.update(u=float(u),**ex); t=time.time(); snap(p,ids); r['t']=round(time.time()-t,1); open(p+'.json','w').write(json.dumps(r))
     return done
 def theset(sheets=True):
     """the whole night set; the leaves that can move are taken out of the block"""
