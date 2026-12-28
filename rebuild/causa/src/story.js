@@ -115,11 +115,19 @@ export function buildPath(){
 }
 export const PORT={c:342};                           // centre of the window below the top
 export const coin={c:0,x:0,y:0,z:0,rot:0,seg:0,air:false,own:''};
+const segAt=v=>{const i=path.findIndex(p=>v<p.b);return i<0?path.length-1:i};
 export function moveCoin(target,dt){
-  let c=coin.c; if(Math.abs(target-c)>3200)c=target;
-  let i=path.findIndex(p=>c<p.b); if(i<0)i=path.length-1; const p=path[i]; let busy=false;
+  let c=coin.c,i=segAt(c);
+  if(coin.y<-R-30||coin.y>M.Hd+R+30){ // out of sight nothing is replayed: the disc comes in with the last fall before the place we are at
+    const t=segAt(target),seen=y=>y>-R-20&&y<M.Hd+R+20;
+    if(target>c){ let j=t; while(j>i&&!path[j].T)j--; const p=path[j]; if(p.T){ let u=0; while(u<1&&!seen(p.f(u).y))u+=.02; c=Math.max(c,u<1?p.a+u*(p.b-p.a):p.b-.02) } }
+    else if(target<c){ let j=t; while(j<i&&!path[j].T)j++; const p=path[j]; if(p.T&&target<=p.a){ let u=1; while(u>0&&!seen(p.f(u).y))u-=.02; c=Math.min(c,u>0?p.a+u*(p.b-p.a):p.a+.02) } }
+    i=segAt(c);
+  }
+  const p=path[i]; let busy=false;
   if(p.T){ const dir=target<=p.a?-1:1; c+=dir*(p.b-p.a)/p.T*dt; busy=true; if(dir>0&&c>=p.b){c=p.b+.01;p.land&&p.land()} if(dir<0&&c<=p.a)c=p.a-.01; }
-  else { const goal=clamp(target,p.a-.5,p.b+.5),d=goal-c,lim=5200*dt; c+=clamp(d*(1-Math.exp(-dt*13)),-lim,lim); if(Math.abs(goal-c)<.2)c=goal; busy=Math.abs(target-c)>.3; }
+  else { const q=path[i-1],held=q&&q.T&&target>q.a, lo=held?p.a+.01:p.a-.5, hi=p.b+.5, goal=clamp(target,lo,hi),lim=5200*dt; // once it has landed it stays, until the page goes back past the start of the fall
+    c=clamp(c+clamp((target-c)*(1-Math.exp(-dt*13)),-lim,lim),lo,hi); if(Math.abs(goal-c)<.2)c=goal; busy=Math.abs(goal-c)>.3||goal>p.b||goal<p.a; }
   coin.c=Math.max(0,c); return busy;
 }
 export function placeCoin(){

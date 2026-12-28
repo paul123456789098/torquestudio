@@ -36,7 +36,7 @@ function pace(ms){ if(ms>70)return; ema=ema?ema*.9+ms*.1:ms; if(++cnt<18||!hz)re
 let moved=false;
 function tick(now){ raf=0; const ms=now-last,dt=clamp(ms/1000,.001,.05); last=now; if(moved)pace(ms); const b=frame(dt),more=draw(b,28); moved=b; if(b||more)raf=requestAnimationFrame(tick) }
 let wpx=0; function resize(){ if(wpx!==screen.width){wpx=screen.width;gauge()} dpr=Math.min(devicePixelRatio||1,2); sizeEngine(dpr); measureSections(); setMax(); S.s=S.y/M.k; wake() }
-gauge(); if('scrollRestoration' in history)history.scrollRestoration='manual';
+gauge(); try{history.scrollRestoration='manual'}catch(_){}
 (async()=>{
   initEngine(cv); const flat={wrap:false},[,,,,,,,...ph]=await Promise.all([loadGeo(),document.fonts.load('500 40px Culture'),document.fonts.load('400 40px Culture'),document.fonts.load('600 40px Culture'),loadTex('cloudA','cloudA',{one:true}),loadTex('cloudL'),loadTex('logos','logos',flat),...['poster','maex','henrik','philip','shoreA','shoreB'].map(n=>loadTex(n,n,flat)),...TEX.map(n=>loadTex(n))]);
   buildStage(); measure(); plate(ph[4],{w:2000,up:210,down:150,line:[60,-.0168]}); plate(ph[5],{w:2000,up:210,down:150,line:[58,.018]}); buildWorld({poster:ph[0],maex:ph[1],henrik:ph[2],philip:ph[3]}); initUi(wake); await document.fonts.ready; resize(); initScroll(wake); initTouch(cv,wake,splash); addEventListener('resize',resize);
