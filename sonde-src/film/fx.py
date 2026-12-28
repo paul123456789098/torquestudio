@@ -124,6 +124,7 @@ def comp(path,names):
     except Exception: pass
     for n in names:
         d=ng.nodes.new('CompositorNodeDenoise'); d.inputs['HDR'].default_value=True; d.inputs['Prefilter'].default_value='Accurate'; d.inputs['Quality'].default_value='High'; ng.links.new(rl.outputs['Combined_'+n],d.inputs['Image']); ng.links.new(rl.outputs['Denoising Albedo'],d.inputs['Albedo']); ng.links.new(rl.outputs['Denoising Normal'],d.inputs['Normal']); fo.file_output_items.new('RGBA',n); ng.links.new(d.outputs[0],fo.inputs[n])
+    if s.render.film_transparent: fo.file_output_items.new('FLOAT','Alpha'); ng.links.new(rl.outputs['Alpha'],fo.inputs['Alpha'])
 
 def comp_z(path):
     s=bpy.context.scene; s.render.use_compositing=True; ng=s.compositing_node_group

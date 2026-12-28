@@ -5,7 +5,7 @@ sys.path.insert(0,H)
 for s in json.load(open(H+'/todo.json')):
     k=O+s['id']+'.ok'
     if os.path.exists(k) and open(k).read()!='part': continue
-    if time.time()-T0+s.get('est',60)>LIM: break
+    if time.time()-T0+s.get('est',60)>LIM: continue
     open(k,'w').write('run'); a=dict(s.get('a',{})); a['__name__']='x'; a['T_END']=T0+LIM; f=H+'/'+s['file']; a['__file__']=f; t=time.time()
     try: exec(compile(open(f).read(),f,'exec'),a); open(k,'w').write('ok %.1f'%(time.time()-t)); print('DONE',s['id'],round(time.time()-t,1),flush=True)
     except SystemError as e:

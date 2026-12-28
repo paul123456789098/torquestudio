@@ -22,8 +22,20 @@ def props(R):
         G.add(tube(racks.cat([(sx*57,8,9),(sx*62,5,8.4),(sx*65,-4,7.4),(sx*65,-40,5.6),(sx*62,-84,4.5),(sx*58,-120,4),(sx*51,-138,3.4)],10),2.2,14),'horn',M)
     G.add(tube(racks.cat([(-10,3,9),(-5,8,11),(0,9.4,11.6),(5,8,11),(10,3,9)],8),2.2,14),'horn',M); G.build(angle=70)
     M=Matrix.Translation(Vector((-34,-52,R[3]+5))*U)@rot(63,'Z')@rot(1.2,'Y'); G=Group('pen'); G.add(lathe([(0,-70),(.6,-70),(1.0,-67),(2.6,-58),(4.6,-50),(5.2,-30),(5.3,20),(5.2,58),(4.4,66),(0,67)],40,'X',(0,0,0),False),'penb',M); G.add(lathe([(5.32,-49),(5.5,-49),(5.5,-46),(5.32,-46)],40,'X',(0,0,0),False),'steel',M); G.add(box(38,2.2,1.6,.6,2,(40,0,6.6)),'steel',M); G.build(angle=50)
+def edge(x): return 363.5+4.6*np.sin(x/430*6.283+.6)+2.0*np.sin(x/171*6.283+2.)+.5*np.sin(x/53*6.283)
+def hem(V):
+    """the sheet ends here: both ends get a folded, stitched hem that waves a little"""
+    x,y,z=[V[...,k].astype(np.float64).copy() for k in range(3)]; R=float(np.abs(y).max()); a=np.abs(y); k=np.clip((a-296)/(R-296),0,1); y2=np.sign(y)*np.where(a>296,296+(edge(x*np.sign(y)+(y>0)*137)-296)*k,a); d=edge(x*np.sign(y)+(y>0)*137)-np.abs(y2)
+    sm=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1)); z+=.75*(1-sm(12.2,14.6,d))-.42*np.exp(-((d-13.6)/1.1)**2)+(.30*np.sin(x*.78)+.22*np.sin(x*1.31+1.))*np.exp(-((d-13)/5.5)**2); z+=(5.5*np.sin(x/265*6.283+1.+(y>0)*2.)+2.2*np.sin(x/118*6.283))*np.exp(-np.maximum(d,0)/34.); z-=2.2*(1-np.sqrt(np.clip(1-(1-np.clip(d/1.7,0,1))**2,0,1))); return np.stack([x,y2,z],-1).astype(np.float32)
+def stitches(V):
+    ny,nx=V.shape[:2]; gx=V[0,:,0]; G=Group('stitch')
+    for s_ in(-1,1):
+        rows=V[:ny//2] if s_<0 else V[ny//2:]
+        for q in np.arange(-352,352,3.7):
+            i=int((q-gx[0])/(gx[1]-gx[0])); col=rows[:,i]; ye=s_*(float(edge(np.array(q*s_+(s_>0)*137)))-13.6); j=int(np.abs(col[:,1]-ye).argmin()); i2=min(nx-1,int((q+2.7-gx[0])/(gx[1]-gx[0]))); c2=rows[:,i2]; ye2=s_*(float(edge(np.array((q+2.7)*s_+(s_>0)*137)))-13.6); j2=int(np.abs(c2[:,1]-ye2).argmin()); a=(q,ye,float(col[j,2])+.05); b=(q+2.7,ye2,float(c2[j2,2])+.05); m=((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2+.34); G.add(tube(racks.cat([a,m,b],3),.27,6),'thread')
+    G.build(angle=80)
 if g_.get('RUN',1):
-    reset(); racks.mats(); mats(); surf('phone',(.012,.013,.015),.05,smudge=.04,finger=.5,scr=.2,tile=170); surf('phoneback',(.12,.125,.135),.30,smudge=.05,finger=.3); Z=np.load(HERE+'/sim/morning.npz'); zz=Z['sheetz']; n=len(zz); gx=np.linspace(-float(Z['R']),float(Z['R']),n,dtype=np.float32); gridmesh('sheet',np.stack([np.tile(gx,(n,1)),np.tile(gx[:,None],(1,n)),zz],-1),'linen'); gridmesh('paper',Z['paper'],'paper'); props(Z['rest'])
+    reset(); racks.mats(); mats(); surf('phone',(.012,.013,.015),.05,smudge=.04,finger=.5,scr=.2,tile=170); surf('phoneback',(.12,.125,.135),.30,smudge=.05,finger=.3); Z=np.load(HERE+'/sim/morning.npz'); zz=Z['sheetz']; n=len(zz); gx=np.linspace(-float(Z['R']),float(Z['R']),n,dtype=np.float32); SV=np.stack([np.tile(gx,(n,1)),np.tile(gx[:,None],(1,n)),zz],-1); SV=hem(SV) if g_.get('HEM') else SV; gridmesh('sheet',SV,'linen'); surf('thread',(.74,.72,.67),.7,tile=60); stitches(SV) if g_.get('HEM') else None; bpy.context.scene.render.film_transparent=bool(g_.get('HEM')); gridmesh('paper',Z['paper'],'paper'); props(Z['rest'])
     el,az=math.radians(g_.get('EL',24)),math.radians(g_.get('AZ',38)); d=Vector((-math.cos(az)*math.cos(el),-math.sin(az)*math.cos(el),-math.sin(el))); s=sun(d,g_.get('SUN',9.),(1.,.79,.54),.012); sk=area((-300,900,1500),(0,0,0),(2400,1800),g_.get('SKY',520.),(.62,.78,1.)); s2=area((900,-600,1300),(0,0,0),(1400,1400),g_.get('SKY',520.)*.22,(1.,.90,.78)); w=D.worlds.new('w'); bpy.context.scene.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.5,.62,.8,1); w.node_tree.nodes['Background'].inputs[1].default_value=.12
     group('sun',[s]); group('sky',[sk,s2]); group('phone',[o for o in D.objects if o.name.startswith('screen')]); w.lightgroup='sky'
     c=D.cameras.new('cam'); c.sensor_width=36; c.sensor_fit='HORIZONTAL'; c.lens=36*2200/g_.get('FW',648.); c.clip_end=1000; o=link(D.objects.new('cam',c)); o.location=(0,g_.get('CY',0.)*U,2200*U); bpy.context.scene.camera=o; c.dof.use_dof=True; c.dof.focus_distance=2180*U; c.dof.aperture_fstop=.8

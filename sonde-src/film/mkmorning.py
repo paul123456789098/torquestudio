@@ -18,7 +18,7 @@ pa=paper(122,96,230,325,-3.2,4)
 def press(cx,cy,w,h,ang,z,soft):
     """cloth gives way under a thing that lies on it"""
     global Zs
-    t=np.radians(ang); X=P[...,0]-cx; Y=P[...,1]-cy; a=np.abs(X*np.cos(t)+Y*np.sin(t))-w/2; b=np.abs(-X*np.sin(t)+Y*np.cos(t))-h/2; d=np.hypot(np.maximum(a,0),np.maximum(b,0))+np.minimum(np.maximum(a,b),0); k=np.clip(1-d/soft,0,1); k=k*k*(3-2*k); Zs=np.where(k>0,np.minimum(Zs,Zs*(1-k)+(z-.6)*k),Zs)
-k=dict(mug=rest(-205,-172,40),phone=rest(176,-205,45),glasses=rest(-60,-205,40),pen=rest(-22,-60,30)); k={a:b_*.72+H[S//2].mean()*0 for a,b_ in k.items()}; k['pen']=rest(-22,-60,18); press(-205,-172,76,76,0,k['mug'],34); press(176,-205,75,156,9,k['phone'],26); press(-60,-262,150,160,24,k['glasses'],40)
+    t=np.radians(ang); X=P[...,0]-cx; Y=P[...,1]-cy; a=np.abs(X*np.cos(t)+Y*np.sin(t))-w/2; b=np.abs(-X*np.sin(t)+Y*np.cos(t))-h/2; d=np.hypot(np.maximum(a,0),np.maximum(b,0))+np.minimum(np.maximum(a,b),0); k=np.clip(1-d/soft,0,1); k=k*k*(3-2*k); T_=np.minimum(Zs,z-.6)+(Zs-nd.gaussian_filter(Zs,14))*.12; Zs=np.where(d<=0,np.minimum(T_,z-.5),np.where(k>0,Zs*(1-k)+np.minimum(T_,z+9*(1-k))*k,Zs))
+k=dict(mug=rest(-205,-172,40),phone=rest(176,-205,45),glasses=rest(-60,-205,40),pen=rest(-22,-60,30)); k={a:b_*.72+H[S//2].mean()*0 for a,b_ in k.items()}; k['pen']=rest(-22,-60,18); press(-205,-172,76,76,0,k['mug'],80); press(176,-205,82,163,9,k['phone'],110); press(-62,-262,160,170,24,k['glasses'],95)
 print('rest',{a:round(b_,1) for a,b_ in k.items()},'paper',pa[...,2].min(),pa[...,2].max())
 np.savez_compressed('sim/morning.npz',sheetz=Zs.astype(np.float32),R=np.float32(R),paper=pa,rest=np.array([k['mug'],k['phone'],k['glasses'],k['pen']],np.float32)); import os; print(os.path.getsize('sim/morning.npz')//1024,'KB')

@@ -29,7 +29,7 @@ if RUN0:
     out=g_.get('OUT') or (os.path.expanduser('~/claude-blend/out/re_sonde/film/') if MAC else '/home/claude/work/film/out/')
     def pose(t):
         t=max(0,min(len(M)-1.001,t)); i=int(t); f=t-i; a,b=M[i],M[i+1]; q=a.to_quaternion().slerp(b.to_quaternion(),f); z.matrix_world=Matrix.Translation(O0*U+a.translation.lerp(b.translation,f))@q.to_matrix().to_4x4()
-    FR=[24+k for k in range(39)]+[63+2*k for k in range(21)]
+    FR=[8]+[24+k for k in range(39)]+[63+2*k for k in range(21)]
     if g_.get('CLIP'):
         ok=clip(out+TAG,FR if not g_.get('ONLY') else [FR[i] for i in g_['ONLY']],pose,(.56,.93,.0,1.),W_,H_,S_,[z],dt=1.,t_end=g_.get('T_END',0),**g_.get('SH',{}))
         if ok is False: raise SystemError('PAUSED')

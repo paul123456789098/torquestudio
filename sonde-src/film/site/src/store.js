@@ -1,0 +1,16 @@
+// everything the page carries lies inside the file as text. This turns it into pictures on the graphics card, a little every frame
+import*as M from'./lib3.js';
+const el=n=>document.getElementById('a-'+n);
+const bytes=n=>{const e=el(n);if(!e)throw new Error('no '+n);const s=e.textContent.trim();let b;if(Uint8Array.fromBase64)b=Uint8Array.fromBase64(s);else{const t=atob(s);b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i)}return b};
+export const X=JSON.parse(el('index.json').textContent);
+const small=Math.max(screen.width,screen.height)*devicePixelRatio<2000||/iPhone|Android.+Mobile/.test(navigator.userAgent);
+const pic=(n,w)=>createImageBitmap(new Blob([bytes(n)],{type:'image/avif'}),{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small&&w?{resizeWidth:Math.round(w/2),resizeQuality:'medium'}:{})});
+export const tick=()=>new Promise(r=>requestAnimationFrame(r));
+const U=.1,at=[0,1,2,3];
+export async function key(P,n){const j=X[n],k=P.k,b=bytes(j.z),wait=[M.unpackz(b.buffer),Promise.all(j.t.map(t=>pic(t,j.w))),...['z0','z1','fog'].map(l=>j[l]?pic(j[l]):null),j.pa?Promise.all(j.pa.map(t=>pic(t))):null],[z,t,z0,z1,fog,pa]=await Promise.all(wait);
+  const K={W:M.fromBlender(j.mat,U),K:[j.lens/j.sensor,j.h/j.w,j.shift[0],j.shift[1]],pos:j.pos.map(v=>v*U),gain:j.gain,zt:j.zt,C:j.C,t:[],gw:z.w,gh:z.h,idmap:z.id,lamps:j.lamps};K.q=M.quat(K.W);
+  K.z=P.depth(z);for(const b of t){await tick();K.t.push(k.pic(b));b.close()}for(const[l,b]of[['z0',z0],['z1',z1],['fog',fog]])if(b){K[l]=k.pic(b);b.close()}if(pa){await tick();K.pa=k.arr(pa);pa.forEach(b=>b.close())}return K}
+export async function flat(P,n){const j=X[n],[a,b,c]=await Promise.all([pic(j.t[0]),pic(j.t[1]),pic(j.a)]);const o={ga:[j.gain[0],j.gain[1]],as:j.h/j.w};o.ta=P.k.pic(a);await tick();o.tb=P.k.pic(b);o.al=P.k.pic(c);[a,b,c].forEach(q=>q.close());return o}
+// a run of frames: decoded around the place where it is needed, the farthest ones make room
+export function reel(P,n){const L=X[n].clip||[],F=L.map(()=>({x:null,b:null,w:0})),N=L.length;let now=0;return{length:N,at(i){i=Math.max(0,Math.min(N-1,i));for(let d=0;d<9;d++)for(const q of d?[i-d,i+d]:[i])if(F[q]&&F[q].x)return F[q].x;return null},
+  want(i,r=7){now=i;for(let d=0;d<=r;d++)for(const s of d?[1,-1]:[1]){const q=i+d*s,f=F[q];if(!f||f.x||f.w)continue;f.w=1;f.b=f.b||new Blob([bytes(L[q])],{type:'image/avif'});createImageBitmap(f.b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(b=>{f.w=0;f.x=P.k.pic(b);b.close();const on=F.map((e,k)=>[e,Math.abs(k-now)]).filter(e=>e[0].x);if(on.length>26){const o=on.sort((a,b)=>b[1]-a[1])[0][0];P.gl.deleteTexture(o.x);o.x=null}})}}}}

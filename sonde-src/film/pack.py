@@ -1,0 +1,61 @@
+# from film plates to what the page carries: coded pictures, distance maps, one index
+import numpy as np, cv2, os, sys, json, OpenEXR, subprocess
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0,'/home/claude/work/film')
+from lab import enc,avif,gray,packz,near,calm
+OUT='/home/claude/work/film/out/'; AS=os.environ.get('AS','/home/claude/work/film/site/assets/'); os.makedirs(AS,exist_ok=True)
+def parts(p):
+    o={}
+    for q in OpenEXR.File(OUT+p+'.exr').parts:
+        for n,c in q.channels.items(): o[n[:-2] if n.endswith('.V') else n]=np.maximum(np.nan_to_num(np.ascontiguousarray(c.pixels.astype(np.float32)),nan=0,posinf=0),0)
+    return {k:(v[...,:3] if v.ndim==3 else v) for k,v in o.items()}
+def zparts(p):
+    o={}
+    for q in OpenEXR.File(OUT+p+'.exr').parts:
+        for n,c in q.channels.items():
+            m=n.split('.',1)[1] if n.startswith('ViewLayer.') else n
+            if m.startswith('Depth'): o['Depth']=np.nan_to_num(np.ascontiguousarray(c.pixels.astype(np.float32)),posinf=1e10)
+            elif m.startswith(('Id','Object Index','IndexOB')): o['Id']=np.ascontiguousarray(c.pixels.astype(np.float32))
+    return o
+add=lambda L,*n:sum(L[k] for k in n if k in L)
+CR=int(os.environ.get('CRF','24')); JOBS=[]; POOL=ThreadPoolExecutor(2)
+def gain(a,cap,top=11.6,pc=99.99): t=float(np.percentile(a.max(-1),pc)); return min(cap,max(.2,top/max(t,1e-4)))
+def put(name,a,g,crf,k=1.):
+    h,w=a.shape[:2]; f=f'{name}.avif'; JOBS.append((name,POOL.submit(avif,a*np.float32(g),AS+f,crf,None if k==1. or w<1500 else (round(w*k/2)*2,round(h*k/2)*2)))); return f
+def base(n,src,fog=True,ids=False,mesh=960):
+    J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(calm(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
+    if fog: q=1-np.exp(-np.minimum(z,1e5)/140.); w=min(1440,z.shape[1]); gray(cv2.resize(q.astype(np.float32),(w,round(w*J['h']/J['w'])),interpolation=cv2.INTER_AREA),AS+n+'_fog.avif'); J['fog']=n+'_fog.avif'
+    return J
+def crop_of(b,s): return [b[0],1-b[3],b[1],1-b[2]]            # blender border (x0,x1,y0,y1 from below) -> u0,v0,u1,v1 from the top
+def key(n,src,kind,**o):
+    if kind=='sheet' or kind=='tray':
+        L=parts(src); A=L['Alpha'].reshape(next(iter(L.values())).shape[:2]); a,b=(add(L,'sun'),add(L,'sky','phone')) if kind=='sheet' else (L['top'],L['low']); J={'gain':{},'w':A.shape[1],'h':A.shape[0],'t':[]}
+        for i,(q,k) in enumerate(((a,1.),(b,o.get('k',1.)))): g=gain(q,40.,pc=99.97 if kind=='sheet' else 99.9); J['gain'][i]=1/g; J['t'].append(put(f'{n}_{i}',q,g,o.get('crf',CR)+(3 if i else 0),k))
+        gray(A if A.shape[1]<3000 else cv2.resize(A,(A.shape[1]//2,A.shape[0]//2),interpolation=cv2.INTER_AREA),AS+n+'_a.avif',30); J['a']=n+'_a.avif'; return J
+    L=parts(src); J=base(n,src,fog=kind in('hall','board','lamps'),ids=kind in('hall','screen','units')); t=J['t']=[]
+    def lay(a,crf,k=1.,cap=8.): i=len(t); g=gain(a,cap); J['gain'][i]=1/g; t.append(put(f'{n}_{i}',a,g,crf,k)); return g
+    if kind=='hall':
+        lay(L['night'],CR); lay(L['lamp'],CR+3,.6667,64.); lay(L['led'],CR+3,.6667,64.); lay(L['glow'],CR+3,.6667,64.); Z=[L[f'z{i}'] for i in range(6)]; s=sum(q.reshape(-1,3).sum(0) for q in Z); J['zt']=[round(float(v),4) for v in s/s[0]]
+        for g in(0,1): a=np.stack([Z[g*3+i][...,0] for i in range(3)],-1); q=gain(a,64.); J['gain'][f'z{g}']=1/q; J[f'z{g}']=put(f'{n}_z{g}',a,q,CR+4,.5)
+    elif kind=='clip':
+        lay(add(L,'night','lamp','led','glow','alarm','key'),CR-1); F=o['frames']; J['clip']=[]; J['C']=crop_of(o['b'],0); g=J['gain'][1]=J['gain'][0]
+        for i,f in enumerate(F): J['clip'].append(put(f'{n}_c{i:02d}',parts(f)['RGB'] if 'RGB' in parts(f) else add(parts(f),*parts(f).keys()),1/g,o.get('ccrf',CR+4)))
+    elif kind=='fix': lay(add(L,'night','phone','led'),CR); lay(L['lamp'],CR+1,1.,64.); lay(add(L,'alarm','glow'),CR+3,.6667,64.)
+    elif kind in('board','desk'):
+        g=lay(add(L,'sun','sky','led','glow') if kind=='desk' else add(L,'sun','sky','led'),CR); J['C']=crop_of(o['b'],0); J['pa']=[]
+        for i,f in enumerate(o['frames']): q=parts(f); a=add(q,'sun','sky','led','glow') if kind=='desk' else add(q,'sun','sky','led'); a=a if a.shape[1]%2==0 else a[:,:-1]; a=a if a.shape[0]%2==0 else a[:-1]; J['pa'].append(put(f'{n}_p{i}',a,g,CR+3,o.get('pk',1.)))
+    elif kind in('wall','units'): lay(add(L,'sun','sky','led'),CR); lay(L['glow'],CR+4,.6667,64.)
+    elif kind=='screen': lay(add(L,'sun','sky','led','glow'),CR)
+    elif kind=='lamps': lay(add(L,'night','led'),CR); lay(L['lamp'],CR,1.,64.); J['lamps']=json.load(open(OUT+src+'_lamps.json'))
+    return J
+def run(M):
+    p=AS+'index.json'; X=json.load(open(p)) if os.path.exists(p) else {}
+    for n,(src,kind,o) in M.items():
+        if not os.path.exists(OUT+src+'.exr'): print('no',src); continue
+        X[n]=key(n,src,kind,**o); X[n]['kind']=kind; X[n]['src']=src; print(n,'<-',src,flush=True)
+    for n,j in JOBS: j.result()
+    json.dump(X,open(p,'w')); b=sum(os.path.getsize(AS+f) for f in os.listdir(AS)); print('assets',round(b/1e6,2),'MB')
+B_B=(.185,.815,.40,.78); B_D=(.10,.90,.0,.62); B_Z=(.56,.93,0,1)
+ph=lambda t:[t+f'{int(p*100):03d}' for p in(.17,.33,.5,.67,.83,1.)]
+PROBE={'h0':('f1_h0','hall',{}),'h1':('f1_h1','hall',{}),'h2':('f1_h2','hall',{}),'h3':('f1_h3','hall',{}),'h4':('f1_h4','hall',{}),'o4':('f1_o4','hall',{}),'zero':('f1_zero','clip',dict(b=B_Z,frames=[f'zc_{i:03d}' for i in range(4)])),'fix':('f1_fix','fix',{}),'morn':('mh','sheet',{}),'tray':('tr1','tray',{}),'board':('bb','board',dict(b=B_B,frames=ph('bq'))),'wall1':('wa','wall',{}),'wall2':('wb','wall',{}),'desk':('dq0','desk',dict(b=B_D,frames=['dq1','dq2','dq3'])),'cart':('cd','screen',{}),'price1':('pp1','units',{}),'price0':('pp0','units',{}),'final':('ff','lamps',{})}
+if __name__=='__main__': run({k:v for k,v in PROBE.items() if len(sys.argv)<2 or k in sys.argv[1:]})

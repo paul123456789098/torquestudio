@@ -31,7 +31,7 @@ def cart():
     o=G.build(angle=36); s=G2=Group('scrn'); s.add(plate([rr(SW,SH_,8,0,0,8)],3,.0,1,'XZ',(CX,CY-1,CZ)),'scr'); q=s.build(); q.pass_index=1; return o
 if RUNC:
     lite=g_.get('LITE',0); reset(); clear('glass'); hall.mats(); racks.mats(); bedset.mats(); cmats(); hall.shell(CLOSED); P=hall.rows(variants=3 if lite else 6); hall.props(); D.objects['cart'].hide_render=True; D.objects['coil'].location=(-1700*U,9900*U,0); cart(); day(**g_.get('DAY_',{})); fill=area((-1500,5400,2500),(CX,CY,CZ),(1500,1100),g_.get('FILL',500.),(.92,.95,1.)); group('sky',[fill])
-    A=dict(x=CX-300,y=CY-1160,z=1420,mm=40,f=4.,shift=(-.02,-.02),look=(CX-10,CY,1262)); A.update(g_.get('CAM',{})); o=camera(**A); v=o.rotation_quaternion@Vector((0,0,-1)); o.data.dof.focus_distance=(Vector((CX,CY-20,CZ))*U-o.location).dot(v)
+    A=dict(x=CX-330,y=CY-1180,z=1400,mm=36,f=4.,shift=(-.185,-.03),look=(CX-10,CY,1270)); A.update(g_.get('CAM',{})); o=camera(**A); v=o.rotation_quaternion@Vector((0,0,-1)); o.data.dof.focus_distance=(Vector((CX,CY-20,CZ))*U-o.location).dot(v)
     out=g_.get('OUT') or (os.path.expanduser('~/claude-blend/out/re_sonde/film/') if MAC else '/home/claude/work/film/out/')
     if g_.get('PLATE'): expose(out+TAG,W_,H_,S_,**g_.get('SH',{}))
     else: shoot(out+TAG+'.exr',W_,H_,S_,**g_.get('SH',{}))
