@@ -6,10 +6,15 @@ def dolly():
     for n,a in F:
         C=[float(a['cx']),float(a['cy']),float(a['ch'])]; L=[float(a['lx']),float(a['ly']),float(a['lz'])]; P=(6.1,-1.3,6.5); z=[C[i]-L[i] for i in range(3)]; m=math.sqrt(sum(q*q for q in z)); z=[q/m for q in z]; x=[-z[1],z[0],0]; m=math.hypot(*x[:2]); x=[q/m for q in x]; y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]]; d=[P[i]-C[i] for i in range(3)]; dz=-sum(d[i]*z[i] for i in range(3)); f=55/36; o.append([round(.5+f*sum(d[i]*x[i] for i in range(3))/dz,6),round(.5-f*sum(d[i]*y[i] for i in range(3))/dz*t['w']/t['h'],6),round(10/dz,6)])
     return o
+def sun():
+    t=json.load(open('/home/claude/film/todo/20_dolly.json')); o=[]; az,el=math.radians(9),math.radians(7.5); D=(math.sin(az)*math.cos(el),math.cos(az)*math.cos(el),math.sin(el)); f=55/36
+    for n,a in sorted(t['frames']):
+        C=[float(a['cx']),float(a['cy']),float(a['ch'])]; L=[float(a['lx']),float(a['ly']),float(a['lz'])]; z=[C[i]-L[i] for i in range(3)]; m=math.sqrt(sum(q*q for q in z)); z=[q/m for q in z]; x=[-z[1],z[0],0]; m=math.hypot(*x[:2]); x=[q/m for q in x]; y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]]; dz=-sum(D[i]*z[i] for i in range(3)); o.append([round(.5+f*sum(D[i]*x[i] for i in range(3))/dz,4),round(.5-f*sum(D[i]*y[i] for i in range(3))/dz*t['w']/t['h'],4)])
+    return o
 meta={f[:-5]:json.load(open(MD+f)) for f in sorted(os.listdir(MD)) if f.endswith('.json')}
-if 'dolly' in meta: meta['dolly']['al']=dolly()
+if 'dolly' in meta: meta['dolly']['al']=dolly(); meta['dolly']['sn']=sun()
 wall=json.load(open('/home/claude/film/fin/wall2.json'))
-r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8','--define:__META__='+json.dumps(meta,separators=(',',':')),'--define:__WALL__='+json.dumps(wall,separators=(',',':')),'--define:__DEV__='+('false' if rel else 'true')]+(['--minify'] if rel else []),capture_output=True,text=True)
+r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8','--define:__META__='+json.dumps(meta,separators=(',',':')),'--define:__WALL__='+json.dumps(wall,separators=(',',':')),'--define:__DEV__='+('false' if rel else 'true'),'--define:__PERF__='+('true' if '--perf' in sys.argv else 'false')]+(['--minify'] if rel else []),capture_output=True,text=True)
 if r.returncode: print(r.stderr[:3000]); sys.exit(1)
 js=r.stdout; css=open(S+'style.css').read(); font=base64.b64encode(open(S+'fonts/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2','rb').read()).decode(); css=css.replace('/*FONT*/','data:font/woff2;base64,'+font); css=css.replace('/*PRINTS*/',''.join('.ph%d{background-image:url(data:image/webp;base64,%s)}'%(i,base64.b64encode(open(MD+'p%d.webp'%i,'rb').read()).decode()) for i in range(5))); logo=open(S+'logo.svgpart').read(); po=MD+'poster.webp'
 h=open(S+'page.html').read().replace('/*POSTER*/','data:image/webp;base64,'+base64.b64encode(open(po,'rb').read()).decode() if os.path.exists(po) else '').replace('/*CSS*/',css).replace('<!--LOGO-->',logo)

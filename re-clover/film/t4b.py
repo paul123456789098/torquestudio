@@ -32,6 +32,10 @@ l=bpy.data.lights.new('sun','SUN'); so=bpy.data.objects.new('sun',l); sc.collect
 w=NT('env',True); sc.world=w.m; wo=w('ShaderNodeOutputWorld'); mp=w('ShaderNodeMapping',{0:w('ShaderNodeTexCoord').outputs['Generated'],'Rotation':(0,0,math.radians(g('rot',40)))}); e=w('ShaderNodeTexEnvironment',{0:mp.outputs[0]}); e.image=bpy.data.images.load(BASE+'/hdri/'+A.get('hdri','dawn')+'.exr'); e.interpolation='Cubic'; bg=w('ShaderNodeBackground',{0:e.outputs[0],1:.5}); w.t.links.new(bg.outputs[0],wo.inputs[0])
 def drop(o): m=o.data; bpy.data.objects.remove(o,do_unlink=True); bpy.data.meshes.remove(m)
 last=[None]
+L2=np.load(BASE+'/data/leaf2.npz'); l_h=float(L2['h']); l_phi=L2['phi'].astype(np.float32)/16000; l_g=L2['g'].astype(np.float32)/1000; l_X,l_Y=np.meshgrid(float(L2['x0'])+l_h*np.arange(l_phi.shape[1]),float(L2['y0'])+l_h*np.arange(l_phi.shape[0])); l_gy,l_gx=np.gradient(l_phi,l_h)
+def leaf(p,t_,cool):
+    """the leaf out of the stone: its own grid, the rim drawn along the outline"""
+    ph=l_phi; ins=ph>.0; m=ins.copy(); m[1:-1,1:-1]|=ins[:-2,1:-1]|ins[2:,1:-1]|ins[1:-1,:-2]|ins[1:-1,2:]|ins[:-2,:-2]|ins[2:,2:]|ins[:-2,2:]|ins[2:,:-2]; ring=m&~ins; q2=np.maximum(l_gx**2+l_gy**2,1e-3); mv=np.clip(ph/q2,-1.6*l_h/np.sqrt(q2),1.6*l_h/np.sqrt(q2)); XX=np.where(ring,l_X-mv*l_gx,l_X); YY=np.where(ring,l_Y-mv*l_gy,l_Y); q=np.clip(ph,0,1); bot=.006-D_*np.sqrt(1-(1-q)**2.4); top=np.minimum(-.035+.055*np.exp(-q/.035),-.004); bot=np.minimum(bot,top-.004); zr=-.016; bot=np.where(ring,zr-.001,np.minimum(bot,zr-.002)); top=np.where(ring,zr,np.maximum(top,zr+.002)); N0=int(m.sum()); idx=-np.ones(m.shape,np.int32); idx[m]=np.arange(N0); k=m[:-1,:-1]&m[:-1,1:]&m[1:,1:]&m[1:,:-1]; a,b_=np.nonzero(k); qt=np.stack([idx[a,b_],idx[a,b_+1],idx[a+1,b_+1],idx[a+1,b_]],-1); V=np.concatenate([np.stack([XX[m],YY[m],top[m]],-1),np.stack([XX[m],YY[m],bot[m]],-1)]); arr=np.clip(l_g/(GM_*1.12),0,1)**(1/.82); age=np.clip(t_-arr,0,None); th=1-.20*np.clip(age,0,1); ed=np.clip(ph,0,1)**.5; th=th*(1-.10*(1-ed)); th=th-cool*(.62+.25*(1-ed)); return V,np.concatenate([qt,qt[:,::-1]+N0]),np.concatenate([th[m],th[m]])
 def build(p):
     key=min(p,.49) if p>.49 else p
     if last[0]!=key:
@@ -40,8 +44,9 @@ def build(p):
     for o in [o for o in LIVE if not o.name.startswith('ground')]: LIVE.remove(o); drop(o)
     M=melt(p,build.z)
     if M is None or not M[2].any(): return
-    bot,top,mask,arr=M; m=mask.copy(); m[1:-1,1:-1]|=mask[:-2,1:-1]|mask[2:,1:-1]|mask[1:-1,:-2]|mask[1:-1,2:]; idx=-np.ones((n,n),np.int32); N0=int(m.sum()); idx[m]=np.arange(N0); q=m[:-1,:-1]&m[:-1,1:]&m[1:,1:]&m[1:,:-1]; a,b_=np.nonzero(q); qt=np.stack([idx[a,b_],idx[a,b_+1],idx[a+1,b_+1],idx[a+1,b_]],-1); V=np.concatenate([np.stack([X[m],Y[m],np.where(mask,top,bot)[m]],-1),np.stack([X[m],Y[m],bot[m]-.0005],-1)]); O=mesh('melt',V,np.concatenate([qt,qt[:,::-1]+N0])); LIVE.append(O)
-    t_=(p-POUR[0])/(POUR[1]-POUR[0]); age=np.clip(t_-arr,0,None); th=1-.20*np.clip(age,0,1); cool=ss_(.745,.93,p); ed=np.clip(phi,0,1)**.5; th=th*(1-.10*(1-ed)); th=th-cool*(.62+.25*(1-ed)); attr(O,'T',np.concatenate([th[m],th[m]])); O.data.materials.append(MM); lf=g('lift',0)
+    bot,top,mask,arr=M; m=mask.copy(); m[1:-1,1:-1]|=mask[:-2,1:-1]|mask[2:,1:-1]|mask[1:-1,:-2]|mask[1:-1,2:]; idx=-np.ones((n,n),np.int32); N0=int(m.sum()); idx[m]=np.arange(N0); q=m[:-1,:-1]&m[:-1,1:]&m[1:,1:]&m[1:,:-1]; a,b_=np.nonzero(q); qt=np.stack([idx[a,b_],idx[a,b_+1],idx[a+1,b_+1],idx[a+1,b_]],-1); V=np.concatenate([np.stack([X[m],Y[m],np.where(mask,top,bot)[m]],-1),np.stack([X[m],Y[m],bot[m]-.0005],-1)]); t_=(p-POUR[0])/(POUR[1]-POUR[0]); FQ=np.concatenate([qt,qt[:,::-1]+N0]); TH=None
+    if g('lift',0)>0: V,FQ,TH=leaf(p,t_,ss_(.745,.93,p))
+    O=mesh('melt',V,FQ); LIVE.append(O); age=np.clip(t_-arr,0,None); th=1-.20*np.clip(age,0,1); cool=ss_(.745,.93,p); ed=np.clip(phi,0,1)**.5; th=th*(1-.10*(1-ed)); th=th-cool*(.62+.25*(1-ed)); attr(O,'T',np.concatenate([th[m],th[m]]) if TH is None else TH); O.data.materials.append(MM); lf=g('lift',0)
     if lf>0:
         PV=Vector((.55,-1.2,-.3)); r_=Matrix.Rotation(math.radians(g('spin',14)*lf),4,'Z')@Matrix.Rotation(math.radians(g('tilt',58)*lf),4,'X'); O.matrix_world=Matrix.Translation(PV+Vector((g('mx',.9)*lf,g('my',-.4)*lf,g('up',4.6)*lf)))@r_@Matrix.Translation(-PV)
     if t_<1.0:

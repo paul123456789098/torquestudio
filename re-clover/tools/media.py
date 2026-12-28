@@ -7,16 +7,19 @@ def cool_reds(d,k):
     if not k: return d
     l=d.mean(2,keepdims=True); m=np.clip((d[...,:1]-np.maximum(d[...,1:2],d[...,2:3]))/.16,0,1)*np.clip((.72-l)/.25,0,1); return d+(l*np.array((1.03,.99,1.02),np.float32)-d)*m*k
 DAY=dict(ex=.93,co=1.32,wb=(.975,1.035,1.215)); DAWN=dict(ex=-1.15,co=1.34,wb=(1.0,1.03,.985))
-REEL={'focus':dict(n=8,g=DAWN,red=.62,crf=24,gop=8),'dolly':dict(n=40,g=DAWN,red=.62,crf=30,gop=8),'cast':dict(n=49,g=DAY,crf=29,gop=7),'nums':dict(n=13,g=dict(ex=.60,co=1.32,wb=(.965,1.045,1.275)),crf=27,gop=7)}
+NUM=dict(ex=.60,co=1.32,wb=(.945,1.05,1.285))
+REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=40,g=DAWN,red=.62,crf=20,gop=8),'cast':dict(n=49,g=DAY,crf=19,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
+# big single plates for the places where the film stands still
+KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9)}; KW,KH=3072,1680
 def src(name,i):
     for r,q in ((FIN,2),(PRX,1)):
         p=f'{r}/{name}/{i:03d}.exr'
         if os.path.exists(p): return p,q
     return None,0
 def reel(name):
-    c=REEL[name]; S=[src(name,i) for i in range(c['n'])]; have=[i for i,s in enumerate(S) if s[0]]
+    c=REEL[name]; at=c.get('at',lambda i:(name,i)); S=[src(*at(i)) for i in range(c['n'])]; have=[i for i,s in enumerate(S) if s[0]]
     if not have: print(name,'nothing yet'); return
-    fin=sum(1 for s in S if s[1]==2); W,H=(1920,1050) if fin==c['n'] else (960,526); T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]; tag=json.dumps([c['g'],c.get('red')])
+    fin=sum(1 for s in S if s[1]==2); W,H=(1920,1050) if fin==c['n'] or os.environ.get('FULL') else (960,526); T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]; tag=json.dumps([c['g'],c.get('red')])
     if not os.path.exists(T+'/tag') or open(T+'/tag').read()!=tag: [os.remove(x) for x in glob.glob(T+'/*.png')]; open(T+'/tag','w').write(tag)
     for i in range(c['n']):
         j=min(have,key=lambda k:(abs(k-i),k)); p,q=S[j]; o=f'{T}/{j:03d}_{W}.png'
@@ -26,6 +29,13 @@ def reel(name):
             d=cool_reds(grade(np.maximum(a,0),**c['g']),c.get('red',0)); cv2.imwrite(o,(np.clip(d,0,1)[...,::-1]*65535+.5).astype(np.uint16),[cv2.IMWRITE_PNG_COMPRESSION,1])
         F.append(o)
     enc.enc(name,F,c['crf'],c['gop'],W,H,preset=4 if fin==c['n'] else 9)
+def key(name):
+    n,I,g,red,crf=KEY[name]; T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]
+    for i in I:
+        p=f'{FIN}/{name}/{i:03d}.exr'; big=os.path.exists(p); p=p if big else src(n,i)[0]
+        if not p: print(name,i,'nothing yet'); return
+        a=np.maximum(rexr(p),0); a=cv2.resize(a,(KW,KH),interpolation=cv2.INTER_CUBIC if a.shape[1]<KW else cv2.INTER_AREA) if a.shape[:2]!=(KH,KW) else a; d=cool_reds(grade(np.maximum(a,0),**g),red); o=f'{T}/{i:03d}.png'; cv2.imwrite(o,(np.clip(d,0,1)[...,::-1]*65535+.5).astype(np.uint16),[cv2.IMWRITE_PNG_COMPRESSION,1]); F.append(o); print(name,i,'big' if big else 'stand-in')
+    m=enc.enc(name,F,crf,1,KW,KH,preset=4); m['codec']='av01.0.13M.10'; m['of']=n; m['ids']=[i*(2 if n=='focus' else 1) for i in I]; json.dump(m,open(f'/home/claude/w2/media/{name}.json','w'))
 def white(a):
     # the stone itself is the grey card
     m=np.median(a.reshape(-1,3),0); return (m.mean()/np.maximum(m,1e-4)).astype(np.float32)
@@ -46,8 +56,8 @@ def best(name,k):
 def wall():
     N=['env']+[f's{i}' for i in range(9)]; P=[best('wall',k) for k in N]
     if None in P: print('wall not ready',[n for n,p in zip(N,P) if not p]); return
-    fin=all(p.startswith(FIN) for p in P[1:]); W,H=(2268,2688) if fin else (756,896); plates('wall',[(p,None) for p in P],W,H,crf=27,gop=10,preset=4 if fin else 9)
-def pair(name,W,H,w,h,crf=25):
+    fin=all(p.startswith(FIN) for p in P[1:]); W,H=(2268,2688) if fin else (756,896); plates('wall',[(p,None) for p in P],W,H,crf=17,gop=10,preset=4 if fin else 9)
+def pair(name,W,H,w,h,crf=14):
     P=[best(name,k) for k in('env','sun')]
     if None in P: print(name,'not ready'); return
     fin=P[1].startswith(FIN); plates(name,[(p,None) for p in P],W if fin else w,H if fin else h,crf=crf,preset=4 if fin else 9)
@@ -57,15 +67,15 @@ def pano():
     fin=P[1].startswith(FIN); a=rexr(P[0]); h,w=a.shape[:2]; n=4; tw=w/n; ov=4*w/8784; TW,TH=(2204,1344) if fin else (552,336); F=[]; G=[white(np.maximum(rexr(p),0)) for p in P]
     for i in range(n):
         for p in P: F.append((p,(i*tw-ov,(i+1)*tw+ov,0,h)))
-    plates('pano',F,TW,TH,crf=26,gop=2,preset=4 if fin else 9,wb=G*n)
-ALL={'wall':wall,'pano':pano,'table':lambda:pair('table',2268,3072,756,1024),'value':lambda:pair('value',2268,2520,756,840)}
+    plates('pano',F,TW,TH,crf=16,gop=2,preset=4 if fin else 9,wb=G*n)
+ALL={**{k:(lambda k=k:key(k)) for k in KEY},'wall':wall,'pano':pano,'table':lambda:pair('table',2268,3072,756,1024),'value':lambda:pair('value',2268,2520,756,840)}
 def poster():
     p,q=src('focus',0); a=rexr(p); a=cv2.resize(a,(1280,700),interpolation=cv2.INTER_AREA if a.shape[1]>1280 else cv2.INTER_CUBIC); d=cool_reds(grade(np.maximum(a,0),**DAWN),.62); cv2.imwrite('/tmp/po.png',(np.clip(d,0,1)[...,::-1]*255+.5).astype(np.uint8)); from PIL import Image; Image.open('/tmp/po.png').save('/home/claude/w2/media/poster.webp',quality=72,method=6); print('poster',os.path.getsize('/home/claude/w2/media/poster.webp')//1024,'KB')
 ALL['poster']=poster
 def stills():
     from PIL import Image
     import glob
-    S={'focus':[0,4],'dolly':[0,10,20,30,39],'cast':[0,8,12,16,20,26,31,36,40,44,48],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
+    S={'focus':[0,8],'dolly':[0,10,20,30,39],'cast':[0,8,12,16,20,26,31,36,40,44,48],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
     for f in glob.glob(D+'*_*.webp'): os.remove(f)
     for n,I in S.items():
         fr=sorted(glob.glob(f'/tmp/gr_{n}/*.png')); 

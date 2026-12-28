@@ -9,17 +9,27 @@ vec3 dev(vec3 a){vec3 y=neg(a);float l=dot(y,vec3(.2126,.7152,.0722));y=l+(y-l)*
 // silver: a new pattern 24 times a second, strongest in the middle greys
 vec3 silver(vec3 d,vec2 px){vec2 o=vec2(fract(uClock*.7548777),fract(uClock*.5698403));vec4 n=texture(uNoise,px/uGr/512.+o)*2.-1.;float l=dot(d,vec3(.333));return d+(n.rgb*.42+n.a*.9)*.0215*(.35+1.5*sqrt(clamp(l*(1.-l),0.,1.)));}`;
 export const FILM=HEAD+LAB+`
-uniform sampler2D uA,uB,uZ,uGob;uniform float uK,uNight,uFade,uHot,uT,uDark;uniform vec3 uPar;uniform vec4 uAir,uHand,uNd;uniform vec4 uXA,uXB,uFit,uEdge;uniform vec2 uRes;out vec4 o;
+uniform sampler2D uA,uB,uZ,uGob;uniform float uK,uNight,uFade,uHot,uT,uDark;uniform vec3 uPar;uniform vec4 uAir,uHand,uNd;uniform vec4 uXA,uXB,uFit,uEdge,uWi,uFl;uniform vec3 uMz;uniform vec2 uRes;out vec4 o;
 // sharp enlarging: catmull-rom in five looks
 vec3 cr(sampler2D t,vec2 uv){vec2 s=vec2(textureSize(t,0)),p=uv*s,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,q0=(c-1.)/s,q3=(c+2.)/s,q12=(c+w2/w12)/s;
  vec3 r=texture(t,q12).rgb*w12.x*w12.y+texture(t,vec2(q12.x,q0.y)).rgb*w12.x*w0.y+texture(t,vec2(q12.x,q3.y)).rgb*w12.x*w3.y+texture(t,vec2(q0.x,q12.y)).rgb*w0.x*w12.y+texture(t,vec2(q3.x,q12.y)).rgb*w3.x*w12.y;return max(r/(w12.x*w12.y+w12.x*(w0.y+w3.y)+w12.y*(w0.x+w3.x)),0.);}
 void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),uv=(px/uRes-.5)*uFit.xy+uFit.zw;float raw=uv.y;uv.y=uv.y<0.?-uv.y*.10:1.-abs(uv.y-1.);
  // the hand moves the camera a little: what is near slides more than what is far
- if(uPar.x!=0.||uPar.y!=0.){vec2 u=uv;for(int i=0;i<3;i++)u=uv-uPar.xy*(texture(uZ,u).r-uPar.z);uv=u;}
+ // the wind: stems are held at the ground, heads go their own way, the sky stays where it is
+ vec2 wi=vec2(0.);if(uWi.x>0.){float g=smoothstep(.95,.28,uv.y);wi.x=((sin(uT*1.07+uv.x*5.3)+.55*sin(uT*2.31+uv.x*11.7+1.3)+.28*sin(uT*3.9+uv.x*23.+uv.y*9.))*uWi.x+uWi.y*(.75+.25*sin(uv.x*9.+uT*1.7)))*g;wi.y=abs(wi.x)*.18*g;}
+ if(uPar.x!=0.||uPar.y!=0.||uWi.x>0.){vec2 u=uv;for(int i=0;i<3;i++){float z=uWi.z>.5?texture(uZ,u).r:.2488;u=uv-uPar.xy*(z-uPar.z)-wi*min(z*4.,2.2);}uv=u;}
+ // water far away never stands still
+ float wa=0.;if(uWi.w>0.){wa=uWi.w*smoothstep(.70,.77,uv.y)*smoothstep(.24,.14,texture(uZ,uv).r);if(wa>0.){vec2 q=vec2(uv.x*21.,uv.y*96.)/512.;uv+=wa*vec2(.0034,.0011)*(vec2(texture(uNoise,q+vec2(uT*.0021,uT*.0013)).r,texture(uNoise,q*1.7+vec2(-uT*.0017,uT*.0031)).g)-.5)*2.;}}
  float hot=0.;if(uHot>0.){vec3 q=texture(uA,uv*uXA.xy+uXA.zw).rgb;hot=uHot*smoothstep(.12,.45,q.r-q.b);vec3 z=texture(uA,(uv+vec2(0.,.035))*uXA.xy+uXA.zw).rgb;float air=uHot*.6*smoothstep(.10,.5,z.r-z.b);
   uv+=vec2(sin(uv.y*62.-uT*11.+2.*sin(uv.y*23.-uT*5.)),.6*sin(uv.y*41.-uT*9.+uv.x*30.))*.00052*max(hot,air);}
- vec3 a=cr(uA,uv*uXA.xy+uXA.zw),c=a;if(uK>.002){vec3 b=cr(uB,uv*uXB.xy+uXB.zw);c=sqrt(mix(a*a,b*b,uK));}
+ vec3 a,c;if(uMz.z>.0012){// the shutter is open for a forty-eighth of a second and the camera goes on
+  c=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<6;i++){vec2 u=uMz.xy+(uv-uMz.xy)*(1.+uMz.z*((float(i)+j)/5.-.5));vec3 p=texture(uA,u*uXA.xy+uXA.zw).rgb,q=texture(uB,u*uXB.xy+uXB.zw).rgb;c+=mix(p*p,q*q,uK);}c=sqrt(c/6.);a=c;}
+ else{a=cr(uA,uv*uXA.xy+uXA.zw);c=a;if(uK>.002){vec3 b=cr(uB,uv*uXB.xy+uXB.zw);c=sqrt(mix(a*a,b*b,uK));}}
+ if(wa>0.){vec2 q=vec2(uv.x*34.,uv.y*120.)/512.;float n=texture(uNoise,q+vec2(uT*.0031,uT*.0011)).b*.5+texture(uNoise,q*1.6-vec2(uT*.0023,uT*.0042)).r*.5;c=mix(c,c*vec3(.80,.755,.815),wa*smoothstep(.80,.96,dot(c,vec3(.333)))*(1.-smoothstep(.40,.60,n)));}
  if(hot>0.){float n=sin(uv.x*61.+3.*sin(uv.y*34.-uT*1.7)+uT*.9)*sin(uv.y*52.-uT*2.6+2.*sin(uv.x*27.+uT*.7));vec2 w=(px/uRes-uHand.xy)*vec2(uRes.x/uRes.y,1.);c=c*(1.+hot*(.045*n+.018*sin(uT*7.3)*sin(uT*3.1)))+hot*exp(-dot(w,w)*22.)*vec3(.20,.13,.05);}
+ if(uFl.z>0.){// the sun comes out between two leaves and floods the lens
+  vec2 s=(uFl.xy-uFit.zw)/uFit.xy,p=px/uRes-.5,k=vec2(uRes.x/uRes.y,1.);float r=length((p-s)*k);vec3 v=vec3(1.,.70,.58)*(.17*exp(-r*2.1)+.12*exp(-r*7.));vec2 e=-s;
+  v+=vec3(.30,.42,.85)*.060*smoothstep(.085,.070,length((p-e*.55)*k))+vec3(.85,.50,.32)*.040*smoothstep(.17,.150,length((p-e*1.25)*k))*(.4+.6*smoothstep(.10,.16,length((p-e*1.25)*k)))+vec3(.35,.80,.62)*.050*smoothstep(.036,.028,length((p-e*.24)*k));c=1.-(1.-c)*(1.-v*uFl.z);}
  if(uAir.x>0.){float d=1./(uv.y+uAir.y);vec2 g=vec2((uv.x-.5)*d*uAir.z,d*uAir.w)+vec2(sin(uT*.63)+.5*sin(uT*1.37+1.),.6*sin(uT*.51+2.))*.006+uHand.zw*.010;float l=textureLod(uGob,g,4.3).r*.6+textureLod(uGob,g*.6+.37,5.2).r*.6;c*=mix(vec3(1.),vec3(.70,.755,.83),uAir.x*smoothstep(.12,.62,l));}
  if(uNight>.001){// day for night: a stop and a half down, a blue glass on the lens, the sun stays as the moon
   vec3 L=lin(c);float l=dot(L,vec3(.2126,.7152,.0722)),h=smoothstep(.70,1.,l);h*=h;vec3 n=pow(l,1.5)*vec3(.115,.205,.445)+L*vec3(.014,.026,.060);n=mix(n,l*vec3(.86,.93,1.),h);c=srgb(mix(L,n,uNight));}
@@ -29,16 +39,16 @@ void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),uv=(px/uRes-.5)*u
  if(uDark>0.)c=mix(c,c*vec3(.10,.12,.17),smoothstep(uDark-.26,uDark,raw));
  o=vec4(silver(c*uFade,px),1.);}`;
 export const SLAB=HEAD+LAB+`
-uniform sampler2D uE,uS,uS2,uGob,uTx;uniform float uK,uRem,uT,uPad;uniform vec4 uR,uSpan,uSun,uEnv,uWin,uWin2,uTr,uPl;uniform vec3 uTg;uniform vec2 uRes,uSc,uEdgeOn;uniform int uMode;out vec4 o;
+uniform sampler2D uE,uS,uS2,uGob,uTx;uniform float uK,uRem,uT,uPad,uMb;uniform vec4 uR,uSpan,uSun,uEnv,uWin,uWin2,uTr,uPl;uniform vec3 uTg;uniform vec2 uRes,uSc,uEdgeOn;uniform int uMode;out vec4 o;
 vec3 dec(sampler2D t,vec2 u,float s){return pow(texture(t,u).rgb,vec3(2.2))*s;}
 // the shade of a clover bush moving in the wind: two depths, two softnesses
 float bush(vec2 r){float t=uT;vec2 sw=vec2(sin(t*.63)+.5*sin(t*1.37+1.),.6*sin(t*.51+2.)+.4*sin(t*1.13));
  // the sun is low: shadows are drawn out along its way
- vec2 p=mat2(.80,-.60,.60,.80)*r;p=vec2(p.x*.62,p.y)/104.;p+=.0030*vec2(sin(p.y*17.+t*.9),sin(p.x*15.-t*.8));float a=textureLod(uGob,p+sw*.0021,3.9).r*.55+textureLod(uGob,p+sw*.0021+.003,4.6).r*.45,b=textureLod(uGob,mat2(.86,-.5,.5,.86)*p*.55+sw*.0052+vec2(.37,.12),5.6).r;
- return (1.-.90*smoothstep(.10,.66,a))*(1.-.86*smoothstep(.06,.52,b));}
+ vec2 p=mat2(.80,-.60,.60,.80)*r;p=vec2(p.x*.78,p.y)/112.;p+=.0030*vec2(sin(p.y*17.+t*.9),sin(p.x*15.-t*.8));float a=textureLod(uGob,p+sw*.0021,2.2).r*.5+textureLod(uGob,p+sw*.0021+.0016,3.2).r*.5,b=textureLod(uGob,mat2(.86,-.5,.5,.86)*p*.55+sw*.0052+vec2(.37,.12),5.6).r;
+ return (1.-.90*smoothstep(.12,.80,a))*(1.-.80*smoothstep(.10,.60,b));}
 float box(vec2 p,vec2 h,float s){vec2 d=smoothstep(h+s,h-s,abs(p));return d.x*d.y;}
 void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),q=(px-uR.xy)/uR.zw;if(q.y<0.||q.y>=1.)discard;vec2 r=(px-uR.xy)/uRem,t0=r*uPl.xy+uPl.zw;t0=1.-abs(mod(t0,2.)-1.);if(t0.x<uSpan.x||t0.x>uSpan.y)discard;vec2 uv=vec2((t0.x-uSpan.x)/(uSpan.y-uSpan.x)*(1.-2.*uPad)+uPad,t0.y);
- vec3 E=dec(uE,uv,uSc.x),S=dec(uS,uv,uSc.y);if(uK>.002)S=mix(S,dec(uS2,uv,uSc.y),uK);
+ vec3 E,S;if(abs(uMb)>.00004){/* the camera slides along the table while the shutter is open */E=S=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<8;i++){vec2 u=uv+vec2(uMb*((float(i)+j)/7.-.5),0.);E+=dec(uE,u,uSc.x);S+=dec(uS,u,uSc.y);}E/=8.;S/=8.;}else{E=dec(uE,uv,uSc.x);S=dec(uS,uv,uSc.y);}if(uK>.002)S=mix(S,dec(uS2,uv,uSc.y),uK);
  float m=1.;if(uMode==1){// light through a tall window falls on the wall and is broken by leaves
    vec2 w=r-uWin.xy;w.x+=w.y*uWin2.x;float s=uWin2.y,f=box(w,uWin.zw,s);vec2 c=abs(mod(w/uWin.zw*vec2(1.5,1.)+vec2(.5,0.),1.)-.5)*uWin.zw/vec2(1.5,1.);f*=smoothstep(.32-s*.6,.32+s*.9,min(c.x,1e3));f*=smoothstep(.30-s*.6,.30+s*.9,abs(w.y));m=f*mix(1.,bush(r+uWin2.zw),.80);}
  else{m=mix(1.,bush(r+uWin2.zw),uWin2.x);/* the edge of a roof: above it the stone lies in open shade */if(uWin.w>.5)m*=smoothstep(-uWin.z,uWin.z,r.y-uWin.x-uWin.y*r.x+.25*sin(r.x*.9)*uWin.z);}

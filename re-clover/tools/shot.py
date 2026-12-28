@@ -13,6 +13,6 @@ async def main(out,w,h,dpr,P):
             o='{}'
             if '@' in s: s,o=s.split('@',1)
             m=re.match(r'([a-z]+)([+-][\d.]+)?$',s); y=(S[m[1]]['t']+float(m[2] or 0)*h) if m and s!='max' else (1e9 if s=='max' else float(s)); mx=await pg.evaluate('document.documentElement.scrollHeight-innerHeight'); y=max(0,min(mx,round(y)))
-            ok=await pg.evaluate(f'__film.sure({y},{{t:3,intro:9,foc:4,px:.5,py:.5,...{o}}})'); await pg.wait_for_timeout(420); await pg.evaluate(f'__film.set({y},{{t:3,intro:9,foc:4,px:.5,py:.5,...{o}}});__film.draw()'); await pg.screenshot(path=f'{out}{i}.jpg',type='jpeg',quality=88); print(s,y,ok,await pg.evaluate('JSON.stringify(__film.film.stats)'))
+            ok=await pg.evaluate(f'__film.sure({y},{{t:3,intro:9,foc:4,px:.5,py:.5,...{o}}})'); await pg.wait_for_timeout(420); await pg.evaluate(f'self.__hold=1;__film.set({y},{{t:3,intro:9,foc:4,px:.5,py:.5,...{o}}});__film.draw()'); await pg.screenshot(path=f'{out}{i}.jpg',type='jpeg',quality=88); await pg.evaluate('self.__hold=0'); print(s,y,ok,await pg.evaluate('JSON.stringify(__film.film.stats)'))
         await b.close()
 asyncio.run(main(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),float(sys.argv[4]),sys.argv[5:]))

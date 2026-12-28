@@ -1,0 +1,1 @@
+{"name": "kfocus", "script": "t3.py", "w": 3072, "h": 1680, "spp": 64, "sec": 78, "args": "hdri=dawn sr=.95 sg=.36 sb=.03 az=9 el=7.5 F=F9 terr=terrH8 sc=1,.72,.48 env=1.0 sun=20 vs=.4", "frames": [["004", {"cx": "0", "cy": "-40", "ch": "3.4", "lx": "0.6", "ly": "0", "lz": "6.1", "fd": "40.2"}]]}
