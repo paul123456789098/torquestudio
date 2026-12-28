@@ -8,6 +8,10 @@ export const SKIN=`
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`;
 const FS=`in vec3 vT;in vec3 vP;out vec4 o;uniform sampler2D tD,tG,tH,tRub,tSide,tNoise;uniform sampler2DArray tTiles;uniform vec4 crop;uniform float turn,blur,wet,fr;uniform int uTile[6];uniform vec2 gk;
+#ifdef PRINT
+uniform sampler2D tR;uniform vec4 pr;uniform vec2 pw;
+#endif
+
 ${SKIN}
 float gPh=0.;
 #define TQ(u,x) vec2((x)/.2953+.5,(fract((u)*6.)-.5)*1.0638+.5)
@@ -20,6 +24,10 @@ void main(){float x=vT.x,rad=vT.y,an=vT.z,tn=an+turn,side=ss(.176,.181,abs(x)),s
   // paint
   vec2 g=vec2(x/.2953,an*6.*1.0638),dx=dFdx(g),dy=dFdy(g);if(abs(dx.y)>.5||abs(dy.y)>.5){dx.y=0.;dy.y=0.;}dx.y=-dx.y;dy.y=-dy.y;float j=h12(gl_FragCoord.xy+fr)-.5;vec4 t=vec4(0.);
   if(blur<.0008)t=tileAt(u,x,dx,dy);else{const float N=14.;vec2 e=vec2(0.,blur*6./N*1.1);for(float i=0.;i<N;i++){vec4 c=tileAt(u+blur*((i+.5+j)/N-.5),x,dx,vec2(0.,max(abs(dy.y),e.y)));t+=vec4(c.rgb*c.a,c.a);}t/=N;t.rgb/=max(t.a,1e-3);}
+#ifdef PRINT
+  // the drum carries the line it is about to print: a point of the tread shows what the ground gets when it comes down there
+  {float dl=pr.y>0.?fract(.5-an):fract(an-.5),gx=pr.x+pr.y*dl*6.2831853*.36*pw.y;vec2 r=vec2(gx/pw.x+.5,(pr.z+x/.405+.5)/pr.w);float m=0.;if(r.x>0.&&r.x<1.){vec2 rx=vec2(6.2831853*.36*pw.y/pw.x*max(abs(dFdy(an))+abs(dFdx(an)),blur*.6),0.),ry=vec2(0.,(abs(dFdx(x))+abs(dFdy(x)))/.405/pr.w);if(rx.x>.05)rx.x=.004;m=textureGrad(tR,r,rx,ry).r;}t=vec4(.80,.79,.76,m*.96);gPh=.6;}
+#endif
   t.a*=1.-side;
   // worn skin: one 256 mm tile of rubber, nine round the tyre
   vec2 tu=vec2(mix(x,rad,side)/.256,tn*9.+j*blur*2.),tx=dFdx(vec2(mix(x,rad,side)/.256,an*9.)),ty=dFdy(vec2(mix(x,rad,side)/.256,an*9.));if(abs(tx.y)>1.||abs(ty.y)>1.){tx.y=.004;ty.y=.004;}ty.y+=blur*9.;
@@ -48,4 +56,4 @@ void main(){o=vec4(wf(vU,1.),wf(vU,5.),wf(vU,9.),wf(vU,13.));}`).use();quad();gl
 export async function lathe(seg=300){const P=(await json('tyre.json')).ov,K=P.length,n=(seg+1)*K,A=new Float32Array(n*3),N=new Float32Array(n*2),I=new Uint32Array(seg*(K-1)*6);let o=0;
   for(let j=0;j<=seg;j++)for(let i=0;i<K;i++){const q=j*K+i,a=P[Math.max(0,i-1)],b=P[Math.min(K-1,i+1)],nx=-(b[1]-a[1]),nr=b[0]-a[0],l=Math.hypot(nx,nr)||1;A.set([P[i][0],P[i][1],j/seg-.5],q*3);N.set([nx/l,nr/l],q*2)}
   for(let j=0;j<seg;j++)for(let i=0;i<K-1;i++){const a=j*K+i,b=a+K;I.set([a,a+1,b+1,a,b+1,b],o);o+=6}return mesh([[A,3],[N,2]],I)}
-let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);
+let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let prp=null;export const printProg=()=>prp||=new Prog(FS,VS,{PRINT:1});
