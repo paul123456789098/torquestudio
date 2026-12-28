@@ -91,6 +91,7 @@ export class Stage {
   cast(o) { o.traverse(m => { if (m.isMesh) this.casters.add(m); }); }
   uncast(o) { o.traverse(m => this.casters.delete(m)); }
   pass(mat, target) { this.fs.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsS, this.fsC); }
+  prof(n) { const P = this.P; if (!P) return; const gl = this.r.getContext(); if (P.cur) { gl.endQuery(P.x.TIME_ELAPSED_EXT); P.cur = null; } if (n) { const q = gl.createQuery(); gl.beginQuery(P.x.TIME_ELAPSED_EXT, q); P.cur = q; P.w.push([n, q]); } else { P.w = P.w.filter(([k, q]) => { if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return true; (P.r[k] = P.r[k] || []).push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); return false; }); } }
   render(v) {
     const r = this.r, c = this.cam; r.info.reset(); U.uV.value = v; c.position.set(0, -(v + this.h / 2), this.D); c.updateMatrixWorld(); this.scene.updateMatrixWorld();
     // sun depth map over the visible slab of space
@@ -99,13 +100,13 @@ export class Stage {
     const list = []; for (const m of this.casters) { let o = m, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } if (vis) list.push(m); }
     const swap = key => { for (const m of list) { m.userData._m = m.material; m.material = m.userData[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) m.material = m.userData._m; };
     const hidden = []; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } });
-    r.setClearColor(0xffffff, 1); swap('depthMat'); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
-    r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back(); for (const o of hidden) o.visible = true;
-    const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
-    const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
-    r.setClearColor(0x000000, 0); r.setRenderTarget(this.tObj); r.clear(); r.render(this.scene, c);
-    this.pass(this.mWall, null); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
-    const p = this.mComp.uniforms; p.tM.value = this.tObj.texture; p.uT.value.set(1 / this.tObj.width, 1 / this.tObj.height); this.pass(this.mComp, null);
+    this.prof('sun'); r.setClearColor(0xffffff, 1); swap('depthMat'); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
+    this.prof('mask'); r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back(); for (const o of hidden) o.visible = true;
+    this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
+    this.prof('gaus'); const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
+    this.prof('obj'); r.setClearColor(0x000000, 0); r.setRenderTarget(this.tObj); r.clear(); r.render(this.scene, c); this.tri = r.info.render.triangles;
+    this.prof('wall'); this.pass(this.mWall, null); this.prof('text'); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
+    this.prof('comp'); const p = this.mComp.uniforms; p.tM.value = this.tObj.texture; p.uT.value.set(1 / this.tObj.width, 1 / this.tObj.height); this.pass(this.mComp, null); this.prof(null);
   }
   textMat(tex, ink, ink2, box) { return new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: TEXT_V, fragmentShader: TEXT_F, uniforms: { ...U, uMask: { value: tex }, uInk: { value: lin(ink) }, uInk2: { value: lin(ink2 || ink) }, uAl: { value: 1 }, uBox: { value: box } }, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false }); }
 }
