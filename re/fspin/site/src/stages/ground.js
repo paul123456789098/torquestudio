@@ -30,7 +30,7 @@ export class GroundStage{
     // --- the small one
     const m=this.m,p0=this.at[0],inP=y+H>this.top+this.ha+H*.25,q=seg(y+H*.62-(this.top-p0[1]*s),-.16*H,.30*H);
     // its way: over the first card in rows, then aside. The way is always walked to the end, however fast the page went by
-    const zig=[[-.30,.135],[.19,.135],[-.17,.06],[.18,.055],[-.17,-.02],[.19,-.03],[-.16,-.10],[.17,-.115],[.055,-.305]],cs=Math.cos(p0[2]),sn=Math.sin(p0[2]),way=q=>{const f=q*(zig.length-1),i=Math.min(zig.length-2,f|0),u=f-i,a=zig[i],b=zig[i+1],e=lerp(u,s2(u),.6),x=lerp(a[0],b[0],e),y=lerp(a[1],b[1],e);return[p0[0]+x*cs-y*sn,p0[1]+x*sn+y*cs]};
+    const zig=[[-.30,this.W<1200?.245:.185],[.19,.140],[-.17,.06],[.18,.055],[-.17,-.02],[.19,-.03],[-.16,-.10],[.17,-.115],[.055,-.305]],cs=Math.cos(p0[2]),sn=Math.sin(p0[2]),way=q=>{const f=q*(zig.length-1),i=Math.min(zig.length-2,f|0),u=f-i,a=zig[i],b=zig[i+1],e=lerp(u,s2(u),.6),x=lerp(a[0],b[0],e),y=lerp(a[1],b[1],e);return[p0[0]+x*cs-y*sn,p0[1]+x*sn+y*cs]};
     const move=(nx,ny)=>{const ox=m.x,oy=m.y,dx=nx-ox,dy=ny-oy,l=Math.hypot(dx,dy);if(l<1e-6)return;mv=true;const h=Math.atan2(dy,dx),da=((h-m.a+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;m.a+=da*Math.min(1,l*26);m.roll+=(dx*Math.cos(m.a)+dy*Math.sin(m.a))/(TAU*TR*.2);const c=Math.min(24,Math.ceil(l/.012));for(let k=0;k<c;k++)this.scratch(lerp(ox,nx,k/c),lerp(oy,ny,k/c),lerp(ox,nx,(k+1)/c),lerp(oy,ny,(k+1)/c),m.a);m.x=nx;m.y=ny};
     if(inP&&S.cards[0].g){if(!m.on){m.on=1;m.a=0;this.qd=0;[m.x,m.y]=way(0)}
       const t0=this.pt||way(this.qd),far=Math.hypot(t0[0]-m.x,t0[1]-m.y);

@@ -2,9 +2,9 @@ import * as THREE from 'three'; import {pit,AX,PITCH,RIG,LAMP} from '../gl/pit.j
 export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)},s2=t=>{t=cl(t);return t*t*(3-2*t)},seg=(x,a,b)=>cl((x-a)/(b-a));
 export const SYM=['seven','bar','cherry','bell','star','coin','gem','bolt','fs'];
 const HERO=[[0,3,5,1,2,4],[0,6,2,5,7,1],[0,4,1,3,8,2]],TAU=2*Math.PI,H3=[36,3.42,.92,-.27,0,.47,40,0,-.022];
-export const KEY={hero:H3,front:[0,2.5,.60,0,0,.455,40,0,0],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.014]};
+export const KEY={hero:H3,front:[0,2.5,.60,0,0,.455,40,0,0],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.014],turn:[40,5.75,1.02,3.03,0,.43,70,0,-.014]};
 // phones get longer lenses, so that the reels fill the width
-const KEYP={hero:[33,4.2,1.05,.02,0,.42,86,0,-.085],front:[0,2.9,.60,0,0,.455,63,0,-.05],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.20]};
+const KEYP={hero:[33,4.2,1.05,.02,0,.42,86,0,-.085],front:[0,2.9,.60,0,0,.455,63,0,-.05],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.20],turn:[40,5.0,1.02,4.19,0,.43,70,0,-.20]};
 // parts of the opened wheel: from, to along the axle, radius
 const BND={rim:[.054,.19,.246],nut:[.108,.155,.058],axle:[-.064,.146,.094],disc:[.006,.038,.166],bell:[.015,.054,.096],bobbins:[.01,.034,.096],caliper:[-.032,.075,.196]},BRK=1.32,NUT=2.1;
 const mixK=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),Z=+new URLSearchParams(location.search).get('zoom')||1,toV=k=>({zoom:Z,yaw:k[0],dist:k[1],h:k[2],tgt:[k[3],k[4],k[5]],lens:k[6],shift:[k[7],k[8]]});
@@ -42,7 +42,7 @@ export class PitStage{
     this.mode='run';this.left=3;this.spin.forEach((s,i)=>{const from=s.a,base=Math.ceil(from-1e-4),to=base+3+i+L[i]/6;s.run={t:0,T:1.55+i*.62,from,to:to-from<2?to+1:to,v0:0}})}
   tick(dt,y,t){const H=this.H,s=y-this.top,{S,spin}=this;this.q={x:0,y:Math.min(0,this.h-H-Math.max(0,s)),w:this.W,h:H,clip:{x:0,y:0,w:this.W,h:Math.max(0,Math.min(H,this.h-s))}};
     if(s<=this.h-H)this.q.y=0;const ps=this.ps??s,jump=Math.abs(s-ps)>H*1.5;this.ps=s;let mv=false;
-    const A=sm(seg(s,.02*H,this.s0)),B=sm(seg(s,this.s1,this.g0)),X=seg(s,this.g0-.45*H,this.g0+.75*H);this.at=s<.05*H?'hero':s<this.s0-.12*H?'go':s<this.s1+.12*H?'slots':'gain';
+    const A=sm(seg(s,.02*H,this.s0)),B=sm(seg(s,this.s1,this.g0)),X=this.W<=820?seg(s,this.g0-.45*H,this.g0+.75*H):seg(s,this.g0-.13*H,this.g0+.86*H);this.at=s<.05*H?'hero':s<this.s0-.12*H?'go':s<this.s1+.12*H?'slots':'gain';
     // --- reels driven by the scroll, each stops at its own place
     const stop=[.06,.24,.42].map(k=>this.s0+k*H),st0=.03*H;for(let i=0;i<3;i++){const p=seg(s,st0,stop[i]),e=p<1?.80*sm(p)+.20*(1-Math.pow(1-p,3)):1,q=i+2;const w=spin[i],n=e*q;if(n!==w.scroll){w.scroll=n;mv=true}}
     // --- hold button
@@ -59,7 +59,7 @@ export class PitStage{
         else if(this.show[i][k]&&back&&w8(this,i,k)){}}}
     // --- camera and pointer
     const pk=.09;for(let a=0;a<2;a++){const d=this.pw[a]-this.par[a];if(Math.abs(d)>.0015){this.par[a]+=d*(1-Math.exp(-dt*5.5));this.cmv=true;mv=true}}
-    const KY=this.KEY;let K=mixK(KY.hero,KY.front,A);if(B>0)K=mixK(K,KY.gain,B);const calm=1-.35*A;K=K.slice();K[0]+=this.par[0]*-2.6*calm;K[2]+=this.par[1]*.055*calm;if(A>0&&A<1)K[1]+=Math.sin(A*Math.PI)*.12;if(!this.drag&&Math.abs(this.yv)>.4){this.yaw=cl(this.yaw+this.yv*dt,-30,44);this.yv*=Math.exp(-dt*3);mv=true}if(B<1&&this.yaw){this.yaw*=Math.exp(-dt*6);if(Math.abs(this.yaw)<.05)this.yaw=0}K[0]+=this.yaw*B;K[1]*=1+Math.max(0,-this.yaw*B)/30*.36;this.K=K;const key=K.map(x=>x.toFixed(5)).join()+this.q.y;if(key!==this.lk){this.lk=key;this.cmv=true;mv=true}
+    const KY=this.KEY;let K=mixK(KY.hero,KY.front,A);const Q=sm(seg(X,0,.60)),yk=B*(.3+.7*Q);if(B>0){K=mixK(K,KY.turn,B);if(Q>0)K=mixK(K,KY.gain,Q)}const calm=1-.35*A;K=K.slice();K[0]+=this.par[0]*-2.6*calm;K[2]+=this.par[1]*.055*calm;if(A>0&&A<1)K[1]+=Math.sin(A*Math.PI)*.12;if(!this.drag&&Math.abs(this.yv)>.4){this.yaw=cl(this.yaw+this.yv*dt,-30,44);this.yv*=Math.exp(-dt*3);mv=true}if(B<1&&this.yaw){this.yaw*=Math.exp(-dt*6);if(Math.abs(this.yaw)<.05)this.yaw=0}K[0]+=this.yaw*yk;K[1]*=1+Math.max(0,-this.yaw*yk)/30*.36;this.K=K;const key=K.map(x=>x.toFixed(5)).join()+this.q.y;if(key!==this.lk){this.lk=key;this.cmv=true;mv=true}
     // --- the right wheel comes off and opens along its axle
     const out=B*3.30,ex=X;this.ex=ex;const F=this.focus>=0?this.focus:-1,auto=X>=1?-1:Math.min(3,Math.floor(seg(X,.42,1)*4.2));for(let i=0;i<4;i++){const g=F>=0?(F===i?1:0):(X<1&&X>.42?(auto===i?1:0):0),d=g-this.foc[i];if(Math.abs(d)>.002){this.foc[i]+=d*(1-Math.exp(-dt*9));mv=true}const k=this.li[i];const kk=Math.max(s2(seg(X,.30+i*.12,.52+i*.12))*(F<0?1:F===i?1:.0),this.foc[i]);if(k._k!==kk){k._k=kk;k.style.setProperty('--k',kk.toFixed(3))}}
     if(ex!==this.lex||out!==this.lout){this.lex=ex;this.lout=out;mv=true}this.place(ex,out);
@@ -71,7 +71,7 @@ export class PitStage{
     for(let i=0;i<3;i++)S.wheels[i].u.uTile.value=this.tl[i];{const f=S.floor.material.uniforms;const w=this.word;f.uWordS.value.set(w[3],w[4],w[5],1);f.uWord.value.set(w[0],w[1],0,w[2]);f.uFa.value.set(0,0,9,1);f.uRefl.value=1}S.fz.value.set(90,91);for(let j=0;j<5;j++)S.st.lamps[j]=this.lamp[j];S.sync();this.A_=A;this.B_=B;this.rush=S.st.blur.some(b=>b>.004);this.lampKey=this.lamp.map(x=>x.toFixed(2)).join();if(this.lampKey!==this.ll){this.ll=this.lampKey;this.cmv=true}return mv}
   reel(k){const a=.14,b=.80;const v=1/(a/2+(b-a)+(1-b)/3);if(k<a)return v*k*k/(2*a);let p=v*(a/2+Math.min(k,b)-a);if(k>b){const u=(k-b)/(1-b);p+=v*(1-b)*(1-Math.pow(1-u,3))/3}const z=k>b?Math.sin((k-b)/(1-b)*Math.PI)*.012*(k-b)/(1-b):0;return p+z}
   label(i){const g=this.gameAt(i),n=this.names[i];if(g&&n._g!==g){n._g=g;n.textContent=g[1].replace(': Hold to Win','');n.href=link(g)}}
-  place(e,out){const S=this.S,P=S.P,c=PITCH+out,E=(a,b)=>sm(seg(e,a,b)),f=this.foc;S.hub.position.x=c;const b=E(0,.62),r=E(.06,.70),n=E(.12,.82),sb=1+(BRK-1)*b,sn=1+(NUT-1)*n;
+  place(e,out){const S=this.S,P=S.P,c=PITCH+out,E=(a,b)=>sm(seg(e,a,b)),f=this.foc;S.hub.position.x=c;const b=E(.04,.64),r=E(.10,.72),n=E(.16,.82),sb=1+(BRK-1)*b,sn=1+(NUT-1)*n;
     const px={rim:.686*r+.05*f[2],nut:(1.471-.131*NUT)*n+.05*f[3]};for(const k of['disc','bell','bobbins','axle','caliper'])px[k]=-1.035*b-.05*f[0];
     this.pb=[];for(const k in px){const q=k==='rim'?1:k==='nut'?sn:sb,B=BND[k];P[k].position.x=px[k];P[k].scale.setScalar(q);this.pb.push([c+px[k]+B[0]*q,c+px[k]+B[1]*q,B[2]*q])}P.axle.visible=true;
     S.wheels[2].o.position.x=c;S.wheels[2].b.visible=S.plugs[2].visible=out<.002;S.rims[3].visible=this.K[0]<14&&out<.4;S.rims[3].position.x=c;S.hubL.forEach(o=>o.visible=false);S.desk.show(false);S.floor.material.uniforms.uSeg.value.set(0,0,0,0);S.floor.material.uniforms.uWt.value.set(.17,.17);S.liner&&(S.liner.position.x=c,S.liner.visible=out>.002);S.free&&(S.free.value=sm(seg(out,.02,.6)));for(const k in P){const u=P[k].material.uniforms;u.uEx&&(u.uEx.value=k==='shaft'?0:Math.max(E(.05,.5),0));if(k in px&&k!=='rim'&&k!=='nut'&&k!=='disc')u.uDim.value=1+.55*b}
