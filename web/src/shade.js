@@ -13,6 +13,7 @@ uniform sampler2D tTop,tStat,tTR,tGround; uniform vec4 uGround;     // rotor fro
 uniform float uGl,uGs; uniform vec3 uFloor; uniform float uFl;
 float sat(float x){return clamp(x,0.,1.);} vec3 sat3(vec3 x){return clamp(x,0.,1.);}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float bell(float x){return exp(-x*x);}
 float hash11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 uniform sampler2D tN;
 float vnoise(vec2 x){return texture(tN,x*.03125).r;}
@@ -343,7 +344,7 @@ void main(){
 #ifdef LEA
   if(t.y<uLea.x){ // padded arm rest: the table ends here. Full grain hide, two rows of waxed thread, words pressed in with foil
     float d=uLea.x-t.y,r=.017,e=clamp(1.-d/r,0.,1.); vec4 hi=texture(tHide,t*6.25); vec2 hs=sl(hi); float st=d-.0245,g0=exp(-st*st/.0000034); float pk=sin(t.x*TAU/.0052+1.3)*exp(-abs(st)/.0030); vec2 sag=vnoise2(vec2(t.x*9.,d*16.))-.5; float wear=fbm(t*5.3+1.7);
-    vec4 s1=thread(t.x,st-.0042,.0052,.0040,.00046),s2=thread(t.x+.0011,st+.0042,.0052,.0040,.00046); float th=max(s1.x,s2.x); vec4 s0=s1.x>s2.x?s1:s2; float hole=exp(-pow((abs(st)-.0042)/.0011,2.));
+    vec4 s1=thread(t.x,st-.0042,.0052,.0040,.00046),s2=thread(t.x+.0011,st+.0042,.0052,.0040,.00046); float th=max(s1.x,s2.x); vec4 s0=s1.x>s2.x?s1:s2; float hole=bell((abs(st)-.0042)/.0011);
     vec2 fu=vec2((t.x-uSheet.x)*uSheet.z,(uSheet.y-t.y)*uSheet.w),fe=vec2(.00022)*uSheet.zw; float fo=0.,fc=0.; vec2 em=vec2(0.); if(uSheetOn>0.&&fu.y<1.){fo=texture(tSheet,fu).r;fc=step(.5,texture(tInk,fu).r); em=vec2(texture(tSheet,fu+vec2(fe.x,0.)).r-texture(tSheet,fu-vec2(fe.x,0.)).r,texture(tSheet,fu-vec2(0.,fe.y)).r-texture(tSheet,fu+vec2(0.,fe.y)).r);}
     vec3 Nl=normalize(vec3(hs*mix(.66,.30,fo)+sag*vec2(.10,.08)+em*.42+vec2(pk*.10,-st*g0*760.+e*e*2.4),1.)); vec3 a=vec3(.0118,.0056,.0150)*(.50+.95*hi.b)*mix(.42,1.,hi.a)*(.86+.28*wear);
     vec3 E=(lit(vec3(p,0.),normalize(vec3(Nl.xy,1.25)),-1.)+ambient(Nl)*1.2)*(1.-.62*g0)*mix(1.,.25,smoothstep(.0035,0.,d))*mix(.55,1.,hi.a)*(1.-.34*hole*(1.-th)); vec3 R=reflect(-V,Nl); float F=fresnel(.046,dot(Nl,V)); float rl=.37+.10*(1.-hi.b)+.06*wear;
@@ -360,7 +361,7 @@ void main(){
   { vec2 q=t-uMat.xy; float d=matSd(q); if(d<.012){ float aa=fwidth(d)+1e-5; float in_=smoothstep(aa,-aa,d); mx*=1.-.62*smoothstep(.010,0.,d)*(1.-in_);        // it casts a thin shadow
       vec4 c2=texture(tCl,vec2(q.x+q.y,q.y-q.x)*9.4+.31); vec2 c2s=sl(c2); c2s=vec2(c2s.x-c2s.y,c2s.x+c2s.y)*.7071; if(in_>0.){cl=mix(cl,c2,in_);cs=mix(cs,c2s,in_);} nap=.66+.60*cl.b;
       float rl=.0165-.007*uMT,fr=mix(-uMat.z-.03,uMat.z+.03,uMT); float w=(q.x-fr)/rl; vec3 mc=q.x<fr?uM1:uM0; if(uMT>=1.)mc=uM1; vec3 m2=mc*(.97+.12*f);
-      vec2 gd=normalize(vec2(matSd(q+vec2(.0004,0.))-matSd(q-vec2(.0004,0.)),matSd(q+vec2(0.,.0004))-matSd(q-vec2(0.,.0004)))+1e-6); if(in_>0.){ s0=thread(seam(q),d+.0052,.0042,.0032,.00046); th=s0.x*in_; s0.yz=vec2(gd.y,-gd.x)*s0.y*(q.x<0.?-1.:1.)+gd*s0.z; float pl=(d+.0052)/.0013; mx*=1.-.40*exp(-pl*pl)*(1.-th)*in_; mN+=gd*(-pl*exp(-pl*pl)*.42+exp(-pow((d+.0010)/.0014,2.))*.95)*in_; }
+      vec2 gd=normalize(vec2(matSd(q+vec2(.0004,0.))-matSd(q-vec2(.0004,0.)),matSd(q+vec2(0.,.0004))-matSd(q-vec2(0.,.0004)))+1e-6); if(in_>0.){ s0=thread(seam(q),d+.0052,.0042,.0032,.00046); th=s0.x*in_; s0.yz=vec2(gd.y,-gd.x)*s0.y*(q.x<0.?-1.:1.)+gd*s0.z; float pl=(d+.0052)/.0013; mx*=1.-.40*exp(-pl*pl)*(1.-th)*in_; mN+=gd*(-pl*exp(-pl*pl)*.42+bell((d+.0010)/.0014)*.95)*in_; }
       vec2 mu=vec2(q.x/(2.*uMat.z)+.5,.5-q.y/uMat.w); float k=(uMT>=1.||q.x<fr)?texture(tMat,mu).r:0.; col=mix(col,m2,in_); ink=mix(ink,k*in_,in_); cr*=1.-in_;
       if(uMT>0.&&uMT<1.&&d<0.){ if(abs(w)<1.){ col=uM1*.62; ink=0.; th=0.; mN.x+=w*1.6; mx*=1.-.55*w*w*w*w; } else mx*=1.-.60*exp(-(abs(w)-1.)*(w>0.?2.6:5.)); } } }
 #endif
