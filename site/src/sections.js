@@ -108,7 +108,8 @@ export class Services extends Sec {
   }
   // every thing comes in from the viewer's side, turned away, and swings back to the wall as it rises
   update(dt) {
-    const w = this.w; let ch = false, mv = false; for (const L of w.loads) { const q = this.proj(L.from.x, L.p.y, L.p.z), e = L.goal ? 1 : ss(0, 1, clamp((1.08 - q.y / this.c.H) / .52)); if (L.e === undefined) { L.e = e; L.sw = (1 - e) * 1.02; } if (Math.abs(e - L.e) > .0006) { L.e = e; ch = true; } L.yaw0 = L.y00 + L.sd * (1 - L.e) * (L.name === 'badge' ? 1.15 : 2.6); const t = (1 - L.e) * 1.02, h = dt / 4; if (Math.abs(t - L.sw) > .0005 || Math.abs(L.sv) > .002) { for (let i = 0; i < 4; i++) { L.sv += ((t - L.sw) * 62 - L.sv * 5.2) * h; L.sw += L.sv * h; } mv = true; } else { L.sw = t; L.sv = 0; } }
+    const w = this.w; let ch = false, mv = false; this.still = Math.abs(this.c.sc.v) < 40 ? (this.still || 0) + dt : 0; for (const L of w.loads) { const q = this.proj(L.from.x, L.p.y, L.p.z), r = q.y / this.c.H; if (r > 1.12) L.free = false; else if (r < .97 && this.still > .2) L.free = true; // whoever stops to look gets to see it from the front
+      const e = L.goal || L.free ? 1 : ss(0, 1, clamp((1.08 - r) / .52)); if (L.e === undefined) { L.e = e; L.sw = (1 - e) * 1.02; } if (Math.abs(e - L.e) > .0006) { L.e = e; ch = true; } L.yaw0 = L.y00 + L.sd * (1 - L.e) * (L.name === 'badge' ? 1.15 : 2.6); const t = (1 - L.e) * 1.02, h = dt / 4; if (Math.abs(t - L.sw) > .0005 || Math.abs(L.sv) > .002) { for (let i = 0; i < 4; i++) { L.sv += ((t - L.sw) * 62 - L.sv * 5.2) * h; L.sw += L.sv * h; } mv = true; } else { L.sw = t; L.sv = 0; } }
     if (ch) w.wake(); return this.step(dt) || mv;
   }
   place(L, o) {
