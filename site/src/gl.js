@@ -18,12 +18,17 @@ uniform float uV,uDpr,uD,uOpen,uS; uniform vec2 uRes; uniform vec3 uSun,uSunC,uA
 int band(float y){ int k=0; for(int i=1;i<${MAXP};i++){ if(y>=uPc[i].w) k=i; } return k; }
 vec3 paintAt(vec2 p){ return uPc[band(p.y)].rgb; }
 // daylight through a tall side window: slanted bands, two uprights, olive leaves outside
+// the last wall: a window with slats, uOpen turns them from shut to open
+float slats(vec2 p,float soft,int k){
+  float s=uS; vec2 q=vec2(p.x,p.y-uPc[k].w)/s; float t=q.y-q.x*.34+452.; float w=15.*soft; float win=smoothstep(-w,w,t-14.)*(1.-smoothstep(-w,w,t-846.)); float X=q.x+q.y*.10; float mu=min(abs(X-478.),abs(X-1004.)); win*=smoothstep(9.-w*.4,9.+w*.8,mu); win*=smoothstep(6.-w*.4,6.+w*.8,abs(t-430.));
+  float P=37.; float f=fract(t/P); float d=mix(.0,1.10,uOpen); float e=4.2*soft/P; float c=.5; float h=d*.5; float lit=smoothstep(c-h-e,c-h+e,f)*(1.-smoothstep(c+h-e,c+h+e,f)); lit=mix(lit,1.,smoothstep(.86,1.,uOpen))*smoothstep(0.,.06,uOpen);
+  return win*lit*1.55; }
 float gob(vec2 p,float soft,int k){
-  vec4 g=uPg[k]; float s=uS; vec2 q=vec2(p.x,p.y-uV*g.z)/s; float t=q.y-q.x*.56+g.w; float w=30.*soft;
+  vec4 g=uPg[k]; if(g.x>1.5) return slats(p,soft,k); float s=uS; vec2 q=vec2(p.x,p.y-uV*g.z)/s; float t=q.y-q.x*.56+g.w; float w=30.*soft;
   float P=840.; float a=mod(t,P); float b1=smoothstep(-w,w,a)*(1.-smoothstep(330.-w,330.+w,a)),b2=smoothstep(376.-w,376.+w,a)*(1.-smoothstep(706.-w,706.+w,a)),b3=smoothstep(P-w,P+w,a);
   float band=max(max(b1,b2),b3); float X=mod(q.x+q.y*.05+250.,430.); band*=1.-(1.-smoothstep(13.-w*.6,13.+w*.9,abs(X-215.)))*.82;
   vec2 uv=vec2(q.x+q.y*.12,q.y)/1500.+vec2(g.w*.0011,0.); vec2 l=texture(uLv,uv).rg; float lf=clamp(l.x*.85,0.,1.)+clamp(texture(uLv,uv*.71+.37).g*.62,0.,1.)*.8; band*=1.-min(lf,1.)*g.y;
-  return mix(mix(1.,band,g.x),1.,uOpen);
+  return mix(1.,band,g.x);
 }
 float gobo(vec2 p,float soft){ return gob(p,soft,band(p.y)); }
 vec3 toOut(vec3 c){ // Khronos PBR Neutral, so brand colours stay themselves
@@ -38,7 +43,7 @@ vec3 shadeWall(vec2 p,vec3 alb,float thick){
   vec2 g=(n1.xy-.5)*.26+(n2.xy-.5)*.40; float hgt=(n1.z-.5)*.6+(n2.z-.5);
   vec2 sc=gl_FragCoord.xy/uRes; vec4 sh=texture(uSh,sc); float ao=texture(uAo,sc).r;
   vec3 n=normalize(vec3(g+vec2(0.,thick),1.)); float nl=max(dot(n,uSun),0.)/uSun.z;
-  float sun=gob(p,1.,k)*(1.-sh.r)*nl; float amb=(1.-ao*.34)*(1.+.18*dot(g,vec2(-.4,.9)));
+  float sun=gob(p,1.,k)*(1.-sh.r)*nl; float amb=(1.-ao*.34)*(1.+.18*dot(g,vec2(-.4,.9))); if(uPg[k].x>1.5) amb*=mix(.62,.92,uOpen);
   float lu=dot(alb,vec3(.3,.6,.1)); alb*=1.+hgt*.05;
   vec3 c=alb*(uSunC*sun+uAmb*amb); c+=.012*sun*pow(max(nl-.62,0.),2.)*(1.-lu); return c; }
 `;
