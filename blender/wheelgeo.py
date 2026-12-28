@@ -168,11 +168,15 @@ def glyphs(ttf,size_mm):
     f=TTFont(ttf); gs=f.getGlyphSet(); cm=f.getBestCmap(); upm=f['head'].unitsPerEm; out={}
     capH=f['OS/2'].sCapHeight or 700
     for ch in '0123456789':
-        p=DecomposingRecordingPen(gs); gs[cm[ord(ch)]].draw(p); loops=[]; cur=[]
+        p=DecomposingRecordingPen(gs); loops=[]; cur=[]
+        try: # the outlines of this face run over themselves in the hairlines: one clean contour each
+            import pathops; q=pathops.Path(); gs[cm[ord(ch)]].draw(q.getPen(glyphSet=gs)); q.simplify(fix_winding=True,keep_starting_points=False); q.draw(p)
+        except ImportError: gs[cm[ord(ch)]].draw(p)
         for op,a in p.value:
             if op=='moveTo': cur=[a[0]]
             elif op=='lineTo': cur.append(a[0])
             elif op=='qCurveTo':
+                if a[-1] is None: st=tuple((a[-2][k]+a[0][k])/2 for k in (0,1)); cur=[st]; a=list(a[:-1])+[st]   # a ring without a single corner
                 pts=[cur[-1]]+list(a); off=pts[1:-1]; end=pts[-1]; P0=pts[0]
                 for i,c in enumerate(off):
                     e=end if i==len(off)-1 else ((c[0]+off[i+1][0])/2,(c[1]+off[i+1][1])/2)
