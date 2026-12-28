@@ -101,7 +101,7 @@ def plane_dist(o,p): M=o.matrix_basis; f=(M.to_3x3()@Vector((0,0,-1))); return (
 def setup(w,h,spp=64,gpu=False,bounces=10,denoise=True,blur=None,thresh=.01):
     sc=bpy.context.scene; r=sc.render; c=sc.cycles; r.engine='CYCLES'; c.samples=spp; c.use_adaptive_sampling=thresh>0; c.adaptive_threshold=thresh or .01; c.use_denoising=denoise; c.max_bounces=bounces; c.glossy_bounces=min(bounces,8); c.diffuse_bounces=5; c.transmission_bounces=10; c.transparent_max_bounces=12
     c.caustics_reflective=True; c.caustics_refractive=True; c.blur_glossy=.6; c.sample_clamp_indirect=8.; c.sample_clamp_direct=0.
-    try: c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'
+    try: c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'; c.denoising_use_gpu=bool(gpu)
     except Exception as e: print(e)
     r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.film_transparent=bool(sc.get('alpha',0)); r.use_persistent_data=True; c.pixel_filter_type='BLACKMAN_HARRIS'; c.filter_width=1.5
     if blur: r.use_motion_blur=True; r.motion_blur_shutter=blur; r.motion_blur_position='CENTER'
@@ -185,7 +185,7 @@ def film(frames,out,vector=True,skip=True,limit=0,shape=None,steady=False):
         p=out%f
         if skip and os.path.exists(p): continue
         if limit and time.time()-t0>limit: print('time is up at',f); break
-        shape and shape(f); sc.frame_set(f); sc.cycles.seed=11 if steady else f*7+1; tmp=os.path.join(__import__('tempfile').gettempdir(),'spiko_%d.exr'%os.getpid()); r.filepath=tmp; t=time.time(); bpy.ops.render.render(write_still=True); pack(tmp,p,vector); print('frame',f,round(time.time()-t,1),'s  total',round(time.time()-t0),flush=True)
+        shape and shape(f); sc.frame_set(f); sc.cycles.seed=11 if steady else f*7+1; tmp=os.path.join(__import__('tempfile').gettempdir(),'spiko_%d.exr'%os.getpid()); r.filepath=tmp; t=time.time(); bpy.ops.render.render(write_still=True); t1=time.time(); pack(tmp,p,vector); print('frame',f,round(time.time()-t,1),'s  (pack',round(time.time()-t1,1),') total',round(time.time()-t0),flush=True)
 def merged(name,parts,mats):
     """many finishes in one mesh, so hundreds of copies stay cheap. parts: [(finish,v,f,n)]"""
     V=[];F=[];N=[];I=[];k=0; order=list(dict.fromkeys(p[0] for p in parts))

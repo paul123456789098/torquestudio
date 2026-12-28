@@ -111,7 +111,7 @@ def gear(a):
     for j in range(-3,4): e=empty(f'r{j}',(0,j*10*PIT,0),rk); load(a.geo+'set.npz',PM,e,only=lambda k:k.startswith('rack10.'),prefix=f'{j}_')
     stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.2,front=.9,right=.5)); 
     bpy.data.objects['sweep'].location=(0,1.6,-3.4)
-    camera((-1.35,-4.9,.55),(0,0,0),lens=44,focus=(-.98,-.10,0),fstop=.20,shift=(-.20,0))
+    camera((-1.35,-5.2,.55),(0,0,0),lens=43,focus=(-.98,-.10,0),fstop=.20,shift=(-.285,0))
     def pose(f): a_=f/N8*math.radians(60); w.matrix_basis=Matrix.Rotation(a_+PIT*.5,4,'Z'); rk.matrix_basis=Matrix.Translation((-1.,0,0))@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation((0,((a_/PIT)%10)*PIT,0))
     run(a,[w,rk],pose)
 # ---------------------------------------------------------------- 9: clients on a drum
@@ -120,9 +120,9 @@ N9=80
 def drum(a):
     reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('drumx',(.66,.68,.72),.25,95.,'x',.30,.78,sm=.03,big=7.); r=empty('drum',(0,0,0)); load(a.geo+'set.npz',PM,r,only=lambda k:k.startswith('drum.')); world((.03,.07,.25),.18)
     silk('key',(-8,-11,12),(24,8),(0,0,0),k=13,fall=1.2); silk('low',(6,-14,-9),(26,3),(0,0,0),k=3.4,fall=1.2); silk('rim',(4,10,8),(26,3.4),(0,0,0),k=9,fall=1.2); silk('front',(-5,-24,1.2),(26,7),(0,0,0),k=5.2,fall=2.2,hot=(.62,.5)); quad('room',(0,40,0),(200,120),(0,0,0),emitter('room',lambda t,e:(setattr(e.inputs[0],'default_value',(.018,.085,.42,1)),setattr(e.inputs[1],'default_value',.05))),cam=True)
-    camera((.6,-17.5,1.9),(0,0,.05),lens=46,focus=(0,-2.62,0),fstop=.12)
+    camera((.6,-17.5,1.9),(0,0,.05),lens=46,focus=(0,-2.62,0),fstop=.12,shift=(0,.066))
     def pose(f): r.matrix_basis=Matrix.Rotation(f/N9*2*math.pi,4,'X')@Matrix.Rotation(math.pi/2,4,'X')
-    run(a,[r],pose,ev=lambda f:-.6,aspect=700/1512)
+    run(a,[r],pose,ev=lambda f:-.6,aspect=900/1512)
 # ---------------------------------------------------------------- 10: the movement at night, a lamp in the hand
 N10=72; ST=[(.196,-.112),(.330,-.318),(.182,-.436),(.014,-.468),(-.108,-.452),(-.305,-.385),(.043,.428),(.602,-.012)]
 @shot('night')
@@ -133,7 +133,7 @@ def night(a):
     for i in range(26): az=math.radians(r.uniform(38,150)); d=r.uniform(16,30); q=r.uniform(.05,.17); c=(.45,.65,1.) if r.random()<.78 else (1.,.86,.7); m=emitter(f'b{i}',lambda t,e,c=c,k=r.uniform(1.5,9):(setattr(e.inputs[0],'default_value',(*c,1)),setattr(e.inputs[1],'default_value',k))); quad(f'b{i}',(d*math.cos(az),d*math.sin(az),r.uniform(.2,6)),(q,q),(0,0,.5),m,cam=True)
     # a round diffuser on a rail above the bridges
     n=48; q=np.arange(n)*2*np.pi/n; v=np.concatenate([np.stack([.15*np.cos(q),.15*np.sin(q),np.zeros(n)],1),[[0,0,0]]]); L=mesh('lamp',v,np.array([(n,(i+1)%n,i) for i in range(n)]),None,emitter('lamp',lambda t,e:(setattr(e.inputs[0],'default_value',(1.,.965,.92,1)),setattr(e.inputs[1],'default_value',78.)))); L.visible_camera=False
-    camera((.12,-1.80,1.22),(.02,.03,.12),lens=36,focus=(-.02,-.16,.2),fstop=.27)
+    camera((.02,-1.86,1.24),(.02,.03,.12),lens=33.5,focus=(-.02,-.16,.2),fstop=.27,shift=(-.175,.035))
     P=[(0,(-1.05,.10)),(.14,(-.62,-.10)),(.28,(-.305,-.30)),(.40,(-.06,-.40)),(.52,(.14,-.34)),(.64,(.30,-.20)),(.76,(.42,.05)),(.88,(.62,.10)),(1,(1.05,.28))]
     def pose(f): x,y=spline1(P,f/(N10-1)); L.matrix_basis=Matrix.Translation((x,y,.78))
     run(a,[],pose,ev=lambda f:-.25) if a.still else runlamp(a,L,pose)
@@ -153,7 +153,7 @@ def settle(t):
     T=1.; u=max(1e-4,1-t/T); th=math.radians(62)*u**.62 if t<T else 0.; ph=2*math.pi*(5.4*(1-u**.62)/.62*.62+0.)*1.55; return th,ph,-ph*math.cos(th)
 @shot('fin')
 def fin(a):
-    reset(); M=materials(); rig=coin(M,(0,0,1.),0,0.,src=a.geo+'coin.npz'); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.7,right=.5,top=1.2)); camera((0,-6.4,3.1),(0,0,.42),lens=46,focus=(0,-.45,.35),fstop=.20)
+    reset(); M=materials(); rig=coin(M,(0,0,1.),0,0.,src=a.geo+'coin.npz'); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.7,right=.5,top=1.2)); camera((0,-6.4,3.1),(0,0,.42),lens=45,focus=(0,-.45,.35),fstop=.20,shift=(0,.052))
     def pose(f):
         th,ph,own=settle(f/(N12-1)*1.04)
         # contact at azimuth ph on a circle of radius cos(th); the coin leans towards the inside
