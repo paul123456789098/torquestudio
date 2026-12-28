@@ -33,7 +33,7 @@
   <div class="ui" id="ui" data-state="ask">
     <div class="ui__l">
       <p class="ui__from"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 0a12 12 0 1 1 0 24 12 12 0 0 1 0-24Zm0 5.2L5.2 12l6.8 6.8 6.8-6.8L12 5.2Z"/></svg><span>Message from Acme’s agent</span></p>
-      <div class="ui__say" aria-live="polite"><p data-on="ask">Acme’s agent agreed 2% off if we pay today. That saves you 970 €.</p><p data-on="paid">Done. Acme’s agent confirmed the 2% and the payment is on its way. You saved 970 €.</p></div>
+      <div class="ui__say" aria-live="polite"><p data-on="ask">Acme’s agent agreed 2% off if we pay today. That saves you 970 €.</p><p data-on="paid">Done. Acme’s agent confirmed the 2% and the payment is on its way. You saved 970 €.</p><p class="ui__next" data-on="ask">Approve and I’ll pay Acme 47.530 € today.</p><p class="ui__next" data-on="paid">Next, I’m agreeing a payment date with Brightline’s agent. I’ll let you know when it’s settled.</p></div>
       <div class="inv">
         <div class="inv__h"><b>Acme Corp.</b><span>INV-001</span><span>PO #A2A-01</span><em data-on="paid">Paid</em></div>
         <dl class="inv__r" id="lines"><div><dt>Freight: Madrid to Munich</dt><dd>31.040 €</dd></div><div><dt>Warehousing</dt><dd>9.700 €</dd></div><div><dt>Handling</dt><dd>7.760 €</dd></div></dl>
@@ -43,11 +43,11 @@
       <div class="ui__do"><button class="btn" id="approve" data-on="ask">Approve</button><button class="btn btn--g" id="undo" data-on="paid">Undo</button><button class="btn btn--g" id="explain" aria-expanded="false" aria-controls="why">Explain</button></div>
     </div>
     <div class="ui__r">
-      <div class="cap30"><p>Discounts captured · 30 days</p><strong id="cap30">21.400 €</strong><div class="bars" id="bars" aria-hidden="true"></div><p class="bars__x"><span>21 Sep</span><span>Today</span></p></div>
+      <div class="cap30"><p>Discounts captured · 30 days</p><strong id="cap30">21.400 €</strong><p class="cap30__d" data-on="ask">+8.400 € vs prior 30 days · avg 2,3%</p><p class="cap30__d" data-on="paid">+970 € today · +9.370 € vs prior 30 days</p><div class="bars" id="bars" aria-hidden="true"></div><p class="bars__x"><span>21 Sep</span><span>Today</span></p></div>
       <p class="ui__h">Doing for you</p>
-      <ul class="todo"><li id="tAcme"><b>Acme Corp.</b><span>INV-001</span><i>47.530 €</i><em data-on="ask">In talks</em><em data-on="paid" class="ok">Paid</em></li><li><b>Apex Office Co.</b><span>INV-8822</span><i>4.200 €</i><em class="ok">Paid</em></li><li><b>Brightline Retail</b><span>Asking their agent for a date</span><i>42.800 €</i><em>In talks</em></li></ul>
+      <ul class="todo"><li id="tAcme"><b>Acme Corp.</b><span>INV-001<em data-on="paid" class="add"> · Paid early</em></span><i>47.530 €</i><em data-on="ask">In talks</em><em data-on="paid" class="ok">Paid</em></li><li><b>Apex Office Co.</b><span>INV-8822 · Due today</span><i>4.200 €</i><em class="ok">Paid</em></li><li><b>Brightline Retail</b><span>Asking their agent for a date</span><i>42.800 €</i><em>In talks</em></li></ul>
       <p class="ui__h">Escalated to CFO</p>
-      <ul class="todo"><li><b>TechFlow Systems</b><span>Above your limit</span><i>87.500 €</i><em class="no">Needs you</em></li></ul>
+      <ul class="todo"><li><b>TechFlow Systems</b><span>INV-8823 · Due 6 Nov</span><i>87.500 €</i><em class="no">Above your limit</em></li></ul>
     </div>
   </div>
 </div></section>
@@ -60,13 +60,15 @@
 
 <section class="s s-neg" id="negotiate" data-s="neg"><div class="stage">
   <div class="cap"><h3 class="h2">We negotiate</h3><p class="lead"><b>Cash on your terms.</b> Agents settle invoice terms directly with the other company, capturing millions in early payment discounts.</p></div>
-  <dl class="deal"><div class="deal__a"><dt id="dealT">Deal at</dt><dd id="dealP">2,0%</dd></div><div><dt>Total</dt><dd id="dealE">47.530 €</dd></div><div><dt>You save</dt><dd id="dealS">970 €</dd></div><div><dt>Paid on</dt><dd id="dealD">day 7</dd></div></dl>
+  <dl class="deal"><div class="deal__a"><dt id="dealT">Deal at</dt><dd id="dealP">2,0%</dd></div><div><dt>Total</dt><dd id="dealE">47.530 €</dd></div><div><dt>You save</dt><dd id="dealS">970 €</dd></div><div><dt>Pay by</dt><dd id="dealD">20 Oct</dd></div></dl>
+  <p class="say" id="talkA"><span><b>Your agent</b>Day 7, for 2% off?</span></p><p class="say say--ok" id="talkB"><span><b>Acme Corp.’s agent</b>Agreed. 2% off, paid on day 7.</span></p>
   <p class="horn horn--l">Your target 3%</p><p class="horn horn--r">Acme offers 0%</p>
 </div></section>
 
 <section class="s s-fore" id="forecast" data-s="fore" data-pin="1000"><div class="stage">
   <div class="cap"><h3 class="h2">We forecast</h3><p class="lead"><b>Real-time visibility 24/7.</b> See cash before it moves. Know what suppliers will invoice and when customers will pay.</p></div>
   <dl class="tally"><div><dt>Expected in</dt><dd id="fIn">139.600 €</dd></div><div><dt>Due out</dt><dd id="fOut">91.460 €</dd></div><div><dt>Range</dt><dd id="fR">±38.000 €</dd></div></dl>
+  <p class="say say--ok" id="sayIn"><span><b>Brightline’s agent</b>Paying 42.800 € on Friday.</span></p><p class="say" id="sayOut"><span><b>Apex’s agent</b>Invoicing 4.200 € on 2 Nov.</span></p>
   <p class="tag" id="day" hidden></p>
 </div></section>
 
@@ -74,6 +76,7 @@
   <div class="cap"><h3 class="h2">You steer</h3><p class="lead"><b>Your working capital, your call.</b> Capture the discount when there’s room, hold it when the business needs it more.</p>
     <div class="call" role="group" aria-label="TechFlow, 1,5% off"><p>TechFlow · 1,5% off</p><button class="btn btn--g" data-side="-1" aria-pressed="false">Pay early</button><button class="btn btn--g" data-side="1" aria-pressed="false">Hold to 6 Nov</button></div>
     <dl class="deal deal--2"><div class="deal__a"><dt>Cash floor</dt><dd id="floor">105.000 €</dd></div><div><dt>You save</dt><dd id="sSave">0 €</dd></div></dl></div>
+  <p class="say say--you" id="sayYou"><span>Keep 130.000 € on hand.</span></p><p class="say say--late" id="sayAg"><span><b>Your agent</b>Taking Acme’s 2%. TechFlow waits.</span></p>
 </div></section>
 
 <section class="s s-integ" id="integrations" data-s="integ"><div class="stage">
@@ -85,6 +88,7 @@
 
 <section class="s s-proof" data-s="proof"><div class="stage">
   <blockquote><p class="h2">“The agents close exceptions overnight that used to sit in inboxes for two weeks.”</p><cite>Head of Shared Services at a steel producer in Europe</cite></blockquote>
+  <p class="trust">Already trusted by 3,000+ accounts</p>
   <ul class="sr"><li>86% touchless (from 34%)</li><li>€1.6M in discounts</li><li>11 to 2 days cycle time</li></ul>
 </div></section>
 

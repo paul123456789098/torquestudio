@@ -14,6 +14,6 @@ async def main():
             if os.environ.get('PRE'): await pg.evaluate(os.environ['PRE'])
             await pg.evaluate(f'__settle({y},{n})'); 
             if js: print(await pg.evaluate(js))
-            await pg.screenshot(path=f'{out}{i:02d}.jpg',type='jpeg',quality=90,timeout=280000)
+            await pg.evaluate('new Promise(r=>{const t=performance.now();const f=()=>performance.now()-t<800?requestAnimationFrame(f):r();f()})'); await pg.screenshot(path=f'{out}{i:02d}.jpg',type='jpeg',quality=90,timeout=280000)
         print('errs',errs[:5]); await b.close()
 asyncio.run(main())

@@ -131,7 +131,7 @@ export function stepBodies(dt){
   const b=body; let busy=false; b.arc.on=coin.own==='arc'; b.lev.on=true; b.fin.on=coin.own==='fin';
   const sub=Math.ceil(dt/.008),h=dt/sub;
   for(let k=0;k<sub;k++){
-    if(b.arc.on&&!b.arc.held){const a=b.arc; a.v+=(-15.5*Math.sin(a.ph)-a.v*.62)*h; a.ph+=a.v*h; if(a.ph>1.22){a.ph=1.22;a.v*=-.3} if(a.ph<-.88){a.ph=-.88;a.v*=-.3}}
+    if(b.arc.on&&!b.arc.held){const a=b.arc; a.v+=(-15.5*Math.sin(a.ph)-a.v*.9)*h; a.ph+=a.v*h; if(a.ph>1.22){a.ph=1.22;a.v*=-.3} if(a.ph<-.88){a.ph=-.88;a.v*=-.3}}
     if(coin.own==='lev'&&!b.lev.held){const l=b.lev,go=l.side||0; const tgt=go*262; l.v+=((tgt-l.x)*9-l.v*3.6)*h; l.x+=l.v*h;}
     if(b.fin.on&&!b.fin.held){const f=b.fin; f.v+=(-f.x*7.5-f.v*2.1)*h; f.x+=f.v*h;}
   }
