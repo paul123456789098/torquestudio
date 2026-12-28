@@ -1,24 +1,33 @@
-import math, numpy as np, bpy
+import math, os, numpy as np, bpy
 from lib import *
-RI,TR,SP=.42,.80,.52
+RI,TR,SP=.42,.80,.52; BZ=.665+.165*math.sin(math.radians(80))+.004*math.cos(math.radians(80))
 def build(s):
     rg=np.random.default_rng(5)
     # ---------------------------------------------------------------- materials
-    def plastic(name,base,faded,rough=.4,grain=1,dirt=1.0):
-        m=M(name); v=m.inst(); r1,r2,r3=m.sep(v); o=m.co(); p=m.pos(); n=m.nor(); nx,ny,nz=m.sep(n); ox,oy,oz=m.sep(o)
+    def plastic(name,base,faded,rough=.4,grain=1,dirt=1.0,run=(95,95,2.6),pan=False):
+        m=M(name); v=m.inst(); r1,r2,r3=m.sep(v); o=m.co(); n=m.nor(); nx,ny,nz=m.sep(n); ox,oy,oz=m.sep(o)
         sh=m.vadd(o,m.scl(v,(31,17,53)))
-        big=m.noise(sh,5,5,.6); fine=m.noise(sh,60,4,.65)
-        fade=m.math('ADD',m.mul(m.pw(r1,2.2),.55),m.mul(m.rng(big,.42,.72),.28),clamp=True)
-        c=m.mix(fade,base,faded); c=m.mix(m.mul(m.rng(r2,.0,1),.22),c,tuple(x*.55 for x in base))
-        # dust lies on what looks up, water leaves streaks on what stands
-        up=m.rng(nz,.25,.95,0,1,True); du=m.math('MULTIPLY',up,m.rng(m.noise(sh,9,6,.7),.35,.75),clamp=True); st=m.noise(m.scl(sh,(38,38,2.2)),1,5,.6); str_=m.mul(m.rng(st,.52,.78),m.sub(1,up))
-        dm=m.math('MULTIPLY',m.add(m.mul(du,.62),m.mul(str_,.20)),m.mul(dirt,m.rng(r3,0,1,.45,1.15)),clamp=True)
-        c=m.mix(dm,c,(.30,.255,.205))
-        scr=m.rng(m.voro(m.scl(sh,(14,90,14)),1,'DISTANCE_TO_EDGE'),0,.012,1,0); c=m.mix(m.mul(scr,.10),c,(.4,.42,.46))
-        ro=m.math('ADD',m.rng(m.add(m.mul(big,.6),m.mul(fine,.4)),.3,.7,rough-.12,rough+.16),m.mul(dm,.35),clamp=True)
-        h=m.add(m.mul(m.noise(sh,900*grain,2,.5),.5),m.mul(m.noise(sh,34,3,.5),2.2))
-        m.pbr(Base_Color=c,Roughness=ro,Specular_IOR_Level=.45,Normal=m.bump(h,.00022,.9)); return m.m
-    navy=plastic('navy',(.0075,.022,.083),(.050,.092,.205)); navyU=plastic('navyU',(.0085,.025,.092),(.055,.10,.215),.36)
+        big=m.noise(sh,4.5,4,.55); mid=m.noise(sh,21,5,.62); fine=m.noise(sh,210,3,.62)
+        fade=m.math('ADD',m.mul(m.pw(r1,2.2),.55),m.mul(m.rng(big,.40,.74),.20),clamp=True)
+        c=m.mix(fade,base,faded); c=m.mix(m.mul(r2,.22),c,tuple(x*.55 for x in base))
+        # old rain: every drop has dried into a small ring of dust
+        def drops(scale,off,th):
+            x=m.n('TexVoronoi',{'Vector':m.vadd(sh,off),'Scale':scale,'Randomness':1}); d=x.outputs['Distance']; cr,cg,cb=m.sep(x.outputs['Color']); rad=m.rng(cr,0,1,.10,.33); ring=m.math('SUBTRACT',1,m.math('DIVIDE',m.math('ABSOLUTE',m.sub(d,rad)),.050),clamp=True)
+            return m.mul(m.math('GREATER_THAN',cg,th),m.add(m.mul(ring,.80),m.mul(m.math('LESS_THAN',d,rad),m.mul(cb,.26))))
+        up=m.rng(nz,-.35,.55,.18,1,True); dr=m.mul(m.math('MAXIMUM',drops(58,(0,0,0),.55),drops(104,(5,3,1),.66)),m.mul(up,m.rng(big,.34,.62,.25,1)))
+        speck=m.mul(m.rng(fine,.56,.74),m.rng(mid,.38,.66,.10,1)); st=m.noise(m.scl(sh,run),1,4,.6); str_=m.mul(m.rng(st,.55,.76),m.rng(mid,.36,.64)); gr=0.
+        if pan:
+            # dirt stays along the inner edge of the recess, the rim is rubbed pale
+            q=m.math('MAXIMUM',m.sub(m.math('ABSOLUTE',ox),.156),m.sub(m.math('ABSOLUTE',m.add(oy,.195)),.136)); gr=m.mul(m.rng(m.math('ABSOLUTE',m.add(q,.003)),.0,.0075,1,0,True),m.rng(m.noise(sh,15,5,.7),.47,.68)); e=m.math('MAXIMUM',m.sub(m.math('ABSOLUTE',ox),.218),m.sub(m.math('ABSOLUTE',m.add(oy,.195)),.2075)); c=m.mix(m.mul(m.rng(e,-.004,.006),m.rng(m.noise(sh,30,4,.7),.42,.66,0,.55)),c,tuple(x*1.25 for x in faded))
+        dm=m.math('MULTIPLY',m.add(m.add(m.mul(dr,.55),m.mul(speck,.50)),m.add(m.mul(str_,.20),m.mul(gr,.34))),m.mul(dirt,m.rng(r3,0,1,.45,1.15)),clamp=True)
+        c=m.mix(dm,c,(.29,.262,.225))
+        # keys, zips and shoes: hairlines in every direction
+        def hair(a,k,off): r=m.n('VectorRotate',{'Vector':m.vadd(sh,off),'Axis':(0,0,1) if pan else (0,1,0),'Angle':a}).outputs[0]; return m.rng(m.noise(m.scl(r,k),1,1,.4),.735,.765)
+        hr=m.math('MAXIMUM',m.math('MAXIMUM',hair(.5,(760,9,760),(0,0,0)),hair(-.9,(820,7,820),(3,1,2))),hair(1.7,(700,11,700),(7,5,1))); hr=m.mul(hr,m.rng(m.noise(sh,11,3,.6),.44,.62)); c=m.mix(m.mul(hr,.42),c,(.24,.29,.38))
+        ro=m.math('ADD',m.rng(m.add(m.mul(big,.6),m.mul(mid,.4)),.3,.7,rough-.12,rough+.10),m.add(m.mul(dm,.42),m.mul(hr,.16)),clamp=True)
+        h=m.add(m.add(m.mul(m.noise(sh,900*grain,2,.5),.5),m.mul(m.noise(sh,34,3,.5),1.9)),m.mul(hr,-.8))
+        m.pbr(Base_Color=c,Roughness=ro,Specular_IOR_Level=.5,Normal=m.bump(h,.00022,.9)); return m.m
+    navy=plastic('navy',(.0075,.022,.083),(.050,.092,.205)); navyU=plastic('navyU',(.0085,.025,.092),(.055,.10,.215),.36,run=(95,2.6,95),pan=True)
     def vinyl():
         m=M('coral'); v=m.inst(); r1,r2,r3=m.sep(v); o=m.co(); sh=m.vadd(o,m.scl(v,(13,7,29))); big=m.noise(sh,6,5,.6)
         c=m.mix(m.mul(m.pw(r1,1.6),.6),(.80,.112,.062),(.86,.235,.155)); c=m.mix(m.rng(big,.45,.8,0,.35),c,(.50,.075,.045)); c=m.mix(m.rng(m.noise(m.scl(sh,(30,30,3)),1,5,.6),.55,.85,0,.22),c,(.34,.22,.17))
@@ -52,7 +61,8 @@ def build(s):
         q=max(0,1-abs(x/.178)**5)*max(0,1-abs((y+.018)/.150)**5); return fb(x,y)+.004+.019*q**.6-.007*sum(math.exp(-((y+.018-k)/.0065)**2) for k in(-.05,.05))
     pad=shell('pad',rrect(.352,.296,.055,18)+np.array([0,-.018]),fpad,14,(.005,.012),.003,coral,back=False)
     badge=shell('badge',rrect(.058,.030,.0149,8)+np.array([0,.165]),lambda x,y:fb(x,y)+.0035,3,(.001,.003),.001,None,back=False)
-    mb=M('badge'); oo=mb.co(); bx,by,bz=mb.sep(oo); dg=mb.mul(mb.rng(mb.math('ABSOLUTE',mb.sub(by,.165)),.008,.0075),mb.rng(mb.noise(mb.vadd(mb.scl(oo,(150,60,1)),mb.scl(mb.inst(),(90,90,0))),1,1),.50,.51)); dg=mb.mul(dg,mb.rng(mb.math('ABSOLUTE',bx),.018,.0175)); mb.pbr(Base_Color=mb.mix(dg,(.62,.62,.58),(.02,.03,.07)),Roughness=.35); badge.data.materials.append(mb.m)
+    mb=M('badge'); oo=mb.co(); bx,by,bz=mb.sep(oo); wx=mb.sep(mb.pos())[0]; no=mb.math('FLOORED_MODULO',mb.math('FLOOR',mb.math('DIVIDE',mb.add(wx,41.45+SP/2),SP)),30); cu=mb.math('FLOORED_MODULO',no,6); cv_=mb.math('FLOOR',mb.math('DIVIDE',no,6)); lx=mb.math('ADD',mb.math('DIVIDE',bx,.058),.5); ly=mb.math('ADD',mb.math('DIVIDE',mb.sub(bz,BZ),.030),.5)
+    im_=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'num.png')); im_.colorspace_settings.name='Non-Color'; tx_=mb.n('TexImage',{'Vector':mb.com(mb.math('DIVIDE',mb.add(cu,lx),6),mb.math('DIVIDE',mb.add(mb.sub(4,cv_),ly),5),0)},image=im_,extension='CLIP'); dg=mb.sep(tx_.outputs[0])[0]; wn=mb.noise(oo,160,4,.65); dg=mb.mul(dg,mb.rng(wn,.36,.46,.35,1)); mb.pbr(Base_Color=mb.mix(mb.mul(dg,.94),mb.mix(mb.rng(wn,.45,.75,0,.5),(.60,.60,.56),(.36,.33,.28)),(.012,.018,.045)),Roughness=.38,Normal=mb.bump(mb.noise(oo,60,3,.5),.0004,.5)); badge.data.materials.append(mb.m)
     for q in (back,pad,badge): q.rotation_euler=(math.radians(80),0,0); q.location=(0,.065,.665)
     bpy.context.view_layer.update()
     arms=[box('arm',(.007,.115,.105),(sx*.242,.035,.445),.003,2,black) for sx in(-1,1)]+[box('foot',(.03,.07,.30),(sx*.242,.085,.30),.004,2,black) for sx in(-1,1)]+[box('br',(.05,.012,.16),(sx*.12,.100,.52),.003,2,black) for sx in(-1,1)]

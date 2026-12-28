@@ -40,11 +40,15 @@ def _curve(l): t=np.clip((l+8.6)/14.2,0,1); return np.clip(t**2.35*(3.02-2.02*t*
 _c=_curve(_l).astype('f')
 def curve(x): l=np.log2(np.maximum(x,1e-5)/.18); i=np.clip((l+14)*(8192/20.),0,8191); j=i.astype('i4'); f=i-j; return _c[j]*(1-f)+_c[j+1]*f
 M_=np.array([[.86,.10,.04],[.07,.86,.07],[.03,.10,.87]],'f')
-def film(x,ev=0,vig=.32,bloom=1.,hal=1.,sat=1.06,wb=(1,1,1),dim=0):
+def film(x,ev=0,vig=.32,bloom=1.,hal=1.,sat=1.06,wb=(1,1,1),dim=0,tail=0.):
     h,w=x.shape[:2]; x=x*(2**ev)*np.array(wb,'f'); k=w/3024
     yy=(np.arange(h,dtype='f')+.5)/h-.5; xx=(np.arange(w,dtype='f')+.5)/w-.5; r2=np.clip(xx[None]**2*3.3+yy[:,None]**2,0,1); x=x*(1-vig*r2**1.1*1.5)[...,None]
     br=np.minimum(np.maximum(x-1.1,0),26)
     if br.max()>0: x=x+bloom*(.10*G(br,9*k)+.055*G(br,38*k)+.03*G(br,150*k))+hal*G(br.max(2),15*k)[...,None]*np.array([.085,.018,.004],'f')
+    if tail>0:
+        # lamps in the frame: their light runs over the whole glass and has no edge
+        b2=np.minimum(np.maximum(x-5,0),60)
+        if b2.max()>0: x=x+tail*(.050*G(b2,75*k)+.030*G(b2,260*k)+.020*G(b2,620*k)+.014*G(b2,1500*k))
     y=curve(x@M_.T); L=(y@np.array([.27,.67,.06],'f'))[...,None]; y=L+(y-L)*sat; return np.clip(y+np.array([-.010,-.002,.016],'f')*(1-L)**3+np.array([.012,.003,-.012],'f')*L**2,0,1)
 def u8(y,seed=0):
     # half a level of noise before rounding, so skies do not band

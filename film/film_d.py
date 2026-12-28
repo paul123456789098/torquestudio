@@ -71,7 +71,7 @@ LIST=[int(q) for q in P['f'].split(',')] if ',' in P['f'] else list(range(*map(i
 for f in LIST:
     t=time.time()
     if f>=10**6 or t>float(os.environ.get('TX_LIMIT','9e18')) or os.path.exists(f"{P['out']}_{f:04d}.exr") and 'TX_LIMIT' in os.environ: continue
-    s.frame_set(f); a0,a1=rain_at(f),rain_at(f+1); j=np.linalg.norm(a1-a0,axis=1)>1.2; a1[j]=a0[j]; feed(RAIN,f,p0=a0,p1=a1); bc0,bc1=np.array([ball_x(f),BY,.1085]),np.array([ball_x(f+1),BY,.1085]); (q0,z0),(q1,z1)=spray_at(rclock(f),bc0),spray_at(rclock(f)+(rclock(f+1)-rclock(f))*.999,bc1); q1=np.where((np.linalg.norm(q1-q0,axis=1)>.25)[:,None],q0,q1); SPR.data.attributes['scl'].data.foreach_set('value',z0.astype('f')); feed(SPR,f,p0=q0,p1=q1); CR.data.vertices.foreach_set('co',crowns_at(rclock(f),bc0).astype('f').ravel()); CR.data.update(); CR.update_tag()
+    s.frame_set(f); a0,a1=rain_at(f),rain_at(f+1); j=np.linalg.norm(a1-a0,axis=1)>1.2; a1[j]=a0[j]; short=np.linalg.norm(a1-a0,axis=1)<.050; a1[short]=a0[short]+VEL/np.linalg.norm(VEL)*.050; feed(RAIN,f,p0=a0,p1=a1); bc0,bc1=np.array([ball_x(f),BY,.1085]),np.array([ball_x(f+1),BY,.1085]); (q0,z0),(q1,z1)=spray_at(rclock(f),bc0),spray_at(rclock(f)+(rclock(f+1)-rclock(f))*.999,bc1); q1=np.where((np.linalg.norm(q1-q0,axis=1)>.25)[:,None],q0,q1); SPR.data.attributes['scl'].data.foreach_set('value',z0.astype('f')); feed(SPR,f,p0=q0,p1=q1); CR.data.vertices.foreach_set('co',crowns_at(rclock(f),bc0).astype('f').ravel()); CR.data.update(); CR.update_tag()
     for (l,e),k in zip(lamps,light_at(f)):
         gn=1. if l.location.x>0 else .10; l.data.energy=(150000 if l.location.y>0 else 70000)*gn*k+.01
         if e: e.inputs['Strength'].default_value=900*k+.02

@@ -55,12 +55,12 @@ void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.00
 `;
 // ------------------------------------------------------------ one head of lamps against the first light
 const LAMPS=HEAD+`
-uniform sampler2D am,on;uniform vec3 lp[45];uniform float wa,wl;
+uniform sampler2D am,on;uniform vec3 lp[45];uniform vec3 wa;uniform float wl;
 void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.0004),vec2(.9996));float b=1e9,s=0.,b2=1e9,s2=0.;for(int i=0;i<45;i++){vec2 e=(uv-lp[i].xy)*vec2(as,1.);float r=dot(e,e);if(r<b){b2=b;s2=s;b=r;s=lp[i].z;}else if(r<b2){b2=r;s2=lp[i].z;}}
  float w=clamp(.5+(sqrt(b2)-sqrt(b))*22.,0.,1.);vec3 x=L(am,uv)*wa+L(on,uv)*mix(s2,s,w)*wl;o=out4(x,uv);}
 `;
 // light spilling over the lens: bright parts only, small, blurred twice
-const GLOWL='in vec2 q;out vec4 o;uniform vec3 lp[45];uniform vec4 vm;uniform float as;void main(){vec2 u=vm.xy+q*vm.zw;vec3 c=vec3(0);for(int i=0;i<45;i++){if(lp[i].z<.004)continue;vec2 e=(u-vec2(lp[i].x,1.-lp[i].y))*vec2(as,1.);float r=dot(e,e);c+=lp[i].z*(vec3(1.,.90,.74)*(.60*exp(-r*2600.)+.085*exp(-r*170.)+.020*exp(-r*22.)));}o=vec4(c,1);}';
+const GLOWL='in vec2 q;out vec4 o;uniform vec3 lp[45];uniform vec4 vm;uniform float as;void main(){vec2 u=vm.xy+q*vm.zw;vec3 c=vec3(0);for(int i=0;i<45;i++){if(lp[i].z<.004)continue;vec2 e=(u-vec2(lp[i].x,1.-lp[i].y))*vec2(as,1.);float r=dot(e,e);c+=lp[i].z*(vec3(1.,.90,.74)*(.75*exp(-r*2200.)+.190*exp(-r*260.)+.030*exp(-r*34.)+.006*exp(-r*5.)));}o=vec4(c,1);}';
 // a small still that stands in until the scene itself has arrived
 const BLIT=TONE+'in vec2 q;out vec4 o;uniform sampler2D pic;uniform vec4 uvr;void main(){vec2 u=uvr.xy+vec2(q.x,1.-q.y)*uvr.zw;o=vec4(grain(texture(pic,u).rgb,gl_FragCoord.xy),1.);}';
 let P={};export const build=()=>{P={blit:prog(BLIT),stand:prog(STAND),ground:prog(GROUND),led:prog(LED),lamps:prog(LAMPS),glow:prog(GLOWL)};return P;};export const progs=()=>P;

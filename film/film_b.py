@@ -1,6 +1,6 @@
 # reel B: up from the seats, the stand counts, the balls pour, one seat stays
 from bowl import *; from anim import *; import seattext, balls, time
-P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1))
+P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1))
 for a in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []:
     k,v=a.split('=',1); P[k]=v if isinstance(P[k],str) else eval(v)
 s=reset(); K=kit.build(s)
@@ -84,7 +84,7 @@ sky_image(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sky_sunset.ex
 CB=ballsrc(balls.R,chrome()); BL=scatter_live('ballslive',CB,NB); CB2=ballsrc(balls.R,CB.data.materials[0]); HB=scatter_live('heroballs',CB2,HN*HK) 
 cam=camera((0,0,10),(0,50,10),30,36,20,2.8); setup(P['W'],P['H'],P['spp'],P['out'],P['pct'],P['exr'],bounces=6,mblur=.5 if P['mb'] else None,thr=P['thr']); mist(.5,206)
 s.render.use_persistent_data=bool(P['pers'])
-if tuple(P['bx'])!=(0,1): s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=P['bx']; s.render.border_min_y=0; s.render.border_max_y=1
+if tuple(P['bx'])!=(0,1) or tuple(P['by'])!=(0,1): s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=P['bx']; s.render.border_min_y,s.render.border_max_y=P['by']
 LIST=[int(q) for q in P['f'].split(',')] if ',' in P['f'] else list(range(*map(int,P['f'].split(':'))))
 CP=np.array([path(KEYS,q)[0] for q in range(286,400,2)]); BP=np.array([balls_at(q) for q in range(286,400,2)]); near=np.linalg.norm(BP-CP[:,None],axis=2).min(0); KILL=near<1.05; BPF[:,KILL]=[0,0,-60]; print('near the lens',KILL.sum(),'closest left',np.sort(near[~KILL])[:6].round(2),flush=True)
 if P['mb']:
