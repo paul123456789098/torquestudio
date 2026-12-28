@@ -31,7 +31,7 @@ main{position:relative;z-index:1}
 #rubber .t1{left:var(--m);top:calc(44px + (100% - 44px)*.47 + min(29vw,480px)*.0 + 232px)}
 #foam{height:118.6vw}
 #foam h2{position:absolute;right:var(--m);top:7vw;width:12em;text-align:right;font-weight:800;font-stretch:88%;font-size:3.95vw;line-height:1;letter-spacing:-.025em}
-#foam .h{position:absolute;transform:translate(-50%,-100%);font-size:2vw;font-weight:300;font-stretch:80%;color:#8f887c;white-space:nowrap}
+#foam .h{position:absolute;left:-400px;top:200px;transform:translate(-50%,-100%);font-size:2vw;font-weight:300;font-stretch:80%;color:#8f887c;white-space:nowrap}
 #foam .h.on{font-weight:800;font-stretch:100%;color:var(--bone)}
 #foam p{position:absolute;top:95.1vw;width:22em;color:#1c1813;font-size:max(15px,1.22vw);font-weight:480}
 #foam .t1{left:16vw}#foam .t2{right:16vw}
@@ -53,11 +53,11 @@ main{position:relative;z-index:1}
 #mesh .t1{left:var(--m)}#mesh .t2{left:calc(var(--m) + 390px + 20px)}
 #air{height:3600px}
 #air h2{position:absolute;left:var(--m);top:230px;font-weight:300;font-stretch:78%;font-size:5.6vw;line-height:.98;letter-spacing:-.02em;width:10.4em}
-#air article{position:absolute;left:var(--m);width:300px;transform:translateY(-50%)}
+#air article{position:absolute;top:1200px;left:var(--m);width:300px;transform:translateY(-50%)}
 #air article b{display:block;font-size:7.4vw;line-height:.86;letter-spacing:-.04em;font-variation-settings:"wght" calc(200 + var(--g)*16.6),"wdth" calc(78 + var(--g)*1.1)}
 #air h3{font-size:21px;font-weight:700;margin-top:14px}
 #air article p{color:#a9b3c6;margin-top:3px;max-width:15em}
-.sum{position:absolute;left:var(--m);right:var(--m);display:flex;align-items:flex-end;justify-content:space-between}
+.sum{position:absolute;top:2600px;left:var(--m);right:var(--m);display:flex;align-items:flex-end;justify-content:space-between}
 .sum span{font-weight:900;font-stretch:125%;font-size:19vw;line-height:.76;letter-spacing:-.06em}
 .sum p{width:13em;font-size:20px;padding-bottom:6px;color:#cfd6e4}
 #s-prints{height:calc(100vh + 1500px);margin-top:-34px;margin-bottom:-34px;color:#17130f;z-index:2}
@@ -66,8 +66,11 @@ main{position:relative;z-index:1}
 #v-prints .p2{left:var(--m)}#v-prints .p3{right:var(--m);width:17em;visibility:hidden}.all .p3{visibility:visible!important}
 #v-prints .mine{color:#c02f04}
 #release{height:max(940px,122vh)}
-#release h2{position:absolute;left:var(--m);top:130px;font-weight:800;font-stretch:88%;font-size:min(5.6vw,10.6vh);line-height:.95;letter-spacing:-.03em;width:5.6em;z-index:1}
-#release .note{position:absolute;left:var(--m);top:calc(130px + min(16vw,30.2vh) + 26px);width:15em;color:#cfc8bb;font-size:18px}
+#reserve{position:absolute;left:0;bottom:100vh}
+.say{position:absolute;left:var(--m);top:130px;height:calc(100% - 100vh + min(16vw,30.2vh) + 65px);z-index:1}
+.say>div{position:sticky;top:92px}
+#release h2{font-weight:800;font-stretch:88%;font-size:min(5.6vw,10.6vh);line-height:.95;letter-spacing:-.03em;width:5.6em}
+#release .note{margin-top:26px;width:15em;color:#cfc8bb;font-size:18px}
 .label{position:absolute;left:0;top:0;width:1085px;height:280px;transform-origin:0 0;color:#16120e;display:grid;grid-template-columns:262px 1fr 268px;gap:30px;padding:26px 32px;align-items:center;will-change:transform}
 .label fieldset{border:0;min-width:0}
 .label .c1{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between}
@@ -90,7 +93,7 @@ main{position:relative;z-index:1}
 .tq p{width:20em;color:#cfc8bb;font-size:19px;margin:6px 0 26px}
 #trail{position:absolute;left:0;top:0;width:var(--m);height:0;z-index:3;pointer-events:none}
 #trail i{position:absolute;width:16px;height:37px;background:var(--bone);opacity:.8;-webkit-mask:var(--print) center/100% 100% no-repeat;mask:var(--print) center/100% 100% no-repeat}
-#steps{position:fixed;z-index:4;left:calc(var(--m)/2);bottom:26px;transform-origin:0 100%;transform:rotate(-90deg) translateY(50%);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;color:var(--bone);line-height:1}
+#steps{position:fixed;z-index:4;left:calc(100% - var(--m)/2);bottom:26px;transform-origin:0 100%;transform:rotate(-90deg) translateY(50%);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;color:var(--bone);line-height:1}
 .ink #steps,#trail i.ink{color:#17120d}#trail i.ink{background:#17120d}
 /* low windows */
 @media (max-height:740px) and (min-width:821px){.split span{top:16.4vh}.lead{top:calc(16.4vh + min(11.1vw,21.4vh) + 14px);font-size:16px}}
@@ -106,7 +109,7 @@ main{position:relative;z-index:1}
 #mesh p{width:auto;left:var(--m)!important;right:var(--m);font-size:16px;padding:14px 18px}#mesh .t1{bottom:380px}#mesh .t2{bottom:262px}
 #air h2{font-size:44px;width:auto;right:var(--m);top:230px}#air article{width:150px}#air article b{font-size:46px}#air h3{font-size:17px;margin-top:8px}#air article p{font-size:14px}.sum{display:block}.sum span{font-size:27vw}.sum p{margin-top:26px;width:auto}
 #v-prints h2{font-size:44px;top:70px}#v-prints p{width:auto;right:var(--m);font-size:15px}#v-prints .p2{bottom:110px}#v-prints .p3{left:var(--m);bottom:44px;width:auto}
-#release{height:auto;min-height:0;padding-bottom:60px;display:flex;flex-direction:column}#release h2{position:static;width:auto;font-size:44px;margin:110px var(--m) 0}#release .note{position:static;width:auto;margin:16px var(--m) 0;font-size:16px}
+#release{height:auto;min-height:0;padding-bottom:60px;display:flex;flex-direction:column}#reserve{bottom:auto;top:0}.say,.say>div{position:static;height:auto}#release h2{width:auto;font-size:44px;margin:110px var(--m) 0}#release .note{width:auto;margin:16px var(--m) 0;font-size:16px}
 .label{position:static;transform:none!important;visibility:visible!important;width:auto;height:auto;margin:min(118vw,560px) var(--m) 0;background:#d8d0c0;border-radius:6px;grid-template-columns:1fr;gap:20px;padding:22px}.label .wt{margin-top:18px;font-size:54px}.label .pr{font-size:54px}.sz button{height:56px;font-size:21px}.label input{height:54px;font-size:18px}.label button[type=submit]{height:56px;font-size:19px}
 #end{height:auto;min-height:100vh}.tq{display:block}.tq h2{font-size:44px;width:auto}.tq p{width:auto;margin:20px 0 24px}
 }

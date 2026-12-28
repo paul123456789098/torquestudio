@@ -27,7 +27,7 @@ async def main():
         await pg.mouse.move(420,600); await pg.wait_for_timeout(1500); print('dent under pointer', await ev('Math.max(...UMBRA.views[0].hh).toFixed(1)'))
         # menu
         for a in ['rubber','foam','carbon','mesh','release']:
-            await ev('scrollTo(0,0)'); await settle(); await pg.click(f'nav a[href="#{a}"]'); await settle(1500); t=await ev(f"Math.round(document.querySelector('#{a}').getBoundingClientRect().top)"); print('menu',a,'top',t)
+            await ev('scrollTo(0,0)'); await settle(); await pg.click(f'nav a[href="#{"reserve" if a=="release" else a}"]'); await settle(1500); t=await ev(f"Math.round(document.querySelector('#{a}').getBoundingClientRect().top)"); print('menu',a,'top',t)
         await ev('scrollTo(0,0)'); await settle(); await pg.click('header .btn'); await settle(1500); print('reserve button -> release top', await ev("Math.round(document.querySelector('#release').getBoundingClientRect().top)"))
         # keys
         await ev('scrollTo(0,0)'); await settle(); await pg.keyboard.press('PageDown'); await settle(); a=await y(); await pg.keyboard.press('Space'); await settle(); c=await y(); await pg.keyboard.press('End'); await settle(1500); d=await y(); await pg.keyboard.press('Home'); await settle(1500); print('PageDown',a,'Space',c,'End',d,'Home',await y())
@@ -41,6 +41,9 @@ async def main():
         sy=await ev("document.querySelector('#s-cut').getBoundingClientRect().top+scrollY+300"); await ev(f'scrollTo(0,{sy})'); await settle(); a=await ev("document.querySelector('.tot').textContent"); await pg.mouse.move(800,400); await pg.mouse.down()
         for i in range(6): await pg.mouse.move(800+i*30,400); await pg.wait_for_timeout(250)
         await pg.mouse.up(); await settle(); print('cut', a,'->', await ev("document.querySelector('.tot').textContent"),'sum of layers', await ev("[...document.querySelectorAll('.lay b')].reduce((s,b)=>s+ +b.textContent,0).toFixed(1)"))
+        # the bow stays whole and changes sides when the blade passes the knot
+        ky=await ev("document.querySelector('#s-cut').getBoundingClientRect().top+scrollY")
+        for d in (700,760,700): await ev(f'scrollTo(0,{ky+d})'); await pg.wait_for_timeout(6000); print('bow at',d, await ev("(()=>{const v=UMBRA.views.find(v=>v.caps);return [v.x.toFixed(1),v.o,v.whole,v.C.position.x.toFixed(3),v.A.position.x.toFixed(3),v.B.position.x.toFixed(3)]})()"))
         # order form
         ry=await ev("document.querySelector('#release').getBoundingClientRect().top+scrollY+190"); await ev(f'scrollTo(0,{ry})'); await settle(); await pg.click('.sz button[value="40"]'); await pg.wait_for_timeout(1200); print('size 40', await ev("[document.querySelector('.wt').textContent,document.querySelector('.cv').textContent,document.querySelector('button[type=submit]').textContent,UMBRA.views.find(v=>v.choose).f.toFixed(3)]"))
         await pg.click('button[type=submit]'); print('empty email', await ev("[document.activeElement.id,document.querySelector('#em').placeholder]")); await pg.fill('#em','run@umbra.test'); await pg.click('button[type=submit]'); print('sent', await ev("[document.querySelector('button[type=submit]').textContent,document.querySelector('#em').placeholder]"))
