@@ -1,0 +1,27 @@
+import {Engine,T,S,AGX,COMMON,SHADOW,LIGHT,ENVD} from '../src/engine.js';
+const q=new URLSearchParams(location.search); const cv=document.querySelector('canvas'); const W=+q.get('w')||1200,H=+q.get('h')||656,D=+q.get('d')||1;
+const e=new Engine(cv,{keep:true,envSize:256}); e.size(W,H,D);
+const t0=performance.now(); const T0=(n,f)=>e.image(n,'/tex/'+f);
+await Promise.all([T0('foam','foam.avif'),T0('cell','cell.avif'),T0('rubber','rubber.avif'),T0('carbon','carbon.avif'),T0('mesh','mesh.avif'),T0('knit','knit.avif'),T0('lace','lace.avif'),e.image('zone','/tex/zone.webp',{nomip:true,noflip:true})]);
+{ const c=new OffscreenCanvas(1024,410),x=c.getContext('2d'); x.fillStyle='#000';x.fillRect(0,0,1024,410); x.fillStyle='#fff'; x.save(); x.translate(512,205); x.rotate(0); x.font='900 210px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('UMBRA',0,0); x.restore(); const t=new T.Texture(await createImageBitmap(c,{imageOrientation:'flipY'})); t.flipY=false; t.generateMipmaps=true; t.minFilter=T.LinearMipmapLinearFilter; t.anisotropy=8; t.needsUpdate=true; e.tex.print=t; }
+const b=await new Response((await fetch('/out/shoe.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const geo=await e.shoe(new Uint8Array(b));
+const KIND={lower:'FOAM',upper:'FOAM',insole:'INSOLE',trim:'TRIM',rubber:'RUBBER',plate:'CARBON',shell:'SHELL',tongue:'TONGUE',cagel:'TPU',cagem:'TPU',lace:'LACE',tab:'TAB'};
+const scene=new T.Scene(), shoe=new T.Group(); scene.add(shoe);
+const only=q.get('only'); for(const k in geo){ if(only&&!only.split(',').includes(k)) continue; const m=new T.Mesh(geo[k],e.mat({kind:KIND[k],uv1:!!geo[k].attributes.aUV,uv2:!!geo[k].attributes.aW})); m.frustumCulled=false; m.name=k; shoe.add(m); }
+// light
+S.uEnv.value=e.env({top:[.10,.115,.15],mid:[.018,.02,.028],low:[.006,.006,.008],panels:[
+ {p:[-3,-9,9],w:9,h:5,c:[5.2,5.1,5.0],soft:.3},{p:[2,0,12],w:14,h:3.4,c:[3.2,3.3,3.5],soft:.4},{p:[11,-5,2.0],w:2.2,h:7,c:[9,3.0,1.0],soft:.35},{p:[-9,7,3],w:2,h:8,c:[2.2,3.2,5.0],soft:.4},{p:[4,10,4],w:9,h:2.2,c:[2.0,2.2,2.6],soft:.4},{p:[9,6,.8],w:6,h:1.6,c:[6,1.7,.5],soft:.5}]}); S.uEnvB.value=S.uEnv.value; S.uEnvI.value=+(q.get('ei')||.85);
+S.uKeyDir.value.set(-.38,-.62,.72).normalize(); S.uKeyCol.value.set(4.3,4.15,3.95).multiplyScalar(+(q.get('k')||1)); S.uRimDir.value.set(.9,-.25,.05).normalize(); S.uRimCol.value.set(3.2,1.0,.32);
+const sm=e.shadowTarget(2048); const ctr=new T.Vector3(1.5,0,.6); scene.updateMatrixWorld(true); e.shadow(scene,sm,S.uKeyDir.value,ctr,2.3,.075,'S'); const st=e.shadowTarget(1024); e.shadow(scene,st,new T.Vector3(.05,.05,1).normalize(),ctr,2.3,.5,'T');
+const VV={side:[[1.52,-9,.78],[1.52,0,.66],20],q:[[5.6,-6.2,2.6],[1.55,0,.52],24],top:[[1.6,-1.2,9],[1.55,0,.3],20],macro:[[2.05,-3.0,.62],[1.72,-.42,.36],20],heel:[[-2.4,-4.6,1.7],[.55,-.1,.62],22],front:[[8.6,-1.2,1.9],[1.6,0,.55],22],under:[[4.2,-3.6,-4.8],[1.5,0,.2],26],lace:[[2.7,-2.2,2.7],[1.75,0,.98],24],mesh:[[2.0,-2.4,1.3],[1.55,-.4,.78],14],inside:[[-.9,-2.4,4.2],[.75,0,.75],22],q2:[[4.4,-5.2,1.35],[1.5,0,.6],28]};
+const [cp,ct,fov]=VV[q.get('v')||'side']; const cam=new T.PerspectiveCamera(fov,W/H,.05,80); cam.up.set(0,0,1); cam.position.set(...cp); cam.lookAt(...ct); cam.updateMatrixWorld();
+const obj=e.rt(e.W,e.H,{samples:4}); e.r.setRenderTarget(obj); e.r.setClearColor(0,0); e.r.clear(); e.r.render(scene,cam);
+// mirrored view for the floor
+const mir=cam.clone(); const R=new T.Matrix4().makeScale(1,1,-1); const refl=e.rt(e.W>>1,e.H>>1,{samples:0}); const g2=shoe.clone(); 
+shoe.matrixAutoUpdate=false; shoe.matrix.copy(R); shoe.updateMatrixWorld(true); e.r.setRenderTarget(refl); e.r.clear(); e.r.render(scene,cam); shoe.matrix.identity(); shoe.updateMatrixWorld(true);
+const comp=new T.RawShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:{...S,tO:{value:obj.texture},tR:{value:refl.texture},uInv:{value:new T.Matrix4().multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)},cameraPosition:{value:cam.position},uRes:{value:new T.Vector2(e.W,e.H)}},defines:{...ENVD(e.envSize),LOOKP:'1.18',LOOKS:'1.12'},vertexShader:`in vec3 position; out vec2 u; void main(){u=position.xy*.5+.5;gl_Position=vec4(position,1.);}`,fragmentShader:`${COMMON} uniform vec3 cameraPosition; uniform vec2 uRes; uniform mat4 uInv; uniform sampler2D tO,tR; in vec2 u; out vec4 o; ${SHADOW} ${LIGHT} ${AGX}
+void main(){ vec4 a=texture(tO,u); vec4 p=uInv*vec4(u*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-cameraPosition); vec3 bg=envS(normalize(d+vec3(0.,0.,.0)),.75)*.5+vec3(.0012,.0014,.002);
+ if(d.z<0.){ float t=-cameraPosition.z/d.z; vec3 P=cameraPosition+d*t; float k=exp(-sq(length(P.xy-vec2(1.5,0.))/9.)); float sk=pcss(uSD,uSM,uSP,P,vec3(0.,0.,1.),12,28); float sT=pcss(uTD,uTM,uTP,P,vec3(0.,0.,1.),12,32); vec3 n=vec3(0.,0.,1.),V=-d; float nv=max(dot(n,V),1e-3); float f=.05+.95*pow(1.-nv,5.);
+  vec3 alb=vec3(.012,.0125,.015); vec3 c=alb*(uKeyCol*uKeyDir.z*sk/PI+envD(n)*sT); vec4 r=vec4(0.); float ph=ign(gl_FragCoord.xy)*6.28; for(int i=0;i<16;i++){ r+=texture(tR,u+vogel(i,16.,ph)*vec2(.0045,.0065)); } r/=16.; vec3 er=envS(reflect(d,n),.22); c+=(r.rgb+er*(1.-r.a)*.9)*f*1.5; bg=mix(bg,c,k); }
+ vec3 c=a.rgb+bg*(1.-a.a); c=agx(c*1.05); o=vec4(srgb(c)+(ign(gl_FragCoord.xy)-.5)/255.,1.); }`});
+e.pass(comp,null,[0,0,e.W,e.H]); e.r.getContext().finish(); console.log('done',Math.round(performance.now()-t0),'ms',e.r.info.render.triangles); const err=e.r.getContext().getError(); if(err) console.log('GL',err); window.READY=1;
