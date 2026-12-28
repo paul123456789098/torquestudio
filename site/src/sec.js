@@ -2,7 +2,7 @@ import * as T from 'three';
 import { World } from './phys.js';
 import { Cords, Arms, PAL } from './parts.js';
 import { make } from './obj.js';
-import { peg, metal } from './kit.js';
+import { peg, pegMetal } from './kit.js';
 let BR;
 const Y1 = new T.Vector3(0, 1, 0), v1 = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion();
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -18,7 +18,7 @@ export class Sec {
   add(o, cast = true) { this.g.add(o); if (cast) this.c.st.cast(o); return o; }
   async load(L) { const o = await make(L.spec.load, this.lv || 0), s = L.spec.s || 1; o.scale.setScalar(s); this.objs.set(L, o); this.add(o); return o; }
   async loads() { await Promise.all(this.w.loads.filter(L => L.spec.load && !L.spec.own).map(L => this.load(L))); }
-  pin(x, y, z) { const m = new T.Mesh(peg(z), BR = BR || metal('#e2ad68', .22, 'pg')); m.position.set(x, y, 0); this.add(m); return m; }
+  pin(x, y, z) { const m = new T.Mesh(peg(z), BR = BR || pegMetal()); m.position.set(x, y, 0); this.add(m); return m; }
   static off(h, s) { return (h.top || 0) * s; }
   place(L, o) { o.position.set(L.p.x, L.p.y, L.p.z); qa.setFromUnitVectors(Y1, v1.set(L.up.x, L.up.y, L.up.z).normalize()); qb.setFromAxisAngle(Y1, L.yaw); o.quaternion.copy(qa).multiply(qb); if (L.lie > 0) o.quaternion.slerp(L.restQ, L.lie); }
   sync() { // copy the simulation into what is drawn

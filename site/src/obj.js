@@ -16,7 +16,7 @@ export function thing(n) { // promise of {geo, mat}; loaded once, shared by ever
   return cache[n] = cache[n] || (async () => {
     const [gs, c, o, nm] = await Promise.all([geo(n), A['c_' + n] && tex(A['c_' + n], true), A['o_' + n] && tex(A['o_' + n]), A['n_' + n] && tex(A['n_' + n])]); const k = LOOK[n] || {}, g = gs[0]; let m;
     if (g.attributes.aCol) m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .88, sheenColor: new T.Color('#fff3e0'), ...k, side: T.DoubleSide }), { key: 'yarn', vh: 'attribute vec4 aCol; varying vec4 vC; varying vec2 vY;', vb: 'vC=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vY=uv;', fh: 'varying vec4 vC; varying vec2 vY; float gAO;', fc: 'float pl=sin((vY.x+vY.y)*12.566); float pw=fwidth((vY.x+vY.y)*12.566); pl*=1.-smoothstep(1.2,3.,pw); gAO=vC.a; diffuseColor.rgb=vC.rgb*(.90+.13*pl)*mix(.42,1.,gAO);', fo: 'outgoingLight*=mix(.55,1.,gAO);' });
-    else m = dress(new T.MeshPhysicalMaterial({ map: c || null, normalMap: nm || null, roughnessMap: o || null, metalnessMap: o || null, aoMap: o || null, roughness: 1, metalness: o ? 1 : 0, aoMapIntensity: 1, sheenColor: new T.Color('#ffffff'), ...k, side: ['taxes', 'pennant', 'umbrella', 'will'].includes(n) ? T.DoubleSide : T.FrontSide }), { key: 'std' + n });
+    else m = dress(new T.MeshPhysicalMaterial({ map: c || null, normalMap: nm || null, roughnessMap: o || null, metalnessMap: o || null, aoMap: o || null, roughness: 1, metalness: o ? 1 : 0, aoMapIntensity: 1, sheenColor: new T.Color('#ffffff'), ...k, side: T.DoubleSide }), { key: 'std' + n });
     return { g, gs, m, h: META[n] };
   })();
 }

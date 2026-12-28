@@ -10,18 +10,19 @@ const TOP = {}; // attach height of every thing, in its own units
 const leaf = (load, s, m, r, cord, o = {}) => ({ load, s, m, r, cord, ...o });
 async function offs(spec) { if (spec.kids) { for (const k of spec.kids) await offs(k); } else if (spec.load && !spec.own) { await thing(spec.load); spec.off = (META[spec.load].top || 0) * spec.s; } }
 
+const CT = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 1, 0)) };
 let BOARD; // the oak board: baked skin on a rounded edge, shared by the table and the shelf
 const board = A => BOARD = BOARD || (async () => {
 
   const g = new T.BufferGeometry(), P = [], N = [], UV = [], I = [], X = 1700, D = 330, Hh = 38, R = 11, pr = []; for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI / 2; pr.push([D - R + Math.sin(a) * R, -R + Math.cos(a) * R, Math.sin(a), Math.cos(a)]); } for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI / 2; pr.push([D - R + Math.cos(a) * R, -Hh + R - Math.sin(a) * R, Math.cos(a), -Math.sin(a)]); } const pf = [[0, 0, 0, 1], ...pr, [0, -Hh, 0, -1]]; let L = 0; const ls = pf.map((p, i) => L += i ? Math.hypot(p[0] - pf[i - 1][0], p[1] - pf[i - 1][1]) : 0);
-    for (const x of [-X, X]) pf.forEach((p, i) => { P.push(x, p[1], p[0]); N.push(0, p[3], p[2]); UV.push((x + 850) / 1700, 1 - Math.min(ls[i], 374) / 400); }); const n = pf.length; for (let i = 0; i < n - 1; i++) I.push(i, i + 1, n + i, n + i, i + 1, n + i + 1);
+    for (const x of [-X, X]) pf.forEach((p, i) => { P.push(x, p[1], p[0]); N.push(0, p[3], p[2]); UV.push((x + 850) / 1700, 1 - Math.min(ls[i], 373) / 375); }); const n = pf.length; for (let i = 0; i < n - 1; i++) I.push(i, i + 1, n + i, n + i, i + 1, n + i + 1);
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I);
-    const [c, nm, o] = A.c_table ? await Promise.all([tex(A.c_table, true, true), tex(A.n_table, false, true), tex(A.o_table, false, true)]) : [null, null, null]; for (const t of [c, nm, o]) if (t) t.wrapS = T.MirroredRepeatWrapping; const m = dress(new T.MeshPhysicalMaterial({ color: c ? 0xffffff : '#b98d58', map: c, normalMap: nm, roughnessMap: o, roughness: c ? 1 : .55, metalness: 0 }), { key: 'table' }); return { g, m };
+    const [c, nm, o] = A.c_table ? await Promise.all([tex(A.c_table, true, true), tex(A.n_table, false, true), tex(A.o_table, false, true)]) : [null, null, null]; for (const t of [c, nm, o]) if (t) t.wrapS = T.MirroredRepeatWrapping; const m = dress(new T.MeshPhysicalMaterial({ color: c ? 0xffffff : '#b98d58', map: c, normalMap: nm, roughnessMap: o, roughness: c ? 1 : .55, metalness: 0 }), { key: 'table', uniforms: { uCt: CT }, vh: 'varying vec3 vBd;', vb: 'vBd=position;', fh: 'varying vec3 vBd; uniform vec4 uCt[8];', fo: 'if(vBd.y>-6.){ float oc=1.; for(int i=0;i<8;i++){ vec2 q=(vBd.xz-uCt[i].xy)/uCt[i].z; oc*=1.-uCt[i].w*exp(-dot(q,q)*1.7); } outgoingLight*=oc; }' }); return { g, m };
 })();
 
 // ---------------------------------------------------------------- hero: a table full of life, lifted by one handle
 export class Hero extends Sec {
-  constructor(c, el) { super(c, el, { cords: 30, arms: 10, cordR: .95 }); this.lv = 1; }
+  constructor(c, el) { super(c, el, { cords: 30, arms: 10, cordR: .62 }); this.lv = 1; }
   async init() {
     const w = this.w, sp = this.spec = { arm: 330, cord: 30, h: 30, yaw: -.12, kids: [
       { arm: 236, cord: 66, h: 24, yaw: .30, kids: [leaf('umbrella', .86, 2.1, 78, 30, { yaw: -.3 }), { arm: 196, cord: 96, h: 20, yaw: -.36, kids: [leaf('acorn', 1.0, .9, 44, 60), leaf('taxes', .86, 1.2, 66, 40, { yaw: -.16 })] }] },
@@ -36,7 +37,7 @@ export class Hero extends Sec {
     this.first = true; this.rise = 0; this.go = this.c.DEV;
   }
   async table() { const b = await board(this.c.A); this.tab = new T.Mesh(b.g, b.m); this.tab.frustumCulled = false; this.add(this.tab); }
-  layout() { super.layout(); this.ty = -(this.H - 106); if (this.tab) { this.tab.position.set(0, this.ty, 0); this.w.floor = { y: this.ty, mu: .5 }; } if (!this.root) return; this.yHi = -92; const r0 = this.w.arms[0].rest.P; this.cords.fl.value = this.ty; this.yLo = this.ty + r0[1] + 102; this.ySt = this.yLo + 128; this.x0 = r0[0]; if (this.first) { this.first = false; this.settle(); } else this.w.wake(); }
+  layout() { super.layout(); this.ty = -(this.H - 100); if (this.tab) { this.tab.position.set(0, this.ty, 0); this.w.floor = { y: this.ty, mu: .5 }; } if (!this.root) return; this.yHi = -92; const r0 = this.w.arms[0].rest.P; this.cords.fl.value = this.ty; this.yLo = this.ty + r0[1] + 102; this.ySt = this.yLo + 128; this.x0 = r0[0]; if (this.first) { this.first = false; this.settle(); } else { for (const a of this.w.arms) if (a.lie >= 1) this.lay(a); this.w.wake(); } }
   settle() { // lay everything down, try the first lift once off stage to learn how much slack each cord needs, lay it down again
     const w = this.w, down = () => { for (const a of w.arms) this.lay(a); for (const L of w.loads) { L.on = true; L.t = 0; L.lie = 1; L.p.w = 0; L.p.kin = true; L.ox = L.oz = 0; L.yaw = L.yaw0; L.yawV = 0; this.sit(L, 0); } this.lift(0); this.hp.y = this.gy; this.hp.x = this.gx; this.hp.v = 0; this.root.x = this.gx; this.root.y = this.gy - 74; w.wake(); };
     const go = this.go, p = this.p; this.p = 0; this.rise = 0; down(); w.sub = (h, f) => this.grab(h, f); this.cal = true; for (const q of [...w.arms, ...w.loads]) q.mx = 0; this.rise = 1; for (let i = 0; i < 170; i++) this.update(1 / 60); this.cal = false;
@@ -67,9 +68,10 @@ export class Hero extends Sec {
       else if (!L.goal && L.p.y < ty + L.hy + 4 && (L.q1.setFromAxisAngle(Y1, L.yaw), this.need(L) < 1)) { L.on = true; L.t = 1; L.ox = L.p.x - L.rest.x; L.oz = L.p.z - L.rest.z; L.p.w = 0; L.p.kin = true; } }
   }
   gust(v) { if (this.k < .3) return; super.gust(v * .45); }
-  extra() { const h = this.hp, c = Math.cos(h.tilt), s = Math.sin(h.tilt), ex = 76, ey = -26; for (const k of [-1, 1]) this.cords.add(h.x + k * ex * c - ey * s, h.y + k * ex * s + ey * c, 176, this.root.x, this.root.y, 176, 0, 1.5, PAL[1]); }
-  after() { const h = this.hp; this.handle.position.set(h.x, h.y, 176); this.handle.rotation.set(.12, -.16, h.tilt); }
+  extra() { const h = this.hp, H = this.handle; H.position.set(h.x, h.y, 176); H.rotation.set(.12, -.16, h.tilt); for (const k of [-1, 1]) { v1.set(k * 77.4, -18.6, 0).multiplyScalar(.98).applyQuaternion(H.quaternion); this.cords.add(h.x + v1.x, h.y + v1.y, 176 + v1.z, this.root.x, this.root.y, 176, 0, 1.35, PAL[1]); } }
+  after() { this.w.loads.forEach((L, i) => { const h = L.p.y - this.ty - lerp(L.rest.y, L.hy, L.on ? L.t : 1), r = FT[L.name]; CT.value[i].set(L.p.x + r[1], L.p.z + r[2], r[0] * (1 + clamp(h / 90) * .8), r[3] * (1 - ss(0, 90, h))); }); }
 }
+const FT = { umbrella: [62, 24, 14, .40], house: [84, 0, 6, .80], taxes: [74, 0, 34, .62], will: [64, 0, 28, .62], acorn: [44, 4, 5, .84], bobber: [38, 0, 5, .84], bootie: [54, 6, 6, .80] };
 
 // ---------------------------------------------------------------- services: one cascade under the table
 // a mobile drawn by its places on the wall: {x, y, h, l, r}; weights and cords follow from the drawing (y is measured down)
@@ -83,7 +85,7 @@ async function draw(d, x0, y0) {
   void x0; return go(d, y0);
 }
 export class Services extends Sec {
-  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .95 }); }
+  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .74 }); }
   async init() {
     const sp = await draw({ x: 104, y: 250, yaw: -.10, r: { x: 392, load: 'plate', s: 2.0, y: 480, yaw: -.14 }, l: { x: 34, y: 780, h: 34, yaw: .10, l: { x: -366, load: 'acorn', s: 3.0, y: 1050, r: 100 }, r: { x: 124, y: 1190, yaw: -.12, r: { x: 392, load: 'taxes', s: 2.05, y: 1530, yaw: -.22, r: 130 }, l: { x: -6, y: 1740, h: 34, yaw: .12, l: { x: -374, load: 'bobber', s: 3.1, y: 2010, r: 100 }, r: { x: 110, y: 2170, h: 40, yaw: -.08, r: { x: 392, load: 'will', s: 2.25, y: 2480, yaw: -.2, r: 130 }, l: { x: -352, load: 'badge', s: 2.0, y: 2900, yaw: .24, r: 110 } } } } } }, 104, -68);
     this.w.hang(sp, 104, 68, 150); this.w.minZ = 60; await this.loads();
@@ -202,7 +204,7 @@ export class Advisors extends Sec {
     this.im = this.add(inst(g, stock({ map: at, atlas: new T.Vector2(4, 4), rough: .5, key: 'ph', back: '#00303C', backMap: `if(vSd<-.4){ vec2 z=(vUv0-.5)*vec2(94.,63.)/.62; diffuseColor.rgb=vec3(0.,.030,.045); vec2 m=z+vec2(31.2,21.); m.y=42.-m.y; float e=.6; float inR=step(0.,m.y)*step(m.y,42.); float dl=m.x-(41.36-m.y*23.42/42.); float d1=smoothstep(-e,e,dl)*step(m.x,42.2)+step(42.2,m.x)*smoothstep(21.+e,21.-e,length((m-vec2(42.2,21.))*vec2(21./20.2,1.))); float t0=m.x-(16.53-m.y*16.53/42.), t1=(41.36-m.y*41.36/42.)-m.x; float d2=smoothstep(-e,e,t0)*smoothstep(-e,e,t1); float mk=clamp(d1+d2,0.,1.)*inR; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.147,.0103),mk); }` }), n));
     this.rm = this.add(inst(new T.TorusGeometry(R, 3.1, 16, 110), metal('#dfa964', .2, 'r'), n)); this.ey = this.add(inst(ring(5, 1.5, 0, R + 7.6, 0), metal('#dfa964', .2, 'r'), n));
     const w = this.w, rows = [-612, -826, -1040], X = i => (i - (n - 1) / 2) * 106, ord = [0, 7, 4, 9, 1, 5, 12, 2, 10, 6, 3, 8, 11], lv = i => rows[[0, 2, 1][i % 3]]; this.L = [];
-    const tree = (a, b, y) => { if (a === b) { const cy = lv(a); return { W: 1, x: X(a), leaf: ord[a], i: a, cy, y }; } const m = (a + b) >> 1, l = tree(a, m, y - 42), r = tree(m + 1, b, y - 42), x = (l.W * l.x + r.W * r.x) / (l.W + r.W); return { W: l.W + r.W, x, y, l, r }; }; const t = tree(0, n - 1, -432);
+    const tree = (a, b, y) => { if (a === b) { const cy = lv(a); return { W: 1, x: X(a), leaf: ord[a], i: a, cy, y }; } const m = (a + b) >> 1, l = tree(a, m, y - 42), r = tree(m + 1, b, y - 42), x = (l.W * l.x + r.W * r.x) / (l.W + r.W); return { W: l.W + r.W + .42, x, y, l, r }; }; const t = tree(0, n - 1, -432);
     const spec = (t, py) => t.l ? { arm: t.r.x - t.l.x, cord: py - t.y, h: 16, yaw: 0, kY: 9, kids: [spec(t.l, t.y - 16), spec(t.r, t.y - 16)] } : { load: 0, own: 1, m: 1, r: 0, cord: py - t.cy - R - 9, off: R + 9, kYaw: 1.5, cYaw: .5, id: t.leaf }; w.hang(spec(t, -92), t.x, -92, 120); this.pin(t.x, -92, 120);
     w.loads.forEach(L => { L.i = L.spec.id; L.pr = R + 4; const e = li[L.i]; L.lab = e; L.lx = L.p.x; L.ly = L.p.y; e.style.left = (75.6 + L.p.x / 10) + 'rem'; e.style.top = (-L.p.y + R + 13) / 10 + 'rem'; }); this.o = new T.Object3D(); this.root = w.p[0];
   }
