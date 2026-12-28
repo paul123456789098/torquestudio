@@ -17,7 +17,7 @@ ${frag}`}); return this.mat; }
   light(){}
   /** target: linear page buffer; rect: the stage on screen in css px */
   render(target,rect,jx=0,jy=0){ const X_=this.app.flags, E=this.E,r=E.r,c=this.cam,d=E.d,W=Math.round(this.w*d),H=Math.round(this.h*d); const X=Math.round(rect.left*d),Y=Math.round(rect.top*d); const b=this.bounds();
-    const x0=Math.max(Math.floor(b[0]*W),-X), x1=Math.min(Math.ceil(b[2]*W),E.W-X), y0=Math.max(Math.floor(b[1]*H),-Y), y1=Math.min(Math.ceil(b[3]*H),E.H-Y); const w=x1-x0,h=y1-y0, F=this.frame(W,H); calm(); this.light(); this.scene.updateMatrixWorld(true);
+    const x0=Math.max(Math.floor(b[0]*W),-X), x1=Math.min(Math.ceil(b[2]*W),E.W-X), y0=Math.max(Math.floor(b[1]*H),-Y), y1=Math.min(Math.ceil(b[3]*H),E.H-Y); const w=x1-x0,h=y1-y0, F=this.frame(W,H); this.win=[x0/d,y0/d,w/d,h/d]; calm(); this.light(); this.scene.updateMatrixWorld(true);
     E.detail(this.scene,this.app.still); if(this.shadows&&!X_.noShadow) this.shadows();
     const u=this.mat.uniforms,o=E.obj,m=this.mirror?E.mir:null; r.setClearColor(0,0);
     if(w>2&&h>2){ const vw=Math.min(o.width,w),vh=Math.min(o.height,h); c.setViewOffset(F[0],F[1],F[2]+x0+jx,F[3]+y0+jy,w,h); c.updateProjectionMatrix(); o.viewport.set(0,0,vw,vh); o.scissor.set(0,0,vw,vh); o.scissorTest=true; r.setRenderTarget(o); r.clear(true,true,!!this.stencil); if(!X_.noObj) this.draw?this.draw(r,c):r.render(this.scene,c);
