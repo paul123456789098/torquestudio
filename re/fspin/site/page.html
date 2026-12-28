@@ -41,7 +41,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 .lead{position:relative;left:var(--m);top:10rem;width:42rem;font-size:1.65rem;line-height:1.46;color:#fff}.lead.two{margin-top:1.1rem;color:var(--dim)}
 .hero .cta{position:absolute;left:var(--m);top:56.2vh;display:flex;gap:1.4rem;width:max-content}
 .act{position:relative}.stick{position:sticky;top:0;height:100vh;overflow:clip}
-.slots{margin-top:14vh;height:190vh}.gain{height:214vh}
+.slots{margin-top:14vh;height:168vh}.gain{height:196vh}
 .slots h2{position:absolute;left:var(--m);top:9.4rem;font-size:7.4rem}
 .slots .btn{position:absolute;bottom:4rem}.slots .side .hold{left:var(--m)}.slots .side .line{right:var(--m)}
 .names a{position:absolute;bottom:4rem;height:5.6rem;width:28rem;margin-left:-14rem;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.1rem;line-height:1.12;font-weight:640;font-stretch:118%;letter-spacing:-.01em;text-wrap:balance}
@@ -62,7 +62,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 .dial article{position:absolute;will-change:transform}
 .dial h3{font-size:6.8rem;line-height:.98}.dial p{margin-top:1.6rem;font-size:2.2rem;line-height:1.4}
 /* 5 safety */
-#safety{position:relative;height:160vh}#safety h2{position:absolute;left:var(--m);top:8rem}
+#safety{position:relative;height:142vh}#safety h2{position:absolute;left:var(--m);top:8rem}
 .safe{position:absolute;left:var(--m);top:26rem;width:34rem;display:grid;gap:3rem}.safe p{color:var(--dim);margin-top:.4rem}.safe a{display:inline-block;margin-top:.8rem;font-weight:560;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
 .count{position:absolute;right:var(--m);bottom:4.6rem;text-align:right}.count p{display:flex;justify-content:flex-end;align-items:baseline;gap:.6rem;font-size:7.6rem;font-weight:700;font-stretch:125%;line-height:1;letter-spacing:-.03em}.count i{font-style:normal;color:var(--red);font-weight:400}.count button{transition:color .15s}.count button:hover,.count button[aria-pressed=true]{color:var(--red)}
 /* 6 news */
@@ -49700,7 +49700,7 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
     }
   };
   view.wake = wake;
-  var goal = { top: () => 0, slots: () => stages[0].s0 + H * 0.62, about: () => stages[0].g0 + H * 0.95, games: () => stages[1].top, promo: () => stages[1].top + stages[1].ha, partners: () => stages[2].top + 2, safety: () => stages[2].top + stages[2].ha + H * 0.1, news: () => stages[3].top, contacts: () => 1e7 };
+  var goal = { top: () => 0, slots: () => stages[0].s0 + H * 0.55, about: () => stages[0].g0 + H * 0.86, games: () => stages[1].top, promo: () => stages[1].top + stages[1].ha, partners: () => stages[2].top + 2, safety: () => stages[2].top + stages[2].ha + H * 0.1, news: () => stages[3].top, contacts: () => 1e7 };
   D.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
@@ -49875,8 +49875,8 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
     }
     pit2.ready = true;
     view.dirtyAll = true;
-    const warm = async (s) => {
-      const S = s.S, c = s.cam, one = new WebGLRenderTarget(2, 2, { samples: 4 });
+    const T3 = { bg: rt(4, 4, { depth: true }), fg: rt(4, 4, { depth: true, samples: view.samples }), mr: rt(4, 4, { type: HalfFloatType, mip: true, depth: true }) }, warm = async (s) => {
+      const S = s.S, c = s.cam;
       c.updateMatrixWorld();
       for (const k of ["bg", "fg", "mr"]) if (S[k]) {
         const o = [];
@@ -49888,12 +49888,11 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
         });
         await R.compileAsync(S[k], c);
         const t = R.getRenderTarget();
-        R.setRenderTarget(one);
+        R.setRenderTarget(T3[k]);
         R.render(S[k], c);
         R.setRenderTarget(t);
         o.forEach((m) => m.visible = false);
       }
-      one.dispose();
     };
     view.first = () => {
       $("#poster").remove();
@@ -49912,6 +49911,7 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
     await warm(bd);
     bd.ready = true;
     ct.ready = true;
+    for (const k in T3) T3[k].dispose();
     window.__t2 = performance.now();
     view.dirtyAll = true;
     wake();
