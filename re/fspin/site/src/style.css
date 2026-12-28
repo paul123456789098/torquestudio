@@ -39,8 +39,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 .names a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.3em}
 .gain h2{position:absolute;left:var(--m);top:9.6rem;font-size:5.8rem}
 .gain ul{position:absolute;left:var(--m);right:var(--m);bottom:4.6rem;display:grid;grid-template-columns:repeat(4,1fr);gap:3.6rem}
-.gain li{cursor:pointer;padding-top:1.4rem;position:relative}.gain li h3{font-size:2.6rem;margin-bottom:.8rem}.gain li p{color:var(--dim);font-size:1.6rem;line-height:1.45}
-.gain li::before{content:"";position:absolute;left:0;top:0;height:4px;width:100%;background:var(--red);transform:scaleX(var(--k,0));transform-origin:0 0}
+.gain li{cursor:pointer;padding-top:1.4rem;position:relative}.gain li h3{font-size:2.6rem;margin-bottom:.8rem;color:color-mix(in srgb,#fff calc(var(--k,0)*100%),#8b837d)}.gain li p{color:var(--dim);font-size:1.6rem;line-height:1.45}
 /* 2 print */
 #games{position:relative;height:190vh}
 /* 3 promo */
