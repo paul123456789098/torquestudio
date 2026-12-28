@@ -34,13 +34,13 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
             e=enc(light(L,evs(k,k['u']),bloom)); yield (e*65535+.5).astype(np.uint16).tobytes()
     C=av1(col(),w,h,None,crf,gop,preset); Z=[np.load(j[:-5]+'.npz')['z'] for j in J]; W=[1./np.clip(z,3.,400.) for z in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,K)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W); aw,ah=640,360
     if flow:
-        fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
+        fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f[:4]).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
     def aux():
         for i,x in enumerate(W):
             x=cv2.resize(cv2.medianBlur(x.astype(np.float32),5),(aw,ah),interpolation=cv2.INTER_LINEAR); x=np.clip((x-lo)/(hi-lo),0,1); P=[x]
-            if flow: P+=[np.clip(.5+cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST)/flow['s']*.5,0,1) for q in flow['f'][i]]
+            if flow: P+=[np.clip(.5+cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST)/flow['s']*.5,0,1) for q in flow['f'][i][:4]]+[cv2.resize(flow['f'][i][4],(aw,ah),interpolation=cv2.INTER_NEAREST)]
             Y=(np.vstack(P)*1023+.5).astype(np.uint16); H=Y.shape[0]; yield Y.tobytes()+np.full((H//2)*(aw//2)*2,512,np.uint16).tobytes()
-    D=av1(aux(),aw,ah*(5 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J)==len(D),(len(C),len(J),len(D))
+    D=av1(aux(),aw,ah*(6 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J)==len(D),(len(C),len(J),len(D))
     meta=dict(w=w,h=h,gop=gop,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True)
     open(out+'/%s.bin'%name,'wb').write(b''.join(C)+b''.join(D)); json.dump(meta,open(out+'/%s.json'%name,'w'),separators=(',',':')); print(name,len(C),'keys colour %.0f KB (%.1f each) aux %.0f KB'%(sum(meta['c'])/1024,sum(meta['c'])/1024/len(C),sum(meta['a'])/1024))
 if __name__=='__main__':

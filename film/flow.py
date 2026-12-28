@@ -35,11 +35,18 @@ def sheets(K):
 def run(take,src):
     J=sorted(glob.glob(src+'/[0-9]*.json')); K=[json.load(open(j)) for j in J]; mv=dict(council=council,dome=dome,sheets=sheets)[take](K); C=[camera(k) for k in K]; mx=0
     for i,j in enumerate(J):
-        d=np.load(j[:-5]+'.npz'); z=d['z'].astype(np.float64); ID=d['id'] if 'id' in d else np.zeros(z.shape,np.uint8); P=unproj(C[i],np.clip(z,1,1e3)); F=[]
+        d=np.load(j[:-5]+'.npz'); z=d['z'].astype(np.float64); ID=d['id'] if 'id' in d else np.zeros(z.shape,np.uint8); P=unproj(C[i],np.clip(z,1,1e3)); F=[]; h,w=z.shape; own=np.zeros(z.shape,bool)
         for n in (i+1,i-1):
             if 0<=n<len(K): Q,on=mv(i,n,P,ID); f=proj(C[n],Q)-proj(C[n],P); f[...,1]/=AS; f[~on]=0
             else: f=np.zeros(z.shape+(2,))
-            F+=[f[...,0],f[...,1]]
-        F=np.stack(F).astype(np.float32); mx=max(mx,np.abs(F).max()); np.save(j[:-5]+'_f.npy',F)
+            m=(np.abs(f).sum(-1)>2e-5); own|=m; H=f.astype(np.float32)
+            if m.any():   # the way every moving point takes until the next key: whoever stands there is told what passes over it
+                yy,xx=np.nonzero(m); fx,fy=f[yy,xx,0]*w,-f[yy,xx,1]*AS*h; o=np.argsort(-z[yy,xx]); yy,xx,fx,fy=yy[o],xx[o],fx[o],fy[o]; N=int(np.ceil(np.hypot(fx,fy).max()))+1; best=np.where(m,z,1e9)
+                for t in np.linspace(0,1.08,N*2):
+                    for ox,oy in ((0,0),(1,0),(0,1),(-1,0),(0,-1)):
+                        x=np.round(xx+fx*t).astype(int)+ox; y=np.round(yy+fy*t).astype(int)+oy; g=(x>=0)&(x<w)&(y>=0)&(y<h); x,y,sx,sy=x[g],y[g],xx[g],yy[g]; c=z[sy,sx]<best[y,x]-.02; best[y[c],x[c]]=z[sy[c],sx[c]]; H[y[c],x[c]]=f[sy[c],sx[c]]
+                H[m]=f[m]
+            F+=[H[...,0],H[...,1]]
+        F=np.stack(F+[own.astype(np.float32)]).astype(np.float32); mx=max(mx,np.abs(F[:4]).max()); np.save(j[:-5]+'_f.npy',F)
     print(take,len(J),'largest own motion %.4f of the width'%mx)
 if __name__=='__main__': run(sys.argv[1],sys.argv[2])
