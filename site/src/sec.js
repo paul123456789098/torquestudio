@@ -26,7 +26,7 @@ export class Sec {
     if (this.arms) { this.arms.begin(); for (const a of w.arms) this.arms.add(a.A, a.B, a.h, a.s, a.r || this.ar, a.col || this.arms.color, a.arch ?? 1, a.P); this.arms.end(); }
   }
   pose() { for (const [L, o] of this.objs) this.place(L, o); }
-  layout() { this.g.scale.setScalar(this.c.s); this.g.position.y = -this.top; this.H = this.c.H / this.c.s; this.W = this.c.W / this.c.s; }
+  layout() { this.g.scale.setScalar(this.c.s); this.g.position.y = -this.top; this.H = (this.hs || this.c.H) / this.c.s; this.W = this.c.W / this.c.s; }
   near(v) { return v + this.c.H > this.top - 260 * this.c.s && v < this.top + this.h + 60; }
   // 0..1 through a pinned stretch, or through the viewport for the rest
   prog() { return this.p; }

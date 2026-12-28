@@ -1,0 +1,9 @@
+// node tools/phone.mjs : how the finished page looks on a phone and in a tall window
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs'; import fs from 'fs';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run'] });
+const d = '/home/claude/work/shots/ph'; fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+for (const [n, o, ys] of [['a', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, screen: { width: 390, height: 844 } }, '0,#hero+1,#services+300,#fee+0.99,#how+0.5,#homes+0,#end+400'], ['b', { viewport: { width: 1280, height: 1100 }, deviceScaleFactor: 1 }, '0,#hero+1,#fee+0.5,#fee+0.99,#how+0.6']]) {
+  const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', e => console.log('PE', e.message.slice(0, 300))); await p.goto('file:///home/claude/re-domain/site/dist/index.html?dev&y=0&n=2&dpr=.7'); await p.waitForFunction('window.__ready', null, { timeout: 200000 }); console.log(n, await p.evaluate(() => [innerWidth, innerHeight, C.s, document.documentElement.scrollWidth]));
+  const L = await p.evaluate(s => s.split(',').map(q => { if (q[0] !== '#') return +q; const [, a, f = 0] = q.match(/^(#\w+)([+-][\d.]+)?$/); const x = C.S.find(x => '#' + x.id === a); return Math.round(x.rtop + (x.len ? x.len * f : +f)); }), ys);
+  for (const [i, y] of L.entries()) { await p.evaluate(y => __go(y, 120), y); await p.waitForTimeout(500); await p.screenshot({ path: `${d}/${n}${i}.jpg`, type: 'jpeg', quality: 84, scale: 'css' }); } await c.close(); }
+await b.close(); process.exit(0);

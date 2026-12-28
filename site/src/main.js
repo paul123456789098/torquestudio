@@ -16,6 +16,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const p = new T.PMREMGenerator(r), t = p.fromScene(s, .012, .1, 60).texture; return t;
 }
 (async () => {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; if (!DEV) window.scrollTo(0, 0);
   if (q.has('bench')) window.__lg = []; let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
   mk('stage'); window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
   const bar = $('#hdr'); let ly = 0;
@@ -25,8 +26,8 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const virt = y => { let v = y; for (const p of pins) v -= Math.min(Math.max(y - p.top, 0), p.len); return v; }; C.real = (id) => { const e = $('#' + id); return e ? e.offsetTop : 0; };
   const layout = () => {
     const W = C.W = document.documentElement.clientWidth, H = C.H = innerHeight; const s = C.s = (DEV && +q.get('s')) || Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
-    const dpr = DEV ? +(q.get('dpr') || 1) : Math.min(devicePixelRatio || 1, 2); st.resize(W, H, dpr * (C.q_ || 1)); C.D = st.D; pins = []; let cut = 0;
-    for (const x of S) { const e = x.el, top = e.offsetTop, h = e.offsetHeight; x.rtop = top; x.top = top - cut; if (e.classList.contains('pin')) { const len = h - H; pins.push({ top, len }); x.len = len; cut += len; x.h = H; } else { x.h = h; x.len = 0; } }
+    const dr = devicePixelRatio || 1, dpr = DEV ? +(q.get('dpr') || 1) : Math.min(2, dr, dr * Math.min(1, screen.width / W)); st.resize(W, H, dpr * (C.q_ || 1)); C.D = st.D; pins = []; let cut = 0;
+    for (const x of S) { const e = x.el, top = e.offsetTop, h = e.offsetHeight; x.rtop = top; x.top = top - cut; x.hs = 0; if (e.classList.contains('pin')) { const k = e.firstElementChild, sh = k.offsetHeight, up = parseFloat(getComputedStyle(k).top) || 0, len = h - sh; x.rtop = top - up; pins.push({ top: x.rtop, len }); x.len = len; cut += len; x.h = x.hs = sh; } else { x.h = h; x.len = 0; } }
     C.v = virt(C.y = window.scrollY); let k = 0; U.uPc.value.forEach(p => p.set(1, 1, 1, 1e9)); for (const x of S) { if (k && x.col === S[S.indexOf(x) - 1].col) continue; U.uPc.value[k].set(...lin(x.col).toArray(), k ? x.top : -1e6); U.uPg.value[k].set(x.id === 'end' ? 2 : x.col === '#00303C' ? .74 : x.col === '#FF6B1A' ? .62 : .56, 0, .30, 0); k++; }
     for (const x of S) x.layout(); P.build(box => { const x = S.find(x => x.el === (box.closest('section'))); return x.top; }); C.dirty = true;
   };
