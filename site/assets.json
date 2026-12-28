@@ -65,5 +65,10 @@
 "p9": "assets/people/alex-mcdonald.webp",
 "p10": "assets/people/brian-turner.webp",
 "p11": "assets/people/ramona-maior.webp",
-"p12": "assets/people/luke-waldier.webp"
+"p12": "assets/people/luke-waldier.webp",
+"env": "assets/env.avif",
+"m_wheel": "assets/obj/wheel.bin",
+"c_wheel": "assets/obj/wheel_c.avif",
+"o_wheel": "assets/obj/wheel_o.avif",
+"n_wheel": "assets/obj/wheel_n.avif"
 }

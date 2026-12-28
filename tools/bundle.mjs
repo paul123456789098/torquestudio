@@ -1,0 +1,3 @@
+// node tools/bundle.mjs : the script alone, for a look on a real graphics card without building the whole file
+import { build } from '/home/claude/re-domain/site/node_modules/esbuild/lib/main.js'; import fs from 'fs';
+const r = await build({ entryPoints: ['/home/claude/re-domain/site/src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'none' }); fs.mkdirSync('/home/claude/re-domain/site/try', { recursive: true }); fs.writeFileSync('/home/claude/re-domain/site/try/bundle.js', r.outputFiles[0].text); console.log(r.outputFiles[0].text.length);
