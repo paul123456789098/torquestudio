@@ -17,6 +17,7 @@ export class Engine {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     const m = (f, u, x = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: QV, fragmentShader: 'precision highp float; in vec2 v; out vec4 o;' + f, uniforms: { uR: { value: new THREE.Vector4(0, 0, 1, 1) }, uU: { value: new THREE.Vector4(0, 0, 1, 1) }, ...u }, depthTest: false, depthWrite: false, ...x });
     this.mPlace = m('uniform sampler2D t; uniform float a; void main(){ o=texture(t,v)*a; }', { t: { value: null }, a: { value: 1 } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    this.mShade = m('uniform sampler2D t; uniform float a; uniform vec2 uB; void main(){ float s=0.; for(int i=0;i<20;i++){ float r=sqrt((float(i)+.5)/20.), g=float(i)*2.39996; s+=texture(t,v+uB*r*vec2(cos(g),sin(g))).a; } s*=a/20.; o=vec4(vec3(.012,.05,.19)*s,s); }', { t: { value: null }, a: { value: 1 }, uB: { value: new THREE.Vector2() } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     this.mAcc = m('uniform sampler2D t; uniform float a; void main(){ o=vec4(texture(t,v).rgba)*a; }', { t: { value: null }, a: { value: 1 } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
     this.resize();
   }
@@ -36,7 +37,7 @@ export class Engine {
       if (s.need || s.live) { if (s.draw()) redraw = true; } else if (s.n < s.maxAcc && !cost) { cost = 1; if (s.draw()) redraw = true; }
       if (s.need || (s.n < s.maxAcc && !s.live)) busy = true;
     }
-    if (redraw) { const r = this.r; r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(true, false, false); const W = this.w * k, H = this.h * k; vis.sort((a, b) => a.z - b.z); for (const s of vis) if (s.tex) { let b = s.dy + s.th, u0 = 0; if (b > s.dc) { u0 = (b - s.dc) / s.th; b = s.dc; if (u0 >= 1) continue; } this.blit(s.tex, null, this.mPlace, [s.dx / W, 1 - b / H, (s.dx + s.tw) / W, 1 - s.dy / H], s.alpha, [0, u0, 1, 1]); } this.dirty = false; }
+    if (redraw) { const r = this.r; r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(true, false, false); const W = this.w * k, H = this.h * k; vis.sort((a, b) => a.z - b.z); for (const s of vis) if (s.tex) { let b = s.dy + s.th, u0 = 0; if (b > s.dc) { u0 = (b - s.dc) / s.th; b = s.dc; if (u0 >= 1) continue; } if (s.shade) for (const q of s.shade) { this.mShade.uniforms.uB.value.set(q[2] * k / s.tw, q[2] * k / s.th); const x = q[0] * k / W, z = q[1] * k / H; this.blit(s.tex, null, this.mShade, [s.dx / W + x, 1 - b / H - z, (s.dx + s.tw) / W + x, 1 - s.dy / H - z], q[3], [0, u0, 1, 1]); } this.blit(s.tex, null, this.mPlace, [s.dx / W, 1 - b / H, (s.dx + s.tw) / W, 1 - s.dy / H], s.alpha, [0, u0, 1, 1]); } this.dirty = false; }
     this.r.info.reset(); return busy || redraw;
   }
 }

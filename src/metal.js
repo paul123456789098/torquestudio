@@ -110,7 +110,7 @@ void main(){
   #if FINISH==11   // light coin of the year ring: reeds, field and relief are drawn, not modelled
     { float r=length(p); vec2 er=normalize(p+1e-5), et=vec2(-er.y,er.x);
       if(abs(nO.z)<.5){ float a=atan(p.y,p.x)*vInst.w; float w=fwidth(vO.x)+fwidth(vO.y); float k=1.-smoothstep(.10,.42,w*vInst.w); float s=sin(a); float band=smoothstep(.030,.038,abs(vO.z)); base=uBase2; Np=normalize(N+F*vec3(et,0.)*s*1.1*k*band); rough+=.20*(1.-k)*band; if(band<.5) base=uBase; ao*=mix(1.,.62+.38*smoothstep(-.9,.2,s),k*band); }
-      else if(r<.897){ float cov=vInst.z>.5?texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).g:0.; vec2 gd=vec2(dFdx(cov),dFdy(cov)); float g=grain(atan(p.y,p.x),180.); T=F*vec3(et,0.); fan=uFan; base=mix(uBase,uBase2,cov); fan*=1.-cov; Np=normalize(N+T*g*uGrain); ao=texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).r; }
+      else if(r<.897){ float cov=vInst.z>.5?texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).g*smoothstep(.16,.42,dot(N,V)):0.; vec2 gd=vec2(dFdx(cov),dFdy(cov)); float g=grain(atan(p.y,p.x),180.); T=F*vec3(et,0.); fan=uFan; base=mix(uBase,uBase2,cov); fan*=1.-cov; Np=normalize(N+T*g*uGrain); ao=texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).r; }
       else { base=r>.932?uBase2:uBase; } }
   #endif
   if(flatTop) Np=normalize(Np+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.10); else Np=normalize(Np+(F[2]*hair.x)*uSmudge*.05);
@@ -137,7 +137,7 @@ void main(){
   #ifdef COAT
   { // clear enamel: colour is depth, the surface is glass
     vec3 Nc=normalize(N+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.035); float nc=clamp(dot(Nc,V),1e-3,1.); float Fc=.045+.955*pow(1.-nc,5.); vec3 Rc=reflect(-Ve,Nc);
-    float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=mix(col*tint,inner*tint,.0)*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
+    float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=min(col,vec3(1.6))*tint*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
   #endif
   if(uSpot.w>0.){ // a small lamp close to the work: only what it touches answers
     vec3 Lv=uSpot.xyz-vW; float d2=dot(Lv,Lv); vec3 L=Lv/sqrt(d2); vec3 H=normalize(L+V); float at=uSpot.w/(d2+.03); float a2=max(rough,.09); a2*=a2; a2*=a2; float D=0.;

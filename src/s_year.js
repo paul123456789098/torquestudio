@@ -6,12 +6,12 @@ float dayAt(vec2 p){ return fract((-1.5707963-atan(p.y,p.x)+uRot)/6.2831853)*365
 float box(float x,float h,float w){ return clamp((h-abs(x))/w+.5,0.,1.)*min(1.,2.*h/w); }
 void main(){ float s=0.; for(int k=0;k<9;k++){ float hz=(float(k)+.5)/9.*1.95; vec2 p=q-vec2(.62,.50)*hz; float hw=sqrt(max(0.,1.-(hz-1.)*(hz-1.))); float b=.10+.34*hz; s+=smoothstep(hw+b,hw-b,abs(length(p)-R))*smoothstep(0.,5.,uDay-dayAt(p)); } s/=9.;
   float r=length(q), d=dayAt(q), up=smoothstep(1.,4.,uDay-d); vec2 er=q/max(r,.01), w=vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y)))); float wa=abs(er.y)*w.x+abs(er.x)*w.y, wr=abs(er.x)*w.x+abs(er.y)*w.y;
-  float a=.40*s+.34*smoothstep(.80,.05,abs(r-R))*up; float arc=(fract(d)-.5)*6.2831853*R/365.; float sl=box(arc,.128,max(wa,.01))*box(r-R,1.02,max(wr,.02))*(1.-smoothstep(-1.,1.5,uDay-d)); float lip=smoothstep(-.12,.12,arc)*.35+.65; a=max(a,sl*.52*lip);
-  float c=box(q.x,4.42,max(w.x,.02))*box(q.y,.62,max(w.y,.02))*uHole; a=max(a,c*.55);
+  float a=.40*s+.34*smoothstep(.80,.05,abs(r-R))*up; float arc=(fract(d)-.5)*6.2831853*R/365.; float sl=box(arc,.118,max(wa,.01))*box(r-R,1.02,max(wr,.02))*(1.-smoothstep(-1.,1.5,uDay-d)); float lip=smoothstep(-.12,.12,arc)*.35+.65; a=max(a,sl*.27*lip);
+  float c=box(q.x,4.36,max(w.x,.02))*box(q.y,.50,max(w.y,.02))*uHole; a=max(a,c*.40);
   o=vec4(vec3(.012,.045,.17)*a,a); }`;
 export function year(X) {
   const { E, L, hands } = X; const u = { uDay: { value: 0 }, uRot: { value: 0 }, uHole: { value: 1 } };
-  const s = E.add(new Sprite({ margin: 22.4, ax: 1, ay: .325, dist: DIST, lift: LIFT, depth: 24, z: 3, visible: false, maxAcc: 20 }));
+  const s = E.add(new Sprite({ margin: 24.7, ax: 1, ay: .285, dist: DIST, lift: LIFT, depth: 24, z: 3, visible: false, maxAcc: 20 }));
   const mask = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ colorWrite: false })); mask.renderOrder = -10; mask.position.z = -.002; s.scene.add(mask);
   const gr = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: u, vertexShader: 'out vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: GROUND })); s.scene.add(gr);
   const lod = ['rc0.lod', 'rc1.lod'].map(k => { const g0 = X.props[k].geometry; const g = new THREE.BufferGeometry(); g.index = g0.index; for (const a of ['position', 'normal', 'color']) g.setAttribute(a, g0.getAttribute(a)); const at = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aInst', at); const m = new THREE.InstancedMesh(g, X.mat({ mat: 'lod' }), N); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; s.scene.add(m); return { m, at }; });
@@ -41,7 +41,7 @@ export function year(X) {
     layout() { const r = $('#year').getBoundingClientRect(), y = scrollY; L.year = { top: r.top + y, bottom: r.bottom + y }; },
     tick(dt, t, y) {
       const { vh, vw } = L, S = L.year; const pin = y < S.top ? S.top - y : y > S.bottom - vh ? S.bottom - vh - y : 0; const vis = pin < vh && pin > -vh; s.visible = vis; if (!vis) { for (const k in coins) coins[k].s.visible = false; return false; }
-      const px = Math.min(vw * .0209, vh * .0382); s.R = px; s.x = vw / 2; s.y = pin + vh * .632;
+      const px = Math.min(vw * .0191, vh * .0352); s.R = px; s.x = vw / 2; s.y = pin + vh * .60;
       const p = clamp((y - (S.top - vh * .30)) / (S.bottom - vh * 1.06 - (S.top - vh * .30))); dS.t = p >= 1 ? N + 8 : p * N; if (Math.abs(dS.t - dS.x) > 200) { dS.x = dS.t; dS.v = 0; } const b1 = dS.step(dt); if (!held) { rot += rv * dt; rv *= Math.exp(-dt * 1.7); if (Math.abs(rv) < .002) rv = 0; }
       const a = hands.a || Math.abs(y - ly) > 1 ? null : polar(hands.x, hands.y); if (a !== null && a !== undefined) { hi = ((-Math.PI / 2 - a + rot) / (2 * Math.PI) % 1 + 1) % 1 * N; hov.t = 1; } else hov.t = 0; const b2 = hov.step(dt); ly = y;
       const spin = rot + (p - .5) * .34; day = dS.x; const k = day.toFixed(2) + spin.toFixed(4) + (hov.x > .002 ? hi.toFixed(1) + hov.x.toFixed(3) : '') + px; if (k !== key) { key = k; u.uDay.value = day; u.uRot.value = spin; place(day, spin, hi, hov.x); s.touch(); show(); }
