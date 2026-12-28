@@ -9,6 +9,8 @@ export class Contact{
     const fl=new Prog(FLIP),S=sk.tSide,o=rt(S.w,S.h);into(o);fl.use({a:S});quad();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);G.sk={...sk,tSide:o};
     ['US','TACT','CON'].forEach((w,i)=>{const c=document.createElement('canvas');c.width=640;c.height=768;const g=c.getContext('2d');typ(g,780,300,'expanded',-8);const m=g.measureText(w).width,k=Math.min(1,596/m);g.fillStyle='#f3efe6';g.translate(320,384);g.scale(-k,k*(w.length>3?1.6:1.3));g.textAlign='center';g.textBaseline='middle';g.fillText(w,4,14);this.view.word(29-i,c)});G.tl=TL.map(t=>new Int32Array(t));G.show=[0,1,2].map(()=>[0,0,0,0,0,0]);this.ready=true}
   layout(W,H){this.W=W;this.H=H;const n=this.wrap.previousElementSibling;this.top=n.offsetTop+n.offsetHeight;this.h=this.el.offsetHeight+H;this.cut=null;this.out();const G=this.G;G.W=W;G.H=H;G.top=0;G.h=9e9;G.s0=G.s1=9e9;const[dw,dh]=(this.g.J||{design:[1512,827]}).design,p=(this.g.J||{plate:[0,0,1512,827]}).plate;G.k0=Math.max(Math.min(W/dw,H/dh),W/(p[2]-p[0]),H/(p[3]-p[1]));G.vis=false}
+  marks(){return[this.top]}
+  rest(){this.out(this.H)}
   // what the shutter still covers is not there for the eye or the pointer
   out(v=this.H){if(v!==this.cut){this.cut=v;this.el.style.clipPath=v>0?`inset(${v}px 0 0 0)`:'none'}}
   pick(x,y){const h=this.G.vw?this.G.hit(this.W-x,y):null;return h}

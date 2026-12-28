@@ -80,7 +80,8 @@ float v(vec2 p,float n,float s){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)
 float fb(vec2 u,float s){float a=0.,w=.5,n=4.;for(int i=0;i<5;i++){a+=w*v(u*n,n,s+float(i)*3.7);w*=.52;n*=2.;}return a/.97;}
 float wf(vec2 u,float s){vec2 q=vec2(fb(u,s+11.),fb(u,s+23.))-.5;q=q*.16;vec2 r=vec2(fb(u+q,s+31.),fb(u+q,s+47.))-.5;return fb(u+q+r*.12,s);}
 void main(){o=vec4(wf(vU,1.),wf(vU,5.),wf(vU,9.),wf(vU,13.));}`).use();quad();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);return o}
-export async function lathe(seg=300){const P=(await json('tyre.json')).ov,K=P.length,n=(seg+1)*K,A=new Float32Array(n*3),N=new Float32Array(n*2),I=new Uint32Array(seg*(K-1)*6);let o=0;
+let turned=null;export const lathe=()=>turned||=lathe_();
+async function lathe_(seg=300){const P=(await json('tyre.json')).ov,K=P.length,n=(seg+1)*K,A=new Float32Array(n*3),N=new Float32Array(n*2),I=new Uint32Array(seg*(K-1)*6);let o=0;
   for(let j=0;j<=seg;j++)for(let i=0;i<K;i++){const q=j*K+i,a=P[Math.max(0,i-1)],b=P[Math.min(K-1,i+1)],nx=-(b[1]-a[1]),nr=b[0]-a[0],l=Math.hypot(nx,nr)||1;A.set([P[i][0],P[i][1],j/seg-.5],q*3);N.set([nx/l,nr/l],q*2)}
   for(let j=0;j<seg;j++)for(let i=0;i<K-1;i++){const a=j*K+i,b=a+K;I.set([a,a+1,b+1,a,b+1,b],o);o+=6}return mesh([[A,3],[N,2]],I)}
 let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let prp=null;let pst=null;export const stackProg=()=>pst||=new Prog(FS,VS,{STACK:1});export const printProg=()=>prp||=new Prog(FS,VS,{PRINT:1});

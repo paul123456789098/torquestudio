@@ -7,6 +7,8 @@ export class ContactM{
   held(y){return y<=this.top}
   layout(W,H,Hs=H){this.W=W;this.H=H;this.Hs=Hs;const n=this.wrap.previousElementSibling;this.top=n.offsetTop+n.offsetHeight;this.h=this.el.offsetHeight+H;this.cut=null;this.out();const G=this.G,J=this.g.J;G.W=W;G.H=H;G.Hs=Hs;G.top=0;G.h=9e9;G.s0=G.s1=9e9;const[dw,dh]=J.design,p=J.plate;G.k0=Math.max(Math.min(W/dw,H/dh),W/(p[2]-p[0]),H/(p[3]-p[1]));G.vis=false}
   out(v=this.H){if(v!==this.cut){this.cut=v;this.el.style.clipPath=v>0?`inset(${v}px 0 0 0)`:'none'}}
+  marks(){return[this.top]}
+  rest(){this.out(this.H)}
   touch(){const E=this.el;let d=null,mv=0;const pick=e=>this.G.vw&&!e.target.closest('form,a,button,footer')?this.G.hit(e.clientX,e.clientY):null;E.addEventListener('pointerdown',e=>{if(e.button)return;const h=pick(e);if(h)d={i:h.i,x:e.clientX,a:this.a[h.i],t:performance.now(),on:0,id:e.pointerId}});
     addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x;if(!d.on){if(Math.abs(dx)<7)return;d.on=1;d.x=e.clientX;this.drag=d;return}const n=performance.now(),a=d.a+dx/(TAU*.36*this.G.px(d.i));this.v[d.i]=lerp(this.v[d.i],(a-this.a[d.i])/Math.max(.004,(n-d.t)/1000),.5);d.t=n;this.a[d.i]=a;this.view.wake()});
     for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(d?.on){mv=performance.now();if(mv-d.t>80)this.v[d.i]=0}d=null;this.drag=null;this.view.wake()});E.addEventListener('click',e=>{if(performance.now()-mv<350||this.run)return;if(pick(e))this.spin()})}
