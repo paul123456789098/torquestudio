@@ -15,8 +15,8 @@ e=link(D.objects.new('M',None));
 for o in L: o.parent=e
 e.rotation_euler=(math.radians(9),0,math.radians(-13)); steel=m_chrome('stl',.16,(.62,.62,.62))
 tube('ar',[(0,3,0),(0,12,2),(0,20,8),(0,27,10)],1.15,steel,10,True); q=lathe('pl',[(0,0),(6,0),(6.3,.25),(6.3,1.0),(0,1.0)],64,(0,28.6,10),'Y',steel,40)
-wood=m_teak('pan',.8,(1/140.,1/36.)); cream=NT('crm'); o_=cream.n('NewGeometry').outputs['Position']; n_=cream.noise(o_,.05,5.,.6); cream.p(Base_Color=cream.mix(cream.ramp(n_,.3,.7),(.46,.40,.31),(.38,.33,.26)),Roughness=.6,Normal=cream.bump(cream.noise(o_,.8,6.,.65),.10,.6))
-boxq('w1',(500,6,240),(0,33,-133.),wood); boxq('rl',(500,5,3.6),(0,29.4,-13.),m_teak('rl',.6,(1/140.,1/36.)),1.); box('w2',(500,6,300),(0,33,137),mat=cream.m); boxq('bm',(500,40,20),(0,14,78),m_teak('bm',.55,(1/140.,1/36.)),1.2)
+wood=m_teak('pan',.8,(1/140.,1/36.)); cream=NT('crm'); o_=cream.n('NewGeometry').outputs['Position']; n_=cream.noise(o_,.012,5.,.62); m_=cream.noise(o_,.09,4.,.6); k_=E('SP_WPC',.8); a_=cream.img('wallp.png',cream.map(o_,(1/43.,1,1/43.),(.40,0,.47),(-math.pi/2,0,0))).outputs[0]; a_=cream.mix(1.,a_,(k_,k_*.90,k_*.74),'MULTIPLY'); a_=cream.mix(E('SP_WPF',.30),a_,(.10,.062,.034)); a_=cream.mix(cream.ramp(n_,.42,.72,0,.40),a_,(.055,.035,.02)); cream.p(Base_Color=a_,Roughness=cream.ramp(m_,.3,.7,.52,.72),Normal=cream.bump(m_,.05,.4,cream.bump(cream.noise(o_,1.6,3.),.02,.3)))
+boxq('w1',(500,6,240),(0,33,-118.),wood); boxq('rl',(500,5,3.6),(0,29.4,2.),m_teak('rl',.6,(1/140.,1/36.)),1.); box('w2',(500,6,300),(0,33,152),mat=cream.m); boxq('bm',(500,40,20),(0,14,78),m_teak('bm',.55,(1/140.,1/36.)),1.2)
 def emat(n,c,s): t=NT(n); return t.p(Base_Color=tuple(x*.3 for x in c),Roughness=.2,Emission_Color=c,Emission_Strength=s).m
 for i in range(5): x=-95+i*42; z=66+6*math.cos((i-2)*.7); sphere('pd',9.,(x,-150,z),emat(f'pd{i}',COLS[i],5.),40,20); lamp('pp',(x,-150,z),COLS[i],42000,r=9)
 s_=sphere('nr',10.,(-74,-38,52),emat('nr',COLS[1],4.6),48,24); lamp('np',(-74,-38,52),COLS[1],30000,r=10); cyl('nc',.35,60,(-74,-38,92),v=12,mat=steel); cyl('nh',3.4,5.2,(-74,-38,63.6),v=40,bev=.7,mat=steel)

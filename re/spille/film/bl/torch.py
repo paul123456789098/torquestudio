@@ -24,7 +24,7 @@ for k,L in PI.items():
             if m: im[n]=m; s.link='OBJECT'; s.material=m
 # label tape, embossed white letters, one for every date
 def dymo(txt,x,y,z,rot,col,h=2.9,tilt=0.):
-    e=link(D.objects.new('dy',None)); tx=text('dt',txt,h*.74,.05,'albert-800.ttf',mat=m_plastic('dyw',(.78,.77,.73),.5),bev=.03); w_=tx.dimensions.x+h*.8; tp=slab('tp',rr(w_,h,.10,3),.06,.015,y=0,mat=m_plastic('dy'+txt,col,.16,.9)); tp.parent=e; tx.parent=e; tx.location=(0,-.085,0); e.location=(x,y,z); e.rotation_euler=(tilt,rot,0); return e
+    e=link(D.objects.new('dy',None)); tx=text('dt',txt,h*.74,.05,'albert-800.ttf',mat=m_plastic('dyw',(.78,.77,.73),.5),bev=.03); w_=tx.dimensions.x+h*.8; tp=slab('tp',rr(w_,h,.10,3),.06,.015,y=0,mat=m_plastic('dy'+txt,col,.42,.12)); tp.parent=e; tx.parent=e; tx.location=(0,-.085,0); e.location=(x,y,z); e.rotation_euler=(tilt,rot,0); return e
 dymo('1972',-26.6,-7.9,16.95,-.03,(.42,.012,.010)); dymo('1977',27.6,-9.45,13.2,.02,(.010,.035,.30),3.1); dymo('2010',26.4,-10.25,5.0,-.04,(.02,.17,.05)); dymo('2012',29.0,-7.15,-6.1,.03,(.02,.02,.024))
 pillar()
 w=D.worlds.new('w'); C.scene.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.012,.018,.035,1); w.node_tree.nodes['Background'].inputs[1].default_value=.05

@@ -5,7 +5,7 @@
 <title>Spillehallen.dk | 100% dansk online casino</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
-<meta name="description" content="100% dansk online casino. Spil slots live casino hos Spillehallen. Velkomstbonus op til 1.000 kr. Oplev ægte spillehygge! (18+ | Vilkår gælder)">
+<meta name="description" content="100% dansk online casino. Spil slots og live casino hos Spillehallen. Velkomstbonus op til 1.000 kr. Oplev ægte spillehygge! (18+ | Vilkår gælder)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a42ab'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='%23feb900'/%3E%3C/svg%3E">
 <style>
 /*FONTS*/
@@ -16,8 +16,8 @@ body{overflow-x:hidden}
 #gl{position:fixed;left:0;top:60px;display:block;touch-action:pan-y}
 #sp{position:relative;pointer-events:none}#sp i{position:absolute;left:0;width:1px;height:1px}
 #gl,.hit,#top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-section{position:fixed;left:0;right:0;top:0;bottom:0;visibility:hidden;pointer-events:none}
-section.on{visibility:visible}
+section{position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;-webkit-user-select:none;user-select:none}
+section.on{z-index:1}section.on .t{-webkit-user-select:text;user-select:text}
 .on a,.on button,.on .t,.on .hit{pointer-events:auto}
 .bk{position:absolute;left:calc(var(--pad) + var(--u)*var(--x,0));top:calc(60px + var(--vh)*var(--y,14)/100);width:calc(var(--u)*var(--w,34))}
 .bk.b{top:auto;bottom:calc(var(--u)*var(--y,3.4))}
@@ -41,9 +41,9 @@ p.t+p.t{margin-top:.75em}
 .now{font-size:max(15px,calc(var(--u)*1.28));line-height:1.42;font-weight:700;white-space:nowrap;min-height:1.42em}
 #slots h2{margin-bottom:calc(var(--u)*.7)}#slots .now[data-n='0']{min-height:5.68em}#slots .now+h2{margin-top:calc(var(--u)*1.9)}
 .days{list-style:none;padding:0}.days .day{font-size:max(16px,calc(var(--u)*1.5));line-height:1.44;font-weight:800;letter-spacing:-.012em;white-space:nowrap}
-#kigger .slot,#jackpot .slot{height:auto}#kigger .slot>*,#jackpot .slot>*{position:static;margin:0 0 .6em!important}.co{columns:2;column-gap:calc(var(--u)*2.4)}
+#kigger .slot,#jackpot .slot{height:auto}body:not(.up) #kigger .slot{position:absolute;left:0;width:calc(var(--u)*43);top:calc(var(--vh)*(53.6 - var(--y))/100)}#kigger .slot>*,#jackpot .slot>*{position:static;margin:0 0 .6em!important}.co{columns:2;column-gap:calc(var(--u)*2.4)}
 #omtanke h2.t br{display:none}#omtanke .two{display:grid;grid-template-columns:calc(var(--u)*27) calc(var(--u)*27);gap:calc(var(--u)*2.4)}#omtanke .two p{margin:0!important;line-height:1.46}.ft{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:0 calc(var(--u)*2)}.ft,.ft *{font-size:max(12.5px,calc(var(--u)*.95));line-height:1.62;font-weight:600}.ft .py{grid-column:1/-1;margin-top:.9em}
-.t a:hover,.t a:focus-visible{background:linear-gradient(var(--yel),var(--yel)) 0 100%/100% 2px no-repeat}
+.on .t a:hover,.on .t a:focus-visible{background:linear-gradient(var(--yel),var(--yel)) 0 100%/100% 2px no-repeat}
 /* top bar */
 #top{position:fixed;left:0;right:0;top:0;z-index:5;height:60px;background:#05070c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);gap:24px}
 #top a{color:#fff;text-decoration:none}
@@ -61,11 +61,11 @@ p.t+p.t{margin-top:.75em}
 /* upright */
 .up{--u:1vw}.up .bk{left:20px;right:20px;width:auto}.up .bk.b{bottom:calc(20px + env(safe-area-inset-bottom))}
 .up .t{font-size:clamp(14.5px,3.95vw,25px);line-height:1.42}.up h2.t{font-size:clamp(36px,11.6vw,86px);line-height:.93;margin-bottom:12px}.up h3.t,.up .lead{font-size:clamp(18px,5vw,31px)}.up .small{font-size:clamp(12.5px,3.4vw,20px)}
-.up #hero .bk{left:20px;right:20px;width:auto;flex-direction:column;align-items:stretch;gap:14px;text-align:center}.up #hero .lead{font-size:clamp(19px,5.6vw,38px)}.up .btn{font-size:clamp(18px,5vw,30px);padding:.95em 1em;text-align:center}
+.up #hero .bk{left:20px;right:20px;width:auto;flex-direction:column;align-items:stretch;gap:11px;text-align:center}.up #hero .lead{font-size:clamp(19px,5.6vw,38px)}.up .btn{font-size:clamp(18px,5vw,30px);padding:.84em 1em;text-align:center}
 .up .slot>*,.up #kigger .slot>*,.up #jackpot .slot>*{position:absolute;margin:0!important}
 .up #danske h2.t{font-size:clamp(28px,8.6vw,60px)}.up #danske .slot{height:clamp(104px,28vw,170px)}
 .up #orig .slot{height:clamp(166px,44vw,280px)}.up .yr{font-size:clamp(17px,4.8vw,30px)!important}
-.up #slots .bk{top:auto;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto;column-gap:16px}.up #slots h2.t{font-size:clamp(32px,9.6vw,68px);margin:0 0 8px}.up .now{white-space:normal;font-size:clamp(14.5px,4vw,25px)}
+.up #slots .bk{top:calc(60px + var(--vh)*.685);bottom:auto;align-items:start;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto;column-gap:16px}.up #slots h2.t{font-size:clamp(32px,9.6vw,68px);margin:0 0 8px}.up .now{white-space:normal;font-size:clamp(14.5px,4vw,25px)}
 .up #kigger .bk{top:calc(60px + var(--vh)*.555)}.up #kigger h2.t{font-size:clamp(28px,9vw,62px)}
 .up #jackpot .bk{top:calc(60px + var(--vh)*.115);bottom:0}.up #jackpot h2.t br{display:none}.up #jackpot h2.t{font-size:clamp(32px,11vw,78px);margin-bottom:6px}.up #jackpot .slot{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));height:clamp(104px,28vw,170px)}
 .up #bonus .bk{top:calc(60px + var(--vh)*.03);bottom:0}.up #bonus h2.t{font-size:clamp(28px,9vw,64px);margin-bottom:calc(var(--vh)*.455)}
@@ -81,8 +81,10 @@ p.t+p.t{margin-top:.75em}
 .up.open #mm{transform:none;visibility:visible;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
 #mm a{display:block;color:#fff;text-decoration:none;font-weight:900;font-size:30px;letter-spacing:-.02em;line-height:1.15;padding:11px 0}#mm p{color:#fff;display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:12px}#mm p a{font-size:15px;font-weight:700;letter-spacing:0;padding:8px 0}
 @media(max-width:374px){.up #top .bt a:not(.y){display:none}}
-.nogl section{position:relative;visibility:visible;pointer-events:auto;padding:40px 24px}.nogl .bk{position:static;width:auto;max-width:720px;margin:0 auto}.nogl .t,.nogl .t a{color:#f3e9d6}.nogl #gl,.nogl #sp,.nogl .hit{display:none}.nogl .slot{height:auto}.nogl .slot>*{position:static;margin-bottom:12px!important}.nogl main{padding-top:80px}.nogl .btn{background:var(--yel);color:#0a1c46}
-@media(max-width:1120px){#top .bt a.g{display:none}}
+.nogl section{position:relative;visibility:visible;pointer-events:auto;padding:40px 24px}.nogl .bk{position:static;width:auto;max-width:720px;margin:0 auto}.nogl .t,.nogl .t a{color:#f3e9d6}.nogl #gl,.nogl #sp,.nogl .hit{display:none}.nogl .slot{height:auto}body.nogl #kigger .slot{position:static!important;width:auto!important}.nogl .slot>*{position:static;margin-bottom:12px!important}.nogl main{padding-top:80px}.nogl .btn{background:var(--yel);color:#0a1c46}
+@media(max-width:1180px){#top .bt a.g{display:none}body:not(.up) #danske .slot{height:138px}body:not(.up) #danske h2.t{--f:3.5!important}body:not(.up) #bonus h2.t{--f:3.15!important}body:not(.up) #bonus .bk{--w:22.2!important}body:not(.up) #jackpot .bk{--w:26!important}body:not(.up) #danske .bk{--w:27!important}body:not(.up) #kigger .slot{width:calc(var(--u)*39)}}
+/* a phone on its side */
+@media(max-height:520px) and (orientation:landscape){:root{--u:min(1vw,calc(var(--vh)*.0205))}#top{height:46px}#gl{top:46px}#top .lg,#top .lg svg{width:84px;height:31px}#top nav{font-size:13px;gap:14px}#top nav a{padding:13px 0}#top nav a::after{bottom:7px}#top .bt{font-size:13px;gap:4px}#top .bt a{padding:7px 12px}.bk{top:calc(46px + var(--vh)*var(--y,14)/100)}h1,h2,h3,p,li,.t{font-size:max(11.5px,calc(var(--u)*1.7));line-height:1.36}h3.t,.lead{font-size:max(13.5px,calc(var(--u)*2.1))}.small{font-size:max(10.5px,calc(var(--u)*1.5))}#hero .lead{font-size:16px}.btn{font-size:14px}.bk.b{bottom:12px}#danske .slot{height:98px!important}#orig .slot{height:124px}#kigger .bk{--w:42!important}#kigger p.t{font-size:10.8px;line-height:1.33}#kigger h2.t{font-size:32px}.yr{font-size:14px!important}.now{font-size:12px}.days .day{font-size:12.5px;line-height:1.36}h2.t{margin-bottom:8px}.ft,.ft *{font-size:9.5px;line-height:1.45}#omtanke .bk{--y:3!important}#omtanke h2.t{font-size:26px}#omtanke .two{grid-template-columns:38vw 38vw}#omtanke .two p{font-size:10.5px;line-height:1.34}#omtanke .lead{font-size:11.5px;margin-top:4px!important}#kigger .bk,#jackpot .bk,#bonus .bk{--y:6!important}#mobil .bk{--y:5!important;--w:58!important}}
 </style>
 </head>
 <body>

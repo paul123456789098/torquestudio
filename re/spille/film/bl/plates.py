@@ -51,7 +51,7 @@ if E('SP_LAY',0):   # every glass on its own, sharp, with alpha: the lens is put
     json.dump(dict(pl=J_,lamps=lm,lens=LENS,sensor=54.),open(FO+f'/{tag}/lay.json','w'))
     for o in al:
         if not any(o in q for q in GRP) and not o.name.startswith('pd'): o.visible_camera=True
-    sc.render.film_transparent=False; sc.render.use_border=False; cam.data.sensor_width/=KX_; sc.render.resolution_x=W; sc.render.resolution_y=H; cam.data.dof.use_dof=True; setf(2.); shoot(FO+f'/{tag}/bg',None,0.);
+    sc.render.film_transparent=False; sc.render.use_border=False; cam.data.sensor_width/=KX_; sc.render.resolution_x=W; sc.render.resolution_y=H; cam.data.dof.use_dof=True; setf(2.); sc.render.resolution_percentage=round(100*1440/W); shoot(FO+f'/{tag}/bg',None,0.);
 if E('SP_LAY',0): pass
 elif not E('SP_F0',-1)>=0:
     for t in [float(v) for v in E('SP_T','2').split(',')]: setf(t); shoot(FO+f'/{tag}_{t:g}',None,E('SP_X',0.))

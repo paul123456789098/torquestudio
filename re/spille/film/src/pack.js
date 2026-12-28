@@ -1,9 +1,11 @@
 // the files travel inside the page; in development they come from the folder
 import {gl,tex,texA,up,mips} from './gl.js';
-export const META=window.__META; const PK=window.__PK; const url=n=>'pk/'+n;
+export const META=window.__META; const PK=window.__PK; const W=/[?&]webp/.test(location.search),url=n=>(W?'pkw/':'pk/')+(W?n.replace('.avif','.webp'):n); // the second set is only for checking engines without avif
 export const bytes=async n=>{ if(PK){ const e=document.getElementById('pk-'+PK[n]); if(!e) throw new Error('no '+n); const s=e.textContent; return Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0)) } const r=await fetch(url(n)); if(!r.ok) throw new Error('no '+n); return new Uint8Array(await r.arrayBuffer()) };
 const O={colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:'flipY'};
-export const pic=async(n,o={})=>{ const b=new Blob([await bytes(n)],{type:n.endsWith('.avif')?'image/avif':n.endsWith('.webp')?'image/webp':'image/png'}); return createImageBitmap(b,{...O,...o}) };
+// a phone keeps the big pictures at the size its screen can show
+const SLIM=innerWidth/innerHeight<.82&&innerWidth*Math.min(2,devicePixelRatio||1)<=900?{hall_v:1080,mach_v:1080,torch_v_f:1080,mirror_v:1080,count_v_w:1080,pano:2048}:{};
+export const pic=async(n,o={})=>{ const b=new Blob([await bytes(n)],{type:n.endsWith('.avif')?(W?'image/webp':'image/avif'):n.endsWith('.webp')?'image/webp':'image/png'}),w=SLIM[n.replace('.avif','')]; if(w) try{ return await createImageBitmap(b,{...O,...o,resizeWidth:w,resizeQuality:'high'}) }catch(e){} return createImageBitmap(b,{...O,...o}) };
 let q=Promise.resolve(); const nap=()=>new Promise(r=>setTimeout(r,0));
 // one upload at a time, so the scroll never waits for a big picture
 const put=f=>{ const p=q.then(async()=>{ await nap(); return f() }); q=p.catch(()=>{}); return p };

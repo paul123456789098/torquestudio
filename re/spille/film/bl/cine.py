@@ -89,15 +89,16 @@ def quality(spp,w,h,pct=100,clampi=8.,bounces=(8,3,6,8,24)):
     sc.render.resolution_x=w; sc.render.resolution_y=h; sc.render.resolution_percentage=pct; sc.render.use_persistent_data=True; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; return sc
 def shoot(path,groups=None,exp=0.):
     """jpg for the eye, and with groups a multilayer exr: every light group denoised on its own, plus depth"""
-    import time; t0=time.time(); sc=C.scene; sc.view_settings.exposure=exp; vl=C.view_layer
+    import time; t0=time.time(); sc=C.scene; sc.view_settings.exposure=exp; vl=C.view_layer; ZO=E('SP_Z',0)   # ZO: only the distances, for the parallax
+    if ZO: groups=[]; sc.camera.data.dof.use_dof=False; vl.cycles.denoising_store_passes=False; sc.cycles.use_denoising=False
     if groups and E('SP_RAW',0):   # small machine: leave the denoising for later, one lamp at a time
         vl.use_pass_z=True; vl.cycles.denoising_store_passes=True; sc.cycles.use_denoising=False; r=sc.render; r.image_settings.media_type='MULTI_LAYER_IMAGE'; r.image_settings.color_depth='16'; r.image_settings.exr_codec='ZIP'; r.filepath=path+'_raw.exr'; os.makedirs(os.path.dirname(path),exist_ok=True); bpy.ops.render.render(write_still=True); print('SHOT',os.path.basename(path),'raw',round(time.time()-t0,1),'s',flush=True); return
-    if groups:
-        vl.use_pass_z=True; vl.cycles.denoising_store_passes=True; ng=D.node_groups.new('cmp','CompositorNodeTree'); sc.compositing_node_group=ng; sc.render.use_compositing=True; rl=ng.nodes.new('CompositorNodeRLayers'); fo=ng.nodes.new('CompositorNodeOutputFile'); fo.directory=os.path.dirname(path)+'/'; fo.file_name=os.path.basename(path); fo.format.media_type='MULTI_LAYER_IMAGE'; fo.format.color_depth='16'; fo.format.exr_codec='DWAA'
+    if groups or ZO:
+        vl.use_pass_z=True; vl.cycles.denoising_store_passes=not ZO; ng=D.node_groups.new('cmp','CompositorNodeTree'); sc.compositing_node_group=ng; sc.render.use_compositing=True; rl=ng.nodes.new('CompositorNodeRLayers'); fo=ng.nodes.new('CompositorNodeOutputFile'); fo.directory=os.path.dirname(path)+'/'; fo.file_name=os.path.basename(path); fo.format.media_type='MULTI_LAYER_IMAGE'; fo.format.color_depth='16'; fo.format.exr_codec='DWAA'
         for g in groups:
             dn=ng.nodes.new('CompositorNodeDenoise'); ng.links.new(rl.outputs['Combined_'+g],dn.inputs['Image']); ng.links.new(rl.outputs['Denoising Normal'],dn.inputs['Normal']); ng.links.new(rl.outputs['Denoising Albedo'],dn.inputs['Albedo']); fo.file_output_items.new('RGBA',g); ng.links.new(dn.outputs[0],fo.inputs[g])
         fo.file_output_items.new('FLOAT','depth'); ng.links.new(rl.outputs['Depth'],fo.inputs['depth'])
     sc.render.image_settings.media_type='IMAGE'
-    if E('SP_EXR',0) and not groups: sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_mode='RGBA' if sc.render.film_transparent else 'RGB'; sc.render.image_settings.color_depth='16'; sc.render.image_settings.exr_codec='DWAA'; sc.render.filepath=path+'.exr'
+    if E('SP_EXR',0) and not groups and not ZO: sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_mode='RGBA' if sc.render.film_transparent else 'RGB'; sc.render.image_settings.color_depth='16'; sc.render.image_settings.exr_codec='DWAA'; sc.render.filepath=path+'.exr'
     else: sc.render.image_settings.file_format='JPEG'; sc.render.image_settings.quality=93; sc.render.filepath=path+'.jpg'
     os.makedirs(os.path.dirname(path),exist_ok=True); bpy.ops.render.render(write_still=True); print('SHOT',os.path.basename(path),round(time.time()-t0,1),'s',flush=True)

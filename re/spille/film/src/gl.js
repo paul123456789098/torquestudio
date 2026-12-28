@@ -12,6 +12,8 @@ vec3 dec(vec3 c){ return (exp2(c*10.644757)-1.)/100.; }
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 #define ss smoothstep
+// a lamp on a dimmer: it reddens on the way down
+vec3 wk(float w){ w=clamp(w,0.,1.); return vec3(w,w*mix(.50,1.,pow(w,.55)),w*mix(.14,1.,pow(w,.7))); }
 vec3 clean(vec3 c){ return (c.r>=0.&&c.r<1e4&&c.g>=0.&&c.g<1e4&&c.b>=0.&&c.b<1e4)?c:vec3(0.); }
 `;
 const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); return x };

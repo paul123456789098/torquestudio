@@ -24,6 +24,8 @@ def station(name,f,groups,w=1280,q=80,qs=58,exp=1.,mx=2880):
     for i,x in enumerate(L): save(f'{name}_{i}',(np.sqrt(np.clip(x/S,0,1))*255+.5).astype(np.uint8),qs)
     META[name]=dict(n=len(g),g=groups,w=D.shape[1],h=D.shape[0]); d=G.get('depth.V')
     if d is not None: d=np.where(d>1e6,1e6,d); z=1/np.maximum(d,1.); z=lo(z,480); a,b=float(np.percentile(z,.5)),float(np.percentile(z,99.5)); save(name+'_z',(np.clip((z-a)/(b-a),0,1)*255+.5).astype(np.uint8),60); META[name]['z']=[a,b]
+def zmap(n,f=None):   # distances of a set that has no lamp groups, for the parallax
+    d=OpenEXR.File(CPU+'z/%s.exr'%(f or n)).parts[0].channels['depth.V'].pixels.astype(np.float32); z=1/np.clip(d,1.,1e6); z=cv2.resize(z,(480,round(z.shape[0]*480/z.shape[1])),interpolation=cv2.INTER_AREA); a,b=float(np.percentile(z,.5)),float(np.percentile(z,99.5)); save(n+'_z',(np.clip((z-a)/(b-a),0,1)*255+.5).astype(np.uint8),60); META[n+'_z']=[a,b]
 def single(name,f,q=80,exp=1.,mx=2880): a=rgb(rd(f))*exp; a=lo(a,mx) if a.shape[1]>mx else a; save(name,enc(a),q); META[name]=dict(w=a.shape[1],h=a.shape[0])
 def grid(name,f,ref,n,w=960,q=42,top=4.):
     a=rgb(rd(f%0)); w=min(w,a.shape[1]); R=lo(rgb(rd(ref)),w).mean(2)+2e-4
@@ -54,6 +56,7 @@ R=dict(paper_h=head,knob=knob,flat=flat,hall=lambda:station('hall','hall.exr',['
  bulbs=lambda:station('bulbs','bulbs.exr',['b0','b1','b2','b3','amb']),count_w=lambda:single('count_w','count_w.exr'),count_b=lambda:single('count_b','count_b.exr',66,mx=1440),paper_w=lambda:single('paper_w','paper_w.exr'),paper_b=lambda:single('paper_b','paper_b.exr',66,mx=1440),mirror=lambda:single('mirror','mirror.exr',76),
  pano=lambda:station('pano','pano.exr',['m0','m1','m2','r0','r1','r2','r3','r4','r5','s0','s1','s2','amb'],w=1024,q=76,mx=4096),table_sky=lambda:single('table_sky','table_sky_sky.exr',80),table_lamp=lambda:single('table_lamp','table_lamp_lamp.exr',72,mx=1920),table_scr=lambda:single('table_scr','table_scr_scr.exr',66,mx=1440),sun=lambda:grid('sun','sun/%02d.exr','table_sky_sky.exr',60,w=960,q=40,top=30.))
 G13=['m0','m1','m2','r0','r1','r2','r3','r4','r5','s0','s1','s2','amb']
+R.update(z=lambda:[zmap(*a) for a in (('drums',),('count',),('paper',),('table','table_sky'),('mirror',),('drums_v',),('count_v',),('mirror_v',))])
 R.update(hall_v=lambda:station('hall_v','hall_v.exr',G13,w=720),mach_v=lambda:station('mach_v','mach_v.exr',['g0','g1','g2','g3','g4','back','key','hall'],w=720),mach_v_b=lambda:single('mach_v_b','mach_v_b.exr',66,mx=810),torch_v_f=lambda:single('torch_v_f','torch_v_f_full.exr',80,mx=1620),torch_v_a=lambda:single('torch_v_a','torch_v_a_amb.exr',68,mx=810),torch_v=lambda:grid('torch_v','torch_v/%02d.exr','torch_v_f_full.exr',28,w=540),
  drums_v_w=lambda:single('drums_v_w','drums_v_w.exr',78,mx=1920),drums_v_b=lambda:single('drums_v_b','drums_v_b.exr',66,mx=960),mirror_v=lambda:single('mirror_v','mirror_v.exr',76,mx=1620),count_v_w=lambda:single('count_v_w','count_v_w.exr',80,mx=1620),count_v_b=lambda:single('count_v_b','count_v_b.exr',66,mx=810),knob_v=lambda:knob('knob_v'))
 if __name__=='__main__':

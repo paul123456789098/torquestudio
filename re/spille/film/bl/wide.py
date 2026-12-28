@@ -8,15 +8,21 @@ for o in list(D.objects):
 cp=[o for k in P for o in P[k] if o.type=='MESH' and k!='bg']; D.objects.remove(P['bg'][0]); far=join(cp,'far'); far.location=(0,0,-5000)
 XL,XR,YB,Z0,Z1=-330.,330.,1250.,-150.,170.; steel=m_chrome('stl',.12); wood=m_teak('pan',.85,(1/140.,1/36.)); wood2=m_teak('bm',.6,(1/140.,1/36.))
 def emat(n,c,s): t=NT(n); return t.p(Base_Color=tuple(x*.4 for x in c),Roughness=.2,Emission_Color=c,Emission_Strength=s).m
+def globe(n,c,s):   # opal glass: the bulb burns through the middle, the rim keeps the colour
+    t=NT(n); lw=t.n('LayerWeight'); lw.inputs['Blend'].default_value=.5; k=t.M('SUBTRACT',1.,lw.outputs['Facing']); a=t.M('POWER',k,1.5); b=t.M('POWER',k,5.); e=t.M('ADD',.17,t.M('ADD',t.M('MULTIPLY',a,.95),t.M('MULTIPLY',b,1.1))); col=t.mix(t.M('MULTIPLY',b,.72),c,(1.,.93,.80))
+    return t.p(Base_Color=tuple(x*.45+.04 for x in c),Roughness=.07,Coat_Weight=1.,Coat_Roughness=.03,Emission_Color=col,Emission_Strength=t.M('MULTIPLY',e,s)).m
+def paper():   # wallpaper of 1974 after fifty years of smoke
+    t=NT('wlp'); u=t.uv(); a=t.img('wallp.png',t.map(u,(1/43.,1/43.,1),(.12,.31,0))).outputs[0]; o=t.n('NewGeometry').outputs['Position']; z=t.xyz(o)[2]; n=t.noise(o,.012,5.,.62); m=t.noise(o,.09,4.,.6); st=t.M('ADD',t.ramp(z,150.,172.,0,.62),t.ramp(n,.45,.75,0,.40)); c=t.mix(1.,a,(E('SP_WPC',.8),E('SP_WPC',.8)*.90,E('SP_WPC',.8)*.74),'MULTIPLY'); c=t.mix(st,c,(.055,.035,.02)); sm=t.M('ABSOLUTE',t.M('SUBTRACT',t.M('FRACT',t.M('MULTIPLY',t.xyz(o)[1],1/53.)),.5)); c=t.mix(t.ramp(sm,.490,.497,0,.55),c,(.03,.02,.012))
+    return t.p(Base_Color=c,Roughness=t.ramp(m,.3,.7,.52,.72),Normal=t.bump(m,.05,.4,t.bump(t.noise(o,1.6,3.),.02,.3))).m
 def flo():
     t=NT('flo'); u=t.uv(); ch=t.n('TexChecker',{'Vector':u,'Scale':1/30.,'Color1':(.46,.43,.37),'Color2':(.014,.018,.030)}); n=t.noise(u,.02,5.,.6); n2=t.noise(u,.5,4.); sc=t.noise(t.map(u,(1,.06,1),rot=(0,0,.7)),.8,3.); j=t.n('TexBrick',{'Vector':u,'Color1':(1,1,1),'Color2':(1,1,1),'Mortar':(0,0,0),'Scale':1.,'Mortar Size':.10,'Brick Width':30.,'Row Height':30.},offset=0.); return t.p(Base_Color=t.mix(t.ramp(n,.45,.75,0,.35),ch.outputs[0],(.10,.095,.09)),Roughness=t.M('ADD',t.ramp(n,.35,.7,.07,.26),t.M('MULTIPLY',sc,.06)),Coat_Weight=.5,Coat_Roughness=.06,Normal=t.bump(j.outputs[0],.05,.6,t.bump(n2,.02,.4,t.bump(n,1.1,.10)))).m
 def tile(col):
     t=NT('til'); u=t.uv(); b=t.n('TexBrick',{'Vector':u,'Color1':col,'Color2':tuple(x*.72 for x in col),'Mortar':(.15,.15,.14),'Scale':1.,'Mortar Size':.2,'Mortar Smooth':.2,'Brick Width':10.,'Row Height':20.},offset=0.); n=t.noise(u,.12,3.); return t.p(Base_Color=b.outputs[0],Roughness=.08,Normal=t.bump(t.M('ADD',t.M('MULTIPLY',n,.35),t.M('MULTIPLY',b.outputs['Fac'],-1.)),.16,.6)).m
 def q(n,size,loc,m,bev=0): o=box(n,size,loc,bev,4,m); boxuv(o); return o
-cob=tile((.010,.048,.32)); cream=m_plastic('crm',(.50,.44,.34),.55)
+cob=tile((.010,.048,.32)); wlp=paper()
 q('floor',(XR-XL,YB+500,4),(0,YB/2-150,Z0-2),flo()); q('ceil',(XR-XL,YB+500,4),(0,YB/2-150,Z1+2),m_plastic('cl',(.05,.05,.06),.6))
 for s in (-1,1):
-    x=s*XR; q('dado',(6,YB+500,92),(x+s*3,YB/2-150,Z0+46),cob); q('rail',(5,YB+500,4.5),(x-s*1,YB/2-150,Z0+94),wood,1.2); q('pan',(6,YB+500,128),(x+s*3,YB/2-150,Z0+160),wood); q('rail2',(4,YB+500,3.5),(x-s*1,YB/2-150,Z0+225),wood2,1.); q('up',(6,YB+500,Z1-Z0-226),(x+s*3,YB/2-150,(Z1+Z0+226)/2),cream)
+    x=s*XR; q('dado',(6,YB+500,92),(x+s*3,YB/2-150,Z0+46),cob); q('rail',(5,YB+500,4.5),(x-s*1,YB/2-150,Z0+94),wood,1.2); q('pan',(6,YB+500,128),(x+s*3,YB/2-150,Z0+160),wood); q('rail2',(4,YB+500,3.5),(x-s*1,YB/2-150,Z0+225),wood2,1.); q('up',(6,YB+500,Z1-Z0-226),(x+s*3,YB/2-150,(Z1+Z0+226)/2),wlp)
 q('wb',(XR-XL,6,Z1-Z0),(0,YB+3,(Z0+Z1)/2),cob)
 for i in range(10): q('beam',(XR-XL,16,22),(0,20+i*138,Z1-11),wood2,1.2)
 gm=[emat(f'e{i}',COLS[i],7.) for i in range(5)]; km=[emat('k0',(.5,.85,1),2.6),emat('k1',(1,.35,.06),3.),emat('k2',(1,.6,.08),3.2)]; pl=[]
@@ -41,7 +47,7 @@ for i in range(3): unit(i+4,(i-1)*150.,YB-1,0.,GR[i])
 # five lamps, over and over, down the middle
 for r in range(6):
     for i in range(5):
-        x=(i-2)*62.+rr_.uniform(-2,2); y=230+r*190+rr_.uniform(-6,6); z=Z1-58-9*math.cos((i-2)*.75)+rr_.uniform(-2,2); s=sphere('pd',11.5,(x,y,z),emat(f'pd{r}{i}',COLS[i],5.),48,24); s.lightgroup=f'r{r}'; cyl('pc',.35,Z1-z-11,(x,y,(Z1+z+11)/2),v=12,mat=steel); cyl('ph',3.6,5.4,(x,y,z+12.8),v=40,bev=.7,mat=steel); lamp('pp',(x,y,z),COLS[i],60000,r=12,grp=f'r{r}')
+        x=(i-2)*62.+rr_.uniform(-2,2); y=230+r*190+rr_.uniform(-6,6); z=Z1-58-9*math.cos((i-2)*.75)+rr_.uniform(-2,2); s=sphere('pd',11.5,(x,y,z),globe(f'pd{r}{i}',COLS[i],E('SP_GE',6.)),48,24); s.lightgroup=f'r{r}'; cyl('pc',.35,Z1-z-11,(x,y,(Z1+z+11)/2),v=12,mat=steel); cyl('ph',3.6,5.4,(x,y,z+12.8),v=40,bev=.7,mat=steel); lamp('pp',(x,y,z),COLS[i],60000,r=12,grp=f'r{r}')
 # their name in light on the far wall
 J=json.load(open(FT+'/logo.json')); X0=min(p[0] for l in J['loops'] for p in l); X1=max(p[0] for l in J['loops'] for p in l); K=330./(X1-X0); LX=lambda x:(x-(X0+X1)/2)*K; LZ=lambda y:104-(y-78)*K
 def loops(name,Ls,dep,mt,y):
@@ -76,6 +82,9 @@ if E('SP_TXT',1):
 lamp('ex',(XR-40,YB-20,70),(.05,1.,.35),2200,grp='amb',r=6); q('exb',(34,3,15),(XR-46,YB-3,72),emat('exm',(.03,.85,.28),2.2)).lightgroup='amb'
 lamp('am',(0,-120,150),(.42,.58,1.),60000,grp='amb',kind='AREA',size=(400,120),tgt=(0,400,-60)); lamp('am2',(0,YB/2,165),(1.,.74,.48),160000,grp='amb',kind='AREA',size=(420,1100),tgt=(0,YB/2,0))
 w=D.worlds.new('w'); C.scene.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.012,.018,.035,1); w.node_tree.nodes['Background'].inputs[1].default_value=.3; w.lightgroup='amb'
+HZ=E('SP_HZ',.0001)   # air: thin smoke, so that every lamp has a room around it
+if HZ:
+    m=D.materials.new('air'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); v=nt.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value=(.92,.95,1.,1); v.inputs['Density'].default_value=HZ; v.inputs['Anisotropy'].default_value=E('SP_HA',.45); ou=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(v.outputs[0],ou.inputs['Volume']); hz=box('air',(XR-XL-4,YB+480,Z1-Z0-4),(0,YB/2-142,(Z0+Z1)/2)); hz.data.materials.clear(); hz.data.materials.append(m); C.scene.cycles.volume_bounces=int(E('SP_VB',0)); hz.visible_shadow=False
 camera((-26,-150,-40),(-3,700,24),47,E('SP_N',4.),(0,E('SP_FD',330.),0),54.,9,1.,.3) if V_ else camera((-58,-150,-46),(-6,700,10),38,E('SP_N',4.),(0,E('SP_FD',330.),0),54.,9,1.,.3)
 if E('SP_PANO',0):   # what the round mirror over the door sees
     c=C.scene.camera; c.data.dof.use_dof=False; c.data.type='PANO'
