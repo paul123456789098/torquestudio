@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sonde. The outage ended before you woke up.</title>
+<meta name="description" content="Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own. Concept brand.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="hdr" id="hdr">
+  <a class="logo" href="#top">Sonde</a>
+  <nav aria-label="Main"><a href="#night">Last night</a><a href="#morning">Report</a><a href="#stack">Stack</a><a href="#pricing">Pricing</a></nav>
+  <a class="btn btn-s" href="#contact">Book a demo</a>
+</header>
+<main id="top">
+<section id="night" aria-label="One night, one rack">
+  <div class="scr hero" data-beat="0">
+    <h1><span class="hl">The outage<br>ended</span> <span class="hr">before you<br>woke up.</span></h1>
+    <p class="lead">Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own.</p>
+    <div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" href="#detect">See last night</a></div>
+  </div>
+  <div class="scr cap" data-beat="1" id="detect"><div><h2>Checkout<br>gets slow.</h2><p>At 03:14:08 p99 latency on checkout-api jumps from 180 ms to 4.2 s. Sonde opens an incident on the second slow request, not the thousandth.</p></div></div>
+  <div class="scr cap" data-beat="2"><div><h2>One request, followed all the way down.</h2><p>Each unit slides out by the time it took. Auth: 19 ms. Cart: 43 ms. Then ledger-db: 3,912 ms spent waiting for a connection.</p></div></div>
+  <div class="scr cap" data-beat="3"><div><h2>Someone dropped a zero.</h2><p>Deploy #4127 cut the ledger connection pool from 40 to 4. Sonde ties the wait to the line that caused it, three minutes after it shipped.</p></div></div>
+  <div class="scr cap" data-beat="4"><div><h2>Rolled back. Nobody paged.</h2><p>Sonde puts back deploy #4126, watches latency settle and closes the incident 44 seconds after it began.</p></div></div>
+</section>
+<section id="page" aria-label="The rack in daylight">
+  <div class="un nums" data-u="nums"><button data-n="0" class="on">seconds from the first slow request to recovery</button><button data-n="1">checkouts delayed, none of them lost</button><button data-n="2">people woken up</button></div>
+  <div class="un inv stk" data-u="stackh" id="stack"><h2>It already speaks<br>your stack.</h2><p>One agent on every node. It reads what your services already send, and nothing in your code has to change.</p></div>
+  <div class="un row" data-u="b0"><span>Speaks</span><p class="vh">OpenTelemetry</p></div><div class="un row" data-u="b1"><span>Runs on</span><p class="vh">Kubernetes, ECS, bare metal</p></div><div class="un row" data-u="b2"><span>Reads</span><p class="vh">Postgres, Kafka, Redis, gRPC</p></div><div class="un row" data-u="b3"><span>Reports to</span><p class="vh">Slack, Linear, PagerDuty</p></div><div class="un row" data-u="b4"><span>Wakes</span><p class="vh">nobody</p></div>
+  <div class="un" data-u="m0"><div class="vh" id="how"><h2>How it finds the line</h2></div></div>
+  <div class="un gd" data-u="guardh" id="policy"><h2>It only touches what you let it touch.</h2><p id="pol" aria-live="polite"></p></div>
+  <div class="un pan" data-u="panel">
+    <div id="ring" role="group" aria-label="Hours when Sonde may act"><p id="hrs"></p><i id="h-from" role="slider" tabindex="0" aria-label="From" aria-valuemin="0" aria-valuemax="24"></i><i id="h-to" role="slider" tabindex="0" aria-label="To" aria-valuemin="0" aria-valuemax="24"></i></div>
+    <div id="tg"></div>
+    <label class="dl" for="dep">Deploys it may undo</label><input id="dep" type="range" min="0" max="9" step="1" value="3">
+    <button id="key" role="switch" aria-checked="true" aria-label="Act on its own"></button><span class="kl ka">Acts</span><span class="kl kb">Asks</span>
+  </div>
+  <div class="un inv" data-u="insth" id="install"><h2>Running in three lines.</h2></div>
+  <div class="un con" data-u="bay"><div id="cmd"></div></div>
+  <div class="un inv facts" data-u="facts"><p><b>4 min</b>median time to the first trace</p><p><b>1.2%</b>of CPU on each node</p><p><b>0</b>changes in your code</p></div>
+  <div class="un prh" data-u="priceh" id="pricing"><h2>Pay for what<br>you watch.</h2><p>Set your monthly spans. The unit that fits comes forward.</p></div>
+  <div class="un spn" data-u="spans"><p><b id="sp">40M</b> spans a month</p><input id="spr" type="range" min="0" max="1000" step="1" value="520" aria-label="Monthly spans"></div>
+  <div class="un plan" data-u="p0"><h3>Watch</h3><p class="pr">&euro;0</p><ul><li>Up to 5M spans</li><li>Traces and metrics</li><li>Cause analysis</li><li>3-day retention</li></ul><a class="btn dk" href="#contact">Start free</a></div>
+  <div class="un plan inv" data-u="p1"><h3>Respond</h3><p class="pr">&euro;490 <small>a month</small></p><ul><li>Up to 250M spans</li><li>Everything in Watch</li><li>Automatic rollback</li><li>30-day retention</li><li>Reports to Slack and Linear</li></ul><a class="btn lt" href="#contact">Book a demo</a></div>
+  <div class="un plan inv" data-u="p2"><h3>Fleet</h3><p class="pr">Custom</p><ul><li>Unlimited spans</li><li>Everything in Respond</li><li>Your cloud or ours</li><li>SSO and audit log</li><li>A named engineer</li></ul><a class="btn lt" href="#contact">Talk to us</a></div>
+</section>
+<footer id="end" aria-label="Good night">
+  <div class="fin" id="contact">
+    <h2>Sleep through<br>the next one.</h2>
+    <div class="bk"><p>Thirty minutes. We replay one of your own incidents and show you where it would have ended.</p><a class="btn" href="mailto:hello@sonde.example?subject=Demo">Book a demo</a></div>
+    <nav class="ft" aria-label="Footer"><a href="#night">Last night</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="mailto:hello@sonde.example">hello@sonde.example</a><p>Sonde is a concept brand. Design and build by Pavlo Lobodiuk.</p></nav>
+  </div>
+</footer>
+</main>
+/*ASSETS*/
+<script>/*JS*/</script>
+</body>
+</html>
