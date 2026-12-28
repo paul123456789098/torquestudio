@@ -26,7 +26,7 @@ export class BodyStage extends Section{
     if(this.beat){this.bt=(now-this.beat)/1000;if(this.bt>3.2)this.beat=null;else if(this.bt>.5)busy=true}
     return busy}
   heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s))),gm=1.75*open;
-    const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.05*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.62*Math.exp(-e*e*2.6)}
+    const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.05*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.70*Math.exp(-e*e*3.6)}
     let bw=()=>0;if(this.beat&&this.bt>.5){const t=this.bt-.5,p=(t0,a)=>i=>{const x=(t-t0)*1.55-i/N*.42;return x>0&&x<1?a*Math.sin(Math.PI*x)*(1-x)*1.5:0},A=p(0,.055),B=p(.34,.036),C=p(1.12,.05),D=p(1.46,.032);bw=i=>A(i)+B(i)+C(i)+D(i)}
     const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.36,k.g+.62,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
     this.H1.T.fill((i,o)=>{const L=LEVELS[i];lift+=bw(i)*(L.bd?0:1)*.16;let y=y0+L.y+gp[GR[i]]+lift;if(up>0){const a=clamp((up-.42*(1-i/N))/.58);y+=70*a*a}o[0]=y;let dx=0,dz=0;const b=this.band[L.b].x;if(b>.001&&!L.bd){dx+=b*(1.15+.35*Math.sin(L.i*.7));dz+=b*.5}

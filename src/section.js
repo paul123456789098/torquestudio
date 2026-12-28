@@ -15,9 +15,9 @@ export class Section{
   fresh(still,parts,vals){if(still)return still<2?1:0;const g=vals.map(x=>x.toFixed(4)).join()+this.S.vis;if(g!==this.sg){this.sg=g;this.sn=0}else this.sn++;return this.sn>parts?0:parts}
   near(Y,m=.35){return Y+env.vh*(1+m)>this.top&&Y<this.top+this.H+env.vh*m}
   seen(Y){return Y+env.vh>this.top&&Y<this.top+this.H}
-  frame(now,dt,Y,moved){if(!this.ready||!this.seen(Y))return false;this.sy=(Y-this.top)/env.vh;const busy=this.update(now,dt,Y)||this.force;const key=this.sy.toFixed(5);const live=busy||key!==this.key;
+  frame(now,dt,Y,moved){if(!this.ready||!this.seen(Y))return false;const v=this.crop(Y);if(v[3]-v[1]<.002||v[2]-v[0]<.002){this.force=true;return false}this.S.vis=v;this.sy=(Y-this.top)/env.vh;const busy=this.update(now,dt,Y)||this.force;const key=this.sy.toFixed(5);const live=busy||key!==this.key;
     if(live){this.key=key;this.still=0;this.force=false;if(ACC.o===this)ACC.o=null}else{if(this.still>=16)return false;const o=ACC.o;if(o&&o!==this&&o.still<16&&o.seen(Y))return false;if(o!==this){ACC.o=this;this.still=0}this.still++}
-    const v=this.crop(Y);if(v[3]-v[1]<.002||v[2]-v[0]<.002)return false;this.S.vis=v;this.S.size(Math.round(this.ow*env.dpr),Math.round(this.oh*env.dpr),env.dpr);this.draw(live?0:this.still,live?env.scale:1);this.S.show();this.el.classList.add('live');return true}
+    this.S.size(Math.round(this.ow*env.dpr),Math.round(this.oh*env.dpr),env.dpr);this.draw(live?0:this.still,live?env.scale:1);this.S.show();this.el.classList.add('live');return true}
 }
 /** turn by hand with inertia; the object stops exactly where it is left, or eases home */
 export class Turn{constructor(el,{home=0,back=true,tilt=.22,can=()=>true}={}){this.a=home;this.home=home;this.v=0;this.t=0;this.tv=0;this.tt=0;this.back=back;this.on=false;this.moved=0;this.el=el;
