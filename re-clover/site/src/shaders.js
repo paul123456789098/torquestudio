@@ -18,10 +18,11 @@ uniform sampler2D uS,uTa,uTb;uniform vec3 uL;uniform float uGl;
 uniform vec4 uTx;    // text centre xy, width, write amount
 uniform vec4 uTy;    // map mix a->b, defocus, swim phase, swim amp
 uniform vec2 uTz;    // write brightness , dispersion scale
+uniform vec2 uPj;    // sub-cell offset, a new one for every averaged frame
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 vec2 rip(vec2 u,float t){vec2 a=vec2(sin(u.x*9.+t+2.*sin(u.y*7.-t*.6)),sin(u.y*11.-t*.8+2.*sin(u.x*6.+t*.5)));vec2 b=vec2(sin(u.y*23.+a.x*1.7+t*1.3),sin(u.x*19.-a.y*1.9-t));return a*.65+b*.35;}
 void main(){
-  ivec2 g0=ivec2(gl_FragCoord.xy);vec2 u=texelFetch(uS,g0,0).xy;int k0=u.x>=0.?(u.y>=0.?0:3):(u.y>=0.?1:2);
+  ivec2 g0=ivec2(gl_FragCoord.xy);vec2 u=texelFetch(uS,g0,0).xy+uPj;int k0=u.x>=0.?(u.y>=0.?0:3):(u.y>=0.?1:2);
   float s=uTx.w;vec2 land=vec2(0.);float ok=0.;vec2 r2=vec2(0.),b2=vec2(0.);vec3 thr=vec3(0.);float fl=uGl;
   if(s<.999&&k0<uNI){float a0=.78539816+1.57079633*float(k0);vec2 cs=vec2(cos(a0),sin(a0));vec2 q=vec2(dot(u,cs),dot(u,vec2(-cs.y,cs.x)));
   float sc=uIc[k0].w;vec3 c0=uIc[k0].xyz+qr(uIq[k0],vec3(q,uShape.x*.5)*sc);fl=uGl*sc*sc*abs(dot(qr(uIq[k0],vec3(0.,0.,1.)),uL));
@@ -68,8 +69,8 @@ const float SZ[8]=float[8](0.,.05,.10,.155,.21,.26,.30,.37);const float SI[8]=fl
 vec2 prj(vec3 p){float h=max(p.z-uFz,0.);return uM==1?p.xy:p.xy-uL.xy*h/uL.z;}
 void main(){vec2 P;float val=0.;vD=0.;
   if(uM==2){int q=gl_VertexID/6,k=gl_VertexID%6,seg=q/3,st=q%3;int a=seg+((k==1||k==2||k==4)?1:0),b=st+((k==2||k==4||k==5)?1:0);float R=uIc[4].w;
-    float s=mix(.02,.722,float(a)/16.);vec2 u=vec2(sin(s),-cos(s));vec2 c=u*1.92+vec2(0.,1.92);float rad=mix(.020,.052,smoothstep(0.,1.,s/.70))*(a==16?.35:1.);vec3 w=uIc[4].xyz+qr(uIq[4],vec3(c,.075))*R;vec3 tw=qr(uIq[4],vec3(cos(s),sin(s),0.));
-    vec2 t2=normalize(tw.xy-uL.xy*tw.z/uL.z),n2=vec2(-t2.y,t2.x);float f=1.+.035*max(w.z-uFz,0.)/abs(uL.z);float rr=rad*R*1.12;float o=b==0?-rr-f*.66:b==1?-max(rr-f*.34,0.):b==2?max(rr-f*.34,0.):rr+f*.66;val=(b==0||b==3)?1.:0.;P=prj(w)+n2*o;}
+    float ph=max(float(a-11),0.)/5.*1.5708,p0=max(float(3-a),0.)/3.*1.5708,cf=max(cos(ph)*cos(p0),0.);float s=a<3?.03-.0125*sin(p0):a<=11?mix(.03,.70,float(a-3)/8.):.70+.0271*sin(ph);vec2 u=vec2(sin(s),-cos(s));vec2 c=u*1.92+vec2(0.,1.92);float rad=mix(.020,.052,smoothstep(0.,1.,s/.70))*cf;vec3 w=uIc[4].xyz+qr(uIq[4],vec3(c,.075))*R;vec3 tw=qr(uIq[4],vec3(cos(s),sin(s),0.));
+    vec2 t2=normalize(tw.xy-uL.xy*tw.z/uL.z),n2=vec2(-t2.y,t2.x);float f=1.+.035*max(w.z-uFz,0.)/abs(uL.z);float rr=rad*R*1.12;float o=b==0?-rr-f*.66:b==1?-max(rr-f*.34,0.):b==2?max(rr-f*.34,0.):rr+f*.66;val=(b==0||b==3||a==0||a==16)?1.:0.;P=prj(w)+n2*o+t2*(a==0?-f*.66:a==16?f*.66:0.);}
   else{const int N=56;int tri=gl_VertexID/3,c=gl_VertexID%3,seg=tri%N,part=tri/N;int lf=uM==1?gl_InstanceID:gl_InstanceID/8,sl=uM==1?1:gl_InstanceID%8;float R=uIc[lf].w;
     int k=part==0?(c==0?-1:seg+c-1):part==1?(c==1?seg+1:seg):(c==0?seg:seg+1);bool outer=part==1?c==2:part==2?c==2||c==0:false;if(part==2)k=c==0?seg:seg+1;
     vec4 e=k<0?vec4(.55,0.,0.,0.):texelFetch(uOl,ivec2(k%N,0),0);vec2 l=e.xy-e.zw*SI[sl];vec3 w=uIc[lf].xyz+qr(uIq[lf],vec3(l,SZ[sl]))*R;P=prj(w);

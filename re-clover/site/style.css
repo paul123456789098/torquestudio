@@ -84,7 +84,7 @@ h1{position:absolute;left:var(--m);top:calc(50vh - 20.6rem);font-size:min(7.7rem
 .ca dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:2.1rem}.ca dd{max-width:8.4rem}.ca dt{white-space:nowrap;font-size:3.1rem;line-height:1.05;letter-spacing:-.05em;font-weight:500}.ca dd{font-size:1.0625rem;line-height:1.35;margin-top:.3rem}
 .ca.r{padding-left:27.5rem}
 /* team */
-#team{padding:13rem var(--m) 8rem}
+#team{padding:13rem var(--m) 5rem}
 .th{display:grid;grid-template-columns:46rem 1fr;align-items:end}.th h2{font-size:6.6rem;letter-spacing:-.05em}.th .lead{max-width:33rem}
 #tl{margin-top:6rem;position:relative}
 .tm{position:relative;display:grid}.tm h3{font-size:2.2rem;line-height:1.08;letter-spacing:-.038em}.tm .ro{font-size:1.1875rem;margin-top:.35rem}.tm .bi{font-size:1.0625rem;line-height:1.48;margin-top:1rem}
