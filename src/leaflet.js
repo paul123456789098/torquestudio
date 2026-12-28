@@ -10,10 +10,11 @@ export class Leaflet{
   x(p){return lerp(env.vw*1.04,-(this.sum-env.vw),p)}
   inv(c){return clamp((env.vw*1.04+c)/(env.vw*1.04+this.sum-env.vw))}
   frame(now,dt,Y){const p=clamp((Y-(this.top-env.vh*.95))/(this.H-env.vh*.05)),on=p>0&&p<=1&&Y<this.top+this.H+env.vh;const k=p.toFixed(5);if(k===this.k)return false;this.k=k;if(on!==this.on){this.on=on;this.el.classList.toggle('on',on)}if(!on){this.app.cover=1;return false}
-    const X=this.x(p),vw=env.vw;this.app.cover=X/vw;let x=X;for(let i=0;i<this.p.length;i+=2){const w0=this.w[i],w1=this.w[i+1];
+    const X=this.x(p),vw=env.vw;let x=X,flat=X<=0;for(let i=0;i<this.p.length;i+=2){const w0=this.w[i],w1=this.w[i+1];
       // a pair of folds opens while it comes in from the right
-      const c=(x+w0*.35)/vw,a=(1-io(clamp(1.22-c)))*1.32*(i===4?ss(1.0,.72,p*.0+c>0?1-c:1):1);const co=Math.cos(a),si=Math.sin(a);
+      const c=(x+w0*.35)/vw,a=(1-io(clamp(1.22-c)))*1.16*(i===4?ss(1.0,.72,p*.0+c>0?1-c:1):1);const co=Math.cos(a),si=Math.sin(a);if(x<vw&&Math.abs(a)>.0005)flat=false;
       this.set(i,x,0,a);this.set(i+1,x+w0*co,-w0*si,-Math.asin(clamp(w0*si/w1,-1,1)));x+=w0*co+w1*Math.cos(Math.asin(clamp(w0*si/w1,-1,1)))}
-    return false}
+    // 0: flat paper hides the whole studio, .5: the studio is seen past the folds
+    this.app.cover=flat&&x>vw-2?0:.5;return false}
   set(i,x,z,a){const e=this.p[i];e.style.transform=`translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${a.toFixed(4)}rad)`;const s=Math.abs(a)<.001?0:(a>0?.20*Math.sin(Math.abs(a)):.06*Math.sin(Math.abs(a)));if(Math.abs(s-this.sh[i])>.002){this.sh[i]=s;e.style.setProperty('--sh',s.toFixed(3))}}
 }

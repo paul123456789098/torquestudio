@@ -14,10 +14,11 @@ export class BodyStage extends Section{
     this.tg={found:t('cnt','<span><em style="font-style:normal">12</em><small>sources found</small></span>'),prio:t('cnt','<span><em style="font-style:normal">4</em><small>sources prioritized</small></span>'),rct:t('flag','RCT<b>High</b>'),meta:t('flag','Meta-analysis<b>Strong</b>'),kase:t('flag','Case report<b>Low</b>'),lay:['Specialty','Local standard','Patient profile','Clinical goal','Case-specific answer'].map((n,i)=>{const d=t('lay',`<span>${n}</span>`);d.style.setProperty('--c',['#20305a','#4d5b68','#24493c','#6d2432','#1d2027'][i]);return d})};
     this.tg.rct.style.cssText='--c:#2f9e62;--t:#fff';this.tg.kase.style.cssText='--c:#d8402f;--t:#fff'}
   async load(font){[this.H1,this.book,this.pr]=await Promise.all([this.c.organ('heart'),this.c.mesh('book').then(p=>p.inst()),this.c.print('heart',font)]);this.ready=true;this.force=true;this.beat=performance.now();this.c.organ('lungs').then(async b=>{this.pl=await this.c.print('lungs',font);this.L1=b;this.force=true})}
-  layout(Y){super.layout(Y);const q=id=>{const e=document.getElementById(id);return(e.getBoundingClientRect().top+Y-this.top)/env.vh};this.k={a:q('how'),r:q('retrieve'),g:q('grade'),f:q('refine'),l:q('run')};this.R=this.H1&&null}
+  layout(Y){super.layout(Y);const q=id=>{const e=document.getElementById(id);return(e.getBoundingClientRect().top+Y-this.top)/env.vh};this.k={a:q('how'),r:q('retrieve'),g:q('grade'),f:q('refine'),l:q('run')};this.max=this.k.f+.97;this.keep=true}
   /** which sheet is under the pointer (closed or nearly closed heart) */
   pick(x,y){if(!this.X||this.sy>.75)return-1;const b=this.box,nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2,a=m4.pt(this.S.iPV,[nx,ny,-1]),c=m4.pt(this.S.iPV,[nx,ny,1]),d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],t=(2.5-a[2])/d[2],px=a[0]+d[0]*t,py=a[1]+d[1]*t;if(Math.abs(px)>5.4)return-1;const T=this.H1.T;if(py<T.yr[0]+.5||py>T.yr[1])return-1;let l=0;while(l<N-1&&T.y(l+1)<=py)l++;if(LEVELS[l].bd)l+=LEVELS[l].i?-1:1;return T.has[l]?l:-1}
-  crop(Y){const v=super.crop(Y);v[2]=Math.max(0,Math.min(1,(window.__v.cover??1)+.004));return v}
+  /** nothing to draw while flat paper hides the studio */
+  crop(Y){const v=super.crop(Y);if(window.__v.cover===0)v[2]=0;return v}
   update(now,dt,Y){let busy=this.turn.step(dt);const s=this.sy;
     if(this.poke){this.poke=false;const l=this.turn.on||s>.6?-1:this.pick(this.mx,this.my);if(l>=0){if(this.hov.t===0)this.hc.snap(l);this.hc.t=l;this.hov.t=1}else this.hov.t=0;const h=l>=0;if(h!==this.cur){this.cur=h;this.el.style.cursor=h?'grab':''}}
     for(const q of[this.hov,this.hc,...this.band])if(!q.rest){q.step(dt);busy=true}else q.v=0;
@@ -28,9 +29,9 @@ export class BodyStage extends Section{
   heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s))),gm=1.75*open;
     const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.05*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.70*Math.exp(-e*e*3.6)}
     let bw=()=>0;if(this.beat&&this.bt>.5){const t=this.bt-.5,p=(t0,a)=>i=>{const x=(t-t0)*1.55-i/N*.42;return x>0&&x<1?a*Math.sin(Math.PI*x)*(1-x)*1.5:0},A=p(0,.055),B=p(.34,.036),C=p(1.12,.05),D=p(1.46,.032);bw=i=>A(i)+B(i)+C(i)+D(i)}
-    const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.36,k.g+.62,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
+    const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.10,k.g+.36,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
     this.H1.T.fill((i,o)=>{const L=LEVELS[i];lift+=bw(i)*(L.bd?0:1)*.16;let y=y0+L.y+gp[GR[i]]+lift;if(up>0){const a=clamp((up-.42*(1-i/N))/.58);y+=70*a*a}o[0]=y;let dx=0,dz=0;const b=this.band[L.b].x;if(b>.001&&!L.bd){dx+=b*(1.15+.35*Math.sin(L.i*.7));dz+=b*.5}
-      const j=SRC.indexOf(i);if(j>=0&&found>0){const a=outC(clamp(found*2.1-hash(j+3)*1.1)),t=TOP.includes(i),bk=t?0:i===CASE?low:pri;const r=a*(1-bk)*(1-gone);const w=env.small?.36:1;dx+=r*w*(6.7+1.6*hash(j+9)+(t?2.1*pri:0));dz+=r/w*(1.2+1.3*hash(j+20));if(r>.02){o[5]=s>k.g+.05?(t?(i===205||i===122?2:1):i===CASE?4:1):1}}
+      const j=SRC.indexOf(i);if(j>=0&&found>0){const a=outC(clamp(found*2.1-hash(j+3)*1.1)),t=TOP.includes(i),bk=t?0:i===CASE?low:pri;const r=a*(1-bk)*(1-gone);const w=env.small?.36:1;dx+=r*w*(6.7+1.6*hash(j+9)+(t?2.1*pri:0));dz+=r/w*(1.2+1.3*hash(j+20));if(r>.02)o[5]=i===205&&s>k.g-.25||i===122&&s>k.g-.10?2:i===CASE&&s>k.g-.05?4:1}
       const p=this.pull.get(i);if(p){const e=p.x;dz+=e*8.8;dx+=e*2.2}
       o[1]=dx*ux-dz*uz;o[2]=dx*uz+dz*ux;o[4]=this.hy})}
   lungs(s){const k=this.k,v=lin(k.f+.02,k.f+.90,s),n=N,A=2.1;this.L1.T.fill((i,o)=>{const L=LEVELS[i],x=clamp(i/n*A+1-v*(1+A),0,1.2),d=x*x*(1.3-.2*x)*46,c=Math.min(1,d/9);o[0]=BT+.06+L.y+d;o[1]=(hash(i+11)-.5)*5*c;o[2]=(hash(i+23)-.5)*4*c;o[4]=(hash(i+37)-.5)*2.2*c})}
@@ -53,8 +54,8 @@ export class BodyStage extends Section{
     S.comp({uRingC:L.uRingC,uRingP:L.uRingP,uRingR:L.uRingR,uRingOn:1,uExp:1});if(!still)this.labels(s)}
   put(e,p,a,ax=0,ay=-.5){if(a<=.004){if(e._o){e.style.opacity=0;e._o=0}return}const q=m4.pt(this.S.PV,p),x=(q[0]*.5+.5)*this.ow,y=(.5-q[1]*.5)*this.oh;e.style.opacity=a;e._o=1;e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(${ax*100}%,${ay*100}%)`}
   labels(s){const k=this.k,g=this.tg,T=this.H1.T,M=this.X.M,at=(l,ex=0)=>{const n=T.n,o=l*4,p=m4.pt(M,[T.d[o+1],T.d[o],T.d[o+2]]);return[p[0]+this.half(l)+ex,p[1],p[2]]};const pri=ss(k.r+.62,k.r+.92,s),out=1-ss(k.f-.5,k.f-.34,s),f=ss(k.r+.18,k.r+.4,s);
-    const cp=env.small?[-7.6,19.4,3]:[10.2,20.6,3];this.put(g.found,cp,f*(1-ss(k.r+.6,k.r+.74,s)),0,-.5);this.put(g.prio,cp,ss(k.r+.76,k.r+.92,s)*(1-ss(k.g-.05,k.g+.12,s)),0,-.5);const n=Math.round(12*clamp(lin(k.r+.02,k.r+.5,s)));if(n!==this.nn){this.nn=n;g.found.querySelector('em').textContent=n}
-    const gr=i=>ss(k.g+.02+i*.1,k.g+.2+i*.1,s)*out;const ax=env.small?-.75:0;this.put(g.rct,at(205,-1.5),gr(0),ax);this.put(g.meta,at(152,-1.2),gr(1),ax);this.put(g.kase,at(CASE,-1.2),gr(2)*(1-ss(k.g+.5,k.g+.6,s)),ax);
+    const cp=env.small?[-7.6,19.4,3]:[10.2,20.6,3];this.put(g.found,cp,f*(1-ss(k.g+.16,k.g+.26,s)),0,-.5);this.put(g.prio,cp,ss(k.g+.27,k.g+.38,s)*out,0,-.5);const n=Math.round(12*clamp(lin(k.r+.02,k.r+.5,s)));if(n!==this.nn){this.nn=n;g.found.querySelector('em').textContent=n}
+    const gr=i=>ss(k.g-.34+i*.1,k.g-.16+i*.1,s)*out;const ax=env.small?-.75:0;this.put(g.rct,at(205,-1.5),gr(0),ax);this.put(g.meta,at(152,-1.2),gr(1),ax);this.put(g.kase,at(CASE,-1.2),gr(2)*(1-ss(k.g+.24,k.g+.34,s)),ax);
     g.lay.forEach((e,b)=>{const y=BT+.1+LEVELS[b*54].y+LEVELS.H/10;this.put(e,env.small?[-7.8,y,5]:[8.5,y,0],this.L1?ss(k.f+.30+b*.13,k.f+.44+b*.13,s):0,0)})}
   half(l){const p=this.H1.hw||(this.H1.hw=new Map());if(p.has(l))return p.get(l);let m=4.2;if(l<70)m=2.6;else if(l<110)m=3.6;p.set(l,m);return m}
 }
