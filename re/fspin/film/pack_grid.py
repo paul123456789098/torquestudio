@@ -2,7 +2,7 @@ import sys; from pack import *
 src=sys.argv[1]; tag=sys.argv[2]; q=int(sys.argv[3]) if len(sys.argv)>3 else 78; ro=sys.argv[4:] # what to redo
 J=json.load(open(src+'_cam.json')); cr=json.load(open(src+'_crop.json')); pc=json.load(open(src+'_pcrop.json')); B=cleaned(src+'_base.exr'); G=[k for k in B if k!='_z']; h,w=B[G[0]].shape[:2]; tot={}
 n=lambda c:[c[0]/w,c[1]/h,c[2]/w,c[3]/h]; old=json.load(open(OUT+tag+'.json')) if os.path.exists(OUT+tag+'.json') else {}
-R=dict(pv=J['pv'],eye=J['eye'],ax=J['ax'],pitch=J['pitch'],design=J['design'][:2],plate=J['design'][2:],crop=n(cr),pcrop=n(pc),g={}); add=lambda k,z:tot.__setitem__(k,tot.get(k,0)+z)
+R=dict(stack=J.get("stack",0),K=J.get("K",56),zf=J.get("zf",3.35),pv=J["pv"],eye=J['eye'],ax=J['ax'],pitch=J['pitch'],design=J['design'][:2],plate=J['design'][2:],crop=n(cr),pcrop=n(pc),g={}); add=lambda k,z:tot.__setitem__(k,tot.get(k,0)+z)
 V,T=split(B,G); Image.fromarray((np.clip(cv2.resize(T,(w//2,h//2),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)).save(OUT+tag+'_t.avif',quality=74,speed=3); add('t',os.path.getsize(OUT+tag+'_t.avif'))
 for g in G: s,z=enc(V[g],f'{tag}_b{g}',q); R['g'][g]={'c':[round(float(x),4) for x in (WC[g] if g in WC else RED)],'b':s}; add('b',z)
 gray=lambda a,g:(a/np.array(WC[g],np.float32)).mean(2) if g in WC else a[:,:,0]

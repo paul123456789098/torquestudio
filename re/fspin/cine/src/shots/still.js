@@ -30,7 +30,7 @@ export class Still{
     const k=this.k0*(1.012+.02*(this.u-.45)),up=Math.max(0,cx.y-this.end),vw=this.vw=[dw/2+this.hx*.7,dh/2+this.hy*.7+up/k,k,0],pl=J.plate,B=L.b.mix(w),fk=zf.toFixed(3)+L.b.fresh;
     if(this.bkey!==fk){this.bkey=fk;into(this.bb);P.bg.use({a:B,d:this.d,px:[1/(pl[2]-pl[0]),1/(pl[3]-pl[1])],K,zf,im:J.inv,den:this.den});quad()}
     const near=[];for(const n of this.ord){const l=L[n],r=this.br[n],a=l.mix(w),z=J.lay[n].z,c=Math.abs(1/z-this.u)*K*.5,ky=c.toFixed(2)+l.fresh;r.c=c;r.a=a;r.z=z;if(c*k>.6&&r.key!==ky){r.key=ky;into(r.rt);P.bl.use({a,bx:[-M*r.px[0],-M*r.px[1],1+M*r.px[0],1+M*r.px[1]],px:r.px,r:c,lod:Math.max(0,Math.log2(c*2/6.6*this.den))});quad()}near.push([z,n])}
-    const F=L.f.mix(w);into(hdr);gl.enable(gl.SCISSOR_TEST);cx.clip(0,cl(this.end+H-cx.y,0,H));const u={pl,vw,par:this.pr,win:[W,H]},q={q:[0,0,1/sc,hdr.h],im:J.inv,d:this.d};
+    const F=L.f.mix(w);into(hdr);gl.enable(gl.SCISSOR_TEST);cx.clip(0,cl(this.end+H-cx.y,0,H));const u={pl,vw,par:this.pr,win:[W,H]},q={q:[0,0,1/sc,cx.qh],im:J.inv,d:this.d};
     gl.disable(gl.BLEND);P.base.use({a:B,bl:this.bb,K,zf,...u,...q});quad();this.bk.draw({pv:this.pc,...u,K,zf,gain:315},i=>(i<5?this.five[i]:this.on)*(i%7===3?.86+.14*Math.sin(cx.t*.011+i):1));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);near.sort((a,b)=>b[0]-a[0]);for(const[z,n]of near){const r=this.br[n],e=1/z-this.pr[2];P.th.use({a:r.a,bl:r.rt,bx:r.x,vw,win:[W,H],of:[this.pr[0]*e,this.pr[1]*e],su:r.su,bu:[0,0,1,1],m:s2(seg(r.c*k,.7,2.2))});card()}
     gl.blendFunc(gl.ONE,gl.ONE);P.air.use({f:F,nz:this.sk.tAir,t:cx.t/1000,...u,...q});quad();gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST)}

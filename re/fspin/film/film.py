@@ -34,7 +34,7 @@ def passes(path,w,h,spp,crop=None,aux=True):
     f=sc.render.image_settings
     try: f.media_type='MULTI_LAYER_IMAGE'
     except Exception: pass
-    f.file_format='OPEN_EXR_MULTILAYER'; f.color_depth='16'; f.exr_codec='ZIP'; sc.render.filepath=path; t=time.time(); bpy.ops.render.render(write_still=True); print('EXR',path,w,h,spp,round(time.time()-t,1),flush=True)
+    f.file_format='OPEN_EXR_MULTILAYER'; f.color_depth='16'; f.exr_codec='ZIP'; sc.render.filepath=path; t=time.time(); bpy.ops.render.render(write_still=True); print("EXR",path,w,h,spp,round(time.time()-t,1),flush=True)
 # ------------------------------------------------------------------ second pass over the set: wet ground, damp rubber, things that live in a pit lane
 def wetground(lines=(),lvl=0.,paint=0.,dry=()):
     """asphalt with real undulation: water stands where the ground is lower than its level. paint=1: the same lane under road paint"""
