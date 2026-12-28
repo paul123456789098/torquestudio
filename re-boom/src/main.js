@@ -46,7 +46,7 @@ function dom(){
   const rin=smooth(clamp((b-.52)/.44)),f=clamp(A.fall/.36);show('ring',ringEl,b>.52&&f<1);
   if(vis.ring){const e=easeOut(rin,3),g=f*f;ringH.style.transform=`translate3d(0,${-(1-e)*H*.42+g*H*1.25}px,0) rotate(${(1-e)*-6+g*-7}deg)`;ringN.style.transform=`translate3d(0,${(1-e)*H*.52+g*H*.6}px,0) rotate(${(1-e)*5+g*9}deg)`;ringC.style.transform=`translate3d(0,${(1-e)*H*.42+g*H*.45}px,0)`;setGame(A.nearest());}
   // coins are real buttons too
-  if(A.stage==='tray'||A.stage==='news'){tcPos();}
+  {const near=Math.abs(st.y-st.yTray)<H*1.15;if(vis.tray!==near){vis.tray=near;trayK.style.display=near?'':'none';}if(near)tcPos();}
   // news
   const q=clamp((st.y-st.yNews)/st.newsLen);track.style.transform=`translate3d(${-q*A.N.end*st.ppu}px,0,0)`;A.ns.forEach((n,i)=>{const on=n.f>.45;if(cards[i]._on!==on){cards[i]._on=on;cards[i].classList.toggle('on',on);}});
   $('#newsPrev').disabled=q<=.001;$('#newsNext').disabled=q*A.N.end>=(A.N.n-1)*A.N.dx-.05;

@@ -61,10 +61,10 @@ export function createA(S,G,T){
   const KEYS=['weekly','mobile','licensed','global','rgs','promo','wallet','custom','support'],CS=.425*KT,ty=(.42-.185)*KT+.098*CS;
   const tc=KEYS.map((k,i)=>{const a=add(lods(G,'coin'),{...cg,iso:0}),b=add(lods(G,'r_'+k),{});const x=TRAY.x+(i%3-1)*PITCH,z=TRAY.z+((i/3|0)-1)*PITCH;return{a,b,x,z,t:-1,go:false,lift:0,tx:0,ty:0,led:0,ax:V(R()-.5,0,R()-.5).normalize(),sp:7+R()*4,ph:R()*6};});
   // ---------- news: cord on the table, plaques, second bomb
-  const N={key:['goldline','bingo','express','jinglebass','holly','buffalo2'],k:1.2,x0:.42,dx:2.13,zn:0,ze:0,xb:0,cx:TRAY.x,ready:false};N.n=N.key.length;N.xb=N.x0+N.dx*N.n+1.15;N.fit=hw=>{N.end=Math.max(N.x0+(N.n-1)*N.dx-.75*N.k+hw*.8968,N.xb+RB-.9*hw);};N.fit(3.09);
+  const N={key:['goldline','bingo','express','jinglebass','holly','buffalo2'],k:1.2,x0:.42,dx:2.13,zn:0,ze:0,xb:0,cx:TRAY.x,ready:false};N.n=N.key.length;N.xl=N.x0+(N.n-1)*N.dx+.14;N.xb=N.xl+N.dx+1.15;N.fit=hw=>{N.end=Math.max(N.xl-.75*N.k+hw*.8968,N.xb+RB-.9*hw);};N.fit(3.09);
   const RING_KEYS=['goldline','vampires','express','oinkster','bingo','hercules','jinglebass','primal','lucky','raccoon','holly','regal','buffalo2','boomstick','greedy','tastyrush'];
   const news=add(lods(G,'plaque'),{pat:3,patP:[0,0,260,34],map:T.ring,tint:[.16,.07,.62]},N.n);N.key.forEach((k,i)=>news.userData.A.setXYZW(i,...uvR(RING_KEYS.indexOf(k))));
-  const ns=N.key.map((k,i)=>({f:0,to:0,h:0,x:N.x0+i*N.dx,up:i%2===0}));
+  const ns=N.key.map((k,i)=>({f:0,to:0,h:0,x:i===N.n-1?N.xl:N.x0+i*N.dx,up:i%2===0}));
   let cord2=null,cC2=null,cL2=0,edge=null;const xs=[];
   const layoutNews=(zn,ze)=>{ze+=.075; // depends on the window proportions only through the distance between tray and news line
     N.zn=zn;N.ze=ze;ns.forEach(n=>n.z=zn+(n.up?-.66:.95));
@@ -217,7 +217,7 @@ export function createA(S,G,T){
     const corner=at(p=>p[2]<N.zn+.02&&p[0]<TRAY.x+.4);if(s<S3){const zt=mix(glP.z+.1,N.zn+.0,smooth(seg(s,H*.12,S3)));return Math.min(corner,at(p=>p[2]<zt&&p[0]<TRAY.x+.4));}
     const q=clamp((y-st.yNews)/st.newsLen);if(q>=.985)return cL2+.16;const cx=q*N.end,xt=cx+mix(TRAY.x+.12,1.35,smooth(clamp(q*5)));if(xt>N.xb-1.5){const s0=at(p=>p[0]<N.xb-1.5);const q0=(N.xb-1.5-1.35)/N.end;return mix(s0,cL2,clamp((q-q0)/(.985-q0)));}return Math.max(corner,at(p=>p[0]<xt&&!(p[0]>N.xb-1.4)));};
   // ---------- drawing
-  const mc=new THREE.PerspectiveCamera();const hide=[core,emb,floor];
+  const hide=[core,emb,floor,coinFl,chipL];
   const setCam=(rt,n)=>{const w=S.pw,h=S.ph;let ox=S.jit[0],oy=S.jit[1];cam.position.copy(A.cp);if(n>1&&A.lens>0){const r=Math.sqrt(halton(n,5))*A.lens,a=halton(n,7)*6.283,lx=Math.cos(a)*r,ly=Math.sin(a)*r;cam.position.addScaledVector(V(1,0,0).applyQuaternion(cam.quaternion),lx).addScaledVector(V(0,1,0).applyQuaternion(cam.quaternion),ly);const k=h/2/Math.tan(cam.fov*D/2)/A.focus;ox-=lx*k;oy+=ly*k;}cam.setViewOffset(w,h,ox,oy,w,h);cam.updateMatrixWorld(true);};
   A.prepare=(rt,n)=>{A.cp=A.cp||V();if(!n||n===1)A.cp.copy(cam.position);sc.updateMatrixWorld(true);setCam(rt,n);
     S.rig(A.rig);S.setRoom(A.room,A.roomK);U.uGold.value=A.gold;U.uShOn.value=A.shOn?1:0;U.uFloor.value.set(...(A.floorC||[.024,.017,.073]),A.pitch>-1&&(A.b<.5||A.fall>0)?1:0);S.level(objs,2);if(A.shOn)S.shadow(sc,A.rig[0],A.shAt,A.shFov,n,hide);
