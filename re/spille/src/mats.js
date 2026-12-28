@@ -137,7 +137,7 @@ vec2 dirUV(vec2 q,float k){ float r=length(q),t=r*uLens.w*k*(1.+.10*r*r); vec3 d
 void main(){ vec2 q=(vP.xy-uLens.xy)/uLens.z; float r=length(q); vec3 c; c.r=grab(dirUV(q,1.006)).r; c.g=grab(dirUV(q,1.)).g; c.b=grab(dirUV(q,.994)).b; c*=uEm*(1.-.55*smoothstep(.55,1.02,r)); o=pack(c,1.); }`,
 clear:/* glsl */`
 // clean curved glass over something: only what it reflects
-void main(){ vec3 V=normalize(uCam-vP),N=normalize(vN); if(dot(N,V)<0.) N=-N; vec4 at=texture(tSmudge,vL.xy/48.+uPar.xy); float nv=max(dot(N,V),.02),F=.043+.957*pow(1.-nv,5.); vec3 R=reflect(-V,N); vec3 rf=envW(vP,R,.03+at.r*.10)*F*.42+(shIrr(N)/PI)*(at.r*.030+at.g*.09); float nl=max(dot(N,uSunDir),0.); if(nl>0.){ float sm=sunMask(vP); vec3 H=normalize(uSunDir+V); rf+=uSunCol*sm*nl*ggx(max(dot(N,H),0.),.025)*smithV(nv,nl,.02)*.05; } for(int i=0;i<uNL;i++){ vec3 d=uPL[i].xyz-vP; float r2=dot(d,d); vec3 l=d/sqrt(r2); vec3 h=normalize(l+V); rf+=uPC[i]/(r2+uPL[i].w)*max(dot(N,l),0.)*ggx(max(dot(N,h),0.),.03)*.02; } o=pack(rf,1.); o.a=sat(F*1.1+at.r*.02+at.g*.05); }`,
+void main(){ vec3 V=normalize(uCam-vP),N=normalize(vN); if(dot(N,V)<0.) N=-N; vec4 at=texture(tSmudge,vL.xy/48.+uPar.xy); float nv=max(dot(N,V),.02),F=.043+.957*pow(1.-nv,5.); vec3 R=reflect(-V,N); vec3 rf=envW(vP,vec3(R.xy,abs(R.z)),.03+at.r*.10)*smoothstep(-.02,.22,R.z)*F*.42+(shIrr(N)/PI)*(at.r*.030+at.g*.09); float nl=max(dot(N,uSunDir),0.); if(nl>0.){ float sm=sunMask(vP); vec3 H=normalize(uSunDir+V); rf+=uSunCol*sm*nl*ggx(max(dot(N,H),0.),.025)*smithV(nv,nl,.02)*.05; } for(int i=0;i<uNL;i++){ vec3 d=uPL[i].xyz-vP; float r2=dot(d,d); vec3 l=d/sqrt(r2); vec3 h=normalize(l+V); rf+=uPC[i]/(r2+uPL[i].w)*max(dot(N,l),0.)*ggx(max(dot(N,h),0.),.03)*.02; } o=pack(rf,1.); o.a=sat(F*1.1+at.r*.02+at.g*.05); }`,
 plate:/* glsl */`
 // a loose pane on the rail: transparent print, whatever is behind it shines through: the bulbs of the light box or the lit tiles
 uniform sampler2D tArt; uniform vec4 uRect; uniform vec4 uBox; uniform vec4 uGrid; uniform float uLamp; uniform vec4 uTileB;
@@ -154,7 +154,7 @@ void main(){ vec3 V=normalize(uCam-vP),N=normalize(vN); vec4 at=texture(tSmudge,
   float nv=max(dot(N,V),.02),F=.043+.957*pow(1.-nv,5.); vec3 R=reflect(-V,N); c+=envW(vP,R,.012+at.r*.16)*F*1.0+(irr/PI+uSunCol*sm*nl*.3)*(at.r*.035+at.g*.12); vec3 H=normalize(uSunDir+V); c+=uSunCol*sm*nl*ggx(max(dot(N,H),0.),.02+at.r*.2)*smithV(nv,max(nl,.01),.02)*.04; o=pack(c,1.); }`,
 glass:/* glsl */`
 // printed glass: ink on the back of the pane, a lamp box behind every cell
-uniform sampler2D tArt,tIds,tLamp; uniform vec4 uRect; uniform float uGI; uniform vec2 uArt; uniform vec3 uGlassT; uniform float uOn;
+uniform sampler2D tArt,tIds,tLamp; uniform vec4 uRect; uniform float uGI; uniform vec2 uArt; uniform vec3 uGlassT; uniform float uOn,uBk,uBkX;
 void main(){ vec3 V=normalize(uCam-vP), N=normalize(vN); vec3 Vl=normalize(vVl); vec3 rd=refract(-Vl,vec3(0.,0.,1.),1./1.52); vec2 pk=vL.xy+rd.xy/max(-rd.z,.2)*.6; vec2 u=(pk-uRect.xy)/uRect.zw; vec2 ua=vec2(u.x,1.-u.y); 
   vec4 art=texture(tArt,ua); vec3 T=art.rgb*art.rgb; float ink=art.a; float id=floor(texture(tIds,ua).r*255.+.5); vec2 cm=ua*uArt; vec3 E=vec3(0.); float on=0.;
   if(id>.5){ vec4 L=texelFetch(tLamp,ivec2(int(id),0),0), K=texelFetch(tLamp,ivec2(int(id),1),0); vec2 d=(cm-L.xy)/max(L.zw,vec2(.3)); float m=max(L.z,L.w); vec2 dc=(cm-L.xy)/m; float r2=dot(dc,dc); float wall=(1.-smoothstep(.72,1.12,abs(d.x))*.42)*(1.-smoothstep(.72,1.12,abs(d.y))*.42); float hot=.46+1.15*exp(-r2*2.6); E=K.rgb*hot*wall; on=K.a; vec2 bp=cm-L.xy+vec2(rd.x,-rd.y)/max(-rd.z,.2)*3.2; E+=K.rgb*exp(-dot(bp,bp)*1.7)*.55; }
@@ -162,6 +162,7 @@ void main(){ vec3 V=normalize(uCam-vP), N=normalize(vN); vec3 Vl=normalize(vVl);
   E*=uOn; vec4 at=texture(tSmudge,vL.xy/48.+.13); vec3 irr=shIrr(N)*.62; float nl=max(dot(N,uSunDir),0.); float sm=nl>0.?sunMask(vP)*shadow(vP,N):0.; 
   vec3 body=T*(E*1.0)+T*(irr+uSunCol*sm*nl)*.17; // light through the ink + daylight on the ink
   float nv=max(dot(N,V),.02), F=.043+.957*pow(1.-nv,5.); vec3 R=reflect(-V,N); vec3 rf=envW(vP,R,.012+at.r*.16)*F; rf+=(irr/PI+uSunCol*sm*nl*.3)*(at.r*.050+at.g*.16); vec3 H=normalize(uSunDir+V); rf+=uSunCol*sm*nl*ggx(max(dot(N,H),0.),.02+at.r*.2)*smithV(nv,max(nl,.01),.02)*.04;
+  if(uBk>.01){ vec3 hw=vP-V*(vP.z/max(V.z,.2)); vec3 w=shIrr(vec3(0.,0.,1.)); for(int i=0;i<uNL;i++){ vec3 d=uPL[i].xyz-vec3(hw.xy,0.); float r2=dot(d,d); if(r2>14000.) continue; float wn=sat(1.-r2*r2/1.96e8); w+=uPC[i]*wn*wn*max(d.z,0.)/sqrt(r2)/(r2+uPL[i].w); } body+=T*(T*.45+.55)*w*.25*uBk*mix(1.,.22,smoothstep(uBkX-1.,uBkX+1.,hw.x)); } // hung on the wall: the lit tiles shine through
   vec2 e=min(vL.xy-uRect.xy,uRect.xy+uRect.zw-vL.xy); float ed=min(e.x,e.y); body*=mix(.55,1.,smoothstep(.0,1.6,ed));
   vec3 c=body*ink+rf; float a=mix(sat(F+at.r*.02+at.g*.10),1.,ink); o=pack(c,1.); o=vec4(o.rgb,a); }`};
 const DVS=/* glsl */`

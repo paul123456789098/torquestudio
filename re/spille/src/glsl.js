@@ -10,7 +10,7 @@ vec3 hash32(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p
 float envLod(float r){return r<.12?r/.12:r<.22?1.+(r-.12)*10.:r<.36?2.+(r-.22)*7.143:r<.52?3.+(r-.36)*6.25:r<.74?4.+(r-.52)*4.545:5.+(r-.74)*3.846;}
 vec3 envSpec(vec3 R,float rough){
   float az=atan(-R.x,R.z), el=asin(clamp(R.y,-1.,1.)); vec2 uv=vec2(clamp(az/PI+.5,.002,.998),.5-el/PI); float lod=envLod(rough);
-  vec3 a=textureLod(tEnvA,uv,lod).rgb, b=textureLod(tEnvB,uv,lod).rgb; vec3 c=a*uEnvA+b*uEnvB;
+  vec3 c=vec3(0.); if(uEnvA.x>.0005) c+=textureLod(tEnvA,uv,lod).rgb*uEnvA; if(uEnvB.x>.0005) c+=textureLod(tEnvB,uv,lod).rgb*uEnvB;
   float w=max(.04,rough*1.15), k=smoothstep(-w,w,R.z); 
   return c*smoothstep(-w*2.-.02,0.,R.z)+uWallRad*(1.-k);
 }

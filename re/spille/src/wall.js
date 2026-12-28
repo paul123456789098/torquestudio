@@ -1,20 +1,25 @@
 import {COMMON,TONE} from './glsl.js';
 // the glazed wall and the last pass in one: tiles, inlaid headings, printed text, sun, lamps, then objects over it and the tone curve
-export const wallFrag=/* glsl */`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp int;
-`+COMMON+TONE+/* glsl */`
-in vec2 vP; in vec2 vS; layout(location=0) out vec4 o;
-uniform float uPx,uAccA,uGrout; uniform vec3 uLook,uGroutC,uFade;
-uniform sampler2D tMapT,tGlaze,tInk0,tInk1,tInk2,tWAO,tObj,tBloom; uniform vec4 uObjR,uObjS; uniform float uBloomK;
-uniform sampler2DArray tHead; uniform vec4 uHeadR[3],uHeadC[3]; uniform vec3 uHeadL[3]; uniform vec4 uBand[5],uBandT[5]; uniform int uNB;
-uniform vec4 uInkR[3],uInkC[3]; uniform vec4 uPlq[5]; uniform vec4 uPlqC[5];
+// the sun on the bare wall: window cross, leaves, shadows of the things, colour of the printed glass
+export const sunFrag=`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp int;
+`+COMMON+/* glsl */`
+in vec2 vP; layout(location=0) out vec4 o;
 uniform sampler2DShadow tShadow; uniform sampler2D tShD; uniform mat4 uShM; uniform vec3 uShP; uniform float uShK;
-uniform int uNL; uniform vec4 uPL[NLMAX]; uniform vec3 uPC[NLMAX];
 uniform sampler2DArray tPlate; uniform vec4 uPlR[6],uPlP[6]; uniform int uNP;
-const float TAU=6.2831853;
 float shadowW(vec3 P){ vec4 s=uShM*vec4(P,1.); vec3 c=s.xyz*.5+.5; if(c.x<=0.||c.y<=0.||c.x>=1.||c.y>=1.) return 1.;
   float R0=11.*uShP.x, sum=0., n=0.; for(int i=0;i<8;i++){ float a=float(i)*2.39996,r=sqrt((float(i)+.5)/8.); float d=texelFetch(tShD,ivec2((c.xy+vec2(cos(a),sin(a))*r*R0)/uShP.x),0).r; float me=c.z*510.; if(d>0.&&me-d>.5){sum+=me-d;n+=1.;} }
   if(n<.5) return 1.; float pen=clamp(sum/n*.030,.10,1.15), R=pen/.095*uShP.x*uShK; float a=0.; for(int i=0;i<14;i++){ float t=float(i)*2.39996+.7,r=sqrt((float(i)+.5)/14.); a+=texture(tShadow,vec3(c.xy+vec2(cos(t),sin(t))*r*R,c.z-.0012)); } return a/14.; }
 vec3 plates(vec3 P){ vec3 t=vec3(1.); for(int i=0;i<uNP;i++){ vec4 q=uPlP[i]; float k=(q.x-P.z)/max(uSunDir.z,.05); vec2 h=P.xy+uSunDir.xy*k; vec2 u=(h-uPlR[i].xy)/uPlR[i].zw; vec2 e=min(u,1.-u)*uPlR[i].zw; float in_=smoothstep(-.12,.28,min(e.x,e.y)); if(in_>0.){ vec4 a=textureLod(tPlate,vec3(clamp(u.x,.002,.998),1.-clamp(u.y,.002,.998),q.y),clamp(log2(max(k,1.)*.16),0.,5.)); vec3 T=a.rgb*a.rgb; t*=mix(vec3(1.),mix(vec3(.93),T*1.15+.015,a.a)*q.z,in_); } } return t; }
+void main(){ vec3 P=vec3(vP,0.); float sm=sunMask(P); o=vec4(sm>.002?sm*shadowW(P)*plates(P):vec3(0.),1.); }`;
+export const wallFrag=/* glsl */`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; precision highp int;
+`+COMMON+TONE+/* glsl */`
+in vec2 vP; in vec2 vS; layout(location=0) out vec4 o;
+uniform float uPx,uAccA,uGrout; uniform vec3 uLook,uGroutC,uFade;
+uniform sampler2D tMapT,tGlaze,tInk0,tInk1,tInk2,tWAO,tObj,tBloom; uniform vec4 uObjR,uObjS; uniform float uBloomK; uniform sampler2D tSunW; uniform vec4 uSunT;
+uniform sampler2DArray tHead; uniform vec4 uHeadR[3],uHeadC[3]; uniform vec3 uHeadL[3]; uniform vec4 uBand[5],uBandT[5]; uniform int uNB;
+uniform vec4 uInkR[3],uInkC[3]; uniform vec4 uPlq[5]; uniform vec4 uPlqC[5];
+uniform int uNL; uniform vec4 uPL[NLMAX]; uniform vec3 uPC[NLMAX];
+const float TAU=6.2831853;
 vec4 ink(int i,vec2 p){ vec4 r=uInkR[i]; if(r.z<=0.) return vec4(0.); vec2 u=vec2(p.x-r.x,r.y-p.y)/r.zw; if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.) return vec4(0.); float c=i==0?textureLod(tInk0,u,0.).r:i==1?textureLod(tInk1,u,0.).r:textureLod(tInk2,u,0.).r; return vec4(uInkC[i].rgb,c); }
 vec3 wall(vec2 p){
   float px=uPx, Y=-p.y; vec4 B=uBand[0],Bt=uBandT[0]; for(int i=1;i<uNB;i++) if(Y>=uBand[i].x&&Y<uBand[i].y){B=uBand[i];Bt=uBandT[i];}
@@ -30,7 +35,7 @@ vec3 wall(vec2 p){
   base=mix(base,mix(base*exp(-ab)*1.02,op,isop),inkm);
   vec3 alb=mix(uGroutC*(.86+.15*hash12(floor(p*9.))),base,inT);
   for(int i=0;i<3;i++){ vec4 k=ink(i,p); alb=mix(alb,k.rgb*(1.+dens*.25),k.a); } float rough=mix(.95,mix(.055,.12,h2.z)+abs(dens)*.05,inT); N=normalize(mix(vec3(0.,0.,1.),N,inT)); float wao=texture(tWAO,vS).r; float ao=mix(.62,1.-.18*edge,inT);
-  vec3 P=vec3(p,0.),V=normalize(uCam-P); float nv=max(dot(N,V),1e-3); vec3 R=reflect(-V,N); vec3 L=uSunDir; float nl=max(dot(N,L),0.); float sm=nl>0.&&uSunCol.x>.001?sunMask(P):0.; vec3 S=vec3(0.); if(sm>.002) S=uSunCol*nl*sm*shadowW(P)*plates(P); vec3 H=normalize(L+V);
+  vec3 P=vec3(p,0.),V=normalize(uCam-P); float nv=max(dot(N,V),1e-3); vec3 R=reflect(-V,N); vec3 L=uSunDir; float nl=max(dot(N,L),0.); vec3 S=nl>0.&&uSunT.z>.5?uSunCol*nl*textureLod(tSunW,vS*uSunT.xy,0.).rgb:vec3(0.); vec3 H=normalize(L+V);
   vec3 col=alb/PI*(shIrr(N)*ao*wao+S); vec3 F=fresnelR(vec3(.045),nv,rough); vec3 es=envSpec(R,max(rough,mix(.20,.11,dark*(1.-inkm)))); es=mix(es,vec3(dot(es,vec3(.33))),.45); col+=F*es*mix(.25,1.,inT)*ao*mix(.35,1.,wao); col+=S*ggx(max(dot(N,H),0.),max(rough*rough,.006))*smithV(nv,nl,rough*rough)*fresnel(vec3(.045),max(dot(V,H),0.))*inT;
   for(int i=0;i<uNL;i++){ vec3 d=uPL[i].xyz-P; float r2=dot(d,d); if(r2>16000.) continue; float wn=sat(1.-r2*r2/2.56e8); wn*=wn; float r1=sqrt(r2); vec3 l=d/r1; float nL=max(dot(N,l),0.),nG=max(l.z,0.); float at=wn/(r2+uPL[i].w); vec3 E=uPC[i]*at; col+=alb/PI*E*mix(nG,nL,.6)*ao*mix(.6,1.,wao); if(inT>.01){ vec3 hh=normalize(l+V); float a=max(rough*rough,.005),a2=clamp(a+sqrt(uPL[i].w)/(r1*2.2),0.,1.); col+=E*nL*ggx(max(dot(N,hh),0.),a2)*smithV(nv,nL,a)*(.045+.955*pow(1.-max(dot(V,hh),0.),5.))*inT*(a*a)/(a2*a2)*6.; } }
   return col; }

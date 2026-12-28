@@ -5,7 +5,7 @@ RES=int(os.environ.get('SP_RES','2048')); SPP=int(os.environ.get('SP_S','12'))
 reset(); newmats(); gpu(SPP,False); rnd=random.Random(11)
 hammer=M('hammer'); pcb=M('pcb'); chip=M('chip'); pin=M('pin'); capb=M('capb'); capk=M('capk'); alu=M('alu'); relay=M('relay'); led=M('led'); nylon=M('nylon'); brass=M('brass'); copper=M('copper'); steel=M('steel'); black=M('black'); grey=M('grey'); globe=M('globe'); tape=M('tape'); res=M('res'); gold=M('gold')
 W_=[M('w%d'%i) for i in range(7)]
-P={k:[] for k in ('st','leds','conb','rj','bulbs','netled')}
+P={k:[] for k in ('st','leds','conb','rj','bulbs','netled','lb')}
 S=P['st']
 S.append(slab('back',rr(71.5,39.6,2.0,8),.3,.05,y=-2.4,mat=hammer)); S[-1].location.z=7.0
 def bx(w,h,d,x,z,y,mat,bev=.08,seg=2): o=box('b',(w,d,h),(x,y-d/2,z),bev,seg,mat); S.append(o); return o
@@ -86,6 +86,6 @@ def loom(p,cols,r=.17,spread=.40,ties=True,store=None):
             t=(C[k+1]-C[k-1]).normalized(); g=lathe('tie',[(spread+r+.02,-.16),(spread+r+.10,-.14),(spread+r+.10,.14),(spread+r+.02,.16)],22,(0,0,0),'Y',black,40,close=True); g.rotation_mode='QUATERNION'; g.rotation_quaternion=t.to_track_quat('Y','Z'); g.location=C[k]; store.append(g)
 loom([(-25.0,-7.2,-5.3),(-25.2,-10.2,-7.4),(-20,-11.2,-9.4),(-8,-10.6,-8.4),(4,-10.9,-8.9),(13,-10.6,-8.2),(18.4,-9.8,-4.6),(18.9,-8.8,2.6),(19.6,-8.2,7.4),(20.4,-8,8.4)],[0,1,2,3,4,5,6,0,2,1,3],.17,.52)
 loom([(-20.2,-6.6,3.2),(-18.9,-9.4,6.8),(-18.8,-9.8,13.2),(-16.6,-8.4,16.4),(-8,-7.6,17.2),(2,-7.8,16.8),(11,-7.6,17.3),(17.6,-8.4,16.4),(20.2,-7.6,18.0),(22.4,-6.4,18.6)],[5,5,0,3,6,1,4,2],.17,.46)
-loom([(32.7,-8.0,8.4),(34.0,-9.2,9.6),(34.6,-9.6,13.4),(33.8,-9.0,15.2),(32.6,-8.2,16.4),(31.4,-7.6,17.6)],[0,1,2,3,4,5,6,0],.17,.44,True,P['conb'])
+loom([(32.7,-8.0,8.4),(34.0,-9.2,9.6),(34.6,-9.6,13.4),(33.8,-9.0,15.2),(32.6,-8.2,16.4),(31.4,-7.6,17.6)],[0,1,2,3,4,5,6,0],.17,.44,False,P['lb'])
 loom([(-30.6,-6.8,-5.3),(-31.6,-9.6,-8.0),(-33.8,-9.4,-10.4),(-35.2,-7.0,-11.6)],[4,5,0,1],.17,.3,False)
 finish('inside',P,RES,SPP,9,extra=dict(pcb=[bxc,bzc,15.4,29.4],con=[22.4,CZ,8.0],net=[nx,nz]))

@@ -24,5 +24,5 @@ def O(x,z,w,h): return f'<rect x="{n(X(x)-w/2)}" y="{n(Z(z)-h/2)}" width="{n(w)}
 for i,(x,z,k,w,v) in enumerate(dips): L_=k*.508+.5; s+=O(x,z,w+.9,L_+.1) if v else O(x,z,L_+.1,w+.9)
 for i,(x,z) in enumerate(((-31.2,-1.6),(-28.0,-1.6),(-24.8,-1.6))): s+=O(x,z,2.9,3.8)+text(f'RE{i+1}',X(x),Z(z)+2.45,.36,SK,w=700)
 for i in range(9): s+=text(f'R{i+1}',X(-33.3+i*.78),Z(9.55),.2,SK,w=700)
-s+=text('M & S AUTOMATER',X(-29.3),Z(-3.95),.62,SK,w=800,track=.04)+text('1972',X(-22.2),Z(-3.95),.62,'#ffd24a',w=800)
+s+=text('COMPU-GAME',X(-29.3),Z(-3.95),.62,SK,w=800,track=.04)+text('1972',X(-22.2),Z(-3.95),.62,'#ffd24a',w=800)
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(W*44)}" height="{int(H*44)}" viewBox="0 0 {W} {H}">{s}</svg>'; Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGB').save('gen/pcb.png')
