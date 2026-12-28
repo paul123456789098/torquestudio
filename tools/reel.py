@@ -46,6 +46,7 @@ def encode(frames,w,h,codec,crf,gop,ten=True,gray=False,preset=None):
     p.stdin.close(); t.join(); p.wait(); u={'hevc':split_hevc,'avc':split_avc,'av1':split_av1}[codec](res[0]); assert len(u)==n,(len(u),n); return u
 def luma(q): h,w=q.shape; return np.concatenate([(np.clip(q,0,1)*876+64+.5).astype('<u2').ravel(),np.full(h*w//2,512,'<u2')])
 def even(a): return a[:a.shape[0]//2*2,:a.shape[1]//2*2]
+CAL=16
 CODEC={'hevc':'hev1.2.4.L153.B0','avc':'avc1.640033','av1':'av01.0.12M.10'}
 def reel(out,files,evs,crf=22,gop=8,codec='hevc',flow=True,fcrf=14,meta=None,crop=None,scale=1.,grade={}):
     """files: exr paths in order; motion comes from the npz beside them"""
@@ -66,8 +67,8 @@ def reel(out,files,evs,crf=22,gop=8,codec='hevc',flow=True,fcrf=14,meta=None,cro
         S=max(2.,float(max(np.abs(v).max() for v in V))*1.02); fh,fw=V[0].shape[:2]; fh=fh//2*2; fw=fw//2*2
         def flows(): # four fields in one grey picture: to the next frame x, y above, to the previous one x, y below
             for v in V: # on the set the second pair is written as the way from the previous frame
-                v=v[:fh,:fw]; q=np.concatenate([np.concatenate([v[...,0],v[...,1]],1),np.concatenate([-v[...,2],-v[...,3]],1)],0)/S; yield luma(q*.5+.5)
-        fc=encode(flows(),fw*2,fh*2,codec,fcrf,gop,gray=True); head.update(fw=fw,fh=fh,S=S*W/w/W,Sy=S*H/h/H,fsz=[len(x) for x in fc])
+                v=v[:fh,:fw]; q=np.concatenate([np.concatenate([v[...,0],v[...,1]],1),np.concatenate([-v[...,2],-v[...,3]],1)],0)/S; c=np.concatenate([np.full((CAL,fw),.1),np.full((CAL,fw),.9)],1); yield luma(np.concatenate([q*.5+.5,c],0)) # two known levels below, the page finds out from them what its decoder does to numbers
+        fc=encode(flows(),fw*2,fh*2+CAL,codec,fcrf,gop,gray=True); head.update(fw=fw,fh=fh,cal=CAL,S=S*W/w/W,Sy=S*H/h/H,fsz=[len(x) for x in fc])
     if meta: head.update(meta)
     j=json.dumps(head,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(out,'wb').write(struct.pack('<I',len(j))+j+b''.join(pc)+b''.join(fc)); print(os.path.basename(out),f'{W}x{H}',len(files),'frames',round(sum(map(len,pc))/len(files)/1024,1),'KB picture',round(sum(map(len,fc))/len(files)/1024,1) if fc else 0,'KB motion, total',round(os.path.getsize(out)/1e6,2),'MB',flush=True); return head
 if __name__=='__main__':
