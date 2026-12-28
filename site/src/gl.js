@@ -94,6 +94,15 @@ export class Stage {
   uncast(o) { o.traverse(m => this.casters.delete(m)); }
   pass(mat, target) { this.fs.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsS, this.fsC); }
   prof(n) { const P = this.P; if (!P) return; const gl = this.r.getContext(); if (P.cur) { gl.endQuery(P.x.TIME_ELAPSED_EXT); P.cur = null; } if (n) { const q = gl.createQuery(); gl.beginQuery(P.x.TIME_ELAPSED_EXT, q); P.cur = q; P.w.push([n, q]); } else { P.w = P.w.filter(([k, q]) => { if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return true; (P.r[k] = P.r[k] || []).push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); return false; }); } }
+  // get one scene ready off stage, a small piece at a time, so nothing has to be compiled or uploaded while the page moves
+  async warm(root, rest) {
+    const r = this.r, ms = [], tx = new Set(), tw = this.tW = this.tW || new T.WebGLRenderTarget(8, 8, { samples: 4, depthBuffer: true, resolveDepthBuffer: false }); root.traverse(o => { if (o.isMesh) { ms.push(o); for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture) tx.add(t); } for (const t of o.material.userData.tx || []) tx.add(t); } });
+    for (const t of tx) { r.initTexture(t); await rest(); }
+    const one = (m, mat, geo, cam, target) => { const M = m.material, G = m.geometry, V = ms.map(o => o.visible), gv = root.visible, others = this.scene.children.filter(o => o !== root && o.visible && !o.isLight); for (const o of others) o.visible = false; root.visible = true; for (const o of ms) o.visible = o === m; m.material = mat || M; if (geo) m.geometry = geo; r.setRenderTarget(target); r.render(this.scene, cam); m.material = M; m.geometry = G; ms.forEach((o, i) => { o.visible = V[i]; }); root.visible = gv; for (const o of others) o.visible = true; r.setRenderTarget(null); };
+    const mats = m => { const u = m.userData, i = m.isInstancedMesh ? 'i' : ''; return this.casters.has(m) ? [u.depthMat || this[i + 'depthMat'], u.maskMat || this[i + 'maskMat']] : []; };
+    for (const k of [0, 1, 2]) { const M = ms.map(m => m.material); ms.forEach(m => { if (k) m.material = mats(m)[k - 1] || m.material; }); const v = root.visible; root.visible = true; const p = r.compileAsync(root, this.cam, this.scene); ms.forEach((m, i) => { m.material = M[i]; }); root.visible = v; try { await p; } catch (e) { void e; } await rest(); }
+    for (const m of ms) { one(m, null, null, this.cam, tw); await rest(); const [d, k] = mats(m); if (d) { one(m, d, m.userData.lod, this.sunCam, this.tSun); one(m, k, m.userData.lod, this.cam, tw); await rest(); } }
+  }
   // when nothing moves, sixteen slightly shifted frames melt into one: clean edges, soft contact shadows
   still(v) {
     const r = this.r, c = this.cam, n = this.nAcc; if (n >= 20) return false; if (!this.tAcc) { this.tAcc = new T.WebGLRenderTarget(this.tObj.width, this.tObj.height, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, ...this.hf }); }
@@ -143,7 +152,7 @@ const LM = T.ShaderChunk.lights_fragment_maps + /* glsl */`
 #endif
 }`;
 export function dress(m, o = {}) { // hook a standard material into the wall's light
-  m.toneMapped = false; m.userData.envK = m.userData.envK || { value: o.env ?? 1 };
+  m.toneMapped = false; m.userData.tx = Object.values(o.uniforms || {}).map(u => u.value).filter(v => v && v.isTexture); m.userData.envK = m.userData.envK || { value: o.env ?? 1 };
   m.onBeforeCompile = s => {
     for (const k of ['uV', 'uRes', 'uDpr', 'uD', 'uSun', 'uSunC', 'uAmb', 'uPc', 'uPg', 'uPl', 'uSM', 'uSMap', 'uSTx', 'uOpen', 'uS']) s.uniforms[k] = U[k]; s.uniforms.uEnvK = m.userData.envK; if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
     s.vertexShader = VH + (o.vh || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VB);
