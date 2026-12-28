@@ -1,0 +1,2 @@
+import sys,os,builtins; _op=open; FILM='/home/claude/film'; FILM_BL=FILM+'/bl'
+exec(compile(_op(FILM_BL+'/film.py').read(),'film','exec')); S=int(sys.argv[1]); th=float(sys.argv[2]); sc=start(2560,1440,S); sc.cycles.adaptive_threshold=th; st,c=theset(); st.pose(.5); sheetcam(c,.5); r=sc.render; r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=.52,.72,.42,.66; shoot(sys.argv[3],multi=True)

@@ -23,7 +23,7 @@ class Desk:
         for P,Q,st,o in ((X,Y,15.2,4.1),(Y,X,13.1,-2.9)):
             q=(P-o+.12*np.sin(Q*.21)+.05*np.sin(Q*.9))/st; d=np.abs(q-np.round(q))*st; g=np.where(np.round(q)%2==0,1.,-1.); Z+=g*(.085*np.exp(-(d/.10)**1.3)+.14*np.exp(-d/1.4))
         s.Z=Z-Z.min(); s.Top=np.full(sh,-9.)
-    def sheet(s,x,y,w,h,rot,mat,curl=.6,seed=1,lift=.05,name='sheet',step=.22,flat=1.):
+    def sheet(s,x,y,w,h,rot,mat,curl=.6,seed=1,lift=.05,name='sheet',step=.22,flat=1.,creases=()):
         """a sheet of paper; x,y,w,h in design px (top left before turning), rot in degrees clockwise as in css"""
         rng=np.random.default_rng(seed); W,H=w/PX,h/PX; cx,cy=(x+w/2)/PX,-(y+h/2)/PX; r=math.radians(-rot); c,sn=math.cos(r),math.sin(r); nx,ny=max(8,int(W/step)),max(8,int(H/step)); U,V=np.meshgrid(np.linspace(-W/2,W/2,nx+1),np.linspace(-H/2,H/2,ny+1)); X=cx+U*c-V*sn; Y=cy+U*sn+V*c
         xs,ys=s.X-cx,s.Y-cy; u,v=xs*c+ys*sn,-xs*sn+ys*c; ins=np.minimum(W/2-np.abs(u),H/2-np.abs(v)); m=ins>-.4
@@ -32,6 +32,8 @@ class Desk:
         z=z+lift*(_fbm(U.ravel()*.16+seed*3,V.ravel()*.16,seed+50,3).reshape(U.shape)-.35)*1.6
         for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1)):
             R=rng.uniform(4.5,10); k=curl*rng.uniform(.15,1.25); d=np.hypot(U-sx*W/2,(V-sy*H/2)*rng.uniform(.7,1.4)); z=z+k*np.maximum(0,1-d/R)**2.2
+        # it was folded once: the panels lean, the crease keeps standing
+        for ax_,at_,A,R in creases: d=np.abs((U if ax_=='x' else V)-at_); z=z+A*np.maximum(0,1-d/R)+.35*A*np.exp(-(d/.35)**1.2)
         e=np.minimum(W/2-np.abs(U),H/2-np.abs(V)); z=z+.05*curl*np.exp(-e/.6)*(_fbm(U.ravel()*.4,V.ravel()*.4+seed,seed+9,2).reshape(U.shape))
         # what lies underneath carries it: never through each other
         def at(G): return (G[j,i]*(1-a)+G[j,i+1]*a)*(1-b)+(G[j+1,i]*(1-a)+G[j+1,i+1]*a)*b
@@ -49,8 +51,8 @@ class Desk:
         ny,nx=s.Z.shape; I=np.arange(nx*ny).reshape(ny,nx); F=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4); V=np.stack([s.X,s.Y,s.Z],-1).reshape(-1,3); return rawmesh('drape',V,F,V[:,:2],None,(mat,))
 def stock(name='stock',col=(.80,.775,.715),tooth=1.):
     """heavy uncoated paper: fibres, a little cloud when light passes, soft tooth"""
-    s=N(name); uv=s.attr('uv0').outputs['Vector']; f1=s.noise(uv,30.,6,.75); f2=s.noise(s.scale(uv,(3.,22.,1.)),1.,5,.7,'3D',1.5); cl=s.noise(uv,.55,4,.6); c=s.mix(1.,col,s.ramp(f1,[(.25,(.955,.95,.94)),(.75,(1.03,1.03,1.03))]),'MULTIPLY'); c=s.mix(1.,c,s.ramp(cl,[(.3,(.965,.96,.95)),(.7,(1.015,1.012,1.01))]),'MULTIPLY'); c=s.mix(s.ramp(f2,[(.70,0.),(.80,.16)]),c,(.52,.46,.38))
-    nb=s.bump(s.math('ADD',s.math('MULTIPLY',f1,1.),s.math('MULTIPLY',f2,.35)),.42*tooth,.010); d=s.set(s.n('BsdfDiffuse'),Color=c,Roughness=.7,Normal=nb); t=s.set(s.n('BsdfTranslucent'),Color=c,Normal=nb); m=s.n('MixShader'); m.inputs[0].default_value=.14; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
+    s=N(name); uv=s.attr('uv0').outputs['Vector']; f1=s.noise(uv,30.,6,.75); f3=s.noise(uv,8.5,3,.55); f4=s.noise(s.scale(uv,(1.,1.35,1.)),17.,3,.6); f2=s.noise(s.scale(uv,(3.,22.,1.)),1.,5,.7,'3D',1.5); cl=s.noise(uv,.55,4,.6); c=s.mix(1.,col,s.ramp(f1,[(.25,(.925,.92,.905)),(.75,(1.045,1.045,1.045))]),'MULTIPLY'); c=s.mix(1.,c,s.ramp(cl,[(.3,(.965,.96,.95)),(.7,(1.015,1.012,1.01))]),'MULTIPLY'); c=s.mix(s.ramp(f2,[(.70,0.),(.80,.16)]),c,(.52,.46,.38))
+    nb=s.bump(s.math('ADD',s.math('MULTIPLY',f1,1.),s.math('MULTIPLY',f2,.35)),.42*tooth,.010,s.bump(s.math('ADD',f3,s.math('MULTIPLY',f4,.6)),.85*tooth,.050)); d=s.set(s.n('BsdfDiffuse'),Color=c,Roughness=.7,Normal=nb); t=s.set(s.n('BsdfTranslucent'),Color=c,Normal=nb); m=s.n('MixShader'); m.inputs[0].default_value=.14; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
 def lathe(prof,mat,n=72,name='l',squash=1.):
     """prof: (z, radius)"""
     a=np.linspace(0,2*np.pi,n,endpoint=False); V=np.concatenate([np.stack([r*np.cos(a),r*np.sin(a)*squash,np.full(n,z)],1) for z,r in prof]); m=len(prof); I=np.arange(n*m).reshape(m,n); F=np.stack([I[:-1],np.roll(I,-1,1)[:-1],np.roll(I,-1,1)[1:],I[1:]],-1).reshape(-1,4); o=rawmesh(name,V,F,None,None,(mat,)); md=o.modifiers.new('e','EDGE_SPLIT'); md.split_angle=math.radians(38); return o

@@ -41,7 +41,7 @@ export class Film{
       // at rest the mouse carries the lamp; when the wheel or the hand takes over, the light glides to where the take was lit
       this.hl=clamp((this.hl??1)+(rest?this.dt/.6:-this.dt/.32));const hl=all?this.hl:0;
       if(hl<1){if(T.orb&&turned)ok=r.play('orb',(clamp(o,-36,36)+36)/72*(T.orb.n-1),()=>L(turn(path,o*Math.PI/180)),g);if(!ok)ok=r.play('push',k,L,g)}else r.takes.push.need(0,6),r.takes.push.need(1,6);
-      if(hl>0){const tx=this.lx;tx.w=this.hand<1?2.4:4.5;tx.t=clamp(this.mx.x*1.2-.42,-1,1);const w1=ss(.15,-.75,tx.x),w3=ss(.05,.9,tx.x),w2=Math.max(0,1-w1-w3),hd=this.hand,h=.96*hd*hd*(3-2*hd);ok=r.lit('lamps',0,[1,w1*h,w2*h*.96,w3*h],()=>L(path),{...g,a:hl*hl*(3-2*hl)})||ok}}
+      if(hl>0){const tx=this.lx;tx.w=this.hand<1?2.4:4.5;tx.t=clamp(-.82+Math.pow(Math.max(0,this.mx.x+.12),1.25)*1.6,-1,1);/* from the left the light draws the form, in front it only fills */const w1=ss(.35,-.8,tx.x),w3=ss(-.1,.85,tx.x),w2=Math.max(0,1-w1-w3)*.62,hd=this.hand,h=1.08*hd*hd*(3-2*hd);ok=r.lit('lamps',0,[1,w1*h,w2*h*.96,w3*h],()=>L(path),{...g,a:hl*hl*(3-2*hl)})||ok}}
     else{const v=clamp((y-p1)/(q1-p1));this.v=v;ok=T.sheets?r.play('sheets',this.settle(v*(M-1)),this.lean(.9),g):r.play('push',N,this.lean(),g)}
     this.words&&this.words((y-p1)/(q1-p1));if(ok&&!this.live){this.live=1;this.born=1;document.documentElement.classList.add('live')}return ok}
   // ---------------------------------------------------------------- morning

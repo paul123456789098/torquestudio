@@ -1,11 +1,11 @@
 # Vera Health, concept site
 
-One page, one self-contained file. The body, the charts, the drawer, the journals and the books are real sheets of paper with their own positions: they slide in their own plane or keep their order, so nothing passes through anything else.
+One page, one self-contained file. Every picture on it is a real path traced frame (Blender, Cycles); the page is a projector for them. The wheel moves the camera and the time, the mouse leans the lens and carries the lamp, the hand walks round the object.
 
-- `npm i && npm run build` puts the finished page into `build/vera.html`
-- `src/` page, styles, scenes and the WebGL2 renderer; one file per scene
-- `data/` sliced organs, spine, brain, hollow book, modelled book and highlighter
-- `tools/slicer.py`, `heart.py`, `lungs.py`, `brain.py`, `spine.py`, `safe.py` cut the shapes into sheets
-- `tools/emboss.py` presses the two tablets into paper, `tools/poster.mjs` draws the first picture
-- `blender/` book, highlighter and the reference render of the first screen
-- `tools/page.mjs` takes screenshots at given places of the page
+- `npm i && npm run build` puts the finished page into `dist/index.html`
+- `page/` the page: `reel.js` the projector (WebCodecs + WebGL2), `film.js` which take is in the gate at every point of the page, `ui.js` everything that can be pressed, `style.css`, `index.html`
+- `reel/` the takes: 10 bit AV1 in a log curve plus depth, one `.bin` and one `.json` with the camera of every key
+- `film/` how the takes are made: `carve.py` cuts organs out of bound volumes leaf by leaf, `bl/` sets, light and cameras for Blender, `flow.py` what moves by itself between two keys, `encode.py` bloom, halation, log curve and encoding, `stills.py` pictures for the page without film
+- phones and browsers without the decoder get the same page on stills
+
+Between two keys every pixel is found again in both neighbours through its depth, so the camera is continuous; when the page rests the projector settles on a real frame.
