@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { deg } from './engine.js';
 const CR = /* crystal */ `precision highp float; precision highp samplerCube; uniform samplerCube uEnv; uniform float uEnvLod; uniform mat3 uEnvRot; uniform float uExpo; uniform vec2 uPunch; in vec3 vW; in vec3 vN; in vec3 vO; out vec4 o; TONE
-void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; vec3 V=normalize(cameraPosition-vW); float nv=clamp(dot(N,V),1e-3,1.); vec3 R=reflect(-V,N); float F=.030+.97*pow(1.-nv,5.); vec3 c=textureLod(uEnv,uEnvRot*R,0.).rgb; float r=length(vO.xy); float rim=smoothstep(.868,.883,r); c=min(c,vec3(5.)); vec3 s=c*(F*.62+.08*rim); vec3 t=srgb(agx(s*uExpo)); float a=clamp(F*.5+rim*.18,0.,1.); o=vec4(max(t-vec3(.004),0.)*(.85),a*.25); }`;
+void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; vec3 V=normalize(cameraPosition-vW); float nv=clamp(dot(N,V),1e-3,1.); vec3 R=reflect(-V,N); float F=.020+.80*pow(1.-nv,5.); vec3 c=textureLod(uEnv,uEnvRot*R,0.).rgb; float r=length(vO.xy); float rim=smoothstep(.868,.883,r); c=min(c,vec3(2.6)); vec3 s=c*(F*.62+.08*rim); vec3 t=srgb(agx(s*uExpo)); float a=clamp(F*.5+rim*.18,0.,1.); o=vec4(max(t-vec3(.004),0.)*(.85),a*.25); }`;
 // near things first, so that what they cover is never shaded
 const ORDER = { geneva2: -9, geneva: -8, dayb: -8, print: -7, snail: -7, flinb: -6, sunb: -5, edge: -8, edge_r: -8, blue: -4, redm: -4, pol: -3, pol_b: -3, turn: -2, sideb: 2, turnp: 4, perl: 5, sun_eur: 6, sun_usd: 6, sun_gbp: 6, sun_chf: 6 };
 export class CoinKit {

@@ -1,13 +1,13 @@
 // Real soft shadows on a plane: the object is projected from many points of the light at once and the hits are averaged.
 // Close to the contact the shade is hard and dark, further away it opens, as it does on a table.
 import * as THREE from 'three';
-const N = 72;
+const N = 160, KEY = 96;
 export class TableShadow {
   // plane z = zp (world, Z up); area = half width of the caught square
   constructor({ zp = -1, half = 2.6, res = 384, strength = .62, tint = [.020, .045, .13] } = {}) {
     this.zp = zp; this.half = half; this.rt = new THREE.WebGLRenderTarget(res, res, { type: THREE.HalfFloatType, format: THREE.RedFormat, internalFormat: 'R16F', depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const L = []; // light samples: direction towards the light and weight packed as vec4
-    for (let i = 0; i < N; i++) { const key = i < 34; let d; const u = (i * .7548776662) % 1, v = (i * .5698402909) % 1; if (key) d = new THREE.Vector3(-3.9 + (u - .5) * 5.4, -3.2 + (v - .5) * 3.4, 6.2); else { const z = .28 + .72 * Math.sqrt(u), a = v * 6.2832, r = Math.sqrt(1 - z * z); d = new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z); } d.normalize(); L.push(new THREE.Vector4(d.x / d.z, d.y / d.z, 0, key ? .60 / 34 : .40 / (N - 34))); }
+    for (let i = 0; i < N; i++) { const key = i < KEY; let d; const u = (i * .7548776662) % 1, v = (i * .5698402909) % 1; if (key) d = new THREE.Vector3(-3.9 + (u - .5) * 5.4, -3.2 + (v - .5) * 3.4, 6.2); else { const z = .28 + .72 * Math.sqrt(u), a = v * 6.2832, r = Math.sqrt(1 - z * z); d = new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z); } d.normalize(); L.push(new THREE.Vector4(d.x / d.z, d.y / d.z, 0, key ? .60 / KEY : .40 / (N - KEY))); }
     this.u = { uL: { value: L }, uP: { value: new THREE.Vector3(zp, 1 / half, 0) }, uC: { value: new THREE.Vector2() } };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: { N }, uniforms: this.u, depthTest: false, depthWrite: false, side: THREE.FrontSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation,
       vertexShader: `uniform vec4 uL[N]; uniform vec3 uP; uniform vec2 uC; flat out float w; void main(){ mat4 M=modelMatrix; 
