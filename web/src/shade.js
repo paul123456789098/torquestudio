@@ -317,9 +317,9 @@ void main(){
 #endif
   ink*=mix(mix(.70,1.,smoothstep(.22,.5,wv.g)),1.,cr*.6);
   // light: baked round the wheel, from the travelling lamps everywhere else
-  N=normalize(N+mN); float near=uBaked*smoothstep(1.02,.62,length(p*vec2(.86,1.)))*mix(1.,smoothstep(.62,.40,p.y),uOpen); vec3 E=vec3(0.); float ao=nearDark(p,0.,-1.);
+  N=normalize(N+mN); float near=uBaked*smoothstep(1.02,.62,length(p*vec2(.86,1.)))*mix(1.,mix(1.,smoothstep(.62,.47,length(p)),smoothstep(-.12,.14,p.y)),uOpen); vec3 E=vec3(0.); float ao=nearDark(p,vP.z,-1.);
   if(near<1.)E+=(lit(vec3(p,vP.z),N,-1.)+ambient(N)*1.3)*ao*(1.-near);
-  if(near>0.){vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb;E+=e*e*5.*uPow*near*mix(1.,reach(vec3(p,0.),2,-1.),.5);}
+  if(near>0.){vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb;E+=e*e*5.*uPow*near*mix(1.,reach(vec3(p,0.),0,-1.),.55);}
 #ifdef SIM
   { vec3 L=normalize(vec3(-.45,.55,.72)); float k=clamp(.30+.70*dot(N,L)/L.z,.12,1.7); E*=mix(k,1.,smoothstep(.0,1.,near)*.0+.12); E*=mix(.50,1.,smoothstep(.15,.9,N.z)); if(!gl_FrontFacing)col*=.72; }
 #endif
