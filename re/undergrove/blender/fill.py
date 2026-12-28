@@ -2,7 +2,7 @@
 from common import *
 from patch import gn
 FL=int(os.environ.get('FL','1')); RES=int(os.environ.get('RES','1024')); SPP=int(os.environ.get('SPP','24')); ONLY=os.environ.get('ONLY','alb,nrm,hgt,sky,dir').split(',')
-W,Ht,CS=58.0,128.0,.4; R0=28.35
+W,Ht,CS=58.0,142.0,.4; R0=28.35
 sc=reset(); raw(sc); rng=np.random.default_rng(100+FL)
 nx,ny=int(W/CS),int(Ht/CS); X1=(np.arange(nx)+.5)*CS-W/2; BED=-np.sqrt(np.maximum(0,R0**2-X1**2)); HF=np.tile(np.maximum(BED,-15.5),(ny,1)); VAR={}; INST={}
 def cell(x,y): return np.clip(((y)/CS).astype(int),0,ny-1),np.clip(((x+W/2)/CS).astype(int),0,nx-1)
@@ -13,7 +13,7 @@ def add(name,v,f,c,kind='m'):
     v=np.asarray(v,np.float32); o=mesh_obj(f'{name}_{len(VAR.get(name,[])):02d}',v,f); attr(o,'vc',np.clip(c,0,1)*.45/dict(umbel=.84,spray=.80,ginger=.70).get(name,.45),'FLOAT_VECTOR'); bpy.context.scene.collection.objects.unlink(o)
     VAR.setdefault(name,[]).append((o,v)); INST.setdefault(name,[])
 def rot(e): return np.array(__import__('mathutils').Euler(e).to_matrix(),np.float32)
-def drop(name,n,scale=(.9,1.1),tilt=.35,tint=(.85,1.12),q=88,tries=7,ymin=1.5,ymax=120,zmax=3.5,xr=27.6,spin=None,flip=.0,lift=0.,out=.03):
+def drop(name,n,scale=(.9,1.1),tilt=.35,tint=(.85,1.12),q=88,tries=7,ymin=1.5,ymax=135,zmax=3.5,xr=27.6,spin=None,flip=.0,lift=0.,out=.03):
     global HF; ok=0
     for i in range(n):
         vi=rng.integers(len(VAR[name])); v=VAR[name][vi][1]; s=rng.uniform(*scale); e=(rng.normal()*tilt+(math.pi if rng.random()<flip else 0),rng.normal()*tilt,rng.uniform(0,6.283) if spin is None else rng.normal(*spin)); p=v*s@rot(e).T
@@ -26,7 +26,7 @@ def drop(name,n,scale=(.9,1.1),tilt=.35,tint=(.85,1.12),q=88,tries=7,ymin=1.5,ym
             if best is None or top<best[0]: best=(top,x,y,dz)
         if best is None or best[0]>zmax: continue
         _,x,y,dz=best; cy,cx=cell(p[:,0]+x,p[:,1]+y); np.maximum.at(HF,(cy,cx),p[:,2]+dz); INST[name].append((vi,(x,y,dz),s,e,rng.uniform(*tint)*(1+.05*rng.normal(size=3)))); ok+=1
-    log(name,'placed',ok,'of',n,'mean height',round(float(HF[8:300].mean()),2))
+    log(name,'placed',ok,'of',n,'mean height',round(float(HF[8:330].mean()),2))
 # ── shapes
 def patchgrid(nu,nv): return grid(nu,nv)
 def leaf(L,wf,nu=61,nv=33,fold=.25,bend=.2,rip=(.5,5),lobe=0,seed=0,col=((.10,.21,.035),(.23,.36,.09)),rib=(.42,.12,.10),sec=6,noise_=.5):
@@ -78,7 +78,7 @@ if FL==1:   # sarsaparilla root and sweet birch bark
             G.put(*tube(Q,np.linspace(.24,.08,len(Q)),(.21,.10,.05),5))
         return G.out()
     for k in range(14): add('root',*root(k+20,rng.uniform(40,86),rng.uniform(.75,1.75),.020+.012*(k%3)))
-    drop('root',80,scale=(.7,1.1),tilt=.10,q=78,zmax=-5,out=.12,tries=9); drop('bark',8,tilt=.35,q=80,zmax=1.0,tries=18,flip=.35,out=.08); drop('root',44,scale=(.6,1.05),tilt=.12,q=76,zmax=1.0,out=.1,tries=12); drop('bark',7,scale=(.75,1.0),tilt=.35,q=78,zmax=4.4,tries=20,flip=.35,out=.06); drop('root',34,scale=(.55,.95),tilt=.10,q=74,zmax=3.4,out=.08,tries=16)
+    drop('root',90,scale=(.7,1.1),tilt=.10,q=78,zmax=-5,out=.12,tries=9); drop('bark',9,tilt=.35,q=80,zmax=1.0,tries=18,flip=.35,out=.08); drop('root',49,scale=(.6,1.05),tilt=.12,q=76,zmax=1.0,out=.1,tries=12); drop('bark',8,scale=(.75,1.0),tilt=.35,q=78,zmax=4.4,tries=20,flip=.35,out=.06); drop('root',38,scale=(.55,.95),tilt=.10,q=74,zmax=3.4,out=.08,tries=16)
 if FL==2:   # elderflower and sorrel
     def wf(s): return 12.2*np.sin(np.pi*np.clip(s*.90+.10,0,1)**.62)**.78*(1-.18*s)+.05
     for k in range(6): add('leaf',*leaf(rng.uniform(36,50),lambda s,q=rng.uniform(.8,1.15):wf(s)*q,seed=k,lobe=13,fold=.16,rip=(1.5,2.3),bend=.12,col=((.050,.140,.012),(.165,.30,.040)),rib=(.30,.105,.050)))
@@ -90,7 +90,7 @@ if FL==2:   # elderflower and sorrel
             j=np.array([math.cos(round(a/1.2566)*1.2566),math.sin(round(a/1.2566)*1.2566),0])*8*q+[0,0,-6]; G.put(*tube([p-[0,0,.2],(p+j)/2+r.normal(size=3)*.3,j],[.16,.2,.26],(.33,.43,.13),5))
         for m in range(5): G.put(*tube([np.array([math.cos(m*1.2566),math.sin(m*1.2566),0])*8+[0,0,-6],np.array([math.cos(m*1.2566),math.sin(m*1.2566),0])*4+[0,0,-9.5],hub],[.35,.45,.55],(.28,.38,.11),6))
         v,f,c=G.out(); add('umbel',v,f,c)
-    drop('leaf',44,scale=(.7,1.05),tilt=.22,q=70,zmax=-6.0,flip=.2,out=.10); drop('umbel',11,scale=(.70,.98),tilt=.28,q=88,zmax=2.0,tries=30,out=.16); drop('leaf',9,scale=(.5,.78),tilt=.28,q=80,zmax=1.6,tries=26,out=.08); drop('umbel',16,scale=(.42,.78),tilt=.34,q=88,zmax=5.0,tries=34,out=.12); drop('leaf',6,scale=(.40,.60),tilt=.28,q=84,zmax=5.6,tries=26,out=.05)
+    drop('leaf',49,scale=(.7,1.05),tilt=.22,q=70,zmax=-6.0,flip=.2,out=.10); drop('umbel',12,scale=(.70,.98),tilt=.28,q=88,zmax=2.0,tries=30,out=.16); drop('leaf',10,scale=(.5,.78),tilt=.28,q=80,zmax=1.6,tries=26,out=.08); drop('umbel',18,scale=(.42,.78),tilt=.34,q=88,zmax=5.0,tries=34,out=.12); drop('leaf',7,scale=(.40,.60),tilt=.28,q=84,zmax=5.6,tries=26,out=.05)
 if FL==3:   # roselle calyces and ginger
     for k in range(5):
         r=np.random.default_rng(k+5); G=Bag(); L=r.uniform(21,26); R=r.uniform(8.0,9.6); op=r.uniform(-.10,.30)
@@ -104,14 +104,14 @@ if FL==3:   # roselle calyces and ginger
         r=np.random.default_rng(k+50); nt,nr=150,40; th=np.arange(nt)/nt*2*np.pi; R=r.uniform(8.5,12)*(1+.16*np.sin(th*2+r.random()*6)+.09*np.sin(th*3+r.random()*6)+.03*np.sin(th*7)); G=Bag(); q=np.linspace(0,1,nr); Q,TH=np.meshgrid(q,th,indexing='ij'); X=Q*R*np.cos(TH);Y=Q*R*np.sin(TH); P=np.stack([X,Y,X*0+k*9],-1).reshape(-1,3); fb=fbm3(P,2.6,4,.65,2,k).reshape(nr,nt); lo=fbm3(P,.22,3,.5,2,k+9).reshape(nr,nt); ring=np.exp(-((Q-.80)/.025)**2); dots=np.clip(fbm3(P,1.5,2,.5,2,k+3).reshape(nr,nt)-.22,0,1)*3.4
         c=mix((.70,.50,.155),(.86,.71,.33),np.clip(.5+.6*lo+.5*fb,0,1)); c=mix(c,(.50,.33,.10),np.clip(ring*.6+dots*.6,0,1)); c=mix(c,(.40,.25,.10),sm(.95,1,Q)); h=2.0; Z=h+.10*fb+.10*dots-.12*ring+.25*lo; i,j=np.meshgrid(np.arange(nr-1),np.arange(nt),indexing='ij'); i=i.ravel();j=j.ravel(); f=np.stack([i*nt+j,(i+1)*nt+j,(i+1)*nt+(j+1)%nt,i*nt+(j+1)%nt],1)
         G.put(np.stack([X,Y,Z],-1).reshape(-1,3),f,c.reshape(-1,3)); G.put(np.stack([X,Y,-Z],-1).reshape(-1,3),f[:,::-1],c.reshape(-1,3)); z=np.linspace(-h,h,12); ZZ,TT=np.meshgrid(z,th,indexing='ij'); RR=np.broadcast_to(R,(12,nt))*(1+.028*np.cos(ZZ/h*1.5)); P=np.stack([RR*np.cos(TT),RR*np.sin(TT),ZZ],-1).reshape(-1,3); s=fbm3(P,.8,4,.6,2,k+20); P=P*(1+.012*s[:,None]*[1,1,0]); i,j=np.meshgrid(np.arange(11),np.arange(nt),indexing='ij'); i=i.ravel();j=j.ravel(); G.put(P,np.stack([i*nt+j,i*nt+(j+1)%nt,(i+1)*nt+(j+1)%nt,(i+1)*nt+j],1),mix((.30,.17,.070),(.56,.38,.185),np.clip(.5+s,0,1))); add('ginger',*G.out())
-    drop('calyx',60,scale=(.7,.95),tilt=1.3,q=66,zmax=-1.0,out=.16,tries=12); drop('ginger',9,scale=(.75,1.0),tilt=.45,q=82,zmax=2.2,tries=22,out=.05); drop('calyx',46,scale=(.62,.92),tilt=1.3,q=66,zmax=4.4,tries=30,out=.10); drop('ginger',6,scale=(.55,.8),tilt=.4,q=82,zmax=4.8,tries=26); drop('calyx',30,scale=(.5,.75),tilt=1.3,q=68,zmax=5.2,tries=30,out=.08)
+    drop('calyx',67,scale=(.7,.95),tilt=1.3,q=66,zmax=-1.0,out=.16,tries=12); drop('ginger',10,scale=(.75,1.0),tilt=.45,q=82,zmax=2.2,tries=22,out=.05); drop('calyx',52,scale=(.62,.92),tilt=1.3,q=66,zmax=4.4,tries=30,out=.10); drop('ginger',7,scale=(.55,.8),tilt=.4,q=82,zmax=4.8,tries=26); drop('calyx',34,scale=(.5,.75),tilt=1.3,q=68,zmax=5.2,tries=30,out=.08)
 if FL==4:   # roasted chicory and cocoa husk
     for k in range(9):
         r=np.random.default_rng(k+8); v,f=ico(5); pl=r.normal(size=(9,3)); pl/=np.linalg.norm(pl,axis=1,keepdims=True); h=r.uniform(.60,.95,9); d=v@pl.T; rad=np.minimum(np.min(np.where(d>.05,h/np.maximum(d,.05),9),axis=1),1.1); n=fbm3(v,3.2,5,.6,2.1,k); po=np.clip(fbm3(v,7,3,.6,2,k+30)-.10,0,1); v2=v*(rad*(1+.09*n)-.30*po)[:,None]*r.uniform(.75,1.2,3)*3.3; c=mix((.040,.017,.008),(.155,.072,.030),np.clip(.45+.9*n-1.6*po,0,1)); add('nib',v2,f,c)
     for k in range(9):
         r=np.random.default_rng(k+80); nu,nv=64,44; S,T=np.meshgrid(np.linspace(-1,1,nu),np.linspace(-1,1,nv),indexing='ij'); L,B=r.uniform(6,9.5),r.uniform(3.6,5.6); ang=np.arctan2(T,S); ed=1+.16*np.sin(3*ang+r.random()*6)+.10*np.sin(7*ang+r.random()*6)+.06*np.sin(13*ang+r.random()*6); sq=np.maximum(np.abs(S),np.abs(T)); le=np.maximum(np.hypot(S,T),1e-6); x=S/le*sq*L*ed; y=T/le*sq*B*ed; Rc=r.uniform(4.6,7); zz=np.sqrt(np.maximum(.5,Rc**2-np.minimum(np.abs(y),Rc*.93)**2))-Rc-(x/L)**2*r.uniform(.6,2.2)
         P=np.stack([x*.35,y*2.6,x*0+k*7],-1).reshape(-1,3); vn=fbm3(P,.75,5,.6,2,k).reshape(nu,nv); fine=fbm3(np.stack([x,y,x*0+k],-1).reshape(-1,3),1.8,4,.6,2,k+9).reshape(nu,nv); ribs=np.exp(-(np.abs((y/1.5+.25*np.sin(x*.4))%1-.5)/.10)**2); zz=zz+.22*vn+.20*ribs+.08*fine; co=mix((.150,.058,.026),(.36,.175,.082),np.clip(.45+vn+.4*fine+.25*ribs,0,1)); ci=mix((.26,.125,.062),(.47,.27,.150),np.clip(.5+vn+.5*fine,0,1)); G=Bag(); G.put(np.stack([x,y,zz],-1).reshape(-1,3),grid(nu,nv),co.reshape(-1,3)); G.put(np.stack([x,y,zz-.22],-1).reshape(-1,3),grid(nu,nv)[:,::-1],ci.reshape(-1,3)); add('husk',*G.out())
-    drop('nib',330,scale=(.75,1.5),tilt=2,q=84,zmax=-5,tries=5); drop('husk',90,scale=(.9,1.35),tilt=.55,q=84,zmax=-1.5,tries=8,flip=.45); drop('nib',210,scale=(.7,1.35),tilt=2,q=82,zmax=1.2,tries=12); drop('husk',110,scale=(.85,1.35),tilt=.6,q=84,zmax=3.2,tries=14,flip=.45); drop('nib',150,scale=(.55,1.15),tilt=2,q=80,zmax=3.4,tries=14)
+    drop('nib',370,scale=(.75,1.5),tilt=2,q=84,zmax=-5,tries=5); drop('husk',101,scale=(.9,1.35),tilt=.55,q=84,zmax=-1.5,tries=8,flip=.45); drop('nib',235,scale=(.7,1.35),tilt=2,q=82,zmax=1.2,tries=12); drop('husk',123,scale=(.85,1.35),tilt=.6,q=84,zmax=3.2,tries=14,flip=.45); drop('nib',168,scale=(.55,1.15),tilt=2,q=80,zmax=3.4,tries=14)
 if FL==5:   # juniper and meadowsweet
     for k in range(6):
         r=np.random.default_rng(k); v,f=ico(5); n=fbm3(v,1.2,4,.5,2,k); fine=fbm3(v,7,4,.6,2,k+7); ang=np.arctan2(v[:,1],v[:,0]); pr=np.hypot(v[:,0],v[:,1]); tri=np.exp(-(np.abs(np.sin(ang*1.5))*pr/.05)**2)*sm(.42,.05,pr)*(v[:,2]>0); rad=1+.035*n-.055*tri+.03*np.exp(-(pr/.42-1)**2*40)*(v[:,2]>0); bloom=np.clip(.52+1.0*n+.55*fine,0,1); c=mix((.016,.017,.040),(.225,.285,.440),bloom*.62); c=mix(c,(.020,.018,.030),tri*.9); add('berry',v*rad[:,None]*[1,1,.95]*3.35,f,c)
@@ -128,7 +128,7 @@ if FL==5:   # juniper and meadowsweet
         for b in range(9): a=r.uniform(0,6.28); d=np.array([math.cos(a)*1.25,math.sin(a)*.8,r.uniform(-.1,.55)]); stems.append(d*r.uniform(8,13.5)); G.put(*tube([(0,0,-3),stems[-1]*.5+[0,0,-1],stems[-1]],[.5,.36,.22],(.26,.33,.10),6))
         for i in range(n): s=stems[r.integers(9)]; q=r.uniform(.35,1.08); p=s*q+r.normal(size=3)*[1.9,1.9,1.5]; nn=(p-s*q)*.8+np.array([0,0,1.3])+r.normal(size=3)*.4; v,f,c=F[r.integers(5)]; G.put(v,f,c*r.uniform(.88,1.06),frame(nn,r.uniform(0,6.28)),p,r.uniform(.72,1.08))
         add('spray',*G.out())
-    drop('sprig',46,scale=(.85,1.15),tilt=.25,q=38,zmax=-1,out=.42); drop('berry',90,scale=(.85,1.12),tilt=2,q=52,zmax=-3.0,tries=8,out=.1); drop('spray',8,scale=(.9,1.2),tilt=.30,q=50,zmax=2.0,tries=20,out=.25); drop('sprig',22,scale=(.8,1.05),tilt=.25,q=40,zmax=4.5,tries=18,out=.3); drop('berry',95,scale=(.8,1.1),tilt=2,q=50,zmax=2.4,tries=14,out=.06,xr=21); drop('spray',6,scale=(.6,.9),tilt=.3,q=50,zmax=4.6,tries=24,out=.2); drop('berry',80,scale=(.8,1.05),tilt=2,q=50,zmax=4.8,tries=12,out=.05,xr=24); drop('sprig',9,scale=(.6,.85),tilt=.25,q=44,zmax=6.5,tries=22,out=.2)
+    drop('sprig',52,scale=(.85,1.15),tilt=.25,q=38,zmax=-1,out=.42); drop('berry',101,scale=(.85,1.12),tilt=2,q=52,zmax=-3.0,tries=8,out=.1); drop('spray',9,scale=(.9,1.2),tilt=.30,q=50,zmax=2.0,tries=20,out=.25); drop('sprig',25,scale=(.8,1.05),tilt=.25,q=40,zmax=4.5,tries=18,out=.3); drop('berry',106,scale=(.8,1.1),tilt=2,q=50,zmax=2.4,tries=14,out=.06,xr=21); drop('spray',7,scale=(.6,.9),tilt=.3,q=50,zmax=4.6,tries=24,out=.2); drop('berry',90,scale=(.8,1.05),tilt=2,q=50,zmax=4.8,tries=12,out=.05,xr=24); drop('sprig',10,scale=(.6,.85),tilt=.25,q=44,zmax=6.5,tries=22,out=.2)
 # ── materials and passes
 def mat(tr):
     m=bpy.data.materials.new('m'); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; N.clear(); out=N.new('ShaderNodeOutputMaterial'); em=N.new('ShaderNodeEmission'); df=N.new('ShaderNodeBsdfDiffuse'); tl=N.new('ShaderNodeBsdfTranslucent'); mx=N.new('ShaderNodeMixShader'); mx.inputs[0].default_value=tr; L.new(df.outputs[0],mx.inputs[1]); L.new(tl.outputs[0],mx.inputs[2])

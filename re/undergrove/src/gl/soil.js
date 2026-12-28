@@ -6,24 +6,49 @@ const chunk=THREE.ShaderChunk;
 export const SOILFS=`
 uniform sampler2D tA,tL,tN; uniform vec3 key,sky,lamp; uniform vec3 w3; uniform vec4 lampP; uniform float fall; uniform vec4 drum[11]; uniform float nd; uniform vec4 tint; uniform vec4 damp[4];
 vec3 soilAlb(vec2 u){vec3 a=texture2D(tA,u).rgb;return a*a*(a*.305306011+.682171111)+a*.012522878;}`;
-export async function makeSoil(){
-  const [a,l,n,h]=await Promise.all([tex('soil_a.webp',{an:4}),tex('soil_l.webp',{an:4}),tex('soil_n.webp',{an:4}),tex('soil_h.webp',{an:1})]);
+let maps=null;
+/* flat: an endless strip of ground instead of the inside of a can */
+export async function makeSoil(flat=false){
+  const [a,l,n,h]=maps||(maps=await Promise.all([tex('soil_a.webp',{an:4}),tex('soil_l.webp',{an:4}),tex('soil_n.webp',{an:4}),tex('soil_h.webp',{an:1})]));
   const u=THREE.UniformsUtils.merge([THREE.UniformsLib.lights,{tA:{value:null},tL:{value:null},tN:{value:null},tH:{value:null},key:{value:new THREE.Vector3(3,2.8,2.4)},sky:{value:new THREE.Vector3(.3,.32,.36)},lamp:{value:new THREE.Vector3()},lampP:{value:new THREE.Vector4()},w3:{value:new THREE.Vector3(.5,.8,.1)},fall:{value:0},drum:{value:Array.from({length:11},()=>new THREE.Vector4(0,-999,1,1))},nd:{value:0},tint:{value:new THREE.Vector4(1,1,1,1)},mac:{value:0},dTop:{value:10},dEnd:{value:112},cave:{value:new THREE.Vector4(28,44,0,0)},damp:{value:Array.from({length:4},()=>new THREE.Vector4(0,0,-999,-998))}}]);
   u.tA.value=a;u.tL.value=l;u.tN.value=n;u.tH.value=h;
-  const m=new THREE.ShaderMaterial({lights:true,uniforms:u,vertexShader:`
+  const m=new THREE.ShaderMaterial({lights:true,uniforms:u,defines:flat?{FLAT:1}:{},vertexShader:`
    #include <common>
    #include <shadowmap_pars_vertex>
-   uniform sampler2D tH; uniform float mac,dTop,dEnd; uniform vec4 cave; attribute vec2 q; varying vec2 vU; varying vec3 vW; varying vec3 vN; varying float vD,vTopF;
+   uniform sampler2D tH; uniform float mac,dTop,dEnd; uniform vec4 cave; attribute vec2 q;
+   #ifdef FLAT
+   attribute float ox;
+   #endif
+   varying vec2 vU; varying vec3 vW; varying vec3 vN; varying float vD,vTopF;
    float n1(vec2 p){return sin(p.x*.31+1.7*sin(p.y*.23))*.5+sin(p.x*.77-p.y*.41+2.)*.3+sin(p.x*1.9+p.y*1.3)*.12;}
    vec3 surf(vec2 q,out float d,out vec2 uv){ /* q.x across in mm, q.y runs along the sheet: 0..26 top surface, then the face, then 26 mm of underside */
-     float L=dEnd-dTop, top=26., t=q.y*(L+2.*top); float x=q.x, half_=sqrt(max(0.,28.45*28.45-x*x)); float zf=-1.4-(cave.w*smoothstep(cave.x,cave.y,dTop+t-top+1.6*n1(vec2(x,t))))*17.5*sqrt(max(0.,1.-x*x/812.)); vec3 p; uv=vec2(x/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
+     float L=dEnd-dTop, top=26., t=q.y*(L+2.*top); float x=q.x;
+     #ifdef FLAT
+     float half_=34.;
+     #else
+     float half_=sqrt(max(0.,28.45*28.45-x*x));
+     #endif
+     float zf=-1.4-(cave.w*smoothstep(cave.x,cave.y,dTop+t-top+1.6*n1(vec2(x,t))))*17.5*sqrt(max(0.,1.-x*x/812.)); vec3 p; uv=vec2(x/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
      float edge=1.1*n1(vec2(x*1.3,3.)), low=2.6*n1(vec2(x*1.1,11.))+1.5*n1(vec2(x*2.7,5.));
      if(t<top){ float k=1.-t/top; float r=smoothstep(0.,.16,k); p=vec3(x,dTop+edge*.5+(1.-r)*1.2,mix(zf,-half_,k)); }
      else if(t<top+L){ p=vec3(x,dTop+edge*.5+(t-top),zf); }
      else { float k=(t-top-L)/top; p=vec3(x,dEnd+low*(1.-k)*.9+edge*.5,mix(zf,-half_,k)); }
      d=p.y; return p; }
-   void main(){ float d; vec2 uv; vec3 p=surf(q,d,uv); float d2; vec2 u2; float e=.35; vec3 px=surf(q+vec2(e,0.),d2,u2), py=surf(q+vec2(0.,.0022),d2,u2); vec3 N=normalize(cross(px-p,py-p)); N=vec3(N.x,-N.y,N.z); if(N.z<0.&&abs(N.z)>.3) N=-N;
-     float h=textureLod(tH,uv,1.).r*7.2-1.-4.7; float half_=sqrt(max(0.,28.45*28.45-q.x*q.x)); vec3 w=vec3(p.x,${H.toFixed(2)}-p.y,p.z); vec3 disp=N*h*.62; float rim=smoothstep(28.5,27.,abs(q.x)); w+=disp*rim; w.x=clamp(w.x,-28.42,28.42); w.z=max(w.z,.14-sqrt(max(0.,28.45*28.45-w.x*w.x)));
+   vec2 q0(){
+     #ifdef FLAT
+     return q+vec2(ox,0.);
+     #else
+     return q;
+     #endif
+   }
+   void main(){ float d; vec2 uv; vec2 q=q0(); vec3 p=surf(q,d,uv); float d2; vec2 u2; float e=.35; vec3 px=surf(q+vec2(e,0.),d2,u2), py=surf(q+vec2(0.,.0022),d2,u2); vec3 N=normalize(cross(px-p,py-p)); N=vec3(N.x,-N.y,N.z); if(N.z<0.&&abs(N.z)>.3) N=-N;
+     float h=textureLod(tH,uv,1.).r*7.2-1.-4.7; vec3 w=vec3(p.x,${H.toFixed(2)}-p.y,p.z); vec3 disp=N*h*.62; 
+     #ifdef FLAT
+     w+=disp;
+     #else
+     float rim=smoothstep(28.5,27.,abs(q.x)); w+=disp*rim; w.x=clamp(w.x,-28.42,28.42); w.z=max(w.z,.14-sqrt(max(0.,28.45*28.45-w.x*w.x)));
+     #endif
+     
      vU=uv; vD=d; vN=N; vTopF=N.y; vW=w; vec3 transformedNormal=normalMatrix*N; vec4 worldPosition=vec4(w,1.);
      #include <shadowmap_vertex>
      gl_Position=projectionMatrix*viewMatrix*worldPosition; }`,
@@ -36,7 +61,13 @@ export async function makeSoil(){
    ${SOILFS}
    void main(){
      vec3 al=soilAlb(vU)/2.2*tint.rgb; vec3 l=texture2D(tL,vU).rgb; l=l*l*1.15; vec3 nn=texture2D(tN,vU).rgb; float sk=nn.b*nn.b*1.1; vec3 n=vec3(nn.xy*2.-1.,0.); n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));
-     float sh=1.; float wet=0.; { float w1=sin(vW.x*.9+1.7*sin(vD*.7))*.9+sin(vD*1.3+vW.x*.4)*.8+(l.g-.3)*1.1; for(int i=0;i<4;i++){ vec4 B=damp[i]; vec2 a=vec2(B.x-vW.x,vW.x-B.y), b=vec2(B.z-vD,vD-B.w); vec2 q=vec2(max(a.x,a.y),max(b.x,b.y)); float d=length(max(q,0.))+min(max(q.x,q.y),0.)+w1; wet=max(wet,1.-smoothstep(-1.5,4.5,d)); } wet*=mac; } al*=mix(1.,.30,wet); float edgeD=smoothstep(15.,28.,abs(vW.x))*mac; al*=mix(1.,.62,edgeD);
+     float sh=1.; float wet=0.; { float w1=sin(vW.x*.9+1.7*sin(vD*.7))*.9+sin(vD*1.3+vW.x*.4)*.8+(l.g-.3)*1.1; for(int i=0;i<4;i++){ vec4 B=damp[i]; vec2 a=vec2(B.x-vW.x,vW.x-B.y), b=vec2(B.z-vD,vD-B.w); vec2 q=vec2(max(a.x,a.y),max(b.x,b.y)); float d=length(max(q,0.))+min(max(q.x,q.y),0.)+w1; wet=max(wet,1.-smoothstep(-1.5,4.5,d)); } wet*=mac; } al*=mix(1.,.30,wet); 
+     #ifdef FLAT
+     float edgeD=0.;
+     #else
+     float edgeD=smoothstep(15.,28.,abs(vW.x))*mac;
+     #endif
+     al*=mix(1.,.62,edgeD);
      #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
      DirectionalLightShadow s=directionalLightShadows[0]; sh=getShadow(directionalShadowMap[0],s.shadowMapSize,s.shadowIntensity,s.shadowBias,s.shadowRadius,vDirectionalShadowCoord[0]);
      #endif
@@ -50,9 +81,9 @@ export async function makeSoil(){
      vec3 c=al*E; /* damp glints */
      vec3 v=normalize(cameraPosition-vW), hv=normalize(normalize(vec3(-.45,.8,.45))+v); float g=pow(max(0.,dot(n,hv)),46.)*smoothstep(.05,.16,l.g)*sh*dep; c+=key*g*.030*tint.w;
      gl_FragColor=vec4(c,1.); }`});
-  const nx=150, ny=560, g=new THREE.BufferGeometry(), q=new Float32Array((nx+1)*(ny+1)*2), ix=new Uint32Array(nx*ny*6); let k=0;
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){ const s=i/nx*2-1; q[k++]=28.42*Math.sin(s*Math.PI/2*.985)/Math.sin(Math.PI/2*.985); q[k++]=j/ny; } k=0;
+  const nx=flat?90:150, ny=flat?260:560, g=flat?new THREE.InstancedBufferGeometry():new THREE.BufferGeometry(), q=new Float32Array((nx+1)*(ny+1)*2), ix=new Uint32Array(nx*ny*6); let k=0;
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){ const s=i/nx*2-1; q[k++]=flat?28.7*s:28.42*Math.sin(s*Math.PI/2*.985)/Math.sin(Math.PI/2*.985); q[k++]=j/ny; } k=0;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){ const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1; ix[k++]=a;ix[k++]=c;ix[k++]=b;ix[k++]=b;ix[k++]=c;ix[k++]=d; }
-  g.setAttribute('q',new THREE.BufferAttribute(q,2)); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((nx+1)*(ny+1)*3),3)); g.setIndex(new THREE.BufferAttribute(ix,1));
+  g.setAttribute('q',new THREE.BufferAttribute(q,2)); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((nx+1)*(ny+1)*3),3)); g.setIndex(new THREE.BufferAttribute(ix,1)); if(flat){ g.setAttribute('ox',new THREE.InstancedBufferAttribute(new Float32Array([-114.8,-57.4,0,57.4,114.8,172.2,-172.2]),1)); g.instanceCount=7; }
   const mesh=new THREE.Mesh(g,m); mesh.frustumCulled=false; mesh.receiveShadow=true; mesh.castShadow=false; mesh.u=u; return mesh;
 }

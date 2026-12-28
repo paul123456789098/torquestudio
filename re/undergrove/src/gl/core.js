@@ -51,7 +51,7 @@ export function present(moving){
 }
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 export function jitter(cam,i,ap=0,F=100){ /* sub-pixel shift, plus a walk over the lens: the plane at distance F stays put */
-  cam.updateProjectionMatrix(); const e=cam.projectionMatrix.elements; cam.userData.lens=[0,0];
-  if(i>0){ e[8]+=(hal(i,2)-.5)*2/V.W; e[9]+=(hal(i,3)-.5)*2/V.H; if(ap>0){ const r=Math.sqrt(hal(i,5))*ap,a=hal(i,7)*6.2832,dx=r*Math.cos(a),dy=r*Math.sin(a); cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(true); e[8]-=dx*e[0]/F; e[9]-=dy*e[5]/F; cam.userData.lens=[dx,dy]; } }
+  cam.updateProjectionMatrix(); const e=cam.projectionMatrix.elements; cam.userData.lens=[0,0]; cam.userData.sx=cam.userData.sy=0;
+  if(i>0){ e[8]+=(hal(i,2)-.5)*2/V.W; e[9]+=(hal(i,3)-.5)*2/V.H; cam.userData.sx=(hal(i,2)-.5)*2/V.W; cam.userData.sy=(hal(i,3)-.5)*2/V.H; if(ap>0){ const r=Math.sqrt(hal(i,5))*ap,a=hal(i,7)*6.2832,dx=r*Math.cos(a),dy=r*Math.sin(a); cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(true); e[8]-=dx*e[0]/F; e[9]-=dy*e[5]/F; cam.userData.lens=[dx,dy]; } }
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }

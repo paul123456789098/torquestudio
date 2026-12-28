@@ -2,8 +2,8 @@ import {THREE,R,rt,V,clamp,lerp,ss,tex} from './core.js';
 import {bodyParts,longParts,H,RAD,profile} from './can.js';
 import {MAC,TRU,SL,ROOT0,CROWN,GAP} from './layout.js';
 import {envs} from './env.js'; import {makeSoil} from './soil.js'; import {makeRoot} from './root.js'; import {Liquid} from './liquid.js';
-import {loadGeo} from './geo.js'; import {Sun} from './sun.js'; import {canMaterial,Dew} from './canmat.js'; import {plantMaterial,lidMaterial} from './plant.js'; import {Stage} from './stage.js'; import {innerMaterial,Crumbs} from './inner.js'; import {Row} from './row.js'; import {Crate} from './crate.js';
-export const INKS=[[.0060,.0400,.0235],[.135,.290,.040],[.340,.012,.038],[.022,.0098,.0062],[.040,.082,.420]];
+import {loadGeo} from './geo.js'; import {Sun} from './sun.js'; import {canMaterial,Dew} from './canmat.js'; import {plantMaterial,lidMaterial} from './plant.js'; import {Stage} from './stage.js'; import {innerMaterial,Crumbs} from './inner.js'; import {Row} from './row.js'; import {Ground} from './ground.js'; import {Crate,TX,ZC} from './crate.js';
+export const INKS=[[.0060,.0400,.0235],[.0820,.1950,.0200],[.2150,.0040,.0165],[.0125,.0052,.0030],[.0170,.0430,.2500]];
 const yW=(d,o)=>H-d-o;
 export class World{
   constructor(L){ this.born=1; this.L=L; this.day=0; this.spin=0; this.spinV=0; this.sway=[0,0,0,0]; this.poke=[0,-999,0,0]; this.t=0; this.sig=''; }
@@ -15,7 +15,7 @@ export class World{
     const b=this.parts=bodyParts(96), can=this.can=new THREE.Group(); this.front=new THREE.Group(); this.back=new THREE.Group();
     const skin=this.canM=canMaterial({label,env,sun:S,dew:this.dew,ink:INKS[0]}), ins=this.insM=std(0xcbbf9c,{roughness:.42}), cut=this.cutM=std(0xffffff,{roughness:.2}), al=this.alM=lidMaterial({env,sun:S,depth:0});
     this.frontOut=new THREE.Mesh(b.frontOut,skin); this.backOut=new THREE.Mesh(b.backOut,skin); this.front.add(this.frontOut,new THREE.Mesh(b.frontIn,ins)); this.back.add(this.backOut,this.backIn=new THREE.Mesh(b.backIn,ins),new THREE.Mesh(b.edgeL,cut),new THREE.Mesh(b.edgeR,cut));
-    this.seam=new THREE.Mesh(b.seam,al); this.ring=new THREE.Mesh(b.ring,al); const top=this.top=new THREE.Group(); this.panel=new THREE.Mesh(geo.panel_open,lidMaterial({env,sun:S,nrm:lidN,tint:[.30,.60,.42]})); this.panel.position.y=profile.panelY; this.tab=new THREE.Mesh(geo.tab,lidMaterial({env,sun:S,depth:.6})); this.tab.position.set(0,profile.panelY+.62,0);
+    this.seam=new THREE.Mesh(b.seam,al); this.ring=new THREE.Mesh(b.ring,al); const top=this.top=new THREE.Group(); this.panel=new THREE.Mesh(geo.panel_open,lidMaterial({env,sun:S,nrm:lidN,tint:[.16,.46,.29]})); this.panel.position.y=profile.panelY; this.tab=new THREE.Mesh(geo.tab,lidMaterial({env,sun:S,depth:.6})); this.tab.position.set(0,profile.panelY+.62,0);
     this.plantM=plantMaterial({a:la,n:ln,env,sun:S}); this.plant=new THREE.Mesh(geo.plant,this.plantM); this.plant.frustumCulled=false; top.add(this.panel,this.tab,this.plant);
     can.add(this.front,this.back,this.seam,this.ring,top); s.add(can); this.stage=new Stage(S); s.add(this.stage.group);
     this.soil=await makeSoil(); s.add(this.soil);
@@ -28,7 +28,7 @@ export class World{
     this.off=SL.map(()=>({x:0,vx:0,a:0,va:0,t:0,vt:0})); this.damps=[]; this.row=new Row(this); this.crate=new Crate(this,this.row); this.casters=[[this.frontOut,null],[this.backOut,null],[this.seam,null],[this.panel,null],[this.tab,null],[this.plant,this.plantM.depthMat]];
   }
   /* the rest of the shelf arrives after the first screen is already up */
-  async rest(){ await this.row.init(); this.scene.add(this.row.g); this.crate.init(); this.scene.add(this.crate.g); this.ready=true; }
+  async rest(){ await this.row.init(); this.scene.add(this.row.g); this.crate.init(); this.scene.add(this.crate.g); this.ground=new Ground(this); await this.ground.init(); this.ready=true; }
   layout(L){ this.L=L; }
   aperture(o){ return o.phase==='in'?.28:0; }
   /* where the pointer meets the can wall: [mm round the can, height] or null */
@@ -70,10 +70,10 @@ export class World{
     live=Lq.update(c.dt,p,{mac,cm,vis,y,half,days,stir,shake:0})||live;
     live=this.crumbs.update(c.dt,c.vel,y,half,mac&&dc<MAC.soilEnd+20&&dc>14,H-MAC.level)||live;
     for(const q of u.drop.value) if(q.z>0&&q.z<4) q.z+=c.dt;
-    this.stage.wide(paper); if(this.ready){ live=this.row.update(c,o,paper&&(o.t||0)<.98,o.wave||0)||live; live=this.crate.update(c,o.phase==='five'&&(o.t||0)>0)||live; } else if(paper) live=true;
+    this.stage.wide(paper,ss(.05,.8,o.t||0)); if(this.ready){ live=this.row.update(c,o,paper&&(o.t||0)<.98,o.wave||0)||live; live=this.crate.update(c,o.phase==='five'&&(o.t||0)>0)||live; live=this.ground.update(c,o.gy)||live; } else if(paper) live=true;
     return live;
   }
   shadows(o,live,n){ /* only the paper sets need them, and only when something in them has moved */
-    if(o.macro) return; const f=this.frontOut, sig=[this.front.rotation.y,this.spin,...this.plantM.uniforms.sway.value.toArray(),...this.plantM.uniforms.poke.value.toArray(),this.plantM.uniforms.grow.value].map(v=>v.toFixed(3)).join()+(this.ready?this.row.sig()+this.crate.sig():'')+o.phase; const moved=sig!==this.sig; if(moved){ this.sig=sig; this.scene.updateMatrixWorld(); const w=this.stage.isB; if(w) this.sh.aim(new THREE.Vector3(20,60,225),470,300); else this.sh.aim(new THREE.Vector3(8,112,0),142,126); this.sh.draw(w&&this.ready?[...this.casters,...(this.row.g.visible?this.row.casters:[]),...(this.crate.g.visible?this.crate.casters:[])]:this.casters); } this.stage.bake(moved); if(this.stage.n<16) this.more=true; else this.more=false; }
-  render(cam,o,n){ const sd=n*.7548; this.canM.uniforms.sSeed.value=this.plantM.uniforms.sSeed.value=this.alM.uniforms.sSeed.value=this.panel.material.uniforms.sSeed.value=this.tab.material.uniforms.sSeed.value=sd; R.setRenderTarget(rt); R.setClearColor(0,0); R.clear(true,true,true); R.render(this.scene,cam); }
+    if(o.macro) return; const f=this.frontOut, sig=[this.front.rotation.y,this.spin,...this.plantM.uniforms.sway.value.toArray(),...this.plantM.uniforms.poke.value.toArray(),this.plantM.uniforms.grow.value,this.stage.q].map(v=>v.toFixed(3)).join()+(this.ready?this.row.sig()+this.crate.sig():'')+o.phase; const moved=sig!==this.sig; if(moved){ this.sig=sig; this.scene.updateMatrixWorld(); const w=this.stage.isB; if(w){ const q=this.stage.q; this.sh.aim(new THREE.Vector3(lerp(10,TX,q),70,lerp(0,ZC,q)),lerp(290,215,q),lerp(165,215,q)); } else this.sh.aim(new THREE.Vector3(8,112,0),142,126); this.sh.draw(w&&this.ready?[...this.casters,...(this.row.g.visible?this.row.casters:[]),...(this.crate.g.visible?this.crate.casters:[])]:this.casters); } this.stage.bake(moved); if(this.stage.n<16) this.more=true; else this.more=false; }
+  render(cam,o,n){ const sd=n*.7548; this.canM.uniforms.sSeed.value=this.plantM.uniforms.sSeed.value=this.alM.uniforms.sSeed.value=this.panel.material.uniforms.sSeed.value=this.tab.material.uniforms.sSeed.value=sd; R.setRenderTarget(rt); R.setClearColor(0,0); R.clear(true,true,true); R.render(this.scene,cam); if(this.ready&&this.ground.on&&o.phase==='five') this.ground.render(cam); }
 }

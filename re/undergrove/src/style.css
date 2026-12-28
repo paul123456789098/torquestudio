@@ -61,24 +61,25 @@ dt{font-size:clamp(15px,1.1vw,17px)} dd{font-family:var(--d);letter-spacing:-.05
 .days-st dl{position:absolute;left:var(--m);right:var(--m);bottom:6vh;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .days-st dd{font-size:clamp(28px,3.1vw,50px);line-height:1.1}
 .close{height:170vh}
-.five{position:relative;z-index:2;height:175vh}
-.five-st{position:sticky;top:0;height:100vh;padding:calc(var(--bar) + 78px) var(--m) 0;pointer-events:none}
+.five{position:relative;height:175vh;display:grid;align-items:start}
+.five>*{grid-area:1/1;position:sticky;top:0;height:100vh;pointer-events:none}
+.five-bg{z-index:0;padding:calc(var(--bar) + 78px) var(--m) 0}.five-st{z-index:2}
 .five h2{white-space:nowrap}
 .five ul{position:absolute;left:0;right:0;top:80.5vh;display:flex;justify-content:center}
 .five li{width:18.4vw;text-align:center;pointer-events:auto;font-size:clamp(14px,1.06vw,16.5px);line-height:1.4}
 .five h3{font-size:clamp(18px,1.62vw,26px);line-height:1.02;letter-spacing:-.045em;margin-bottom:8px}
 .five li a{display:none}
-.case{position:relative;z-index:2;min-height:108vh;padding:calc(var(--bar) + 13vh) var(--m) 8vh;pointer-events:none}
+.case{position:relative;z-index:2;min-height:158vh;padding:calc(var(--bar) + 9.5vh) var(--m) 8vh;pointer-events:none}
 .case-t{width:min(36vw,520px);pointer-events:auto}.case-3d{display:none}
 .case p{margin-top:18px;max-width:27em}
-.mix{margin:26px 0 0}.mix li{display:flex;align-items:center;gap:12px;height:44px;border-top:1px solid rgba(29,42,34,.16)}.mix li:last-child{border-bottom:1px solid rgba(29,42,34,.16)}
+.mix{margin:20px 0 0}.mix li{display:flex;align-items:center;gap:12px;height:41px;border-top:1px solid rgba(29,42,34,.16)}.mix li:last-child{border-bottom:1px solid rgba(29,42,34,.16)}
 .mix i{width:14px;height:14px;border-radius:50%}.mix span{flex:1;font-weight:500}.mix b{width:24px;text-align:center;font:400 21px/1 var(--d);letter-spacing:-.04em}.mix .no span{opacity:.55}
 .mix button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(29,42,34,.09);font:500 19px/1 var(--t);cursor:pointer;transition:background .2s,color .2s}.mix button:hover{background:var(--ink);color:var(--cream)}
 .case .sum{margin-top:16px;font-weight:600}
-form{margin-top:26px}form label{display:block;font-weight:600;margin-bottom:10px}.row{display:flex;gap:10px}
+form{margin-top:20px}form label{display:block;font-weight:600;margin-bottom:10px}.row{display:flex;gap:10px}
 .row input{width:170px;height:54px;border-radius:27px;border:1.5px solid rgba(29,42,34,.35);background:transparent;padding:0 22px;font-size:17px}.row input::placeholder{color:rgba(29,42,34,.62)}.row input:focus{outline:2px solid var(--blue);outline-offset:2px;border-color:var(--ink)}
 .case .out{margin-top:12px;font-size:15.5px;min-height:3em}
-.tq-end{position:relative;z-index:3;background:#0C0906;color:#F5EFE3;padding:15vh var(--m);text-align:center}.tq-end h2{font-size:clamp(34px,4.2vw,66px);line-height:1;letter-spacing:-.055em}.tq-end p{margin:22px auto 30px;max-width:34em}
-.foot{position:relative;z-index:3;background:#0C0906;color:#D9D1C0;padding:60px var(--m) 46px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}.foot h3{font:600 15px/1 var(--t);margin-bottom:14px;color:#fff}.foot-l a{display:block;padding:4px 0}.foot-a p{max-width:30ch;margin-top:12px}.foot-c{grid-column:1/-1;font-size:14px;opacity:.75}
-
+.tq-end{position:relative;z-index:3;color:var(--milk);padding:19vh var(--m) 13vh}.tq-end h2{font-size:clamp(38px,5.1vw,82px);line-height:.96;letter-spacing:-.058em;max-width:9.6em}.tq-end p{margin:26px 0 32px;max-width:27em;font-weight:500}
+.foot{position:relative;z-index:3;color:#E4DCCB;padding:0 var(--m) 40px;display:grid;grid-template-columns:minmax(0,24em) auto;column-gap:7vw;row-gap:44px;justify-content:start}.foot h3{font:700 15px/1 var(--t);margin-bottom:12px;color:#fff}.foot-ls{display:flex;gap:5vw}.foot-l a{display:block;padding:4px 0;font-weight:500}.foot-l a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.foot-a p{max-width:30ch;margin-top:12px;font-weight:500}.foot-c{grid-column:1/-1;font-size:14px;max-width:none}
+.nogl .tq-end,.nogl .foot{background:#0C0906}
 body.grab,body.grab *{cursor:grabbing!important}
