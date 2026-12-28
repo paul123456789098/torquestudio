@@ -30,7 +30,7 @@ export class Hero extends Sec {
     const w = this.w, sp = this.spec = { arm: 330, cord: 30, h: 30, yaw: -.12, kids: [
       { arm: 236, cord: 66, h: 24, yaw: .30, kids: [leaf('umbrella', .86, 2.1, 78, 30, { yaw: -.3 }), { arm: 196, cord: 96, h: 20, yaw: -.36, kids: [leaf('acorn', 1.0, .9, 44, 60), leaf('taxes', .86, 1.2, 66, 72, { yaw: -.16 })] }] },
       { arm: 250, cord: 44, h: 24, yaw: -.26, kids: [{ arm: 210, cord: 84, h: 20, yaw: .30, kids: [leaf('will', .84, 1.0, 60, 20, { yaw: .2 }), { arm: 150, cord: 62, h: 16, yaw: -.42, kids: [leaf('bobber', .84, .7, 34, 46), leaf('bootie', .98, .95, 46, 34, { yaw: -.35 })] }] }, leaf('house', 1.04, 1.7, 66, 74, { yaw: -.46 })] }] };
-    await offs(sp); this.rx = 332; const { root } = w.hang(sp, this.rx, -178, 176); this.root = root; root.fixed = true; w.minZ = 40; w.soft = .72; w.vm = 760; w.lev = 4.2; w.damp = 2.1; w.x0 = -96;
+    await offs(sp); this.rx = 302; const { root } = w.hang(sp, this.rx, -178, 176); this.root = root; root.fixed = true; w.minZ = 40; w.soft = .72; w.vm = 760; w.lev = 4.2; w.damp = 2.1; w.x0 = -96;
     this.handle = await make('handle', 1); this.handle.scale.setScalar(.98); this.add(this.handle); this.hp = { x: this.rx, y: -100, v: 0, ox: 0, oy: 0, vx: 0, vy: 0, tilt: 0 };
     await this.loads(); await this.table();
     this.grip = { p: { x: 0, y: 0, z: 176, r: 62, m: 1, fx: 0, fy: 0 }, grip: true, pr: 74 };

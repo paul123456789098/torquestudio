@@ -83,7 +83,7 @@ export class Stage {
     const N = this.SN = 2048, dt = new T.DepthTexture(N, N, T.UnsignedIntType); dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; this.tSun = new T.WebGLRenderTarget(N, N, { depthTexture: dt, depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); U.uSMap.value = dt; U.uSTx.value = 1 / N;
     U.uSh.value = this.tSh.texture; U.uAo.value = this.tA.texture;
     this.sunLight = new T.DirectionalLight(0xffffff, 1); this.sunLight.position.copy(SUN).multiplyScalar(1000); this.scene.add(this.sunLight); this.scene.add(this.sunLight.target);
-    this.texts = []; this.textS = new T.Scene(); this.dprMax = Math.min(devicePixelRatio || 1, 2); this.scale = 1;
+    this.texts = []; this.textS = new T.Scene(); this.lv = 0; this.kx = this.ky = 1;
   }
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); U.uRes.value.set(W, H); U.uDpr.value = dpr;
@@ -99,7 +99,7 @@ export class Stage {
     const ms = []; root.traverse(o => { if (o.isMesh) ms.push(o); }); const P = []; for (const k of [0, 1, 2]) { const M = ms.map(m => m.material); ms.forEach(m => { if (k) m.material = this.casters.has(m) ? m.userData[k > 1 ? 'maskMat' : 'depthMat'] || this[(m.isInstancedMesh ? 'i' : '') + (k > 1 ? 'maskMat' : 'depthMat')] : m.material; }); const v = root.visible; root.visible = true; P.push(this.r.compileAsync(root, this.cam, this.scene)); ms.forEach((m, i) => { m.material = M[i]; }); root.visible = v; }
     return Promise.all(P).catch(() => 0);
   }
-  prepPage() { const P = [this.mWall, this.mBlur, this.mGaus, this.mComp, this.mAcc].map(m => { this.fs.material = m; return this.r.compileAsync(this.fsS, this.fsC); }); if (this.textS.children.length) P.push(this.r.compileAsync(this.textS, this.fsC)); return Promise.all(P).catch(() => 0); }
+  prepPage() { for (const t of [this.tSun, this.tObj, this.tMask, this.tSh, this.tA, this.tB]) { this.r.setRenderTarget(t); this.r.clear(); } this.r.setRenderTarget(null); const P = [this.mWall, this.mBlur, this.mGaus, this.mComp, this.mAcc].map(m => { this.fs.material = m; return this.r.compileAsync(this.fsS, this.fsC); }); if (this.textS.children.length) P.push(this.r.compileAsync(this.textS, this.fsC)); return Promise.all(P).catch(() => 0); }
   async warm(root, rest) {
     const r = this.r, ms = [], tx = new Set(), tw = this.tW = this.tW || new T.WebGLRenderTarget(8, 8, { samples: 4, depthBuffer: true, resolveDepthBuffer: false }); root.traverse(o => { if (o.isMesh) { ms.push(o); for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture) tx.add(t); } for (const t of o.material.userData.tx || []) tx.add(t); } });
     const LG = window.__lg, T0 = () => performance.now(), nt = (k, t) => LG && LG.push([k, Math.round(performance.now() - t)]);
@@ -108,6 +108,14 @@ export class Stage {
     const mats = m => { const u = m.userData, i = m.isInstancedMesh ? 'i' : ''; return this.casters.has(m) ? [u.depthMat || this[i + 'depthMat'], u.maskMat || this[i + 'maskMat']] : []; };
     { const q = T0(); await this.prep(root); nt('compile', q); await rest(); }
     for (const m of ms) { let q = T0(); one(m, null, null, this.cam, tw); nt('mesh ' + (m.parent.name || '') + ' ' + (m.material.userData.key || ''), q); await rest(); const [d, k] = mats(m); if (d) { q = T0(); one(m, d, m.userData.lod, this.sunCam, this.tSun); one(m, k, m.userData.lod, this.cam, tw); nt('shade ' + (m.parent.name || '') + ' ' + (m.material.userData.key || ''), q); await rest(); } }
+  }
+  async warmText(rest) { for (const m of this.textS.children.slice()) { const t = m.material.uniforms.uMask.value; if (m.parent) this.r.initTexture(t); await rest(); } }
+  // a busy graphics card: moving things are drawn a little coarser until it is free again; the still picture is always drawn in full
+  pace(ms, moving) {
+    const P = this.pc = this.pc || { b: 1e9, e: 0, n: 0, q: [], wait: 0 }; if (ms > 60) { P.n = 0; return; }
+    if (!moving) { P.n = 0; P.q.push(ms); if (P.q.length > 21) { P.q.sort((a, b) => a - b); P.b = Math.min(P.b * 1.02, Math.max(4, P.q[8])); P.q = []; } return; }
+    P.e = P.n++ ? P.e + (ms - P.e) * .07 : ms; P.wait--; if (P.n < 24 || P.wait > 0) return; const b = P.b < 1e8 ? P.b : 8.4;
+    if (P.e > Math.max(b * 1.32, 10) && this.lv < 2) { this.lv++; P.wait = 30; } else if (P.e < b * 1.07 && this.lv > 0) { this.lv--; P.wait = P.drop && performance.now() - P.drop < 9000 ? 1800 : 420; P.drop = performance.now(); }
   }
   // when nothing moves, sixteen slightly shifted frames melt into one: clean edges, soft contact shadows
   still(v) {
@@ -133,11 +141,11 @@ export class Stage {
       this.prof('gaus'); const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
       this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     }
-    for (const o of hidden) o.visible = true; this.prof('obj'); r.setClearColor(0x000000, 0); r.setRenderTarget(this.tObj); r.clear(); r.render(this.scene, c); this.tri = r.info.render.triangles;
+    for (const o of hidden) o.visible = true; this.prof('obj'); const k = full ? [1, .8, .62][this.lv] : 1, t = this.tObj; this.kx = Math.round(t.width * k); this.ky = Math.round(t.height * k); t.viewport.set(0, 0, this.kx, this.ky); r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); this.tri = r.info.render.triangles;
   }
   paint(acc) { // wall, painted letters, then the things
     const r = this.r; this.prof('wall'); this.pass(this.mWall, null); this.prof('text'); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
-    this.prof('comp'); const t = acc || this.tObj, p = this.mComp.uniforms; p.tM.value = t.texture; p.uT.value.set(1 / t.width, 1 / t.height); this.pass(this.mComp, null); this.prof(null);
+    this.prof('comp'); const t = acc || this.tObj, p = this.mComp.uniforms; p.tM.value = t.texture; if (acc) p.uT.value.set(1 / t.width, 1 / t.height); else p.uT.value.set(this.kx / t.width / t.width, this.ky / t.height / t.height); this.pass(this.mComp, null); this.prof(null);
   }
   textMat(tex, ink, ink2, box) { return new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: TEXT_V, fragmentShader: TEXT_F, uniforms: { ...U, uMask: { value: tex }, uInk: { value: lin(ink) }, uInk2: { value: lin(ink2 || ink) }, uAl: { value: 1 }, uBox: { value: box } }, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false }); }
 }
