@@ -1,0 +1,8 @@
+// node wshot.mjs page out "expr" [w h dpr] : several "name=expr" allowed, separated by ;;
+import{chromium}from'playwright';import http from'http';import fs from'fs';import path from'path';
+const R='/home/claude/work/film',T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.avif':'image/avif'};
+const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);let f=u.startsWith('/lab/')?R+u:R+'/web'+u;if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0);
+const[pg,out,ex,w=1512,h=827,d=1]=process.argv.slice(2),b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+d});p.on('console',m=>console.log('>',m.text().slice(0,600)));p.on('pageerror',e=>console.log('ERR',String(e).slice(0,900)));
+await p.goto(`http://localhost:${s.address().port}/${pg}`);try{await p.waitForFunction('window.ready',null,{timeout:120000})}catch(e){console.log('not ready');process.exit(1)}
+for(const q of(ex||'a=0').split(';;')){const i=q.indexOf('='),n=q.slice(0,i),e=q.slice(i+1);const t=Date.now();await p.evaluate(e);const u=await p.evaluate(()=>document.querySelector('canvas').toDataURL('image/jpeg',.93));fs.writeFileSync(`${out}_${n}.jpg`,Buffer.from(u.split(',')[1],'base64'));console.log(n,Date.now()-t,'ms')}
+await b.close();s.close();

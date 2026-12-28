@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import{Projector,key}from'./proj.js';import*as M from'./lib3.js';
+const P=new Projector(c,{keep:true}),ok=async u=>{const r=await fetch(u);return r.ok?r:null},q=new URLSearchParams(location.search),names=(q.get('k')||'h0,h1,h2,h3,h4,o4').split(',');
+const bm=async u=>{const r=await ok(u);return r?createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}):null};
+const load=async n=>{const j=await(await ok('/lab/'+n+'.json')).json(),z=await M.unpackz(await(await ok('/lab/'+n+'.z')).arrayBuffer()),K=key(j);K.z=P.depthTex(z);K.gw=z.w;K.gh=z.h;K.t=[];for(const l of['night','lamp','led','glow']){const b=await bm(`/lab/${n}_${l}.avif`);K.t.push(b?P.picture(b):null)}for(const l of['z0','z1','fog']){const b=await bm(`/lab/${n}_${l}.avif`);if(b)K[l]=P.picture(b)}K.q=M.quat(K.W);return K};
+const OO=names.find(n=>/o4$/.test(n)),HH=names.find(n=>/h4$/.test(n));const keys={};for(const n of names){try{keys[n]=await load(n)}catch(e){console.log('no key',n,e)}}window.keys=keys;
+const SP=[0,4190,4184,4176,19,43,49,19,4040,3912].map(v=>v*.00014);if(keys[OO])keys[OO].ids=SP;if(keys[HH])keys[HH].ids=SP.map(()=>0);
+const ZE=[60,34,25.5,18.5,12.5,7.2,-9];
+window.air={dens:.013,dir:[-.0403,-.923,-.3827],col:[1.15,1.6,2.5],g:.62,pen:.0045,win:[8.8,6,12.2,1.1],win2:[54,9],mode:0,amb:[.010,.016,.028],amb2:[.05,.08,.14],lamp:[1.03,12.37,.86,1, 0,0,0,0, 0,0,0,0, 0,0,0,0],lampc:[14,7,2.6,0,0,0,0,0,0,0,0,0],wcol:[1.1,.17,.02]};
+window.film={ev:.8,halo:.12,bloom:.09,vig:.35,ca:.0008,con:1,sat:1.05,grain:.030,fade:1,wb:[1,1,1],tint:[0,.0,.006],weave:.5};
+const lerp=(a,b,t)=>a+(b-a)*t;
+window.go=(o={})=>{const dpr=o.dpr||1,w=innerWidth*dpr|0,h=innerHeight*dpr|0;P.size(w,h);const N=names.filter(n=>/h\d$/.test(n)&&keys[n]),u=Math.min(N.length-1.0001,Math.max(0,o.u??0)),i=Math.floor(u),f=u-i,A=keys[N[i]],B=keys[N[i+1]]||A;const pos=[0,1,2].map(k=>lerp(A.pos[k],B.pos[k],f)+((o.p||[0,0,0])[k])),L=A.K.map((v,k)=>lerp(v,B.K[k],f));let qq=M.qnlerp(A.q,B.q,f);const W=M.compose(qq,pos),V=M.inv(W);const as=A.K[1],sa=h/w,z=o.zoom||1.045,crop=(sa>as?[sa/as,1]:[1,as/sa]).map(v=>v*z);
+ const e=o.e??99,soft=o.soft||5,zw=[0,1,2,3,4,5].map(i=>Math.min(1,Math.max(0,(ZE[i]-e)/(ZE[i]-ZE[i+1])))),sl=SP.map(v=>v*(o.s||0));let a=A,b=B,k=f*f*(3-2*f);if(o.s>0&&keys[OO]){a=keys[HH];b=keys[OO];const m=o.m??(o.s>=1?1:.5+.43*o.s);k=m}
+ if(o.air)Object.assign(air,o.air);if(o.film)Object.assign(film,o.film);P.draw({a,b,k,view:{V,IV:W,L,crop,C:pos},W:o.W||[1,1,.8,1],air,film,t:o.t||0,cut:!o.move,shut:o.shut,wave:[e,soft,o.al??1,0],zw:zw.map(v=>v*(o.al??1)),slide:sl});P.gl.finish()};
+go();window.ready=1;
+</script>

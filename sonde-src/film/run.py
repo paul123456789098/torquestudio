@@ -1,0 +1,1 @@
+import sys,json; a=json.loads(sys.argv[1]) if len(sys.argv)>1 else {}; f=a.pop('file','n1.py'); exec(compile(open('/home/claude/work/film/'+f).read(),f,'exec'),{**a,'__name__':'x','__file__':'/home/claude/work/film/'+f})

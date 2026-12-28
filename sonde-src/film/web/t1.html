@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import{Projector,key}from'./proj.js';import*as M from'./lib3.js';
+const q=new URLSearchParams(location.search),N=q.get('n')||'n1_p1',W=JSON.parse(q.get('W')||'[1,1,1,1]'),L=(q.get('l')||'moon,sky,lamp,led').split(',');
+const P=new Projector(c,{keep:true}),get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return r};
+const j=await(await get('/lab/'+N+'.json')).json(),z=await M.unpackz(await(await get('/lab/'+N+'.z')).arrayBuffer()),K=key(j);K.z=P.depthTex(z);K.gw=z.w;K.gh=z.h;K.t=[];for(const l of L){const b=await(await get(`/lab/${N}_${l}.avif`)).blob();K.t.push(P.picture(await createImageBitmap(b,{colorSpaceConversion:'none'})))}
+window.air={dens:.016,dir:[-.0403,-.923,-.3827],col:[1.5,2.0,3.0],g:.62,pen:.0045,win:[8.8,6,12.2,1.1],win2:[54,9],mode:0,amb:[.010,.016,.028],amb2:[.05,.08,.14],lamp:[1.03,12.37,.86,1, 0,0,0,0, 0,0,0,0, 0,0,0,0],lampc:[14,7,2.6,0,0,0,0,0,0,0,0,0]};
+window.film={ev:1.6,halo:.12,bloom:.09,vig:.35,ca:.0008,con:1,sat:1.05,grain:.032,fade:1,wb:[1,1,1],tint:[0,.0,.006],weave:.5};
+window.go=(o={})=>{const dpr=o.dpr||1,w=innerWidth*dpr|0,h=innerHeight*dpr|0;P.size(w,h);const as=K.K[1],sa=h/w,crop=sa>as?[sa/as,1]:[1,as/sa],z=o.zoom||1.04;const qk=M.quat(K.W),p=o.p||[0,0,0],Wm=M.compose(o.q?M.qmul(qk,o.q):qk,[K.pos[0]+p[0],K.pos[1]+p[1],K.pos[2]+p[2]]),V=M.inv(Wm);if(o.air)Object.assign(air,o.air);if(o.film)Object.assign(film,o.film);P.draw({a:K,k:0,view:{V,IV:Wm,L:K.K,crop:crop.map(v=>v*z),C:[Wm[12],Wm[13],Wm[14]]},W:o.W||W,air,film,t:o.t||0,cut:!o.move,shut:o.shut});P.gl.finish();return 1};
+window.ready=1;go();
+</script>
