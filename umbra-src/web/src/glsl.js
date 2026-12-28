@@ -42,6 +42,7 @@ uniform sampler2D uSD; uniform mat4 uSM; uniform vec4 uSP; // 1/size, light radi
 uniform vec4 uJit; // frame jitter: phase, taps scale
 uniform sampler2D uTD; uniform mat4 uTM; uniform vec4 uTP;
 float pcss(sampler2D D,mat4 M,vec4 P,vec3 W,vec3 N,int nb,int np){
+  if(P.w<.001) return 1.; if(uJit.z<.5){ nb=min(nb,3); np=min(np,6); }
   vec3 c=(M*vec4(W+N*P.z,1.)).xyz*.5+.5;
   if(any(lessThan(c.xy,vec2(.002)))||any(greaterThan(c.xy,vec2(.998)))||c.z>1.) return 1.;
   float phi=(ign(gl_FragCoord.xy)+uJit.x)*6.2831853, sb=0., nbk=0., R=P.y*.42;

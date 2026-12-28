@@ -1,6 +1,12 @@
 import {COMMON,DEFORM,SHADOW,LIGHT} from './glsl.js';
 export const VERT=/*glsl*/`
+#ifdef CLIPD
+#extension GL_ANGLE_clip_cull_distance : require
+#endif
 ${COMMON}
+#ifdef CLIPD
+uniform vec4 uClip; out highp float gl_ClipDistance[1];
+#endif
 in vec4 aP; in vec2 aN; in vec4 aA;
 #ifdef UV1
 in vec2 aUV;
@@ -49,7 +55,11 @@ void main(){
 #endif
   vec3 t=normalize(cross(n,abs(n.z)<.9?vec3(0.,0.,1.):vec3(1.,0.,0.))),b=cross(n,t); vec3 a=deform(p+t*.7)-q,c=deform(p+b*.7)-q; n=normalize(cross(a,c)); }
 #endif
-  vec4 w=modelMatrix*vec4(q*.01,1.); vW=w.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w;
+  vec4 w=modelMatrix*vec4(q*.01,1.); vW=w.xyz; vN=mat3(modelMatrix)*n;
+#ifdef CLIPD
+  gl_ClipDistance[0]=dot(w,uClip);
+#endif
+  gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 export const VERTP=/*glsl*/`
 ${COMMON}
@@ -231,7 +241,24 @@ export const DEPTHV=/*glsl*/`
 ${COMMON}
 in vec4 aP; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uQ; ${DEFORM}
 void main(){ vec3 p=deform(aP.xyz*uQ.w+uQ.xyz); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p*.01,1.); }`;
-export const DEPTHCV=DEPTHV.replace('void main(){','out vec3 vW; void main(){').replace('gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p*.01,1.);','vec4 w=modelMatrix*vec4(p*.01,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;');
-export const DEPTHCF=`precision highp float; in vec3 vW; uniform vec4 uClip; out vec4 o; void main(){ if(dot(vec4(vW,1.),uClip)<0.) discard; o=vec4(1.); }`;
+export const DEPTHCV=/*glsl*/`
+#ifdef CLIPD
+#extension GL_ANGLE_clip_cull_distance : require
+#endif
+${COMMON}
+#ifdef CLIPD
+out highp float gl_ClipDistance[1];
+#endif
+in vec4 aP; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uQ,uClip; out vec3 vW; ${DEFORM}
+void main(){ vec3 p=deform(aP.xyz*uQ.w+uQ.xyz); vec4 w=modelMatrix*vec4(p*.01,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
+#ifdef CLIPD
+  gl_ClipDistance[0]=dot(w,uClip);
+#endif
+}`;
+export const DEPTHCF=`precision highp float; in vec3 vW; uniform vec4 uClip; out vec4 o; void main(){
+#ifndef CLIPD
+ if(dot(vec4(vW,1.),uClip)<0.) discard;
+#endif
+ o=vec4(1.); }`;
 export const DEPTHL=VERT.slice(0,VERT.indexOf('void main(){'))+`void main(){ vec3 p=aP.xyz*uQ.w+uQ.xyz; float k; vec3 q=press(p,k); q.x+=uLet.x; vP=vON=vN=vW=vec3(0.); vA=aA; vUV=vUV2=aN; vK=0.; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(q*.01,1.); }`;
 export const DEPTHF=/*glsl*/`precision highp float; out vec4 o; void main(){o=vec4(1.);}`;

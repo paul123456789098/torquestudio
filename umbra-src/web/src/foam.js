@@ -5,7 +5,7 @@ export const DROP=[50,43,37,32];
 export class Foam extends View{
   constructor(E,el,app){ super(E,el,app); const sc=this.scene;
     // sheet: even on screen, not in space
-    const C=400,RW=300,FW=56,pos=[],nor=[],ix=[]; const row=(d,z,ny,nz)=>{ const X=d*.375*1.08; for(let i=0;i<=C;i++){ pos.push((i/C*2-1)*X,d-D0,z); nor.push(0,ny,nz); } };
+    const C=300,RW=230,FW=36,pos=[],nor=[],ix=[]; const row=(d,z,ny,nz)=>{ const X=d*.375*1.08; for(let i=0;i<=C;i++){ pos.push((i/C*2-1)*X,d-D0,z); nor.push(0,ny,nz); } };
     row(FAR,-.3,1,0); for(let r=0;r<=RW;r++){ const s=mix(1/FAR,1/NEAR,r/RW); row(1/s,0,0,1); } for(const a of [.35,.7,1]){ const th=a*Math.PI/2; row(NEAR-.014*Math.sin(th),-.014*(1-Math.cos(th)),-Math.sin(th),Math.cos(th)); } for(let r=0;r<=FW;r++) row(NEAR-.014,-.014-(.62-.014)*r/FW,-1,0);
     const rows=pos.length/3/(C+1); for(let r=0;r<rows-1;r++) for(let i=0;i<C;i++){ const a=r*(C+1)+i,b=a+C+1; ix.push(a,b,a+1,a+1,b,b+1); } const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); g.setIndex(ix);
     this.dh=new Float32Array(NX*NY); this.dv=new Float32Array(NX*NY); this.dt=new Float32Array(NX*NY); const t=this.dtex=new T.DataTexture(this.dh,NX,NY,T.RedFormat,T.FloatType); t.minFilter=t.magFilter=T.LinearFilter; t.needsUpdate=true;
@@ -15,7 +15,7 @@ export class Foam extends View{
     const U=this.U={tDent:{value:t},uDent:{value:new T.Vector4(BX,BY,1/BW,1/BH)},tDeb:{value:dt},uDeb:{value:new T.Vector4(-dbw/2,dby,1/dbw,1/dbh)},uDeep:{value:.21},uFace:{value:new T.Vector4(-43,.45,0,0)}};
     this.slab=new T.Mesh(g,E.matP({kind:'FOAM',slab:1,side:T.DoubleSide},U)); this.slab.frustumCulled=false; sc.add(this.slab);
     // egg
-    const eg=[],en=[],ei=[],P=72,Q=48; const prof=t=>{ const c=Math.cos(t),s=Math.sin(t); return [EB*s*(1-.115*c-.02*c*c),EA*c]; }; for(let j=0;j<=Q;j++){ const t=j/Q*Math.PI,[r,z]=prof(t),[r2,z2]=prof(t+.002),[r1,z1]=prof(t-.002); let dr=r2-r1,dz=z2-z1; const l=Math.hypot(dr,dz)||1; const nr=j===0||j===Q?0:-dz/l,nz=j===0?1:j===Q?-1:dr/l; for(let i=0;i<=P;i++){ const a=i/P*2*Math.PI; eg.push(r*Math.cos(a),r*Math.sin(a),z); en.push(nr*Math.cos(a),nr*Math.sin(a),nz); } } for(let j=0;j<Q;j++) for(let i=0;i<P;i++){ const a=j*(P+1)+i,b=a+P+1; ei.push(a,b,a+1,a+1,b,b+1); }
+    const eg=[],en=[],ei=[],P=40,Q=28; const prof=t=>{ const c=Math.cos(t),s=Math.sin(t); return [EB*s*(1-.115*c-.02*c*c),EA*c]; }; for(let j=0;j<=Q;j++){ const t=j/Q*Math.PI,[r,z]=prof(t),[r2,z2]=prof(t+.002),[r1,z1]=prof(t-.002); let dr=r2-r1,dz=z2-z1; const l=Math.hypot(dr,dz)||1; const nr=j===0||j===Q?0:-dz/l,nz=j===0?1:j===Q?-1:dr/l; for(let i=0;i<=P;i++){ const a=i/P*2*Math.PI; eg.push(r*Math.cos(a),r*Math.sin(a),z); en.push(nr*Math.cos(a),nr*Math.sin(a),nz); } } for(let j=0;j<Q;j++) for(let i=0;i<P;i++){ const a=j*(P+1)+i,b=a+P+1; ei.push(a,b,a+1,a+1,b,b+1); }
     const e=new T.InstancedBufferGeometry(); e.setAttribute('position',new T.Float32BufferAttribute(eg,3)); e.setAttribute('normal',new T.Float32BufferAttribute(en,3)); e.setIndex(ei); const N=1+NL+NE, seed=new Float32Array(N); for(let i=0;i<N;i++) seed[i]=i===0||i>NL?.37:(i*.6180339)%1; e.setAttribute('aSeed',new T.InstancedBufferAttribute(seed,1));
     const m=this.eggs=new T.InstancedMesh(e,E.matP({kind:'EGG',inst:1}),N); m.frustumCulled=false; sc.add(m);
     // the flight: 50 cm, then 86 percent of it every time
