@@ -1,0 +1,1 @@
+FILM_BL=FILM+'/bl'; exec(compile(open(FILM_BL+'/dome.py').read(),'dome','exec')); sc=start(2560,1440,110); sc.cycles.adaptive_threshold=.014; D=Dome(); FINISHED=roll('dome',[(k,k/24.) for k in range(25)]+[(24+k,1+k/12.) for k in range(1,13)],lambda u:D.pose(u),D.c,ids=True,left=left,need=45)

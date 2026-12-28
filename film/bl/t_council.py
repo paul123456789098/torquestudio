@@ -1,0 +1,1 @@
+FILM_BL=FILM+'/bl'; exec(compile(open(FILM_BL+'/council.py').read(),'council','exec')); sc=start(2560,1440,72); sc.cycles.adaptive_threshold=.02; C=Council().set(); c=cam((0,-112,60),(0,0,60),100,4.,(0,-8,60)); FINISHED=roll('council',[(k,k/46.) for k in range(47)],lambda u:C.pose(u,c),c,left=left)

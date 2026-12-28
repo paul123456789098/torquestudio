@@ -1,0 +1,1 @@
+FILM_BL=FILM+'/bl'; exec(compile(open(FILM_BL+'/peers.py').read(),'peers','exec')); sc=start(2560,1440,140); sc.cycles.adaptive_threshold=.012; st,c=theset(); footcam(c); FINISHED=roll('foot',[(0,0),(1,1)],lambda u:lamps(int(u)),c,left=left,need=30)
