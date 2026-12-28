@@ -36,7 +36,7 @@ if __name__=='__main__':
         J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w']/a.scale,h['h']/a.scale)],n=s['n'],loop=s.get('loop',0),plate=[W,H])
         if k=='gear': # how far the rack goes in one loop, in heights of the plate: the page moves it pixel for pixel
             m=[]
-            for f in F[::4]: v=np.load(f[:-4]+'.npz')['v'].astype(float)/64; h4,w4=v.shape[:2]; x0=int((.395-c[0])*W/4); x1=int((.435-c[0])*W/4); m.append(np.median(v[h4//4:h4*3//4,x0:x1,1]))
+            for f in F[::4]: v=np.load(f[:-4]+'.npz')['v'].astype(float)/64; h4=v.shape[0]; col=np.median(v[h4//4:h4*3//4,:,1],0); m.append(col[col>.985*col.max()].mean())
             J[k]['step']=round(float(np.mean(m))*s['n']/H,5); print('rack goes',J[k]['step'],'of the height in a loop, spread',round(float(np.std(m)),3))
         json.dump(J,open(jp,'w'))
     for k,s in ST.items():
