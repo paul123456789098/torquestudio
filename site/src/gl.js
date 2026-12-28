@@ -55,7 +55,7 @@ export class GL {
     const u8 = this.bin, vb = new Uint8Array(part.n * 20), ib = new Uint8Array(part.c * 4);
     MeshoptDecoder.decodeVertexBuffer(vb, part.n, 20, u8.subarray(part.v[0], part.v[0] + part.v[1])); MeshoptDecoder.decodeIndexBuffer(ib, part.c, 4, u8.subarray(part.i[0], part.i[0] + part.i[1]));
     const g = new THREE.BufferGeometry(); const a = new THREE.InterleavedBuffer(new Uint16Array(vb.buffer), 10), b = new THREE.InterleavedBuffer(new Int16Array(vb.buffer.slice(0)), 10);
-    g.setAttribute('position', new THREE.InterleavedBufferAttribute(a, 3, 0, false)); g.setAttribute('aN', new THREE.InterleavedBufferAttribute(b, 2, 4, true)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(a, 2, 6, true)); g.setAttribute('aM', new THREE.InterleavedBufferAttribute(a, 2, 8, false));
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(a, 3, 0, false)); g.setAttribute('aQ', new THREE.InterleavedBufferAttribute(a, 1, 3, false)); g.setAttribute('aN', new THREE.InterleavedBufferAttribute(b, 2, 4, true)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(a, 2, 6, true)); g.setAttribute('aM', new THREE.InterleavedBufferAttribute(a, 2, 8, false));
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(ib.buffer), 1)); g.boundingSphere = new THREE.Sphere(new V3(), 1e6); return this.geo[k] = g;
   }
 }

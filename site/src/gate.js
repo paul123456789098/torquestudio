@@ -5,7 +5,7 @@ const BVS = /* glsl */`varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(p
 const NOISE = /* glsl */`float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); } float vno(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x), f.y); }`;
 const BELT = /* glsl */`varying vec3 vW; uniform sampler2D tBelt, tTile, tScr, tPaint; uniform vec4 uPaint; uniform float uN;
 ${NOISE}
-void main(){ vec2 w = vW.xz; float k = floor(w.x/282.+.5), fx = w.x-k*282.; float on = step(-.5,k)*step(k,uN-.5); fx = mix(sign(fx)*140.5, fx, on); float e = textureLod(tBelt, vec2(fx/282.+.5, clamp(w.y/282.+.5, .004, .996)), 0.).r; e = e*e*3.;
+void main(){ vec2 w = vW.xz; float k = clamp(floor(w.x/282.+.5), 0., uN-1.); vec2 f = vec2(w.x-k*282., w.y), g = clamp(f, -139., 139.); if(abs(f.x)<=141.) g.x = f.x; float d = length(f-g); float e = textureLod(tBelt, g/282.+.5, min(log2(1.+d*.35), 4.)).r; e = e*e*3.; e = mix(e, 1.80, 1.-exp(-d*d/(2600.+d*46.)));
   vec3 a = texture2D(tTile, w/38.).xyz, b = texture2D(tTile, w.yx/137.+.3).xyz, s = texture2D(tScr, w/vec2(310.,170.)).xyz, s2 = texture2D(tScr, w/vec2(520.,260.)+.37).xyz;
   float dust = smoothstep(.35,.9,vno(w/vec2(70.,9.))*.6+vno(w/vec2(400.,3.))*.5); float sc = max(s.z, s2.z*.8);
   vec2 nn = ((a.xy-.5)*1.5+(b.xy-.5)*.6)*.62+(s.xy-.5)*.5; float seam = 1.-smoothstep(.5,1.3,abs(w.x-w.y*.32-PSEAM)); 
@@ -20,7 +20,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition-vW); vec2 w = 
   vec3 a = texture2D(tTile, w/29.+uSeed).xyz, s = texture2D(tScr, w/vec2(150.,118.)+uSeed*1.7).xyz, s2 = texture2D(tScr, w.yx/vec2(230.,190.)+uSeed*2.9).xyz; float fl = smoothstep(.97,1.,N.y); float sc = max(s.z, s2.z)*mix(.55, 1., fl);
   float rim = smoothstep(49.,51.8,vW.y); float wear = vno(w/vec2(31.,22.)+uSeed*50.)*.6+vno(w/7.+uSeed*20.)*.4;
   vec3 base = vec3(.262,.272,.292)*(1.+(wear-.5)*.12); base = mix(base, vec3(.42,.43,.45), sc*.42+rim*smoothstep(.45,.8,wear)*.16); base *= 1.-.16*smoothstep(.55,.95,vno(w/vec2(48.,37.)+uSeed*9.))*fl;
-  float ink = texture2D(tPrint, clamp((w-vec2(-94.,-66.))/vec2(188.,132.),0.,1.)).a*fl; vec3 g2 = texture2D(tTile, w/11.+uSeed*3.).xyz; ink *= 1.-.72*smoothstep(.50,.92, wear*.75+g2.z*.55-.12)-.75*sc; ink = clamp(ink, 0., 1.); base = mix(base, vec3(.0135,.014,.0155), ink);
+  float ink = texture2D(tPrint, clamp((w-vec2(-94.,-66.))/vec2(188.,132.),0.,1.)).a*fl; vec3 g2 = texture2D(tTile, w/17.+uSeed*3.).xyz, g3 = texture2D(tTile, w/6.3+uSeed*5.).xyz; float wr = wear*.62+vno(w/vec2(2.6,2.1)+uSeed*70.)*.20+vno(w/.9+uSeed*30.)*.12+(g2.z-.3)*.42+(g3.z-.3)*.22; ink *= 1.-.86*smoothstep(.605,.735, wr)-.80*sc; ink = clamp(ink, 0., 1.); base = mix(base, vec3(.0135,.014,.0155), ink);
   vec3 n = normalize(N+vec3((a.x-.5)*.34+(s.x-.5)*.35, 0., (a.y-.5)*.34+(s.y-.5)*.35)*(1.-.4*rim)); float r = mix(.40, .30, ink)+.06*a.z+.12*sc; float nv = clamp(dot(n,V),.02,1.); vec2 ab = dfg(r, nv); vec3 R = reflect(-V,n);
   float so = clamp(e*.60,0.,1.); so *= mix(1., so, .35)*mix(.55, .22, ink); vec3 c = base*E*vec3(1.,.996,.985)+envS(R, r)*(.045*ab.x+ab.y)*so; gl_FragColor = vec4(show(c)+(h21(gl_FragCoord.xy)-.5)/255., 1.); }`;
 const COMP = /* glsl */`precision highp float; uniform sampler2D tR, tX, tFilm, tMan, tWord; uniform vec4 uO, uFilm; uniform vec2 uCv, uPx; uniform float uQ, uD, uH, uW, uSlot, uYc, uVid, uLine, uShow; uniform vec2 uBand; uniform float uFlip;
@@ -53,7 +53,7 @@ export class Gate {
     this.film = 'wait';
   }
   layout(S, top) {
-    const u = this.c2.u, { W, H, D } = S; this.top = top; this.ppm = Math.min(W / 572, H * .62 / 186); this.k = 1.7; const step = PITCH * this.ppm / this.k; this.T = { a: 130, b: 330, c: 960, first: 1010, step, last: 1010 + 5 * step }; this.len = Math.round(this.T.last + 350); this.el.style.height = H + this.len + 'px'; this.y0 = this.el.getBoundingClientRect().top + scrollY;
+    const u = this.c2.u, { W, H, D } = S; this.top = top; this.ppm = W < 820 ? Math.min(W / 274, H * .5 / 186) : Math.min(W / 572, H * .62 / 186); this.k = 2; const step = PITCH * this.ppm / this.k, n = clamp((W / this.ppm - 242 * .5) / PITCH, 1, 2) >= 1.4 ? 4.5 : 5; this.T = { a: 120, b: 290, c: 840, first: 890, step, last: 890 + n * step }; this.len = Math.round(this.T.last + 470); this.el.style.height = H + this.len + 'px'; this.y0 = this.el.getBoundingClientRect().top + scrollY;
     const pl = heroPlace(W, H, top); u.uFilm.value.set(...pl.film); this.eyeY = pl.eye; u.uYc.value = this.eyeY; u.uW.value = W; u.uH.value = H; u.uD.value = D; u.uCv.value.set(this.st.w, this.st.h); u.uPx.value.set(1 / this.st.w, 1 / this.st.h);
     // the wordmark: the head takes the place of the K
     u.tWord.value = textTex(this.st.gl, W, H, D, x => drawWord(x, W, H, D, pl, '#000'), u.tWord.value === this.st.gl.black ? null : u.tWord.value);
@@ -73,14 +73,14 @@ export class Gate {
     const B = this.band, bw = Math.min(W * .135, 215); if (this.sweep >= 0) { this.sweep += S.dt / 2.3; const q = this.sweep; B.tx = lerp(W + bw, W * .5, sm(0, 1, clamp(q))); B.x = B.tx; B.tw = bw; if (q >= 1 || S.over && q > .1) { this.sweep = -1; this.rested = !S.over } dirty = true } else if (S.over && !S.touch) { B.tx = S.mx; B.tw = bw; this.rested = false } else if (!this.rested) B.tw = 0;
     if (this.film !== 'end') B.tw = 0; if (slot > 8) B.tw = 0; const e = 1 - Math.exp(-S.dt * 15), x = B.x, w = B.w; if (B.w < 1) B.x = B.tx; B.x += (B.tx - B.x) * e; B.w += (B.tw - B.w) * (1 - Math.exp(-S.dt * 11)); if (Math.abs(B.x - x) + Math.abs(B.w - w) > .06) dirty = true; else { B.x = B.tx; B.w = B.tw } u.uBand.value.set(B.x, B.w < .5 ? -1 : B.w);
     // belt travel, line of the scanner
-    const cx = (s - T.first) * this.k / this.ppm; this.cam.position.set(cx, this.hc, (H / 2 - this.eyeY) / this.ppm * (1 - sm(0, 1, u2))); this.cam.lookAt(cx, 0, this.cam.position.z); this.pl.position.x = cx; this.pl.position.z = this.cam.position.z; this.pl.scale.set(W / this.ppm * 1.1, 1, H / this.ppm * 1.1);
-    const inn = sm(T.c - 230, T.first + 20, s), out = sm(T.last + 30, T.last + 330, s); let L = lerp(W + 30, W * .5, inn); if (S.over && !S.touch && s > T.c - 60 && out < .02 && !this.drag) L = lerp(L, clamp(S.mx, 0, W), sm(T.c - 60, T.first, s)); L = lerp(L, -40, out); const tl = L; if (this.line > 9e3) this.line = L; const pl = this.line; this.line += (tl - this.line) * (1 - Math.exp(-S.dt * (out > 0 || inn < 1 ? 26 : 13))); if (Math.abs(this.line - pl) > .05) dirty = true; else this.line = tl; u.uLine.value = this.line;
+    const cx = (Math.min(s, T.last) - T.first) * this.k / this.ppm; this.cam.position.set(cx, this.hc, (H / 2 - this.eyeY) / this.ppm * (1 - sm(0, 1, u2))); this.cam.lookAt(cx, 0, this.cam.position.z); this.pl.position.x = cx; this.pl.position.z = this.cam.position.z; this.pl.scale.set(W / this.ppm * 1.1, 1, H / this.ppm * 1.1);
+    const inn = sm(T.c - 230, T.first + 20, s), all = sm(T.last - T.step * .6, T.last + 60, s), out = sm(T.last + 150, T.last + 450, s); let L = lerp(lerp(W + 30, W * .5, inn), W + 30, all); if (S.over && !S.touch && s > T.c - 60 && out < .02 && !this.drag) L = lerp(L, clamp(S.mx, 0, W), sm(T.c - 60, T.first, s)); L = lerp(L, -40, out); const tl = L; if (this.line > 9e3) this.line = L; const pl = this.line; this.line += (tl - this.line) * (1 - Math.exp(-S.dt * (out > 0 || inn < 1 ? 26 : 13))); if (Math.abs(this.line - pl) > .05) dirty = true; else this.line = tl; u.uLine.value = this.line;
     this.paint.set(((T.a + 95) - T.first) * this.k / this.ppm - this.pw / 2, (H / 2 - H / 2) - 30, 520, 60);
     if (dirty) this.labels(S); return dirty;
   }
   labels(S) {
-    const show = this.s > this.T.b && this.slot > 200, w = 242 * this.ppm; for (const it of this.items) {
-      const x = S.W / 2 + (it.g.position.x - this.cam.position.x) * this.ppm, on = show && x > -500 && x < S.W + 500, y = S.H / 2 + (93 + 8) * this.ppm; if (it.on !== on) { it.on = on; it.lab.style.display = on ? 'block' : 'none' } if (!on) continue;
+    const show = this.s > this.T.b && this.slot > 200, z = this.hc / (this.hc - 50), w = 242 * this.ppm * z; for (const it of this.items) {
+      const x = S.W / 2 + (it.g.position.x - this.cam.position.x) * this.ppm * z, on = show && x > -500 && x < S.W + 500, y = S.H / 2 + (93 * z + 5) * this.ppm; if (it.on !== on) { it.on = on; it.lab.style.display = on ? 'block' : 'none' } if (!on) continue;
       it.lab.style.transform = `translate3d(${(x - w / 2).toFixed(1)}px,${y.toFixed(1)}px,0)`; it.cols ??= [...it.lab.querySelectorAll('.c')]; it.cw ??= it.cols.map(c => c.offsetWidth); it.cols.forEach((c, i) => { const cx = i ? x + w / 2 - it.cw[i] / 2 : x - w / 2 + it.cw[i] / 2, sd = cx > this.line ? '1' : '0'; if (c.dataset.side !== sd) c.dataset.side = sd })
     }
   }

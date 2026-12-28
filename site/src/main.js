@@ -9,7 +9,7 @@ async function boot() {
   const names = ['eyes', 'still', 'xman', 'belt', 'crowd', 'crowdm', 'tray_empty', ...DATA.map(d => 'tray_' + d.id), ...DATA.map(d => 'map_' + d.id)];
   await Promise.all([...['hall', 'studio', 'dark'].map(async k => { const im = await bitmap('env_' + k); A['e_' + k] = im }), ...names.map(async n => { try { A[n] = await picture(n, { mip: !/eyes|still/.test(n) }) } catch (e) { A[n] = /map_/.test(n) ? gl.white : A.tray_empty || gl.white } }), url('film', 'video/mp4').then(u => { film.src = u })]);
   for (const n of names) if (A[n] === undefined || (/tray_/.test(n) && A[n] === gl.white)) A[n] = A.tray_empty;
-  A.belt.wrapS = THREE.RepeatWrapping; A.belt.needsUpdate = true;
+  A.belt.wrapS = THREE.RepeatWrapping; A.belt.generateMipmaps = true; A.belt.minFilter = THREE.LinearMipmapLinearFilter; A.belt.needsUpdate = true;
   for (const k of ['hall', 'studio', 'dark']) gl.env(k, A['e_' + k]);
   const mats = new Mats(gl); const S = st.S; initScroll();
   const gate = new Gate(st, mats, A, DATA); const hand = new Hand(st, mats, A); const tow = new Towers(st, mats, A, DATA); const face = new Film(st, 'face', await raw('face')), twin = new Film(st, 'twin', await raw('twin')); const list = new List(st, mats, A); const end = new End(st, mats, A), walk = new Walk(DATA, n => url(n, 'image/webp')); st.views.push(gate, hand, face, twin, tow, list, end);   // bag and close-ups lie over the page: the canvas comes to the front, the page behind stands still
@@ -26,12 +26,14 @@ async function boot() {
     if (hand.lit !== lamp.hand.v) { hand.lit = lamp.hand.v; hn.classList.toggle('off', lamp.hand.v < .4) } if (tow.lit !== lamp.tow.v) { tow.lit = lamp.tow.v; wk.classList.toggle('day', lamp.tow.v > .4) }
     let dk; const y = S.y + 27; dk = y > mk.hand && y < mk.face ? lamp.hand.v < .4 : y >= mk.face && y < mk.walk ? true : y >= mk.walk && y < mk.batch ? lamp.tow.v < .4 : y >= mk.batch && y < mk.list ? lamp.tow.v < .4 : y > mk.end; if (loop.s) dk = false; if (dk !== lights.dk) { lights.dk = dk; hd.classList.toggle('dk', dk) }
   };
-  const layout = () => { st.resize(); const top = $('#hd').offsetHeight + 40; document.documentElement.style.setProperty('--tw', '0px'); for (const v of st.views) if (!extra.includes(v)) v.layout(S, top); for (const v of extra) v.layout(S, top); walk.layout(S); marks(); document.documentElement.style.setProperty('--tw', (242 * gate.ppm).toFixed(1) + 'px'); st.need = 3 };
+  const layout = () => { st.resize(); const top = $('#hd').offsetHeight + 40; document.documentElement.style.setProperty('--tw', '0px'); for (const v of st.views) if (!extra.includes(v)) v.layout(S, top); for (const v of extra) v.layout(S, top); walk.layout(S); marks(); document.documentElement.style.setProperty('--tw', (242 * gate.ppm * 800 / 750).toFixed(1) + 'px'); st.need = 3 };
   layout(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60) });
   addEventListener('pointermove', e => { S.mx = e.clientX; S.my = e.clientY; S.over = true; S.touch = e.pointerType === 'touch' }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { S.over = false });
   $('#bagb').addEventListener('click', () => { if (bag.to) bag.close(); else { if (item.to) item.close(); bag.open() } });
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (bag.to) bag.close(); else if (item.to) item.close() } if (item.to && !bag.to) { if (e.key === 'ArrowRight') item.swap(1); if (e.key === 'ArrowLeft') item.swap(-1) } });
   // links glide, wherever they lead; the frames begin where the first tray stands in the middle
+  // a sideways swipe pulls the belt and the corridor
+  sc.side = (dx, y) => { const s = sc.t - gate.y0; if (s > gate.T.c - 40 && s < gate.len - 8 && y > top0()) { if (s < gate.T.last || dx < 0) go(gate.y0 + clamp(s + dx / gate.k, gate.T.first, gate.T.last)); return true } const r = walk.row.getBoundingClientRect(); if (y > r.top && y < r.bottom) { walk.drag -= dx; walk.v = 0; return true } return false };
   const spot = id => id === 'top' ? 0 : id === 'frames' ? gate.y0 + gate.T.first : id === 'batch' ? mk.batch : id === 'face' ? mk.face : id === 'list' ? mk.list : null;
   document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o && !o.closest('#bag')) { if (walk.moved) return; const g = gate.items.find(i => i.d.id === o.dataset.open); item.open(o.dataset.open, o.closest('#frames') ? gate.from(g) : null); return } const b = e.target.closest('[data-add]'); if (b && b.dataset.add) { add(b.dataset.add, b); return } const a = e.target.closest('a[href^="#"]'); if (!a) return; const y = spot(a.getAttribute('href').slice(1)); if (y === null) return; e.preventDefault(); if (item.to) item.close(); if (bag.to) bag.close(); const f = () => { sc.lock ? setTimeout(f, 60) : go(y) }; f() });
   // hands: turn a frame, pull the belt
@@ -44,7 +46,7 @@ async function boot() {
   const sign = $('.sign'), note = $('.note'); let last = 0, ps = -1;
   const loop = t => {
     const raw = t - last, dt = Math.min(raw / 1000 || .016, .05); last = t; const mv = tickScroll(dt); S.y = sc.y; S.vy = sc.v; const m = S.y !== ps; ps = S.y; hoverCur(); const solid = (item.to && item.k > .985 && !bag.k) || (bag.to && bag.k > .995); if (solid !== loop.s) { loop.s = solid; main.style.visibility = solid ? 'hidden' : ''; st.solo = solid ? (bag.to ? bag : item) : null; st.need = 2 } S.dt = dt; lights(dt); walk.tick(S, lamp.tow.v < .4); const drew = st.frame(dt, m); if (drew && !window.MANUAL && !st.still) st.pace(raw); else st.run = 0;
-    if (m || drew) { const q = gate.slot || 0; sign.style.transform = note.style.transform = `translate3d(0,${q.toFixed(1)}px,0)` }
+    if (m || drew) { const q = gate.slot || 0; note.style.transform = `translate3d(0,${q.toFixed(1)}px,0)`; sign.style.transform = `translate3d(0,${(S.W < 820 ? -q : q).toFixed(1)}px,0)` }
   };
   // everything below the first screen gets ready while the film plays: shaders side by side, pictures one per frame
   const warm = async () => {

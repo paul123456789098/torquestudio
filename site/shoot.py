@@ -21,7 +21,7 @@ async def main():
             t=time.time()
             if 'js' in s: 
                 r=await pg.evaluate(s['js']); 
-                if r is not None: print('  js',str(r)[:600])
+                if r is not None: print('  js',str(r)[:3000])
             if 'y' in s: await pg.evaluate('y=>{O.go(y,true)}',s['y'])
             await pg.evaluate('([x,y])=>{O.S.mx=x;O.S.my=y;O.S.over=x>=0}',[s.get('mx',-1),s.get('my',-1)]); await pg.evaluate('([n,dt])=>step(n,dt)',[s.get('n',2),s.get('dt',.5)])
             if s.get('rest'): await pg.evaluate('n=>step(n,.016)',s['rest'])
