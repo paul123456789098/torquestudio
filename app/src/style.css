@@ -1,0 +1,21 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#FF7563;-webkit-text-size-adjust:100%}
+body{font-family:Barlow,system-ui,sans-serif;color:#001E50;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+#gl{position:fixed;inset:0;display:block}
+#view{position:fixed;inset:0;overflow:hidden}
+#page{position:absolute;left:0;top:0;width:100%;will-change:transform}
+.sec{position:absolute;left:0;width:100%}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.t{position:absolute;font-weight:500;font-size:calc(19*var(--u));line-height:1.42}
+.navy{color:#001E50}.w{color:#fff}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.key{position:absolute;display:inline-flex;align-items:center;justify-content:center;height:calc(58*var(--u));padding:0 calc(30*var(--u));font-weight:600;font-size:calc(18*var(--u));border-radius:calc(14*var(--u));color:#001E50;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.key>span{display:block;will-change:transform}
+#bar{position:fixed;left:0;top:0;width:100%;height:calc(58*var(--u));color:#fff;display:flex;align-items:center;padding:0 calc(64*var(--u));z-index:5}
+#bar .logo{display:block;width:calc(128*var(--u));height:calc(25.6*var(--u))}#bar .logo img{width:100%;height:100%;display:block}
+#bar nav{display:flex;gap:calc(30*var(--u));margin-left:auto}#bar nav a{font-weight:500;font-size:calc(16*var(--u));padding:calc(8*var(--u)) 0;transition:color .2s}#bar nav a:hover{color:#FF7563}
+.sm{font-size:calc(16*var(--u))}
+.plq{position:absolute;color:#fff}.plq b{display:block;font:600 calc(40*var(--u))/1 'Barlow Condensed'}.plq p{margin:calc(12*var(--u)) 0 calc(14*var(--u));font-weight:500;font-size:calc(17.5*var(--u));line-height:1.4}.plq a{font-weight:600;font-size:calc(17*var(--u));color:#FF7563;border-bottom:2px solid currentColor}
+.slide{position:absolute;inset:0;will-change:transform}
+.od{position:absolute;left:0;top:0;font:600 calc(28*var(--u))/1 'Barlow Condensed';color:#fff;text-shadow:0 calc(1*var(--u)) calc(6*var(--u)) rgba(60,30,10,.65);transition:opacity .25s;font-variant-numeric:tabular-nums;opacity:0}
+.sh{text-shadow:0 0 calc(10*var(--u)) rgba(70,38,14,.55)}
