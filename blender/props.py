@@ -21,7 +21,7 @@ def sleeve(font):
     # inner wall in three polished steps, then the floor
     q=geo.Mesh(); geo.revolve(q,[(RI-.075,DEEP),(.62,DEEP),(.0005,DEEP)],0,360); M['floorb'].add(*q.get())
     q=geo.Mesh(); geo.revolve(q,[(RI-.0,DEEP+.175),(RI-.045,DEEP+.13),(RI-.045,DEEP+.08),(RI-.075,DEEP+.05),(RI-.075,DEEP-.002)],[0,.004,.004,.004,0],480); M['pol_b'].add(*q.get())
-    q=geo.Mesh(); geo.revolve(q,[(RI,-.0195),(RI,-.10),(RI,DEEP+.175)],0,720); M['wallb'].add(*q.get())
+    q=geo.Mesh(); geo.revolve(q,[(RI+.004,.040),(RI+.004,-.019),(RI,-.024),(RI,-.10),(RI,DEEP+.175)],0,720); M['wallb'].add(*q.get())
     # a fine blued bead between face and wall of the page
     q=geo.Mesh(); geo.revolve(q,[(RO+.032,.004),(RO+.032,.040),(RO+.002,.040),(RO+.002,.004)],[0,.012,.008,0],720); M['blue'].add(*q.get())
     for s,a in (('AUTHORISED IN THE EU',135),('DEPOSITARY BANK',45)): arc_text(M['ink'],font,s,.052,1.540,math.radians(a),ZB+.0006,.014)
