@@ -36,7 +36,7 @@ float strip(vec3 p,vec3 D0,vec3 D1,bool on[6]){ vec2 I[6]; int m=0; vec3 n=cross
 float lamp(vec3 p,vec3 L,float ta,int n){ bool on[6]; bool any=false; for(int i=0;i<uBxN;i++){ vec3 C=uBxC[i].xyz-p; float t=max(dot(C,L),0.),r=length(uBxH[i].xyz); on[i]=length(C-L*t)<r+ta*(t+r)&&dot(C,L)>-r; any=any||on[i]; } if(!any)return 1.;
   vec3 x=normalize(vec3(1,0,0)-L*L.x),z=normalize(vec3(0,0,1)-L*L.z),T=normalize(dot(x,z)<0.?x-z:x+z),B=cross(L,T); float v=0.,w=0.; for(int j=0;j<n;j++){ float y=(float(j)+.5)/float(n)*2.-1.,l=sqrt(1.-y*y); v+=l*strip(p,L+B*(ta*y),T*(ta*l),on); w+=l; } return 1.-v/w; }
 /** share of the open sky, weighted by the slope, that one box hides */
-float wall(vec3 p,vec3 N,int i){ vec3 C=uBxC[i].xyz-p,h=uBxH[i].xyz; float r=0.; for(int k=0;k<3;k++){ if(abs(C[k])<=h[k])continue; float s=C[k]>0.?-1.:1.; int u=(k+1)%3,v=(k+2)%3; vec3 V[4]; for(int e=0;e<4;e++){ vec3 A=C; A[k]+=s*h[k]; A[u]+=h[u]*(e==0||e==3?-1.:1.); A[v]+=h[v]*(e<2?-1.:1.); A.y=max(A.y,1e-3); V[e]=normalize(A); }
+float wall(vec3 p,vec3 N,int i){ vec3 C=uBxC[i].xyz-p,h=uBxH[i].xyz; if(abs(C.x)<h.x&&abs(C.z)<h.z&&C.y-h.y<.1)return 1.; float r=0.; for(int k=0;k<3;k++){ if(abs(C[k])<=h[k])continue; float s=C[k]>0.?-1.:1.; int u=(k+1)%3,v=(k+2)%3; vec3 V[4]; for(int e=0;e<4;e++){ vec3 A=C; A[k]+=s*h[k]; A[u]+=h[u]*(e==0||e==3?-1.:1.); A[v]+=h[v]*(e<2?-1.:1.); A.y=max(A.y,1e-3); V[e]=normalize(A); }
     float f=0.; for(int e=0;e<4;e++){ vec3 a=V[e],b=V[(e+1)%4],c=cross(a,b); float l=length(c); f+=l>1e-6?dot(N,c)/l*acos(clamp(dot(a,b),-1.,1.)):0.; } r+=abs(f); } return r/(2.*PI); }
 /** lamp seen past the paper body: closest approach of the ray to its outlines, from the lowest sheet to the highest */
 float bodyV(vec3 p,vec3 L,float ta,int n){ float a0=max((uYr.x-p.y)/L.y,0.),b0=(uYr.y-p.y)/L.y; if(b0<=.05)return 1.; vec2 u0=p.xz+L.xz*a0,w0=L.xz*(b0-a0); if(length(u0+w0*clamp(-dot(u0,w0)/max(dot(w0,w0),1e-5),0.,1.))>21.+ta*b0)return 1.;
@@ -77,7 +77,9 @@ void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),
   else if(vM==10){ alb=vec3(.02,.42,.84); sp=.045; rg=.15; }
   else if(vM==11){ alb=lin(texture(uFoil,vU).rgb)*(vU.x<.3334?.60:.86); sp=.03; rg=.34; }
   else if(vM==5){ vec4 f=texture(uFoil,vU); alb=pow(lin(f.rgb),vec3(1.25))*1.2; }
+  else if(vM==12){ alb=lin(texture(uFoil,vU).rgb)*(.985+.03*n2(vL.xz*7.)); }
   alb=mix(alb,uFoilC*.42,foil); float ao=vE.a; vec3 E=vE.rgb*clamp(1.+1.15*dot(N-normalize(vN),uToL*uKeyD),.3,1.8); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
+  if(vM==12){ o=vec4(srgb(1.-exp(-c*1.62*uExp)),1.); return; }
   if(vM>5&&vM<11){ c+=(sp+(1.-sp)*fr*.55)*step(.001,sp)*envS(bk*R,rg)*vis; o=vec4(srgb(1.-exp(-c*1.55*uExp)),1.); return; }
   vec3 F=vec3(sp+(1.-sp)*fr*(vM==2?.6:.10)); if(foil>.0){F=mix(F,uFoilC*(.75+.25*fr),foil); rg=mix(rg,.22,foil);} if(sp>.001||foil>.01)c+=F*env(bk*vL+uPos,bk*R,rg)*vis; else c+=E*(.012+.05*fr); if(vM==11||vM==4){float l=dot(c,vec3(.27,.67,.06));c=max(mix(vec3(l),c,vM==4?1.45:1.22),0.)*(vM==4?1.12:1.);} o=vec4(srgb(agx(c*uExp)),1.); }`;
 /** last pass: studio, ring, object, light spilling over edges, dither */
