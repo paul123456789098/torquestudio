@@ -1,1 +1,1 @@
-{"name":"vera","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"@fontsource-variable/archivo":"^6.0.1","earcut":"^3.3.0","esbuild":"^0.28.2","lenis":"^1.3.32"}}
+{"name":"vera","private":true,"type":"module","scripts":{"build":"node build-film.mjs dist/index.html"},"dependencies":{"@fontsource-variable/archivo":"^6.0.1","earcut":"^3.3.0","esbuild":"^0.28.2","lenis":"^1.3.32"}}

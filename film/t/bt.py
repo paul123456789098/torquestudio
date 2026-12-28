@@ -1,0 +1,3 @@
+import sys,os,builtins; _op=open; FILM='/home/claude/film'; FILM_BL=FILM+'/bl'
+exec(compile(_op(FILM_BL+'/cabinet.py').read(),'cabinet','exec')); sc=start(2560,1440,20); C=Cabinet(); daylight(-34,1.); area((30,-150,60),(0,0,-36),(160,160),150000,(.66,.83,1.),'sky'); area((-140,-60,0),(0,0,-36),(60,170),40000,(.85,.93,1.)); c=cam((0,-112,0),(0,0,0),100,None); c.data.type='ORTHO'; c.data.ortho_scale=37.8; c.rotation_mode='XYZ'; c.location=(0,-116,-OPEN-BT_/2-BAY); c.rotation_euler=(math.pi/2,0,0)
+r=sc.render; r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=.58,.90,.42,.59; shoot('/home/claude/film/frames/bt.exr',multi=True)

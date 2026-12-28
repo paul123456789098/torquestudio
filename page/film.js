@@ -9,7 +9,7 @@ const drift=(t,k)=>Math.sin(t*.61+k*2.1)*.5+Math.sin(t*1.13+k*5.3)*.28+Math.sin(
 const turn=(c,a)=>{const k=Math.cos(a),s=Math.sin(a),R=(x,y)=>[x*k-y*s,x*s+y*k],B=[...c.B],C=[...c.C];for(let i=0;i<3;i++){const[x,y]=R(B[i],B[3+i]);B[i]=x;B[3+i]=y}[C[0],C[1]]=R(C[0],C[1]);return{...c,B,C}};
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SUNLIT={docs:1,council:1,cabinet:.85};
-const NIGHT={vig:.42,sat:.96,grain:.036},DAY={vig:.16,sat:.94,grain:.026,lift:[.008,.010,.013]};
+const NIGHT={flick:.011,vig:.42,sat:.96,grain:.036},DAY={vig:.16,sat:.94,grain:.026,lift:[.008,.010,.013]};
 export class Film{
   constructor(cv,takes){this.r=new Reel(cv,{cap:28});this.cv=cv;for(const k in takes)this.r.add(k,takes[k].meta,takes[k].get);this.mx=new Spring(0,5);this.my=new Spring(0,5);this.orb=new Spring(0,6);this.al=new Spring(takes.lamps&&takes.lamps.meta.keys.length>=12?-4.4:0,3.6);this.lx=new Spring(.95,4.5);this.hand=0;this.born=0;this.ly=new Spring(-.1,4.5);this.S=$$('.sc').map((el,i)=>({el,i,k:el.dataset.s}));this.by={};for(const s of this.S)this.by[s.k]=s;this.hold=0;this.on=0;this.eye=-1;this.xd=this.xn=1;this.fine=1;this.pace=[];
     addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;this.mx.t=e.clientX/env.vw*2-1;this.my.t=e.clientY/env.vh*2-1;this.px=e.clientX;this.py=e.clientY;this.wake=1},{passive:true});document.documentElement.addEventListener('pointerleave',()=>{this.mx.t=this.my.t=0});this.grab();this.r.wake=()=>{this.wake=1}}
@@ -21,7 +21,7 @@ export class Film{
   held(s,Y,b=s.top+s.h){const a=s.top-Y;if(a>0)return-a;const e=b-env.vh-Y;return e<0?-e:0}
   settle(k){const s=ss(.05,.95,this.rest);return mix(k,Math.round(k),s)}
   /** the head behind the lens: s how far it leans, pan how much the whole picture follows. a single path has no eyes to the side, so the lean stays small and the pan does the rest */
-  lean(s=1,hand=1,pan=1,x=1){const t=this.now/1000,h=STILL?0:hand,m=this.mx.x,n=this.my.x;return c=>lean(c,(m*.022*s*x+drift(t,0)*.0012*h)*c.fd,(-n*.014*s+drift(t,1)*.0010*h)*c.fd,drift(t*.7,2)*.0007*h,drift(t*.5,3)*.0011*h,-m*.0046*pan,n*.0034*pan)}
+  lean(s=1,hand=1,pan=1,x=1){const t=this.now/1000,h=STILL?0:hand,m=this.mx.x,n=this.my.x;return c=>lean(c,(m*.022*s*x+drift(t,0)*.0012*h)*c.fd,(-n*.014*s+drift(t,1)*.0010*h)*c.fd,drift(t*.7,2)*.0007*h,drift(t*.5,3)*.0011*h,(-m*.0046+drift(t*.8,4)*.0017*h)*pan,(n*.0034+drift(t*.8,5)*.0021*h)*pan)}
   // how bright the frame is on average; the iris follows, faster towards the light
   iris(dt,Y){let l=0,n=0;const S=this.S,vh=env.vh;for(let i=0;i<S.length;i++){const a=Math.max(0,S[i].top-Y),b=Math.min(vh,(i+1<S.length?S[i+1].top:S[i].top+S[i].h)-Y);if(b>a){l+=(b-a)*(SUNLIT[S[i].k]||0);n+=b-a}}l=n?l/n:0;if(this.eye<0)this.eye=l;const d=l-this.eye;this.eye+=d*(1-Math.exp(-dt/(d>0?.26:.42)));if(Math.abs(d)<.002)this.eye=l;this.xd=Math.pow(2,.8*(1-this.eye));this.xn=Math.pow(2,-.7*this.eye);return Math.abs(d)>=.002}
   // a slow machine gets fewer pixels, never fewer frames
@@ -33,8 +33,9 @@ export class Film{
   /** the takes of the neighbours are fetched in time: from their beginning when they are ahead, from their end when the page goes back */
   pre(s,above){const n={body:'sheets',docs:'docs',council:'council',peers:'peers',cabinet:'cabinet',dome:'dome',desk2:'desk2',foot:'foot'}[s.k],t=this.r.takes[n];if(!t)return;const q=n==='peers'?[(this.q||0)*2,(this.q||0)*2+1]:Array.from({length:Math.min(t.n,above&&n!=='docs'&&n!=='desk2'?8:n==='council'||n==='cabinet'||n==='dome'?10:4)},(_,i)=>above?t.n-1-i:i);for(const k of q)t.need(k,1)}
   // ---------------------------------------------------------------- joints
-  joint(s,y){const r=this.r,f=env.f;if(s.k==='docs'){r.band(Math.max(0,y-70*f),Math.max(0,y));r.shade(y-70*f,70*f,.5,0);/* the sheet has a thickness: its rim catches the window */r.band(y,y+3*f);r.shade(y,1.7*f,.62,.62,[1,1,1]);r.shade(y+1.7*f,1.3*f,.10,.10);return}const h=88*f;r.band(Math.max(0,y-26*f),Math.min(env.vh,y+h));const night=/dome|peers|desk2|foot/.test(s.k),up=/council|cabinet/.test(s.k);const e=night?(s.k==='desk2'?.2:.10):.92;this.board(y,h,{exp:e*(night?this.xn:this.xd),wb:night?[.62,.86,1.25]:[1,1,1],...(night?NIGHT:DAY)});r.shade(y+h,34*f,0,night?.6:.34);r.shade(y-10*f,10*f,.35,0)}
-  board(y,h,g){const r=this.r,t=r.takes.board;if(!t||!t.need(0,6)||!t.z[0])return;/* the middle of the picture is the front of a shelf: 88 of 850 design px */const f=env.f,H=850.5*f;r.band(Math.max(0,y),Math.min(env.vh,y+h));r.play('board',0,null,{...g,over:env.OV,dy:-((y+h/2)-env.vh/2)/env.vh,blur:0})}
+  joint(s,y){const r=this.r,f=env.f;if(s.k==='docs'){r.band(Math.max(0,y-70*f),Math.max(0,y));r.shade(y-70*f,70*f,.5,0);/* the sheet has a thickness: its rim catches the window */r.band(y,y+3*f);r.shade(y,1.7*f,.62,.62,[1,1,1]);r.shade(y+1.7*f,1.3*f,.10,.10);return}const h=88*f,night=/dome|peers|desk2|foot/.test(s.k),dusk=s.k==='desk2';r.band(Math.max(0,y-26*f),Math.min(env.vh,y+h));this.board(y,h,s.i-2,night?[dusk?.42:.26,dusk?.05:0]:[.92,.92],{exp:night?this.xn:this.xd,wb:night?[.55,.80,1.22]:[1,1,1],...(night?NIGHT:DAY)});r.shade(y+h,34*f,0,night?.6:.34);r.shade(y-10*f,10*f,.35,0)}
+  // six different shelves are in one picture, one under another, 140 design px apart; every joint has its own
+  board(y,h,n,w,g){const r=this.r,t=r.takes.board,f=env.f;if(!t)return;n=clamp(n,0,5);r.band(Math.max(0,y),Math.min(env.vh,y+h));r.lit('board',0,w,null,{...g,over:env.OV,dy:-((y+h/2)-env.vh/2+(2.5-n)*140*f)/env.vh})}
   // ---------------------------------------------------------------- night
   body(s,Y){const r=this.r,vh=env.vh,y=(Y-s.top)/vh,dy=this.held(s,Y)/vh,T=r.takes;const N=T.push.n-1,M=T.sheets?T.sheets.n:0,A=s.how/vh,p0=.0,p1=A+.2,q1=s.end/vh;
     // the wheel is felt at once, the path eases in

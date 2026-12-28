@@ -10,7 +10,7 @@ def pr(L,exp=1.,vig=.3,sat=.95,wb=(1,1,1),lift=(.012,.016,.022)):
 def put(name,P,box,w,q=80):
     h0,w0=P.shape[:2]; x0,y0,x1,y1=[int(round(a*b)) for a,b in zip(box,(w0,h0,w0,h0))]; I=P[y0:y1,x0:x1]; hh=int(round(w*(y1-y0)/(x1-x0))); I=cv2.resize(I,(w,hh),interpolation=cv2.INTER_AREA if I.shape[1]>w else cv2.INTER_CUBIC); rng=np.random.default_rng(3); g=cv2.GaussianBlur(rng.normal(size=I.shape).astype(np.float32),(0,0),.7); I=I+(g/g.std()).mean(-1,keepdims=True)*.010; cv2.imwrite(OUT+name+'.webp',(np.clip(I[...,::-1],0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q]); print(name,(w,hh),os.path.getsize(OUT+name+'.webp')//1024,'KB')
 if __name__=='__main__':
-    a=rd('lamps',0)+rd('lamps',1)*.96; put('pl-hero',pr(light(a),**NIGHT),(.30,0,1,1),1300,80); put('film-hero',pr(light(rd('lamps',0)),**NIGHT),(0,0,1,1),1920,80)
+    a=rd('lamps',0)+rd('lamps',1)*.96; put('pl-hero',pr(light(a),**NIGHT),(.30,0,1,1),1300,80); put('film-hero',pr(light(rd('lamps',4 if os.path.exists(R+'/lamps/004.exr') else 0)),**NIGHT),(0,0,1,1),1920,80)
     put('pl-leaves',pr(light(rd('sheets',.82)),**NIGHT),(.34,0,1,1),1000)
     put('pl-council',pr(light(rd('council',.30)),exp=.94,**DAY),(.36,0,1,1),1000)
     put('pl-peers',pr(light(rd('peers',2)+rd('peers',3)),**NIGHT),(.36,.02,.98,1),1000)

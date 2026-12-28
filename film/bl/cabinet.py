@@ -4,7 +4,12 @@ _h=globals().get('FILM_BL') or (os.path.expanduser('~/claude-blend/assets/re_ver
 exec(compile(open(_h+'/council.py').read(),'council','exec'))
 BAY=22.8; BT_=2.2; FR=-9.; BACK=13.; OPEN=BAY-BT_
 def shelf_paint():
-    s=N('lacquer'); P=s.n('TexCoord').outputs['Object']; q=s.sep(P); g=s.noise(s.vec(s.math('MULTIPLY',q[0],.09),s.math('MULTIPLY',q[1],2.2),s.math('MULTIPLY',q[2],2.2)),1.,5,.6); a=s.noise(P,.35,5,.6); c=s.mix(1.,srgb('#e6ecef'),s.ramp(a,[(.3,.93),(.7,1.02)]),'MULTIPLY'); p=s.set(s.n('BsdfPrincipled'),Base_Color=c,Roughness=s.math('MULTIPLY_ADD',a,.2,.34),Normal=s.bump(s.math('ADD',g,s.math('MULTIPLY',s.noise(P,9.,3),.15)),.10,.05)); return s.end(p.outputs[0])
+    """a shelf that was painted by hand years ago: strokes along the board, dents, the edge rubbed down to the primer and the wood here and there"""
+    s=N('lacquer'); P=s.n('TexCoord').outputs['Object']; q=s.sep(P); g=s.noise(s.vec(s.math('MULTIPLY',q[0],.16),s.math('MULTIPLY',q[1],3.4),s.math('MULTIPLY',q[2],3.4)),1.,6,.62); g2=s.noise(s.vec(s.math('MULTIPLY',q[0],.55),s.math('MULTIPLY',q[1],26.),s.math('MULTIPLY',q[2],26.)),1.,3,.5); a=s.noise(P,.35,5,.6); pit=s.ramp(s.noise(P,1.9,4,.62),[(.70,0.),(.76,1.)])
+    c=s.mix(1.,srgb('#e6ecef'),s.ramp(a,[(.3,.93),(.7,1.02)]),'MULTIPLY'); c=s.mix(1.,c,s.ramp(g,[(.3,.955),(.7,1.02)]),'MULTIPLY')
+    bv=s.n('Bevel'); bv.samples=6; bv.inputs['Radius'].default_value=.17; dt=s.n('VectorMath',operation='DOT_PRODUCT'); s.l(bv.outputs[0],dt.inputs[0]); s.l(s.n('NewGeometry').outputs['True Normal'],dt.inputs[1]); ed=s.math('SUBTRACT',1.,dt.outputs['Value']); wn=s.noise(s.vec(s.math('MULTIPLY',q[0],1.1),s.math('MULTIPLY',q[1],3.),s.math('MULTIPLY',q[2],3.)),1.,6,.72)
+    w=s.ramp(s.math('MULTIPLY',ed,s.ramp(wn,[(.42,0.),(.58,1.)])),[(.006,0.),(.020,1.)]); c=s.mix(w,c,s.mix(s.ramp(s.noise(P,5.,3,.6),[(.45,0.),(.60,1.)]),(.62,.60,.55),(.33,.25,.17))); c=s.mix(s.math('MULTIPLY',pit,.30),c,(.55,.55,.54))
+    p=s.set(s.n('BsdfPrincipled'),Base_Color=c,Roughness=s.math('MULTIPLY_ADD',a,.2,.36),Normal=s.bump(s.math('ADD',s.math('ADD',g,s.math('MULTIPLY',g2,.10)),s.math('MULTIPLY',s.math('ADD',pit,w),-1.1)),.26,.06)); return s.end(p.outputs[0])
 def daylight(z,power=1.,golden=0.):
     """sun through a window with bars, low from the left"""
     T=Vector((0,-6,z)); d=Vector((-.62,-.60,.42)).normalized(); L=bpy.data.lights.new('sun','AREA'); L.shape='DISK'; L.size=4.2; L.energy=3100000*power; L.color=(1.,.90,.76); o=link(bpy.data.objects.new('sun',L)); o.location=T+d*330; o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False; C=T+d*170; r=Vector((0,0,1)).cross(d).normalized(); u=d.cross(r).normalized(); bk=plain('bar',(.02,.02,.02),.9)
