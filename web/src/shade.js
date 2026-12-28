@@ -310,10 +310,11 @@ flat in uint vMask;
 #define EACH for(uint mm=vMask;mm!=0u;mm&=mm-1u){int k=int(log2(float(mm&(~mm+1u)))+.5);
 #define GATHER
 #else
-// which of them can be felt at this spot of the table: a small map made once a frame
+// which of them can be felt at this spot of the table: a small map made once a frame.
+// The loop runs over all of them on purpose: with the same count for every pixel Apple chips read the list once for a whole group, hopping from bit to bit cost three times as much in the fan of cards
 uniform highp usampler2D tGr; uniform vec4 uGr; uint gM=0u;
 #define GATHER gM=texelFetch(tGr,clamp(ivec2(floor((vP.xy-uGr.xy)*uGr.zw)),ivec2(0),ivec2(31,47)),0).r;
-#define EACH for(uint mm=gM;mm!=0u;mm&=mm-1u){int k=int(log2(float(mm&(~mm+1u)))+.5);
+#define EACH if(gM!=0u)for(int k=0;k<uCN;k++){if(((gM>>uint(k))&1u)==0u)continue;
 #endif
    // things over the table: centre xy, height, corner or -radius | half sizes, cos, sin
 float sdBox2(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}

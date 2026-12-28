@@ -4,10 +4,18 @@ import { CORE, PARTS } from './shade.js';
 const inst = (n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); return a; };
 const COMMON = `in vec4 iA,iQ,iP; vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);} `;
 // ---------------------------------------------------------------- cards
-export function cardGeo(n, w, h, r, th = .0004) {   // a rounded sheet in upright strips: it only ever bends across, so that is where the detail goes
-  const g = new T.InstancedBufferGeometry(), V = [], F = [], I = [], E = [], k = Math.max(4, Math.round((w - 2 * r) / (h / 16))), at = (x, y) => E.push([x, y]); for (let i = 0; i <= 8; i++) { const t = i * Math.PI / 16; at(w / 2 - r + r * Math.cos(t), h / 2 - r + r * Math.sin(t)); } for (let j = 1; j < k; j++) at((w / 2 - r) * (1 - 2 * j / k), h / 2); for (let i = 8; i >= 0; i--) { const t = i * Math.PI / 16; at(-(w / 2 - r + r * Math.cos(t)), h / 2 - r + r * Math.sin(t)); }
-  for (const f of [1, -1]) { const o = V.length / 3; for (const [x, y] of E) { V.push(x, y, f * th / 2, x, -y, f * th / 2); F.push(f, f); } for (let i = 0; i < E.length - 1; i++) { const a = o + 2 * i, b = a + 1, c = a + 2, d = a + 3; if (f > 0) I.push(a, c, d, a, d, b); else I.push(a, d, c, a, b, d); } }
-  const P = [...E, ...E.map(([x, y]) => [x, -y]).reverse()], N = P.length, o = V.length / 3; for (const z of [th / 2, -th / 2]) for (const p of P) { V.push(p[0], p[1], z); F.push(0); } for (let i = 0; i < N; i++) { const a = o + i, b = o + (i + 1) % N, c = a + N, d = b + N; I.push(a, c, d, a, d, b); }
+// a rounded sheet. It only ever bends across, so the detail goes that way: k upright columns between the corners, one for a card that lies flat.
+// The corners are fans: thin upright slivers all along the edge would make the graphics chip work twice in exactly the part of a fanned card that shows
+export function cardGeo(n, w, h, r, th = .0004, k = Math.max(4, Math.round((w - 2 * r) / (h / 16)))) {
+  const g = new T.InstancedBufferGeometry(), V = [], F = [], I = [], a = w / 2 - r, b = h / 2 - r, C = 8, X = [-w / 2]; for (let j = 0; j <= k; j++) X.push(-a + 2 * a * j / k); X.push(w / 2);
+  for (const f of [1, -1]) {
+    const at = (x, y) => (V.push(x, y, f * th / 2), F.push(f), V.length / 3 - 1), tri = (p, q, s) => f > 0 ? I.push(p, q, s) : I.push(p, s, q);
+    const lo = X.map(x => at(x, -b)), hi = X.map(x => at(x, b)), dn = X.slice(1, -1).map(x => at(x, -h / 2)), up = X.slice(1, -1).map(x => at(x, h / 2)); for (let j = 0; j < X.length - 1; j++) { tri(lo[j], lo[j + 1], hi[j + 1]); tri(lo[j], hi[j + 1], hi[j]); }
+    for (let j = 0; j < k; j++) { tri(dn[j], dn[j + 1], lo[j + 2]); tri(dn[j], lo[j + 2], lo[j + 1]); tri(hi[j + 1], hi[j + 2], up[j + 1]); tri(hi[j + 1], up[j + 1], up[j]); }
+    for (const [c, p, q, x, y, t] of [[hi[k + 1], hi[k + 2], up[k], a, b, 0], [hi[1], up[0], hi[0], -a, b, 1], [lo[1], lo[0], dn[0], -a, -b, 2], [lo[k + 1], dn[k], lo[k + 2], a, -b, 3]]) { let l = p; for (let i = 1; i <= C; i++) { const u = (t + i / C) * Math.PI / 2, m = i < C ? at(x + r * Math.cos(u), y + r * Math.sin(u)) : q; tri(c, l, m); l = m; } }
+  }
+  const P = []; for (const [x, y, t] of [[a, b, 0], [-a, b, 1], [-a, -b, 2], [a, -b, 3]]) { for (let i = 0; i <= C; i++) { const u = (t + i / C) * Math.PI / 2; P.push([x + r * Math.cos(u), y + r * Math.sin(u)]); } if (t === 0) for (let j = k - 1; j > 0; j--) P.push([X[j + 1], h / 2]); if (t === 2) for (let j = 1; j < k; j++) P.push([X[j + 1], -h / 2]); }
+  const N = P.length, o = V.length / 3; for (const z of [th / 2, -th / 2]) for (const p of P) { V.push(p[0], p[1], z); F.push(0); } for (let i = 0; i < N; i++) { const a = o + i, b = o + (i + 1) % N, c = a + N, d = b + N; I.push(a, c, d, a, d, b); }
   g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.setAttribute('aF', new T.Float32BufferAttribute(F, 1)); g.setIndex(I); g.setAttribute('iA', inst(n, 4)); g.setAttribute('iQ', inst(n, 4)); g.setAttribute('iP', inst(n, 4)); g.setAttribute('iR', inst(n, 4)); g.instanceCount = n; g.hw = w / 2; g.hh = h / 2; return g;
 }
 const CV = `${COMMON} in float aF; in vec4 iR; uniform vec2 uHalf; out vec3 vP,vN; out vec2 vU; out float vF; flat out vec4 vI; flat out float vId,vJ;
@@ -45,10 +53,15 @@ export function cardMat(U, X, def = {}, side = T.FrontSide) {
   return new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, uHalf: { value: X.half }, uHalfG: { value: X.half }, tFace: { value: X.face }, tBack2: { value: X.back }, uGrid: { value: X.grid }, uGridB: { value: X.gridB || new T.Vector2(1, 1) }, uSelf0: { value: 0 }, uStep: { value: X.step || 0 }, uGloss: { value: X.gloss ?? 1 }, ...(X.pal ? { uPB: { value: X.pal.map(p => rgb(p[0])) }, uPF: { value: X.pal.map(p => rgb(p[1])) } } : {}) }, defines: { STOCK: X.stock || 0, ...(X.pal ? { PAL: 1 } : {}), ...def }, vertexShader: CV, fragmentShader: CORE + 'uniform vec2 uHalfG;\n' + CF, side });
 }
 export class Cards {
-  constructor(U, n, w, h, r, X) { this.n = n; this.w = w; this.h = h; this.g = cardGeo(n, w, h, r, X.th); this.mesh = new T.Mesh(this.g, cardMat(U, { ...X, half: new T.Vector2(w / 2, h / 2) })); this.mesh.frustumCulled = false; this.st = new Float32Array(n * 16); this.ids = []; }
+  // bent cards and flat ones are two models of the same sheet
+  constructor(U, n, w, h, r, X) { this.n = n; this.w = w; this.h = h; const m = cardMat(U, { ...X, half: new T.Vector2(w / 2, h / 2) }); this.g = [cardGeo(n, w, h, r, X.th), cardGeo(n, w, h, r, X.th, 1)]; [this.mesh, this.flat] = this.g.map(g => { const o = new T.Mesh(g, m); o.frustumCulled = false; return o; }); this.mesh.add(this.flat); this.st = new Float32Array(n * 16); this.ids = [[], []]; }
   set(i, x, y, z, s, q, b = 0, c = 0, face = i, self = -1, dark = 0, glow = 0, back = 0) { const a = this.st, k = i * 16; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = s; a[k + 4] = q.x; a[k + 5] = q.y; a[k + 6] = q.z; a[k + 7] = q.w; a[k + 8] = b; a[k + 9] = c; a[k + 10] = back; a[k + 11] = i; a[k + 12] = face; a[k + 13] = self; a[k + 14] = dark; a[k + 15] = glow; }
   // only those there are; with keys, what lies on top goes first, so the covered part of the next card is never worked out
-  push(key) { const g = this.g.attributes, A = [g.iA, g.iQ, g.iP, g.iR], a = this.st, L = this.ids; L.length = 0; for (let i = 0; i < this.n; i++) if (a[i * 16 + 3] !== 0) L.push(i); if (key) L.sort((p, q) => key[q] - key[p]); L.forEach((i, k) => { for (let f = 0; f < 4; f++) { const o = A[f].array; for (let c = 0; c < 4; c++) o[k * 4 + c] = a[i * 16 + f * 4 + c]; } }); for (const t of A) { t.clearUpdateRanges(); t.addUpdateRange(0, L.length * 4); t.needsUpdate = true; } this.g.instanceCount = L.length; if (!L.length) this.mesh.visible = false; }
+  push(key) {
+    const a = this.st, D = this.ids; D[0].length = D[1].length = 0; for (let i = 0; i < this.n; i++) if (a[i * 16 + 3] !== 0) D[Math.abs(a[i * 16 + 8]) + Math.abs(a[i * 16 + 9]) > 1e-6 ? 0 : 1].push(i);
+    for (let m = 0; m < 2; m++) { const G = this.g[m], g = G.attributes, A = [g.iA, g.iQ, g.iP, g.iR], L = D[m]; G.instanceCount = L.length; if (!L.length) continue; if (key) L.sort((p, q) => key[q] - key[p]); L.forEach((i, k) => { for (let f = 0; f < 4; f++) { const o = A[f].array; for (let c = 0; c < 4; c++) o[k * 4 + c] = a[i * 16 + f * 4 + c]; } }); for (const t of A) { t.clearUpdateRanges(); t.addUpdateRange(0, L.length * 4); t.needsUpdate = true; } }
+    if (!D[0].length && !D[1].length) this.mesh.visible = false;
+  }
 }
 // ---------------------------------------------------------------- chips, 39 mm
 export const CHIP_R = .0195, CHIP_H = .0034;
