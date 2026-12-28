@@ -48,14 +48,14 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 #promo h2{position:absolute;left:var(--m);top:9rem;color:#fff}
 .pitems{position:absolute;left:var(--m);bottom:7rem;width:40rem;display:grid;gap:2.6rem}.pitems p{margin-top:.4rem;color:#fff}
 /* 4 partnership */
-#partners{position:relative;height:420vh}#partners h2{position:absolute;left:var(--m);top:10rem}
+#partners{position:relative;height:340vh}#partners h2{position:absolute;left:var(--m);top:11rem;z-index:1}
 .dial{position:absolute;left:0;top:0;width:0;height:0}
-.dial article{position:absolute;width:44rem;transform-origin:0 0;left:0;top:0;will-change:transform}
-.dial h3{font-size:4.2rem;line-height:1.04}.dial p{margin-top:1.2rem;font-size:1.9rem;color:var(--dim)}
+.dial article{position:absolute;will-change:transform}
+.dial h3{font-size:5rem;line-height:1.02}.dial p{margin-top:1.4rem;font-size:2.1rem;line-height:1.4}
 /* 5 safety */
-#safety{position:relative;height:120vh;min-height:88rem}#safety h2{position:absolute;left:var(--m);top:8rem}
+#safety{position:relative;height:160vh}#safety h2{position:absolute;left:var(--m);top:8rem}
 .safe{position:absolute;left:var(--m);top:26rem;width:34rem;display:grid;gap:3rem}.safe p{color:var(--dim);margin-top:.4rem}.safe a{display:inline-block;margin-top:.8rem;font-weight:560;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
-.count{position:absolute;right:var(--m);bottom:8rem;text-align:right}.count p{display:flex;justify-content:flex-end;align-items:baseline;gap:.6rem;font-size:10rem;font-weight:700;font-stretch:125%;line-height:1;letter-spacing:-.03em}.count i{font-style:normal;color:var(--red);font-weight:400}.count button{transition:color .15s}.count button:hover,.count button[aria-pressed=true]{color:var(--red)}
+.count{position:absolute;right:var(--m);bottom:4.6rem;text-align:right}.count p{display:flex;justify-content:flex-end;align-items:baseline;gap:.6rem;font-size:7.6rem;font-weight:700;font-stretch:125%;line-height:1;letter-spacing:-.03em}.count i{font-style:normal;color:var(--red);font-weight:400}.count button{transition:color .15s}.count button:hover,.count button[aria-pressed=true]{color:var(--red)}
 /* 6 news */
 #news{position:relative;height:125vh;min-height:90rem}#news h2{position:absolute;left:var(--m);top:8rem}#news>.btn{position:absolute;right:var(--m);top:10rem}
 .boards a{position:absolute;display:block}.boards time,.boards h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
