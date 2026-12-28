@@ -10,7 +10,7 @@ export class Ctx{
     this.cloth=cloth(this.G);this.none=this.G.tex({w:1,h:1,data:new Uint8Array([0,0,0,255])});this.white=this.G.tex({w:1,h:1,data:new Uint8Array([255,255,255,255])})}
   pump(){for(const w of this.ws)if(!w.busy&&this.q.length){const j=this.q.shift();w.busy=true;w.postMessage(j.m,j.tr)}}
   job(kind,o,tr=[]){return new Promise((ok,no)=>{const id=++this.id;this.jobs.set(id,{ok,no});this.q.push({m:{id,kind,...o},tr});this.pump()})}
-  organ(name,opt={}){return this.bodies[name]||(this.bodies[name]=(async()=>{const p=await this.job('organ',{bytes:raw(name),opt:{...opt,prof:null}});return new Body(this.G,p,opt.prof)})())}
+  organ(name,opt={}){return this.bodies[name]||(this.bodies[name]=(async()=>{const o={...opt,prof:null},p=await this.job('organ',{bytes:raw(name),opt:o});p.tex=await this.G.arrSlow({w:p.size,h:p.size,d:p.n,data:p.F},name==='heart'?400:40);const b=new Body(this.G,p,opt.prof);if(opt.print!==false)b.inked=this.job('ink',{bytes:raw(name),opt:o}).then(async f=>{b.sh.ink=await this.G.arrSlow({w:p.size,h:p.size,d:p.n,data:f});b.sh.on&&b.sh.on();return b});return b})())}
   print(topic,font){return this.tx[topic]||(this.tx[topic]=(async()=>{const N=(window.devicePixelRatio||1)>1.4&&innerWidth>900?4096:2048;const b=await this.job('print',{opt:{N,topic,font}});const t=this.G.tex({data:b,fmt:'r8',wrap:'repeat',mip:true,aniso:16});b.close&&b.close();return t})())}
   art(name,opt){return this.job('art',{bytes:raw(name),opt})}
   mesh(name){return this.bodies['m-'+name]||(this.bodies['m-'+name]=unmesh(raw(name)).then(m=>new Prop(this.G,m)))}

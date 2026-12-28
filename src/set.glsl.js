@@ -48,8 +48,8 @@ void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),
   else if(vM==9){ alb=vec3(1.,.72,.0); N=normalize(N+(vec3(h21(vU*90.),h21(vU*90.+7.),h21(vU*90.+3.))-.5)*.25); }
   else if(vM==10){ alb=vec3(.01,.44,.90); sp=.045; rg=.18; }
   else if(vM==11){ alb=lin(texture(uFoil,vU).rgb)*(vU.x<.3334?.60:.86); sp=.03; rg=.34; }
-  else if(vM==5){ vec4 f=texture(uFoil,vU); alb=lin(f.rgb)*1.25; }
-  alb=mix(alb,vec3(.02),foil); float ao=vE.a; vec3 E=vE.rgb*clamp(1.+1.15*dot(N-normalize(vN),uToL*uKeyD),.3,1.8); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
+  else if(vM==5){ vec4 f=texture(uFoil,vU); alb=pow(lin(f.rgb),vec3(1.25))*1.2; }
+  alb=mix(alb,uFoilC*.42,foil); float ao=vE.a; vec3 E=vE.rgb*clamp(1.+1.15*dot(N-normalize(vN),uToL*uKeyD),.3,1.8); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
   vec3 F=vec3(sp+(1.-sp)*fr*(vM==2?.6:.10)); if(foil>.0){F=mix(F,uFoilC*(.75+.25*fr),foil); rg=mix(rg,.22,foil);} c+=F*env(bk*vL+uPos,bk*R,rg)*vis; if(vM>6&&vM<12&&vM!=8){float l=dot(c,vec3(.27,.67,.06));c=max(mix(vec3(l),c,vM==11?1.22:1.4),0.);} o=vec4(srgb(agx(c*uExp)),1.); }`;
 /** last pass: studio, ring, object, light spilling over edges, dither */
 export const COMP=HEAD+TOOLS+/*glsl*/`

@@ -1,6 +1,6 @@
 // a section with a live picture: measures itself, draws only while something moves, then sharpens and stops
-import {Stage} from './stage.js';
-export const env={vw:innerWidth,vh:innerHeight,dpr:1,scale:1,small:false};
+import {Stage,ACC} from './stage.js';
+export const env={vw:innerWidth,vh:innerHeight,dpr:1,scale:.9,small:false};
 export function measure(){env.vw=document.documentElement.clientWidth;env.vh=innerHeight;env.dpr=Math.min(2,window.devicePixelRatio||1);env.small=env.vw<900;document.documentElement.style.setProperty('--vh',env.vh/100+'px')}
 export class Section{
   constructor(ctx,el){this.c=ctx;this.el=el;this.cv=el.querySelector('canvas.gl');this.S=ctx?new Stage(ctx.G,this.cv):null;this.host=this.cv.parentElement;this.y=0;this.still=0;this.force=true;this.ready=false;this.key=''}
@@ -10,7 +10,7 @@ export class Section{
   near(Y,m=.35){return Y+env.vh*(1+m)>this.top&&Y<this.top+this.H+env.vh*m}
   seen(Y){return Y+env.vh>this.top&&Y<this.top+this.H}
   frame(now,dt,Y,moved){if(!this.ready||!this.seen(Y))return false;this.sy=(Y-this.top)/env.vh;const busy=this.update(now,dt,Y)||this.force;const key=this.sy.toFixed(5);const live=busy||key!==this.key;
-    if(live){this.key=key;this.still=0;this.force=false}else if(this.still>=16)return false;else this.still++;
+    if(live){this.key=key;this.still=0;this.force=false;if(ACC.o===this)ACC.o=null}else{if(this.still>=16)return false;const o=ACC.o;if(o&&o!==this&&o.still<16&&o.seen(Y))return false;if(o!==this){ACC.o=this;this.still=0}this.still++}
     this.S.size(Math.round(this.ow*env.dpr),Math.round(this.oh*env.dpr),env.dpr);this.draw(live?0:this.still,live?env.scale:1);this.S.show();this.el.classList.add('live');return true}
 }
 /** turn by hand with inertia; the object stops exactly where it is left, or eases home */

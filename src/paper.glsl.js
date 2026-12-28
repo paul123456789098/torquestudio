@@ -91,7 +91,7 @@ void main(){ int lev=vI.x; bool top=vI.y==0; bool board=vT2.y>.5; float hs=vT2.w
   if(board){ vec4 w=texture(uCloth,(vS+hs*7.)*.25); alb=uBook[bk]*(.42+.95*w.a)+vec3(.036,.037,.038)*(.6+.8*w.b); N=normalize(N+vec3((w.r-.5)*1.1,0,(w.g-.5)*1.1)); float wr=smoothstep(-.10,.0,e+.05*n2(vS*7.)); alb=mix(alb,alb*.7+vec3(.115,.11,.105),wr*.5); }
   else { vec2 q=top?vS:vec2(-vS.x,vS.y); vec2 pu=(vec2(q.x,q.y)+vec2(h11(hs*7.1)-.5,h11(hs*3.7)-.5)*6.)/20.+.5; float ink=mix(1.,texture(uPrint,pu).r,smoothstep(-.07,-.17,e)); alb=cream*(.955+.07*fbm(vS*6.+hs*30.));
     if(uInkK>0.){ float di=texture(uInk,vec3(vS/(2.*uSR.x)+.5,vT1.z)).r; float aw=fwidth(di)+.004; float f=smoothstep(aw,-aw,di)*uInkK,ht=smoothstep(-.35,.35,sin((vS.x+vS.y)*40.)),ln=(1.-smoothstep(.018,.018+aw*1.5,abs(di)))*uInkK;
-      alb*=mix(.12,1.,mix(ink,1.,smoothstep(.07,-.02,di)*uInkK)); alb=mix(alb,cream*mix(vec3(.13,.52,.84),vec3(.44,.77,.95),ht),f*.9); alb*=mix(1.,.14,ln); } else alb*=mix(.12,1.,ink);
+      alb*=mix(.12,1.,mix(ink,1.,smoothstep(.07,-.02,di)*uInkK)); alb=mix(alb,cream*mix(vec3(.03,.42,.80),vec3(.34,.71,.95),ht),f*.9); alb*=mix(1.,.14,ln); } else alb*=mix(.12,1.,ink);
     vec2 b=vS*.55+hs*60.; float k0=n2(b),k1=n2(b+vec2(.35,0.)),k2=n2(b+vec2(0.,.35)); N=normalize(N+vec3(k0-k1,0.,k0-k2)*.16); }
   int mk=int(vT1.w+.5); if(mk>0&&!board){ vec3 mc=uMark[mk-1]; float t=smoothstep(-.42,-.36,e); alb=mix(alb,mc,t*.94); }
   int NL=int(uNL),n=clamp(lev+(top?1:-1),0,NL-1); float y0=texelFetch(uTab,ivec2(lev,0),0).x,y1=texelFetch(uTab,ivec2(n,0),0).x,gap=n==lev?9.:abs(y1-y0)-(top?vT2.x:texelFetch(uTab,ivec2(n,2),0).x); vec3 E=vE; float ao=vA,op=smoothstep(.03,.5,gap);

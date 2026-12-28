@@ -24,7 +24,7 @@ export class BodyStage extends Section{
     if(s>.75)for(const p of this.pull.values())p.t=0;
     if(this.beat){this.bt=(now-this.beat)/1000;if(this.bt>3.2)this.beat=null;else if(this.bt>.5)busy=true}
     return busy}
-  heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.10,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.18,k.r-.25,s))),gm=2.35*open;
+  heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s))),gm=2.35*open;
     const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.06*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.62*Math.exp(-e*e*2.6)}
     let bw=()=>0;if(this.beat&&this.bt>.5){const t=this.bt-.5,p=(t0,a)=>i=>{const x=(t-t0)*1.55-i/N*.42;return x>0&&x<1?a*Math.sin(Math.PI*x)*(1-x)*1.5:0},A=p(0,.055),B=p(.34,.036),C=p(1.12,.05),D=p(1.46,.032);bw=i=>A(i)+B(i)+C(i)+D(i)}
     const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.36,k.g+.62,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
@@ -33,13 +33,13 @@ export class BodyStage extends Section{
       const p=this.pull.get(i);if(p){const e=p.x;dz+=e*8.6;dx+=e*1.6}
       o[1]=dx*ux-dz*uz;o[2]=dx*uz+dz*ux;o[4]=this.hy})}
   lungs(s){const k=this.k,v=lin(k.f+.02,k.f+.90,s),n=N,A=2.1;this.L1.T.fill((i,o)=>{const L=LEVELS[i],x=clamp(i/n*A+1-v*(1+A),0,1.2),d=x*x*(1.3-.2*x)*46,c=Math.min(1,d/9);o[0]=BT+.06+L.y+d;o[1]=(hash(i+11)-.5)*5*c;o[2]=(hash(i+23)-.5)*4*c;o[4]=(hash(i+37)-.5)*2.2*c})}
-  cam(s){const k=this.k,a=ss(.12,k.a+.1,s),b=ss(k.r-.35,k.r+.25,s),c=ss(k.f-.3,k.f+.55,s),z=ss(k.f+.45,k.f+1.05,s);let el=lerp(7.5,33,a);el=lerp(el,25,b);el=lerp(el,9,c);let D=lerp(57,60,a);D=lerp(D,59,b);D=lerp(D,57,c);
-    const fy=lerp(11.7,15.5,a);let ty=lerp(this.ty0,fy-3.0*io(lin(.3,k.r-.3,s)),a);ty=lerp(ty,10.5,b);ty=lerp(ty,9.6,c);let sx=lerp(-.02,.27,a);sx=lerp(sx,.13,b);sx=lerp(sx,.25,c);if(env.small)sx=0;return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
+  cam(s){const k=this.k,a=ss(.03,k.a+.1,s),b=ss(k.r-.35,k.r+.25,s),c=ss(k.f-.3,k.f+.55,s),z=ss(k.f+.45,k.f+1.05,s);let el=lerp(7.5,33,a);el=lerp(el,25,b);el=lerp(el,9,c);let D=lerp(57,60,a);D=lerp(D,59,b);D=lerp(D,57,c);
+    const fy=lerp(11.7,15.5,a);let ty=lerp(this.ty0,fy-3.0*io(lin(.3,k.r-.3,s)),a);ty=lerp(ty,10.5,b);ty=lerp(ty,9.6,c);let sx=lerp(-.02*1512/env.vw,.27,a);sx=lerp(sx,.13,b);sx=lerp(sx,.25,c);if(env.small)sx=0;return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
   draw(still,scale){const S=this.S,s=this.sy,k=this.k,C=this.c;this.ty0=9.0;this.yaw=this.turn.a;this.hy=0;const m=this.cam(s),tg=[0,m.ty,0],eye=[0,m.ty+Math.sin(m.el)*m.D,Math.cos(m.el)*m.D];const fov=25*(env.small?1.5:1);S.camera(eye,tg,fov,4,700,[m.sx,0]);
     const by=-13*D2R+this.yaw,M=m4.trs([0,0,0],[0,by,0]),pos=[0,0,0];this.hy=13*D2R;const X=this.X={M,toL:m4.rot3inv(M),pos,eyeL:m4.pt(m4.inv(M),eye)};const op=ss(.12,k.a,s)*(1-ss(k.f+.1,k.f+.6,s));const L=lights({front:.42*op,ringP:[0,10.7,-14],ringR:9.7,key:1.16});
     const useH=s<k.f+.32,useL=this.L1&&s>k.f-.02;this.yaw=by;const Bs=[];if(!still){if(useH)this.heart(s);if(useL)this.lungs(s)}if(useH)Bs.push([this.H1,this.pr]);if(useL)Bs.push([this.L1,this.pl]);
     if(!still)for(const[b]of Bs)b.light(L,X);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
-    if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24},still?.5:.25);
+    if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24},still?.4:.17);
     if(!this.pts||!still){const P=[];for(const x of[-9.2,9.2])for(const z of[-7,7])for(const y of[0,3.4])P.push(m4.pt(M,[x*BK,y*BK,z*BK]));P.push(m4.pt(M,[-5.6*BK,0,11*BK]));const r=useH&&s>k.r-.1||this.pull.size||useL?11.5:7.4;let top=0;for(const[b]of Bs)top=Math.max(top,b.T.yr[1]);top=Math.min(top,60);for(const x of[-r,r])for(const z of[-r*.8,r*.8])for(const y of[3,top])P.push([x,y,z]);if(s>k.r-.1&&s<k.f)P.push([17,3,4],[17,20,4]);this.pts=P}
     const pl=[{p:this.book,U:{...uni,uM:M,uObj:OBJ,uEye:X.eyeL,uCloth1:hex('#1b2743'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:0}}];if(!still)S.plight(pl);
     S.obj(S.rect(this.pts),PV=>{for(const[b,p]of Bs)b.draw(L,{...X,PV},paperU(C,p));S.pdraw(pl,PV)},still,scale);

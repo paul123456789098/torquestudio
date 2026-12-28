@@ -19,7 +19,7 @@ export class OrganStage extends Section{
     const yaw=-.24+this.turn.a+(this.sy||0)*.35,M=m4.trs([0,0,0],[0,yaw,0]),X={M,toL:m4.rot3inv(M),pos:[0,0,0],eyeL:m4.pt(m4.inv(M),eye)};const L=lights({ring:0,key:1.32,keyD:[-26,30,30],keyT:.17,fill:.24,sky:.92,floor:[.50,.44,.35],hor:[.20,.18,.15]});
     const A=this.B[this.cur],O=this.old&&this.B[this.old],Bs=O?[A,O]:[A];if(!still){this.place(this.cur,A.T,O?'in':'rest',yaw);if(O)this.place(this.old,O.T,'out',yaw);for(const b of Bs)b.light(L,X)}
     const BOX={uBxN:3,uBxC:flat([[0,1.6*BK,-.1,.1],[0,3.06*BK,0,.06],[0,.14*BK,0,.06]]),uBxH:flat([[8.34*BK,1.33*BK,5.7*BK,0],[8.75*BK,.14*BK,6.62*BK,0],[8.75*BK,.14*BK,6.62*BK,0]])},b0=O&&this.t<.75?O:A,uni={...L,...BOX,...b0.T.u(),uSdf:b0.sdf,uSR:b0.sr,uToL:X.toL,uPos:X.pos};
-    if(!still||still===1)S.bg({...uni,uFlat:1,uSplit:-999,uGroundC:hex('#f0e8d7')},still?.5:.25);const P=[];const far=O?30:0;for(const x of[-9.5,9.5+far])for(const y of[0,BT+16])for(const z of[-7,7])P.push([x,y,z]);P.push(m4.pt(M,[-5.6*BK,0,11*BK]));
+    if(!still||still===1)S.bg({...uni,uFlat:1,uSplit:-999,uGroundC:hex('#f0e8d7')},still?.4:.17);const P=[];const far=O?30:0;for(const x of[-9.5,9.5+far])for(const y of[0,BT+16])for(const z of[-7,7])P.push([x,y,z]);P.push(m4.pt(M,[-5.6*BK,0,11*BK]));
     const pl=[{p:this.book,U:{...uni,uM:M,uObj:m4.trs([0,0,0],[0,0,0],BK),uEye:X.eyeL,uCloth1:hex('#3a4a5a'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:this.cur==='heart'&&!(O&&this.t<.5)||O&&this.old==='heart'&&this.t<.5?0:2}}];if(!still)S.plight(pl);
     S.obj(S.rect(P),PV=>{for(const b of Bs)b.draw(L,{...X,PV},paperU(C,b.pr,{open:.5}));S.pdraw(pl,PV)},still,scale);
     S.comp({uRingOn:0,uRingC:[0,0,0],uRingP:[0,0,-1],uRingR:1,uExp:1,uRaw:1})}
