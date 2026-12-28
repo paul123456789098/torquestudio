@@ -20,6 +20,9 @@ o=lathe('gl',[(0,-4),(2.4,-4),(2.4,.2),(3.3,.2),(3.3,1.6),(2.7,1.7),(2.7,3.4),(2
 h=lathe('disc',[(0,3.2),(9.2,3.2),(9.9,3.0),(10.2,2.5),(10.3,1.9),(10.3,-.2),(0,-.2)],120,(0,0,0),'Y',red,35); h.location=(0,-14.9,CZ); P['handle'].append(h)
 pts=[]; 
 for (x,z) in rr(7.2,29.0,3.4,14): pts.append((x*(1.0-.10*(z/14.5)),z))
-g=slab('grip',pts,7.6,1.1,y=-17.2,mat=red,seg=6); g.location.z=CZ; boolean(g,cyl('hole',1.5,40,(0,-20,CZ-9.8),(math.pi/2,0,0),v=48)); P['handle'].append(g)
+g=slab('grip',pts,7.6,1.1,y=-17.2,mat=red,seg=6); g.location.z=CZ; P['handle'].append(g)
+# steel eyelet for a padlock
+e=lathe('eye',[(1.42,.03),(1.44,.40),(1.52,.52),(1.66,.58),(1.92,.58),(2.08,.52),(2.18,.38),(2.2,0),(2.2,-.1)],64,(0,0,0),'Y',steel,50); e.location=(0,-24.8,CZ-9.8); P['handle'].append(e)
+e=lathe('eyeb',[(0,.04),(1.43,.04),(1.43,-.02)],64,(0,0,0),'Y',black,40); e.location=(0,-24.8,CZ-9.8); P['handle'].append(e)
 o=box('mark',(1.1,.5,5.2),(0,-24.75,CZ+9.8),.2,3,M('white')); P['handle'].append(o)
 finish('switch',P,RES,SPP,20,extra=dict(cz=CZ,plate=[39,39,2.0],gland=[-14,H/2+3.6,6.4]),wall=(30,192))

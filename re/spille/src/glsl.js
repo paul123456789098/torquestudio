@@ -29,8 +29,9 @@ float sunMask(vec3 p){
 }
 float ggx(float nh,float a){float d=nh*nh*(a*a-1.)+1.;return a*a/(PI*d*d);}
 float smithV(float nv,float nl,float a){float k=a*.5+.02;return .25/((nv*(1.-k)+k)*(nl*(1.-k)+k));}
-vec3 fresnel(vec3 f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
-vec3 fresnelR(vec3 f0,float c,float r){return f0+(max(vec3(1.-r),f0)-f0)*pow(1.-c,5.);}
+float p5(float x){x=max(x,0.);float y=x*x;return y*y*x;}
+vec3 fresnel(vec3 f0,float c){return f0+(1.-f0)*p5(1.-c);}
+vec3 fresnelR(vec3 f0,float c,float r){return f0+(max(vec3(1.-r),f0)-f0)*p5(1.-c);}
 `;
 export const TONE = /* glsl */`
 uniform float uExpo;
