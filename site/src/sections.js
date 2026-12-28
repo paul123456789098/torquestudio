@@ -46,7 +46,8 @@ export class Hero extends Sec {
     const go = this.go, p = this.p; this.p = 0; this.rise = 0; down(); w.sub = (h, f) => this.grab(h, f); this.cal = true; for (const q of [...w.arms, ...w.loads]) q.mx = 0; this.rise = 1; for (let i = 0; i < 170; i++) this.update(1 / 60); this.cal = false;
     for (const L of w.loads) { L.ex = Math.max(0, L.mx * 1.04 + 5 - L.spec.cord); L.cord.len = L.spec.cord + L.ex + L.off; } for (const a of w.arms) { a.ex = a.depth ? Math.max(0, a.mx * 1.04 + 5 - a.spec.cord) : 0; a.cord.len = a.spec.cord + a.ex; }
     this.rise = 0; this.riseT = 0; this.go = go; down(); this.p = p; }
-  lay(a) { a.lie = 1; const r = a.rest; for (const k of ['A', 'B', 'P']) { const o = a[k], t = r[k]; o.w = 0; o.kin = true; o.x = o.px = t[0]; o.y = o.py = this.ty + t[1]; o.z = o.pz = t[2]; o.vx = o.vy = o.vz = 0; } }
+  loose(a) { a.lie = a.home = 0; for (const o of [a.A, a.B, a.P]) { o.w = o.w0; o.kin = false; } }
+  lay(a) { a.lie = 1; a.home = 0; const r = a.rest; for (const k of ['A', 'B', 'P']) { const o = a[k], t = r[k]; o.w = 0; o.kin = true; o.x = o.px = t[0]; o.y = o.py = this.ty + t[1]; o.z = o.pz = t[2]; o.vx = o.vy = o.vz = 0; } }
   at(L, t, o) { const r = L.rest; o.x = r.x + L.ox; o.y = this.ty + lerp(r.y, L.hy, t); o.z = r.z + L.oz; return o; }
   sit(L, t) { const p = L.p; this.at(L, t, p); p.px = p.x; p.py = p.y; p.pz = p.z; p.vx = p.vy = p.vz = 0; }
   gap(L, t, len) { this.at(L, t, v2); qa.slerpQuaternions(L.q0, L.q1, t); v1.set(0, L.off, 0).applyQuaternion(qa).add(v2); const f = L.from; return Math.hypot(f.x - v1.x, f.y - v1.y, f.z - v1.z) - len; }
@@ -66,11 +67,14 @@ export class Hero extends Sec {
   // inside the small steps: what lies on the table stays there until its own cord pulls it up
   grab(dt, f1) {
     const w = this.w, ty = this.ty, R = this.root, y0 = this.r0, xs = 1 - ss(.03, .62, (R.y + 74 - this.ySt) / (this.yHi - this.ySt)); R.x = lerp(y0.x, this.r1.x, f1); R.y = lerp(y0.y, this.r1.y, f1);
-    for (const a of w.arms) { const r = a.rest, f = a.cord.a, d = Math.hypot(f.x - r.P[0], f.y - ty - r.P[1], f.z - r.P[2]); if (a.ex) a.cord.len = a.spec.cord + a.ex * xs; if (this.cal) a.mx = Math.max(a.mx, d); if (a.lie >= 1) { if (d > a.cord.len && !(this.cal && a.depth)) { a.lie = 0; for (const o of [a.A, a.B, a.P]) { o.w = o.w0; o.kin = false; } } } else if (d < a.cord.len - 2) { const q = 1 - Math.exp(-dt * 7); let m = 0; for (const k of ['A', 'B', 'P']) { const o = a[k], t = r[k], dx = t[0] - o.x, dy = ty + t[1] - o.y, dz = t[2] - o.z; o.x += dx * q; o.y += dy * q; o.z += dz * q; o.vx *= 1 - q; o.vy *= 1 - q; o.vz *= 1 - q; m = Math.max(m, Math.abs(dx) + Math.abs(dy) + Math.abs(dz)); } if (m < 2) this.lay(a); } }
+    for (const a of w.arms) { const r = a.rest, f = a.cord.a, d = Math.hypot(f.x - r.P[0], f.y - ty - r.P[1], f.z - r.P[2]); if (a.ex) a.cord.len = a.spec.cord + a.ex * xs; if (this.cal) a.mx = Math.max(a.mx, d); if (a.lie >= 1) { if (d > a.cord.len && !(this.cal && a.depth)) this.loose(a); } else if (d < a.cord.len - 2) { const q = 1 - Math.exp(-dt * 7); let m = 0; for (const k of ['A', 'B', 'P']) { const o = a[k], t = r[k], dx = t[0] - o.x, dy = ty + t[1] - o.y, dz = t[2] - o.z; o.x += dx * q; o.y += dy * q; o.z += dz * q; o.vx *= 1 - q; o.vy *= 1 - q; o.vz *= 1 - q; m = Math.max(m, Math.abs(dx) + Math.abs(dy) + Math.abs(dz)); }
+        // the last stretch is led by hand, so it always lies down exactly where it was picked up
+        if (m < 46 && !a.home) { a.home = 1; for (const o of [a.A, a.B, a.P]) { o.w = 0; o.kin = true; } } if (a.home) { const A = a.A, B = a.B, x = B.x - A.x, y = B.y - A.y, z = B.z - A.z, k = .5 * (1 - a.len / Math.hypot(x, y, z)); A.x += x * k; A.y += y * k; A.z += z * k; B.x -= x * k; B.y -= y * k; B.z -= z * k; w.still = 0; }
+        if (m < 2) this.lay(a); } else if (a.home) this.loose(a); }
     for (const L of w.loads) { if (L.ex) L.cord.len = L.spec.cord + L.off + L.ex * xs; if (L.on) { if (this.cal) { L.mx = Math.max(L.mx, this.gap(L, 0, 0)); continue; } const n = this.need(L); if (n > 1) { L.restQ.slerpQuaternions(L.q0, L.q1, L.t); this.sit(L, L.t); this.free(L); continue; } L.t += (n - L.t) * (n > L.t ? 1 : 1 - Math.exp(-dt * 5)); const e = Math.exp(-dt * 3); L.ox *= e; L.oz *= e; this.sit(L, L.t); if (n < L.t - .002 || Math.abs(L.ox) > .2) w.still = 0; }
       else if (!L.goal && L.p.y < ty + L.hy + 4 && (L.q1.setFromAxisAngle(Y1, L.yaw), this.need(L) < 1)) { L.on = true; L.t = 1; L.ox = L.p.x - L.rest.x; L.oz = L.p.z - L.rest.z; L.p.w = 0; L.p.kin = true; } }
   }
-  gust(v) { if (this.k < .3) return; super.gust(v * .45); }
+  gust(v) { if (this.k < .3) { this.w.wind.on = 0; return; } super.gust(v * .45); }
   extra() { const h = this.hp, H = this.handle; H.position.set(h.x, h.y, 176); H.rotation.set(.12, -.16, h.tilt); for (const k of [-1, 1]) { v1.set(k * 77.4, -18.6, 0).multiplyScalar(.98).applyQuaternion(H.quaternion); this.cords.add(h.x + v1.x, h.y + v1.y, 176 + v1.z, this.root.x, this.root.y, 176, 0, 1.35, PAL[1]); } }
   // the shelf stands proud of the wall: seen from below it covers the small print above it
   shade() { const cut = Math.max(0, this.top - this.c.v + this.nb - this.proj(0, this.ty - 1, 327).y); if (cut === this.nc) return; this.nc = cut; this.note.style.clipPath = cut ? `inset(-1rem -1rem ${cut.toFixed(1)}px)` : ''; }

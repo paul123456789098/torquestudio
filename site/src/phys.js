@@ -80,8 +80,8 @@ export class World {
   // torsion spring of an arm back to its drawn direction, scaled by what its ends carry
   _tors(a, h) {
     if (a.lie >= 1) return; const dx = a.B.x - a.A.x, dz = a.B.z - a.A.z, l = Math.hypot(dx, dz) || 1, tx = Math.cos(a.yaw), tz = Math.sin(a.yaw), ux = -dz / l, uz = dx / l;
-    const held = c => { const b = c.b; if (b.kin) return 0; const x = b.x - c.a.x, y = b.y - c.a.y, z = b.z - c.a.z; return x * x + y * y + z * z > c.len * c.len * .96 ? 1 : 0; }, mA = .15 + held(a.ka) * a.mA, mB = .15 + held(a.kb) * a.mB;
-    const ang = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz), al = a.len * a.s, ar = a.len - al, om = ((a.B.vx - a.A.vx) * ux + (a.B.vz - a.A.vz) * uz) / l, q = a.kY * a.kY * ang - 2 * a.cY * a.kY * om, fA = -q * al * mA, fB = q * ar * mB;
+    const held = c => { const b = c.b; if (b.kin) return 0; const x = b.x - c.a.x, y = b.y - c.a.y, z = b.z - c.a.z; return x * x + y * y + z * z > c.len * c.len * .96 ? 1 : 0; }, kA = held(a.ka), kB = held(a.kb), mA = .15 + kA * a.mA, mB = .15 + kB * a.mB, cY = kA + kB ? a.cY : Math.max(a.cY, .85);
+    const ang = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz), al = a.len * a.s, ar = a.len - al, om = ((a.B.vx - a.A.vx) * ux + (a.B.vz - a.A.vz) * uz) / l, q = a.kY * a.kY * ang - 2 * cY * a.kY * om, fA = -q * al * mA, fB = q * ar * mB;
     if (h) { const A = a.A, B = a.B, i = fA * A.w * h, j = fB * B.w * h; A.vx += ux * i; A.vz += uz * i; B.vx += ux * j; B.vz += uz * j; } else { a.A.fx += ux * fA; a.A.fz += uz * fA; a.B.fx += ux * fB; a.B.fz += uz * fB; }
     if (this.lev) { const ti = Math.atan2(a.B.y - a.A.y, l), ot = (a.B.vy - a.A.vy) / a.len, g = this.lev * this.lev * ti + 2 * .45 * this.lev * ot; a.A.fy += g * al * mA; a.B.fy -= g * ar * mB; } // keeps an arm from see-sawing
   }
