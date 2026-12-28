@@ -1,0 +1,6 @@
+node_modules/
+build/
+*.npy
+*.so
+__pycache__/
+.DS_Store
