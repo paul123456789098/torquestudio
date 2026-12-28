@@ -13,6 +13,6 @@ export function news(X) {
         if (y < a1) { x = lerp(x0, x1, seg(a0, a1)); z = A.t - r; } else if (y < a2) { q = seg(a1, a2); x = lerp(x1, x2, q); z = lerp(A.t, B.t, q * q) - r; } else if (y < a3) { x = lerp(x2, x3, seg(a2, a3)); z = B.t - r; } else if (y < a4) on = false; else { x = lerp(x3, C.l - r * 2, seg(a4, a5)); z = C.t - r; } roll = (x - x0) / r; }
       this.on = on; if (ev) { extra += ev * dt; ev *= Math.exp(-dt * 1.6); if (Math.abs(ev) < .05) ev = 0; } v = lerp(v, (roll - o) / dt + ev, .5); if (Math.abs(v) < .02) v = 0; return !!ev || v !== 0;
     },
-    draw(y) { const R = F.reel('roll', { keep: 16 }); if (!R) return; const n = R.n, a = (roll + extra) / (2 * Math.PI) * n, k = ((a % n) + n) % n; R.hold(k); const f = R.at(k), s = r * K; if (f) S.drawFilm(f, { x: x - s / 2, y: z - y - s / 2, w: s, h: s }, { grain: 0, v: Math.min(Math.abs(v), 40) / (2 * Math.PI) * n / 90 }); }
+    draw(y) { const R = F.reel('roll', { keep: 17 }); if (!R) return; const n = R.n, a = (roll + extra) / (2 * Math.PI) * n, k = ((a % n) + n) % n; R.hold(k); const f = R.at(k), s = r * K; if (f) S.drawFilm(f, { x: x - s / 2, y: z - y - s / 2, w: s, h: s }, { grain: 0, v: Math.min(Math.abs(v), 40) / (2 * Math.PI) * n / 90 }); }
   };
 }

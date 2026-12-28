@@ -15,7 +15,7 @@ export function ways(X) {
       const R = F.reel('ways'), f = R && (R.hold(H.x), R.at(H.x)), w = H.x > N - 6 ? F.still('ways') : null, a = smooth(rest, .05, .30), T = L.ways.top - y, B = L.ways.bottom - y;
       for (let r = 0; r < (L.m ? 2 : 1); r++) {
         const p = plate(y, r * 2), t = L.m && r ? P.e[1] - y : T, b = L.m && !r ? P.e[1] - y : B, up = Math.max(0, p.y - t), down = Math.max(0, b - p.y - p.h); S.clip(t, b); if (f) S.drawFilm(f, p, { v: H.blur, up, down }); if (w && (a > 0 || !f)) S.drawStill(w, p, { alpha: f ? a : 1, up, down });
-        if (H.x >= N - 1) for (const q of C) { if (L.m && q.i >> 1 !== r) continue; const u = q.t.u + q.e.x * EDGE; if (Math.abs(u) < 1e-3 && !q.t.v) continue; const k = F.reel('spin_' + q.c, { keep: 16 }); if (!k) continue; const x = ((u / (2 * Math.PI) * k.n) % k.n + k.n) % k.n; k.hold(x); const g = k.at(x); if (g) S.drawFilm(g, piece(p, k.r), { plate: p, v: Math.abs(q.t.v) / (2 * Math.PI) * k.n / 64, fe: [.05, .05, .05, .05] }); }
+        if (H.x >= N - 1) for (const q of C) { if (L.m && q.i >> 1 !== r) continue; const u = q.t.u + q.e.x * EDGE; if (Math.abs(u) < 1e-3 && !q.t.v) continue; const k = F.reel('spin_' + q.c, { keep: 17 }); if (!k) continue; const x = ((u / (2 * Math.PI) * k.n) % k.n + k.n) % k.n; k.hold(x); const g = k.at(x); if (g) S.drawFilm(g, piece(p, k.r), { plate: p, v: Math.abs(q.t.v) / (2 * Math.PI) * k.n / 64, fe: [.05, .05, .05, .05] }); }
       }
     }
   };
