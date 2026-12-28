@@ -35058,13 +35058,13 @@ form{left:var(--m);width:auto;top:40rem;padding:2.4rem 2rem;grid-template-column
      * @param {number} lod - The mip level to render into.
      * @param {ShaderMaterial} material - The material.
      */
-    render(target, lod, material2) {
+    render(target, lod2, material2) {
       const boxMesh = this._boxMesh;
       const cubeCamera = this._cubeCamera;
       boxMesh.material = material2;
       cubeCamera.renderTarget = target;
-      cubeCamera.activeMipmapLevel = lod;
-      const size = target.width >> lod;
+      cubeCamera.activeMipmapLevel = lod2;
+      const size = target.width >> lod2;
       target.viewport.set(0, 0, size, size);
       cubeCamera.update(this._renderer, boxMesh);
       target.viewport.set(0, 0, target.width, target.height);
@@ -36740,8 +36740,8 @@ form{left:var(--m);width:auto;top:40rem;padding:2.4rem 2rem;grid-template-column
      * @param {number} maxLod - The last mip level of the PMREM.
      * @return {number} The roughness.
      */
-    static lodToRoughness(lod, maxLod) {
-      return maxLod > 0 ? 1 - Math.sqrt(1 - lod / maxLod) : 0;
+    static lodToRoughness(lod2, maxLod) {
+      return maxLod > 0 ? 1 - Math.sqrt(1 - lod2 / maxLod) : 0;
     }
     // private interface
     _setSize(cubeSize) {
@@ -36762,8 +36762,8 @@ form{left:var(--m);width:auto;top:40rem;padding:2.4rem 2rem;grid-template-column
       const size = this._cubeSize;
       const pmremTarget = createCubeRenderTarget(size, false, false);
       const maxLod = Math.log2(size) - LOD_MIN;
-      for (let lod = 0; lod <= maxLod; lod++) {
-        pmremTarget.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
+      for (let lod2 = 0; lod2 <= maxLod; lod2++) {
+        pmremTarget.texture.mipmaps.push({ width: size >> lod2, height: size >> lod2 });
       }
       pmremTarget.texture.name = "PMREM";
       pmremTarget.texture.isPMREMTexture = true;
@@ -36799,16 +36799,16 @@ form{left:var(--m);width:auto;top:40rem;padding:2.4rem 2rem;grid-template-column
       const integrationUniforms = this._integrationMaterial.uniforms;
       integrationUniforms.envMap.value = this._sourceTarget.texture;
       integrationUniforms.sourceLod.value = Math.log2(size / INTEGRATION_SIZE);
-      for (let lod = 0; lod <= maxLod; lod++) {
-        const roughness = _PMREMGenerator.lodToRoughness(lod, maxLod);
-        if (lod > maxLod - INTEGRATION_LEVELS) {
+      for (let lod2 = 0; lod2 <= maxLod; lod2++) {
+        const roughness = _PMREMGenerator.lodToRoughness(lod2, maxLod);
+        if (lod2 > maxLod - INTEGRATION_LEVELS) {
           integrationUniforms.roughness.value = roughness;
-          this._cubeMapGenerator.render(pmremTarget, lod, this._integrationMaterial);
+          this._cubeMapGenerator.render(pmremTarget, lod2, this._integrationMaterial);
         } else {
           const lodBias = roughness > 0 ? Math.log2(size) + 0.5 * Math.log2(6 / (GGX_SAMPLES * Math.pow(roughness, 4))) + 0.5 : 0;
           ggxUniforms.roughness.value = roughness;
           ggxUniforms.lodBias.value = lodBias;
-          this._cubeMapGenerator.render(pmremTarget, lod, this._ggxMaterial);
+          this._cubeMapGenerator.render(pmremTarget, lod2, this._ggxMaterial);
         }
       }
     }
@@ -47034,11 +47034,19 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
     if (q2.m[3]) d.COAT = 1;
     return material(GEOV, METF, { uCol: { value: V32(...q2.c) }, uEdge: { value: V32(...q2.e) }, uM: { value: new Vector4(...q2.m) }, uQ: { value: new Vector4() }, uEx: { value: 0 }, uDim: { value: 1 }, uSelf: { value: V32() }, uSelfOn: { value: 0 }, ...uni }, d, opt);
   }
-  function part(G, k, mat, lod = 0) {
-    const g = G[k][lod], m = share(mat, { uQ: { value: g.userData.q } });
+  function part(G, k, mat, lod2 = 0) {
+    const g = G[k][lod2], m = share(mat, { uQ: { value: g.userData.q } });
     const o = new Mesh(g, m);
     o.frustumCulled = false;
+    if (!lod2) LODS.push([o, G[k][0], G[k][1]]);
     return o;
+  }
+  var LODS = [];
+  var lodNow = 0;
+  function lod(k) {
+    if (k === lodNow) return;
+    lodNow = k;
+    for (const q2 of LODS) q2[0].geometry = q2[1 + k];
   }
   function sweep(prof, x) {
     const n = prof.length, p = new Float32Array(n * 6), u = new Float32Array(n * 4), ix = [];
@@ -47094,14 +47102,14 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
       m.fragmentShader = m.fragmentShader.replace(METF, HEAT);
       Object.assign(m.uniforms, { uHeat: heat, uPick: { value: 0 }, uMute: { value: 0 }, uRing: { value: V32(0.1, 0.166, 1) } });
     }
-    const mm = metal("al", { LOW: 1, HDR: 1, MIRROR: 1 }, { uLit: lit }, { side: BackSide }), rm = part(G, "rim", mm, 1);
+    const mm = metal("al", { LOW: 1, HDR: 1, MIRROR: 1 }, { uLit: lit }, { side: BackSide }), rm = part(G, "rim", mm, 2);
     const hm = new Group();
     hm.position.copy(hub2.position);
     hm.add(rm);
     mr.add(hm);
     const rims = [], gap = metal("al", { LAMPS: 1 }, { uLit: lit, uDim: { value: 0.34 } }), plug = new CircleGeometry(0.236, 72).rotateY(Math.PI / 2);
     for (const [w, d] of [[0, 1], [1, -1], [1, 1], [2, -1]]) {
-      const o = part(G, "rim", gap, 1);
+      const o = part(G, "rim", gap, 2);
       o.position.set((w - 1) * PITCH, 0, AX);
       o.rotation.z = d < 0 ? Math.PI : 0;
       (w < 2 ? rest : fg).add(o);
@@ -47127,7 +47135,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
       const p = part(G, "plate", red);
       p.position.set(s * PITCH / 2, 0, 0);
       rest.add(p);
-      const q2 = part(G, "plate", redm, 1);
+      const q2 = part(G, "plate", redm, 2);
       q2.position.copy(p.position);
       restM.add(q2);
     }
@@ -47188,7 +47196,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
         l.frustumCulled = false;
         s.add(l);
       }
-      const hq = part(G, "lamp", metal("blk", { SELF: 1, LOW: 1, HDR: 1, MIRROR: 1 }, { uLit: lit }, { side: BackSide }), 1);
+      const hq = part(G, "lamp", metal("blk", { SELF: 1, LOW: 1, HDR: 1, MIRROR: 1 }, { uLit: lit }, { side: BackSide }), 2);
       hq.position.copy(pos);
       hq.rotation.x = LAMP.tilt;
       hq.material.uniforms.uSelf = h.material.uniforms.uSelf;
@@ -47487,6 +47495,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
       }
     }
     render(moving, keep, fast = true) {
+      lod(moving && fast ? 1 : 0);
       if (moving) {
         this.frame([0, 0], keep && !this.dirtyAll, fast ? this.ms : Math.max(this.ms, 0.85));
         this.live.run(this.R, null);
@@ -49905,7 +49914,10 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
         await R.compileAsync(S[k], c);
         const t = R.getRenderTarget();
         R.setRenderTarget(T3[k]);
-        R.render(S[k], c);
+        for (const l of [1, 0]) {
+          lod(l);
+          R.render(S[k], c);
+        }
         R.setRenderTarget(t);
         o.forEach((m) => m.visible = false);
       }

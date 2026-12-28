@@ -6,7 +6,9 @@ function rect(loc,size,W,col,tgt){const c=V3(...loc),d=V3(...tgt).sub(c).normali
 export const RIG=()=>[rect([.10,-.62,1.95],[2.3,.16],70,WH,[0,-.05,.45]),rect([-2.4,-1.2,1.0],[.22,1.9],30,WH,[-.2,0,.4]),rect([2.9,-1.5,1.25],[1.3,1.5],85,WH,[.62,0,.40]),rect([-1.9,2.1,2.3],[1.6,.3],26,WH,[0,0,.6]),rect([0,2.35,.07],[5.2,.12],46,RED,[0,3,1]),rect([0,2.3,3.3],[4.2,.2],34,RED,[0,3,1.2])];
 export const METALS={al:{c:[.30,.30,.315],e:[.86,.86,.87],m:[.33,.16,.35,0]},red:{c:[.62,.010,.012],e:[.95,.30,.26],m:[.27,.16,.35,.35]},st:{c:[.56,.54,.51],e:[.946,.914,.866],m:[.27,.16,.35,0]},ti:{c:[.34,.31,.28],e:[.594,.546,.498],m:[.32,.16,.35,0]},blk:{c:[.030,.030,.032],e:[.22,.22,.23],m:[.46,.16,.35,0]},cb:{c:[.030,.030,.032],e:[.20,.20,.21],m:[.42,.12,.35,0]}};
 export function metal(k,def={},uni={},opt={}){const q=METALS[k],d={...def};if(q.m[3])d.COAT=1;return material(GEOV,METF,{uCol:{value:V3(...q.c)},uEdge:{value:V3(...q.e)},uM:{value:new THREE.Vector4(...q.m)},uQ:{value:new THREE.Vector4()},uEx:{value:0},uDim:{value:1},uSelf:{value:V3()},uSelfOn:{value:0},...uni},d,opt)}
-export function part(G,k,mat,lod=0){const g=G[k][lod],m=share(mat,{uQ:{value:g.userData.q}});const o=new THREE.Mesh(g,m);o.frustumCulled=false;return o}
+export function part(G,k,mat,lod=0){const g=G[k][lod],m=share(mat,{uQ:{value:g.userData.q}});const o=new THREE.Mesh(g,m);o.frustumCulled=false;if(!lod)LODS.push([o,G[k][0],G[k][1]]);return o}
+// a picture on the move is drawn with the lighter meshes, a still one with the full ones
+const LODS=[];let lodNow=0;export function lod(k){if(k===lodNow)return;lodNow=k;for(const q of LODS)q[0].geometry=q[1+k]}
 // profile strip pulled along x with uv for the baked light
 function sweep(prof,x){const n=prof.length,p=new Float32Array(n*6),u=new Float32Array(n*4),ix=[];for(let s=0;s<2;s++)for(let i=0;i<n;i++){const q=s*n+i;p.set([s?x:-x,prof[i][0],prof[i][1]],q*3);u.set([s,1-i/(n-1)],q*2)}for(let i=0;i<n-1;i++)ix.push(i,i+n,i+n+1,i,i+n+1,i+1);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(ix);g.boundingSphere=new THREE.Sphere(V3(),1e9);return g}
@@ -25,13 +27,13 @@ export function pit(A){
   const hub=new THREE.Group();hub.position.set(PITCH,0,AX);fg.add(hub);const P={};
   for(const[k,m]of[['rim','al'],['nut','red'],['axle','st'],['disc','cb'],['bell','ti'],['bobbins','st'],['caliper','red']]){P[k]=part(G,k,metal(k==='rim'?'al':m,{LAMPS:1},{uLit:lit}));hub.add(P[k])}
   const heat={value:0};{const m=P.disc.material;m.fragmentShader=m.fragmentShader.replace(METF,HEAT);Object.assign(m.uniforms,{uHeat:heat,uPick:{value:0},uMute:{value:0},uRing:{value:V3(.100,.166,1)}})}
-  const mm=metal('al',{LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),rm=part(G,'rim',mm,1);const hm=new THREE.Group();hm.position.copy(hub.position);hm.add(rm);mr.add(hm);
+  const mm=metal('al',{LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),rm=part(G,'rim',mm,2);const hm=new THREE.Group();hm.position.copy(hub.position);hm.add(rm);mr.add(hm);
   // --- rims on the sides that look at each other, and a full hub on the far left for the last scene
-  const rims=[],gap=metal('al',{LAMPS:1},{uLit:lit,uDim:{value:.34}}),plug=new THREE.CircleGeometry(.236,72).rotateY(Math.PI/2);for(const[w,d]of[[0,1],[1,-1],[1,1],[2,-1]]){const o=part(G,'rim',gap,1);o.position.set((w-1)*PITCH,0,AX);o.rotation.z=d<0?Math.PI:0;(w<2?rest:fg).add(o);rims.push(o)}
+  const rims=[],gap=metal('al',{LAMPS:1},{uLit:lit,uDim:{value:.34}}),plug=new THREE.CircleGeometry(.236,72).rotateY(Math.PI/2);for(const[w,d]of[[0,1],[1,-1],[1,1],[2,-1]]){const o=part(G,'rim',gap,2);o.position.set((w-1)*PITCH,0,AX);o.rotation.z=d<0?Math.PI:0;(w<2?rest:fg).add(o);rims.push(o)}
   const plugs=[0,1,2].map(i=>{const o=new THREE.Mesh(plug,A.dark);o.position.set((i-1)*PITCH-(i===2?.068:0),0,AX);o.frustumCulled=false;(i<2?rest:fg).add(o);return o});
   const hubL=[['rim','al'],['nut','red']].map(([k,m])=>{const o=part(G,k,metal(m,{LAMPS:1},{uLit:lit}));o.position.set(-PITCH,0,AX);o.rotation.z=Math.PI;o.visible=false;rest.add(o);return o});
   // --- stands, shaft, rails
-  const red=metal('red',{LAMPS:1},{uLit:lit}),redm=metal('red',{LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide});for(const s of[-1,1]){const p=part(G,'plate',red);p.position.set(s*PITCH/2,0,0);rest.add(p);const q=part(G,'plate',redm,1);q.position.copy(p.position);restM.add(q)}
+  const red=metal('red',{LAMPS:1},{uLit:lit}),redm=metal('red',{LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide});for(const s of[-1,1]){const p=part(G,'plate',red);p.position.set(s*PITCH/2,0,0);rest.add(p);const q=part(G,'plate',redm,2);q.position.copy(p.position);restM.add(q)}
   const cyl=(r,x0,x1,y,z,seg=48)=>{const g=new THREE.CylinderGeometry(r,r,x1-x0,seg,1,true).rotateZ(Math.PI/2);const n=g.attributes.position.count,a=new Float32Array(n*4).fill(0);for(let i=0;i<n;i++){a[i*4]=g.attributes.position.getX(i);a[i*4+1]=g.attributes.position.getY(i);a[i*4+2]=g.attributes.position.getZ(i);a[i*4+3]=32}
     const nn=new Float32Array(n*2);for(let i=0;i<n;i++){const x=g.attributes.normal.getX(i),yy=g.attributes.normal.getY(i),z=g.attributes.normal.getZ(i),l=Math.abs(x)+Math.abs(yy)+Math.abs(z);let a=x/l,b=yy/l;if(z<0){const p=(1-Math.abs(b))*(a>=0?1:-1),q=(1-Math.abs(a))*(b>=0?1:-1);a=p;b=q}nn[i*2]=a*1023;nn[i*2+1]=b*1023}
     const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.BufferAttribute(a,4));h.setAttribute('normal',new THREE.BufferAttribute(nn,2));h.setAttribute('ao',new THREE.BufferAttribute(new Uint8Array(n*4).fill(56),4));h.setIndex(g.index);h.boundingSphere=new THREE.Sphere(V3(),1e9);h.userData={q:V4(0,0,0,1)};return[h,V3((x0+x1)/2,y,z)]};
@@ -42,7 +44,7 @@ export function pit(A){
   const disc=new THREE.CircleGeometry(.1165,96).rotateX(Math.PI/2),lamps=[];disc.boundingSphere=new THREE.Sphere(V3(),1e9);
   for(let j=0;j<5;j++){const pos=V3((j-2)*LAMP.x,LAMP.y,LAMP.z),on={value:1},h=part(G,'lamp',metal('blk',{SELF:1},{uLit:lit}));h.position.copy(pos);h.rotation.x=LAMP.tilt;bg.add(h);h.material.uniforms.uSelf.value.copy(U.uLamp.value[j]);
     for(const[s,d]of[[bg,{}],[mr,{HDR:1,MIRROR:1}]]){const l=new THREE.Mesh(disc,material(LEDV,LEDF,{uOn:on},d,{side:THREE.DoubleSide}));l.position.set(0,.0065,0).applyAxisAngle(V3(1,0,0),LAMP.tilt).add(pos);l.rotation.x=LAMP.tilt;l.frustumCulled=false;s.add(l)}
-    const hq=part(G,'lamp',metal('blk',{SELF:1,LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),1);hq.position.copy(pos);hq.rotation.x=LAMP.tilt;hq.material.uniforms.uSelf=h.material.uniforms.uSelf;hq.material.uniforms.uSelfOn=h.material.uniforms.uSelfOn;mr.add(hq);lamps.push({on,self:h.material.uniforms.uSelfOn})}
+    const hq=part(G,'lamp',metal('blk',{SELF:1,LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),2);hq.position.copy(pos);hq.rotation.x=LAMP.tilt;hq.material.uniforms.uSelf=h.material.uniforms.uSelf;hq.material.uniforms.uSelfOn=h.material.uniforms.uSelfOn;mr.add(hq);lamps.push({on,self:h.material.uniforms.uSelfOn})}
   const fz={value:new THREE.Vector2(90,91)};
   // --- floor and scenery
   const fg0=new THREE.PlaneGeometry(16,8.4,170,84).translate(2,-1.4,0);fg0.boundingSphere=new THREE.Sphere(V3(),1e9);

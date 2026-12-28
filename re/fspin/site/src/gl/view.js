@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import {rt,Pass} from './prep.js'; import {U} from './mat.js';
+import * as THREE from 'three'; import {rt,Pass} from './prep.js'; import {U} from './mat.js'; import {lod} from './pit.js';
 /* Two layers: scenery without samples, objects with four samples inside their own box; one pass puts them on the page.
    A moving page draws one frame per tick, a still page gathers 20 shifted frames and stops. */
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
@@ -21,7 +21,7 @@ export class View{
     if(!keep){R.setClearColor(0,1);this.bg.scissorTest=false;this.bg.viewport.set(0,0,this.w,this.h);R.setRenderTarget(this.bg);R.clear()}
     R.setClearColor(0,0);if(B.z>B.x){this.fg.viewport.set(0,0,this.w,this.h);this.fg.scissor.set(B.x,B.y,B.z-B.x,B.w-B.y);this.fg.scissorTest=true;R.setRenderTarget(this.fg);R.clear()}
     for(const s of v)s.draw(cx);this.clip=null;const g=this.u.gl.value,c=this.u.gc.value;for(let i=0;i<8;i++){const q=cx.glow[i];q?(g[i].set(q[0]*this.pr,this.h-q[1]*this.pr,q[2]*this.pr,q[3]),q[4]&&c[i].set(...q[4])):g[i].set(0,0,1,0)}}
-  render(moving,keep,fast=true){if(moving){this.frame([0,0],keep&&!this.dirtyAll,fast?this.ms:Math.max(this.ms,.85));this.live.run(this.R,null);this.still=0;this.dirtyAll=false;return true}
+  render(moving,keep,fast=true){lod(moving&&fast?1:0);if(moving){this.frame([0,0],keep&&!this.dirtyAll,fast?this.ms:Math.max(this.ms,.85));this.live.run(this.R,null);this.still=0;this.dirtyAll=false;return true}
     if(this.still>=this.N)return false;const k=this.still++;this.frame(k?[hal(k,2)-.5,hal(k,3)-.5]:[0,0],false);this.add.u.k.value=1/(k+1);this.add.run(this.R,this.ac);this.show.run(this.R,null);return true}
 }
 // screen box of a set of world boxes, css pixels
