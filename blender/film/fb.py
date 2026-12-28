@@ -103,7 +103,7 @@ def setup(w,h,spp=64,gpu=False,bounces=10,denoise=True,blur=None,thresh=.01):
     c.caustics_reflective=True; c.caustics_refractive=True; c.blur_glossy=.6; c.sample_clamp_indirect=8.; c.sample_clamp_direct=0.
     try: c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.denoising_quality='HIGH'
     except Exception as e: print(e)
-    r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.film_transparent=False; r.use_persistent_data=True; c.pixel_filter_type='BLACKMAN_HARRIS'; c.filter_width=1.5
+    r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.film_transparent=bool(sc.get('alpha',0)); r.use_persistent_data=True; c.pixel_filter_type='BLACKMAN_HARRIS'; c.filter_width=1.5
     if blur: r.use_motion_blur=True; r.motion_blur_shutter=blur; r.motion_blur_position='CENTER'
     if gpu: sys.path.append(os.path.expanduser('~/claude-blend/assets')); import cgpu; cgpu.enable(spp)
     return sc
@@ -171,7 +171,7 @@ def pack(src,dst,vector=True):
         for c,n in enumerate(sp.channelnames): 
             q=n if '.' in n else (sp.getattribute('oiio:subimagename') or sp.getattribute('name') or '')+'.'+n; P[q.replace('ViewLayer.','')]=x[...,c]
         i+=1
-    f.close(); pic=np.stack([P['Combined.'+k] for k in 'RGB'],2); h,w=pic.shape[:2]; sp=oi.ImageSpec(w,h,3,oi.HALF); sp.attribute('compression','dwaa:60'); o=oi.ImageOutput.create(dst+'.t.exr'); o.open(dst+'.t.exr',sp); o.write_image(np.ascontiguousarray(pic.astype(np.float32))); o.close()
+    f.close(); A_='Combined.A' in P and P['Combined.A'].min()<.999; pic=np.stack([P['Combined.'+k] for k in ('RGBA' if A_ else 'RGB')],2); h,w=pic.shape[:2]; sp=oi.ImageSpec(w,h,pic.shape[2],oi.HALF); sp.attribute('compression','dwaa:60'); o=oi.ImageOutput.create(dst+'.t.exr'); o.open(dst+'.t.exr',sp); o.write_image(np.ascontiguousarray(pic.astype(np.float32))); o.close()
     if vector:
         V=np.stack([-P['Vector.Z'],P['Vector.W'],-P['Vector.X'],P['Vector.Y']],2); H,W=h//4*4,w//4*4; q=V[:H,:W].reshape(H//4,4,W//4,4,4); m=np.hypot(q[...,0],q[...,1]).transpose(0,2,1,3).reshape(H//4,W//4,16); k=m.argmax(2); z=q.transpose(0,2,1,3,4).reshape(H//4,W//4,16,4); z=np.take_along_axis(z,k[...,None,None],2)[:,:,0]; np.savez_compressed(dst[:-4]+'.npz',v=np.clip(np.round(z*64),-32767,32767).astype(np.int16))
     os.replace(dst+'.t.exr',dst); os.remove(src)
