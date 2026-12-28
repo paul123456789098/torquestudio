@@ -4,7 +4,7 @@ async def m():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']); c=await b.new_context(viewport={'width':1512,'height':827},device_scale_factor=1); pg=await c.new_page()
         pg.on('console',lambda m:print('C',m.type,m.text[:400]) if 'GPU stall' not in m.text and 'GL Driver' not in m.text else None); pg.on('pageerror',lambda e:print('ERR',str(e)[:900]))
-        await pg.goto('http://localhost:8011/site/index.html?ds=.22&gw=256')
+        await pg.goto('http://localhost:8011/site/index.html?ds=.22')
         await pg.wait_for_function("document.documentElement.classList.contains('gl')",timeout=120000); print('gl on')
         L=lambda:pg.evaluate('__live()'); w=pg.wait_for_timeout
         await w(9000); s=await L(); print('intro pose',[round(x) for x in s['ST']['p']['c']],'raf',s['raf'],'acc',s['acc'],'maps',len(s['maps']),'tx',len(s['tx']))

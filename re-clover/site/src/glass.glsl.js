@@ -3,7 +3,7 @@ export const GLASS=`
 precision highp float;precision highp int;precision highp sampler2D;
 uniform sampler2D uLA,uLB,uLC,uEnv;
 uniform vec4 uShape;            // thickness, dome, chamfer top, chamfer bottom (R units)
-uniform vec4 uIc[5];uniform vec4 uIq[5];uniform int uNI;  // xyz+scale, quaternion ; 0..3 leaves, 4 stem
+uniform vec4 uIc[5];uniform vec4 uIq[5];uniform int uNI;uniform int uMask;  // xyz+scale, quaternion ; 0..3 leaves, 4 stem
 uniform vec3 uSig;              // absorption per px
 const vec4 LB=vec4(-.04,1.08,-.62,.62);
 const float K1=.010,K2=.012;
@@ -37,7 +37,7 @@ float hitIn(int i,vec3 ro,vec3 rd,out vec3 n,out vec3 lp){
   float sc=uIc[i].w;vec3 o=qi(uIq[i],ro-uIc[i].xyz)/sc,d=qi(uIq[i],rd);float s=.0012,h=0.,ph=0.,ps=0.;
   for(int k=0;k<40;k++){h=-sdI(i,o+d*s);if(h<.0003){if(h<0.&&ph>0.)s=mix(ps,s,ph/(ph-h));break;}ph=h;ps=s;s+=h*1.02+.0002;}
   lp=o+d*s;vec4 g=gdI(i,lp);n=qr(uIq[i],normalize(g.yzw));return s*sc;}
-float hitAll(vec3 ro,vec3 rd,int skip,out int id,out vec3 n,inout float md){float b=-1.;id=-1;for(int i=0;i<uNI;i++){if(i==skip)continue;vec3 m;float t=hitOut(i,ro,rd,m,md);if(t>=0.&&(b<0.||t<b)){b=t;id=i;n=m;}}return b;}
+float hitAll(vec3 ro,vec3 rd,int skip,out int id,out vec3 n,inout float md){float b=-1.;id=-1;for(int i=0;i<uNI;i++){if(i==skip||((uMask>>i)&1)==0)continue;vec3 m;float t=hitOut(i,ro,rd,m,md);if(t>=0.&&(b<0.||t<b)){b=t;id=i;n=m;}}return b;}
 float fres(float ci,float e1,float e2){ci=clamp(ci,.0005,1.);float s2=(e1*e1)/(e2*e2)*(1.-ci*ci);if(s2>=1.)return 1.;float ct=sqrt(1.-s2);float a=(e1*ci-e2*ct)/(e1*ci+e2*ct),b=(e1*ct-e2*ci)/(e1*ct+e2*ci);return .5*(a*a+b*b);}
 uniform float uFz; // receiving plane height (px)
 uniform vec4 uEnvR; // rotation cos,sin ; gain ; max lod

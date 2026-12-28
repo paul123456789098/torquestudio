@@ -12,3 +12,9 @@ How it works
 - Light: a photon grid is traced through the same glass every frame and drawn as a mesh; brightness is the ratio of areas. The same photons are re-aimed by a transport map (Poisson solve in a worker, advection on the GPU) to write numbers and the visitor's name.
 - Stone: height field lapped down by a cutting plane; the face is a solid agate texture grown around the clover's distance field.
 - Text: every `.k` element is measured in the DOM and printed into page tiles, the DOM copy stays selectable and accessible.
+
+Notes
+- The agate colour is a small 2D table (`bake/agate_lut2.py`): columns run with the distance from the clover, rows drift slowly around the stone, so bands fade and sharpen like in a real slice.
+- The traced logo is smoothed along its contour (`tools/logo_smooth.py`), corners are kept.
+- Moving frames can be drawn smaller on a machine that cannot keep up; the resting picture is always full size and averaged over 24 frames.
+- `python3 tools/build.py --release OUT.html` makes the finished file, `tools/final.py` opens it from disk and goes through the page.

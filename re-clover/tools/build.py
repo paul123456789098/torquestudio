@@ -1,9 +1,9 @@
 import re,base64,subprocess,sys,os
 S='/home/claude/w/site/'; rel='--release' in sys.argv
-r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8']+(['--minify'] if rel else []),capture_output=True,text=True); 
+r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8']+['--define:__DEV__='+('true' if '--dev' in sys.argv or not rel else 'false')]+(['--minify'] if rel else []),capture_output=True,text=True); 
 if r.returncode: print(r.stderr[:3000]); sys.exit(1)
 js=r.stdout; css=open(S+'style.css').read(); font=base64.b64encode(open(S+'fonts/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2','rb').read()).decode()
-css=css.replace('/*FONT*/','data:font/woff2;base64,'+font); old=open('/home/claude/w/old/body.html').read(); logo=re.search(r'<symbol id="lg".*?</symbol>',old,re.S).group(0)
+css=css.replace('/*FONT*/','data:font/woff2;base64,'+font); logo=open(S+'logo.svgpart').read()
 h=open(S+'page.html').read().replace('/*HERO*/','data:image/webp;base64,'+base64.b64encode(open(S+'hero.webp','rb').read()).decode()).replace('/*CSS*/',css).replace('<!--LOGO-->',logo)
 if rel:
     used=sorted(f for f in os.listdir('/home/claude/w/pk') if f.endswith(('.bin','.avif','.webp'))); parts=[]

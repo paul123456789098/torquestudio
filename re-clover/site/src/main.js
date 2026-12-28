@@ -1,8 +1,8 @@
 import {makeGL} from './gl.js';import * as S from './shaders.js';import {makeInk} from './ink.js';import {makeLight} from './light.js';import {rodLut,ROD} from './rod.js';import {BLOCK,BSHADOW} from './block.js';import {bin,img,plane16} from './assets.js';import {OUTL} from './outline.js';
 import {qm,qa,qc,rot,slerp,mix,mix3,clamp,lin,ss,s5,eo,D} from './math.js';import {build} from './dom.js';
-const Q=new URLSearchParams(location.search),PERF=Q.has('perf'),TEST=Q.has('test')||PERF;const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const root=document.documentElement;
+const Q=new URLSearchParams(__DEV__?location.search:'');const PERF=__DEV__&&Q.has('perf'),TEST=__DEV__&&(Q.has('test')||Q.has('perf')||Q.has('grid')),DS=__DEV__&&Q.has('ds')?+Q.get('ds'):0,RUNQ=__DEV__&&Q.has('run');const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const root=document.documentElement;
 build();
-const small=()=>innerWidth<=820;
+const small=()=>innerWidth<=1000;
 // ---------------------------------------------------------------- scroll: native position, one smoothing
 let tgt=scrollY,cur=scrollY,wheel=false,glide=null,kick=()=>{};const maxS=()=>root.scrollHeight-innerHeight;
 function setS(v){scrollTo({left:0,top:v,behavior:'instant'})}
@@ -17,15 +17,15 @@ addEventListener('scroll',()=>{header(scrollY);if(!wheel&&!glide){tgt=cur=scroll
 const cv=$('#gl');let K=null;try{K=small()?null:makeGL(cv)}catch(e){}
 if(K)start(K).catch(e=>{root.classList.remove('gl');root.classList.add('flat');throw e});else root.classList.add('flat');
 async function start(K){const gl=K.gl;
-  const P={};const mk=(n,f,v)=>P[n]=K.prog(f,v);mk('pho',S.PHOTON);mk('spl',S.SPLAT_F,S.SPLAT_V);mk('blu',S.BLUR);mk('bl4',S.BLUR.replace(/vec3/g,'vec4').replace(/\.rgb/g,'').replace('vec4(c,1.)','c'));mk('sha',S.SHADOW_F,S.SHADOW_V);mk('hsh',S.HSHADOW);mk('gro',S.GROUND);mk('sto',S.STONE);mk('vie',S.VIEW);mk('pre',S.PRESENT);mk('cop',S.COPY);mk('dwn',S.DOWN);
+  const P={};const mk=(n,f,v)=>P[n]=K.prog(f,v);mk('pho',S.PHOTON);mk('spl',S.SPLAT_F,S.SPLAT_V);mk('blu',S.BLUR);mk('bl4',S.BLUR.replace(/vec3/g,'vec4').replace(/\.rgb/g,'').replace('vec4(c,1.)','c'));mk('sha',S.SHADOW_F,S.SHADOW_V);mk('hsh',S.HSHADOW);mk('gro',S.GROUND);mk('sto',S.STONE);mk('vie',S.VIEW);mk('pre',S.PRESENT);mk('prl',S.PRESENTL);mk('cop',S.COPY);mk('dwn',S.DOWN);
   mk('rel',S.RELIEF);mk('rod',ROD);mk('blk',BLOCK);mk('bsh',BSHADOW);
   const light=makeLight(K),ink=makeInk(K);
   // ---- geometry of the page
-  let VW=0,VH=0,DP=1,u=1,v=1,an={},sec={},R={};const GW=Q.has('gw')?+Q.get('gw'):768,GH=Math.round(GW*.45),NW=Math.round(GW*2/3),NH=Math.round(NW*.45),CS=Q.has('ds')?.4:1.5,SS=Q.has('ds')?.25:1;let gr,fr,ac,sh,sb,s2,ca,cb,g1,g2;
-  function rts(){for(const r of [gr,fr,ac,sh,sb,s2,ca,cb,g1,g2])r&&r.free();const w=Math.round(VW*DP),h=Math.round(VH*DP);cv.width=w;cv.height=h;gr=K.rt(w,h);fr=K.rt(w,h);ac=K.rt(w,h);sh=K.rt(Math.round(VW*SS),Math.round(VH*SS),'RGBA8','RGBA','UNSIGNED_BYTE');s2=K.rt(Math.round(sh.w*.5),Math.round(sh.h*.5),'RGBA8','RGBA','UNSIGNED_BYTE');sb=K.rt(s2.w,s2.h,'RGBA8','RGBA','UNSIGNED_BYTE');ca=K.rt(Math.round(VW*CS),Math.round(VH*CS));cb=K.rt(Math.round(VW*CS),Math.round(VH*CS));g1=K.rt(Math.round(VW*CS/6),Math.round(VH*CS/6));g2=K.rt(g1.w,g1.h)}
-  function measure(){VW=root.clientWidth;VH=innerHeight;u=VW/1512;v=Math.min(u,VH/827);an={};sec={};const y0=scrollY;for(const e of $$('[data-a]')){const r=e.getBoundingClientRect();an[e.dataset.a]={x:r.left+r.width/2-VW/2,y:r.top+r.height/2+y0,w:r.width,h:r.height}}for(const e of $$('main>section,#ft')){const r=e.getBoundingClientRect();sec[e.id]={t:r.top+y0,h:r.height}}
+  let VW=0,VH=0,DP=1,u=1,v=1,CAM=2400,an={},sec={},R={};const GW=DS?256:768,GH=Math.round(GW*.45),NW=Math.round(GW*2/3),NH=Math.round(NW*.45),LW=Math.round(GW*.46),LH=Math.round(LW*.45),CS=DS?.4:1.5,SS=DS?.25:1;let gr,fr,ac,sh,sb,s2,ca,cb,g1,g2,lo=null,lv=0,IQ=1;const LV=[1,.72,.52];
+  function rts(){for(const r of [gr,fr,ac,sh,sb,s2,ca,cb,g1,g2])r&&r.free();const w=Math.round(VW*DP),h=Math.round(VH*DP);cv.width=w;cv.height=h;if(lo){lo.gr.free();lo.fr.free();lo=null}gr=K.rt(w,h);fr=K.rt(w,h);ac=K.rt(w,h);sh=K.rt(Math.round(VW*SS),Math.round(VH*SS),'RGBA8','RGBA','UNSIGNED_BYTE');s2=K.rt(Math.round(sh.w*.5),Math.round(sh.h*.5),'RGBA8','RGBA','UNSIGNED_BYTE');sb=K.rt(s2.w,s2.h,'RGBA8','RGBA','UNSIGNED_BYTE');ca=K.rt(Math.round(VW*CS),Math.round(VH*CS));cb=K.rt(Math.round(VW*CS),Math.round(VH*CS));g1=K.rt(Math.round(VW*CS/6),Math.round(VH*CS/6));g2=K.rt(g1.w,g1.h)}
+  function measure(){VW=root.clientWidth;VH=innerHeight;u=VW/1512;v=Math.min(u,VH/827);CAM=2400*u;an={};sec={};const y0=scrollY;for(const e of $$('[data-a]')){const r=e.getBoundingClientRect();an[e.dataset.a]={x:r.left+r.width/2-VW/2,y:r.top+r.height/2+y0,w:r.width,h:r.height}}for(const e of $$('main>section,#ft')){const r=e.getBoundingClientRect();sec[e.id]={t:r.top+y0,h:r.height}}
     {const r=$('.man').getBoundingClientRect();an.man={t:r.top+y0,b:r.bottom+y0}}const l=$('#sl').getBoundingClientRect();R.rows={t:l.top+y0,h:l.height,n:$('#sl').children.length,x:l.left-VW/2};ink.collect(VW,DP)}
-  function resize(){DP=Math.min(Math.max(devicePixelRatio||1,1),2)*(Q.has('ds')?+Q.get('ds'):1);measure();rts()}
+  function resize(){DP=Math.min(Math.max(devicePixelRatio||1,1),2)*(DS||1);measure();rts()}
   // ---- textures
   const TX={};
   async function leaf(){const [d,uu,vc]=await Promise.all([bin('leaf_d.bin'),bin('leaf_u.bin'),bin('leaf_v.bin')]);const W=512,H=567;const a=plane16(d,W,H,-.62,.62),b=plane16(uu,W,H,0,1);const A=new Float32Array(W*H*4),B=new Float32Array(W*H*2),px=1.12/W,py=1.24/H;
@@ -34,12 +34,12 @@ async function start(K){const gl=K.gl;
     // start points of the photons: uniform grid -> clover
     const N=512,g=new Float32Array(N*N);const smp=(X,Y)=>{const fx=(X+.04)/1.12*W-.5,fy=(Y+.62)/1.24*H-.5;if(fx<0||fy<0||fx>=W-1||fy>=H-1)return .3;const i=fy|0,j=fx|0,p=fy-i,q=fx-j,o=i*W+j;return (a[o]*(1-q)+a[o+1]*q)*(1-p)+(a[o+W]*(1-q)+a[o+W+1]*q)*p};
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=((x+.5)/N*2-1)*1.12/1.035,Y=((y+.5)/N*2-1)*1.12/1.035,ax=Math.abs(X),ay=Math.abs(Y);g[y*N+x]=clamp(.5-smp((ax+ay)*Math.SQRT1_2,(ax-ay)*Math.SQRT1_2)*N/2.24)}
-    const h=light.blur(g,N,N,.9);for(let i=0;i<h.length;i++)h[i]=.015+.985*h[i];TX.S=K.rt(GW,GH,'RGBA32F','RGBA','FLOAT',{near:1});TX.S0=K.rt(NW,NH,'RGBA32F','RGBA','FLOAT',{near:1});await light.map(h,N,N,[TX.S,TX.S0],[-.5,-.5,2.24,2.24],72)}
+    const h=light.blur(g,N,N,.9);for(let i=0;i<h.length;i++)h[i]=.015+.985*h[i];TX.S=K.rt(GW,GH,'RGBA32F','RGBA','FLOAT',{near:1});TX.S0=K.rt(NW,NH,'RGBA32F','RGBA','FLOAT',{near:1});TX.S1=K.rt(LW,LH,'RGBA32F','RGBA','FLOAT',{near:1});await light.map(h,N,N,[TX.S,TX.S0,TX.S1],[-.5,-.5,2.24,2.24],72)}
   async function env(){const b=await bin('env.bin');const W=1024,H=512,n=W*H,f=new Float32Array(n*4);for(let c=0;c<3;c++){const q=plane16(b,W,H,0,1,c);for(let i=0;i<n;i++)f[i*4+c]=(Math.pow(2,q[i]*13.5)-1)/24}for(let i=0;i<n;i++)f[i*4+3]=1;TX.env=K.tex(W,H,'RGBA16F','RGBA','FLOAT',f,{levels:8,repS:1});K.mip(TX.env)}
   const up=(b,ifmt,lv=5)=>{const t=K.tex(b.width,b.height,ifmt,'RGBA','UNSIGNED_BYTE',b,{levels:lv});K.mip(t);b.close&&b.close();return t};
   async function stone(){const [a,n,m,z]=await Promise.all([img('st_a.avif'),img('st_n.avif'),img('st_m.webp'),bin('st_z.bin')]);const W=1024,q=plane16(z,W,W,0,1);const c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,W,W);const md=x.getImageData(0,0,W,W).data,f=new Float32Array(W*W*4);for(let i=0;i<W*W;i++){f[i*4]=q[i];f[i*4+1]=md[i*4]/255}
-    const t=K.tex(W,W,'RGBA16F','RGBA','FLOAT',f,{levels:5});K.mip(t);TX.stone={a:up(a,'SRGB8_ALPHA8'),n:up(n,'RGBA8'),h:t,hr:[-.40,1.06],w:2.4,top:.60,gz:-.34,px:1536};const ab=new Uint16Array((await bin('agate.bin')).buffer);TX.ag=K.tex(2048,1,'RGBA16F','RGBA','HALF_FLOAT',ab)}
-  async function relief(k,w,top){try{const [a,n,h]=await Promise.all([img('r_'+k+'_a.avif'),img('r_'+k+'_n.avif'),img('r_'+k+'_h.avif')]);const px=a.width;TX[k]={a:up(a,'SRGB8_ALPHA8'),n:up(n,'RGBA8'),h:up(h,'RGBA8'),hr:[0,top],w,top:top+.004,gz:0,px}}catch(e){if(TEST)console.log('no relief',k)}}
+    const t=K.tex(W,W,'RGBA16F','RGBA','FLOAT',f,{levels:9});K.mip(t);TX.stone={a:up(a,'SRGB8_ALPHA8'),n:up(n,'RGBA8'),h:t,hr:[-.40,1.06],w:2.4,top:.60,gz:-.34,px:1536};const ab=new Uint16Array((await bin('agate.bin')).buffer);TX.ag=K.tex(2048,8,'RGBA16F','RGBA','HALF_FLOAT',ab)}
+  async function relief(k,w,top){try{const [a,n,h]=await Promise.all([img('r_'+k+'_a.avif'),img('r_'+k+'_n.avif'),img('r_'+k+'_h.avif')]);const px=a.width;TX[k]={a:up(a,'SRGB8_ALPHA8'),n:up(n,'RGBA8'),h:up(h,'RGBA8'),hr:[0,top],w,top:top+.004,gz:0,px}}catch(e){if(__DEV__&&TEST)console.log('no relief',k)}}
   const T=.30,HD=.13,SHAPE=[T,HD,.045,.02],SIG=[.0050,.0019,.00036];
   // ---- live state
   const lamp={x:0,y:0,tx:0,ty:0};let L=[0,0,-1];const ptr={x:-1e4,y:-1e4,in:false};const spin={q:[0,0,0,1],w:[0,0,0],hold:false,k:0};const tilt={x:0,y:0,tx:0,ty:0};let over=-1;const turn={a:0,v:0};
@@ -77,9 +77,9 @@ async function start(K){const gl=K.gl;
       const lf=s5(p,.83,1);const zb=(CZ+.34)*U;let G=pose(x,y,zb+T/2*CR*U,CR*U,qa(0,0,1,ro));const face=(c+.34)*U;st.fz=face;st.set=c<.12&&lf<.06?1-lin(lf,.002,.05):0;st.n=5;
       if(c<CZ+(T+HD)*CR+.004&&y>-VH*1.2||lf>0){
         // journey over the four materials
-        const s0=PR.t+PR.h-VH,ys=[0,1,2,3].map(i=>an['s'+i].y);const side=[545,-535,600,-560].map(k=>k*u);
-        let X=side[0],Y=-30*v;for(let i=0;i<3;i++)X=mix(X,side[i+1],s5(s,mix(ys[i],ys[i+1],.18)-.5*VH,mix(ys[i],ys[i+1],.86)-.5*VH));Y+=-95*v*Math.sin(Math.PI*lin(s,ys[1]-.4*VH,ys[2]-.1*VH));
-        const Tr=pose(X,Y,250*v,136*v,tiltq(.5,.8,19,ro+1.1+(s-s0)*.0011));const e=s5(s,s0+.05*VH,s0+.78*VH);const up=pose(x-20*u,y-10*v,(zb+T/2*CR*U)+mix(0,330*v,lf),CR*U*mix(1,.86,lf),qm(qa(.6,.8,0,.52*lf),qa(0,0,1,ro+.35*lf)));
+        const s0=PR.t+PR.h-VH,ys=[0,1,2,3].map(i=>an['s'+i].y);const side=[520,-548,545,-520].map(k=>k*u);
+        const aS=[3.75,6.54,10.03,12.82];let X=side[0],Y=-30*v,An=aS[0];for(let i=0;i<3;i++){const e=s5(s,mix(ys[i],ys[i+1],.18)-.5*VH,mix(ys[i],ys[i+1],.86)-.5*VH);X=mix(X,side[i+1],e);An=mix(An,aS[i+1],e)}An+=(s-s0-VH)*.00016+turn.a;Y+=-95*v*Math.sin(Math.PI*lin(s,ys[1]-.4*VH,ys[2]-.1*VH));
+        const Tr=pose(X,Y,250*v,136*v,tiltq(.5,.8,19,An));const e=s5(s,s0+.05*VH,s0+.78*VH);const up=pose(x-20*u,y-10*v,(zb+T/2*CR*U)+mix(0,330*v,lf),CR*U*mix(1,.86,lf),qm(qa(.6,.8,0,.52*lf),qa(0,0,1,ro+.35*lf)));
         G=lf>0?pmix(up,Tr,e):G;if(lf>0)st.fz=face*(1-ss(s,s0,s0+.45*VH));st.p=G;st.t2=e;
         const land=[0,1,2,3].map(i=>s5(s,ys[i]-.98*VH,ys[i]-.56*VH));if(land[0]>0){st.split=true;st.land=land}
         st.out=s5(s,ys[3]-.5*VH,ys[3]+.35*VH)}
@@ -88,7 +88,7 @@ async function start(K){const gl=K.gl;
     ['paper','wool','card','bis'].forEach((k,i)=>{const a=an['s'+i];const y=vy(a.y);if(Math.abs(y)>VH*.5+a.h*.75||!TX[k])return;st.rel.push({k,x:a.x,y,U:a.w/2.0,rot:[-.035,.075,.045,-.10][i],i})});
     ['bag','key','box'].forEach((k,i)=>{const a=an['o'+i];const y=vy(a.y);if(Math.abs(y)>VH*.5+a.h*.8||!TX[k])return;const h=post[i].h;st.rel.push({k,x:a.x,y,U:a.w/[1.62,2.2,1.78][i]*(1+.02*h),rot:[.02,-.12,-.02][i]+(y/VH)*.10+h*[.09,-.11,.08][i],o:i})});
     // reading bar
-    {const r=R.rows,rh=r.h/r.n;const y=vy(r.t);if(y<VH*.8&&y+r.h>-VH*.65&&rod.y!==null)st.rod={x:r.x+23.5*16*root_(),y:y+rh*(rod.y+.5),hl:23.6*16*root_(),r:rh*.5}}
+    {const r=R.rows,rh=r.h/r.n;const y=vy(r.t);if(y<VH*.8&&y+r.h>-VH*.65&&rod.y!==null)st.rod={x:r.x+23.5*16*root_()-(1-s5(s,SV.t-.62*VH,SV.t-.02*VH))*1.05*VW,y:y+rh*(rod.y+.5),hl:23.6*16*root_(),r:rh*.5}}
     // blue roll and light writing
     if(s>C.t-1.05*VH&&s<C.t+C.h+.9*VH){const m=40*u,top=C.t+3.2*16*root_(),end=C.t+C.h-1.5*16*root_();const f=mix(.90,1.28,ss(s,C.t+.05*VH,C.t+.65*VH));let yc=clamp(s+VH*f,top+4,end);const left=(end-yc)/(end-top);const r=Math.sqrt(mix(34*34,82*82,left))*v;st.roll=[vy(yc),r,vy(top),VW/2-m];
       const n=5;let i=0,e=0;for(let k=0;k<n-1;k++){const y=an['c'+(k+1)].y;const t=s5(s,y-.98*VH,y-.52*VH);if(t>0){i=k;e=t}}const a=an['c'+i],b=an['c'+Math.min(n-1,i+1)];const inn=ss(s,a.y-1.02*VH,a.y-.62*VH);const bump=Math.sin(Math.PI*e);
@@ -100,11 +100,11 @@ async function start(K){const gl=K.gl;
     // portraits
     for(let i=0;i<5;i++){const a=an['t'+i];if(!a)continue;const y=vy(a.y);if(Math.abs(y)>VH*.5+a.h)continue;const col=i<2?i:i-2;const e=1-eo(lin(s,a.y-(1.06-.05*col)*VH,a.y-(.60-.07*col)*VH));st.blk.push({i,x:a.x+blk[i].x+e*(520+120*col)*u,y:y+blk[i].y+e*30*v,w:a.w/2,h:a.h/2,H:(i<2?74:58)*v,rot:[-.012,.016,.014,-.018,.012][i]+e*.16+blk[i].x*.00016})}
     // contact: evening light, the visitor's name, and back into the stone
-    if(s>CO.t-1.02*VH){const a=an.name,q=an.stone1;const in_=s5(s,CO.t-.80*VH,CO.t-.02*VH);const e=s5(s,CO.t+CO.h-.72*VH,maxS()-4);const U=228*v,x=q.x,y=vy(q.y),zb=(CZ+.34)*U;
+    if(s>CO.t-1.02*VH){const a=an.name,q=an.stone1;const in_=s5(s,CO.t-.80*VH,CO.t-.02*VH);const e=s5(s,CO.t+CO.h-1.22*VH,maxS()-4);const U=284*v,x=q.x,y=vy(q.y),zb=(CZ+.34)*U;
       if(y<VH)st.stone={x,y,U,rot:-.42+turn.a,cut:CUT1,polish:1};
       const N=pose(478*u,vy(CO.t)+300*u,160*v,150*v,tiltq(.6,.8,27,.5+(s-CO.t)*.0008));N.c[0]-=(1-in_)*300*u;N.c[1]-=(1-in_)*.9*VH;N.c[2]+=(1-in_)*700*v;
       const hv=pose(x,y,zb+T/2*CR*U+210*v*(1-ss(e,.55,1)),CR*U,qm(qa(.6,.8,0,.45*(1-ss(e,.5,.95))),qa(0,0,1,-.42+turn.a-1.2*(1-ss(e,.3,.97)))));
-      st.p=pmix(N,hv,s5(e,0,.62));st.n=5;const face=(CUT1+.34)*U;st.fz=face*ss(e,.25,.6);st.set=lin(e,.985,1);
+      st.p=pmix(N,hv,s5(e,0,.62));st.n=5;const face=(CUT1+.34)*U;st.fz=face*ss(e,.25,.6);{const off=210*v*(1-ss(e,.55,1));st.set=e>.6?1-lin(off,.4*v,15*v):0}
       st.flag=shade(CO.t-.70*VH,CO.t-.05*VH,CO.t+CO.h-.80*VH,CO.t+CO.h-.12*VH);const sd=ss(s,CO.t-.5*VH,CO.t)*(1-ss(s,CO.t+CO.h-.7*VH,CO.t+CO.h-.2*VH));st.cag=[mix(1,2.1,sd),mix(0,.12,sd),0];
       if(nm.b)st.tx={a:nm.a||nm.b,b:nm.b,m:nm.m,w:ss(in_,.55,.95)*(1-ss(e,0,.3)),df:Math.max(nm.df,.5*(1-s5(in_,.75,1))),x:a.x,y:vy(a.y),tw:a.w/.95,ph:.9}}
     return st}
@@ -118,42 +118,42 @@ async function start(K){const gl=K.gl;
   // ---- drawing
   const box=(x0,y0,x1,y1)=>{const w=gr.w,h=gr.h,a=Math.max(0,Math.floor((x0+VW/2)*DP)),b=Math.max(0,Math.floor((y0+VH/2)*DP)),c=Math.min(w,Math.ceil((x1+VW/2)*DP)),d=Math.min(h,Math.ceil((y1+VH/2)*DP));return c>a&&d>b?[a,b,c-a,d-b]:null};
   const sc=(b,rt)=>{gl.enable(gl.SCISSOR_TEST);const kx=rt.w/gr.w,ky=rt.h/gr.h;gl.scissor(Math.floor(b[0]*kx),Math.floor(b[1]*ky),Math.ceil(b[2]*kx)+1,Math.ceil(b[3]*ky)+1)};
-  const persp=(x,z)=>x*2400/(2400-Math.min(z,2000));
-  function gbox(g,ids){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of ids){const o=i<4?rot(g.q[i],[.55,0,.18]):rot(g.q[i],[.62,.2,.07]),r=.74*g.c[i][3],z=g.c[i][2]+o[2]*g.c[i][3],x=g.c[i][0]+o[0]*g.c[i][3],y=g.c[i][1]+o[1]*g.c[i][3],k=2400/(2400-Math.min(z,2000));a=Math.min(a,(x-r)*k);b=Math.min(b,(y-r)*k);c=Math.max(c,(x+r)*k);d=Math.max(d,(y+r)*k)}return[a-3,b-3,c+3,d+3]}
+  const persp=(x,z)=>x*CAM/(CAM-Math.min(z,CAM*.83));
+  function gbox(g,ids){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of ids){const o=i<4?rot(g.q[i],[.55,0,.18]):rot(g.q[i],[.62,.2,.07]),r=.74*g.c[i][3],z=g.c[i][2]+o[2]*g.c[i][3],x=g.c[i][0]+o[0]*g.c[i][3],y=g.c[i][1]+o[1]*g.c[i][3],k=CAM/(CAM-Math.min(z,CAM*.83));a=Math.min(a,(x-r)*k);b=Math.min(b,(y-r)*k);c=Math.max(c,(x+r)*k);d=Math.max(d,(y+r)*k)}return[a-3,b-3,c+3,d+3]}
   const lin3=h=>{const n=parseInt(h,16);return[16,8,0].map(s=>{const x=((n>>s)&255)/255;return x<.04045?x/12.92:((x+.055)/1.055)**2.4})};
   const COL={base:lin3('e6eaee'),i0:lin3('0a0f1e'),i1:lin3('1d4fd7'),i2:lin3('4c566c'),blue:lin3('1e52dc'),j0:lin3('ffffff'),j1:lin3('c3d4ff'),j2:lin3('dbe5ff')};
-  let ph=null,ph0=null;const lut=new Float32Array(512*4);let lutT=null;
-  function hf(t,r,cut){return{uA:t.a,uN:t.n,uH:t.h,uR:[r.x,r.y,r.U,t.gz],uRr:[Math.cos(r.rot),Math.sin(r.rot),t.w,t.top],uHr:t.hr,uLod:Math.max(0,Math.log2(t.px/t.w/(r.U*DP))),uTop:cut===undefined?9:cut}}
+  let ph=null,ph0=null,ph1=null;const lut=new Float32Array(512*4);let lutT=null;
+  function hf(t,r,cut,soft=0){return{uA:t.a,uN:t.n,uH:t.h,uR:[r.x,r.y,r.U,t.gz],uRr:[Math.cos(r.rot),Math.sin(r.rot),t.w,t.top],uHr:t.hr,uLod:Math.max(0,Math.log2(t.px/t.w/(r.U*DP)))+soft,uTop:cut===undefined?9:cut}}
   let PF=null,pf0=0;const shf={get f(){return sh.f},u8:1};const tick=(n,rt)=>{if(!PF)return;const b=new Float32Array(4);if(rt){gl.bindFramebuffer(gl.FRAMEBUFFER,rt.f);if(rt.u8)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));else gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,b)}gl.finish();const t=performance.now();PF[n]=(PF[n]||0)+t-pf0;pf0=t};
-  function draw(st,j){if(PF){tick('x');}const page=[VW,VH,0,0],vp=[gr.w,gr.h],cam=[0,0,2400];const g=st.G;const lit={uKA:st.ka,uFlag:st.flag,uFdir:st.fdir,uL:L,uGk:st.gk,uGa:st.ga};const fz=st.fz||0;
-    const gu=(ids,z)=>({uLA:TX.LA,uLB:TX.LB,uLC:TX.LC,uEnv:TX.env,uShape:SHAPE,uIc:ids.flatMap(i=>g.c[i]),uIq:ids.flatMap(i=>g.q[i]),uNI:ids.length,uSig:SIG,uEnvR:[1,0,.75,0],uFz:z});
+  function draw(st,j){if(PF){tick('x');}const page=[VW,VH,0,0],vp=[gr.w,gr.h],cam=[0,0,CAM];const g=st.G;const lit={uKA:st.ka,uFlag:st.flag,uFdir:st.fdir,uL:L,uGk:st.gk,uGa:st.ga};const fz=st.fz||0;
+    const p20=a=>{while(a.length<20)a.push(0);return a};const Gc=g&&p20(g.c.flat()),Gq=g&&p20(g.q.flat());const gu=(ids,z)=>({uLA:TX.LA,uLB:TX.LB,uLC:TX.LC,uEnv:TX.env,uShape:SHAPE,uIc:Gc,uIq:Gq,uNI:g.c.length,uMask:ids.reduce((a,i)=>a|1<<i,0),uSig:SIG,uEnvR:[1,0,.75,0],uFz:z});
     const groups=!g?[]:st.split?[...g.c.map((_,i)=>i).filter(i=>i<4&&st.land[i]>.0).map(i=>[i]),g.c.map((_,i)=>i).filter(i=>i>3||!(st.land[i]>.0))]:[g.c.map((_,i)=>i)];
     // shadows
     K.to(s2);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.DST_COLOR,gl.ZERO);let any=false;
     const reach=(x,y,r,z)=>box(x-r-30,y-r-30,x+r+z*1.7+60,y+r+z*1.6+60);
-    for(const r of st.rel){const t=TX[r.k];const b=reach(r.x,r.y,t.w*r.U*.55,t.top*r.U);if(!b)continue;any=true;sc(b,s2);K.use(P.hsh,{...hf(t,r),uPg:[VW,VH],uRes:[s2.w,s2.h],uL:L});K.tri()}
-    if(st.stone&&TX.stone){const r=st.stone,b=reach(r.x,r.y,1.15*r.U,.95*r.U);if(b){any=true;sc(b,s2);K.use(P.hsh,{...hf(TX.stone,r,r.cut),uPg:[VW,VH],uRes:[s2.w,s2.h],uL:L});K.tri()}}
+    for(const r of st.rel){const t=TX[r.k];const b=reach(r.x,r.y,t.w*r.U*.55,t.top*r.U);if(!b)continue;any=true;sc(b,s2);K.use(P.hsh,{...hf(t,r,undefined,1.6),uPg:[VW,VH],uRes:[s2.w,s2.h],uL:L});K.tri()}
+    if(st.stone&&TX.stone){const r=st.stone,b=reach(r.x,r.y,1.15*r.U,.95*r.U);if(b){any=true;sc(b,s2);K.use(P.hsh,{...hf(TX.stone,r,r.cut,1.6),uPg:[VW,VH],uRes:[s2.w,s2.h],uL:L});K.tri()}}
     for(const r of st.blk){const b=reach(r.x,r.y,Math.max(r.w,r.h)*1.1,r.H);if(!b)continue;any=true;sc(b,s2);K.use(P.bsh,{uPg:[VW,VH],uRes:[s2.w,s2.h],uL:L,uB:[r.x,r.y,r.w,r.h],uBr:[Math.cos(r.rot),Math.sin(r.rot),r.H,13*v]});K.tri()}
     gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);if(any){K.to(sb);K.use(P.bl4,{uT:s2,uS:[.75,0]});K.tri();K.to(s2);K.use(P.bl4,{uT:sb,uS:[0,.75]});K.tri()}
     K.to(sh);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT);
-    if(g){if(!TX.ol)TX.ol=K.tex(56,1,'RGBA32F','RGBA','FLOAT',OUTL,{near:1});gl.enable(gl.BLEND);gl.blendEquation(gl.MIN);gl.blendFunc(gl.ONE,gl.ONE);const Q5=a=>{while(a.length<20)a.push(0);return a};const c=Q5(g.c.flat()),q=Q5(g.q.flat()),U={uOl:TX.ol,uIc:c,uIq:q,uL:L,uPg:[VW,VH],uFz:fz};
-      K.use(P.sha,{...U,uM:0});gl.drawArraysInstanced(gl.TRIANGLES,0,504,32);K.use(P.sha,{...U,uM:1});gl.drawArraysInstanced(gl.TRIANGLES,0,504,4);if(g.c.length>4){K.use(P.sha,{...U,uM:2});gl.drawArrays(gl.TRIANGLES,0,288)}gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND)}
+    if(g){if(!TX.ol)TX.ol=K.tex(56,1,'RGBA32F','RGBA','FLOAT',OUTL,{near:1});gl.enable(gl.BLEND);gl.blendEquation(gl.MIN);gl.blendFunc(gl.ONE,gl.ONE);const U={uOl:TX.ol,uIc:Gc,uIq:Gq,uL:L,uPg:[VW,VH],uFz:fz};
+      K.use(P.sha,{...U,uM:0});gl.drawArraysInstanced(gl.TRIANGLES,0,504,32);K.use(P.sha,{...U,uM:1});gl.drawArraysInstanced(gl.TRIANGLES,0,504,4);if(g.c.length>4&&!(st.set>.5)){K.use(P.sha,{...U,uM:2});gl.drawArrays(gl.TRIANGLES,0,288)}gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND)}
     tick('shadow',shf);
     // photons
     let glow=0;    K.to(ca);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    if(g&&TX.S&&!(st.set>.5)){const tx=st.tx&&maps[st.tx.a]&&maps[st.tx.b]&&st.tx.w>.001?st.tx:null;const pw=tx?GW:NW,ph_=tx?GH:NH,pr=tx?ph:ph0,S0=tx?TX.S:TX.S0;const el=-L[2];const N=pw*ph_;K.to(pr);K.use(P.pho,{...gu(g.c.map((_,i)=>i),fz),uL:L,uS:S0,uTa:tx?maps[tx.a]:S0,uTb:tx?maps[tx.b]:S0,uGl:2.24*2.24*.56/N/el,uTx:tx?[tx.x,tx.y,tx.tw,tx.w]:[0,0,1,0],uTy:tx?[tx.m,tx.df,tx.ph,70*v]:[0,0,0,0],uTz:[.36/N,1]});K.tri();tick('photon',pr);
-      K.to(ca);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);const q9=v*v;K.use(P.spl,{uP:pr.ts[0],uD:pr.ts[1],uMap:[2/VW,2/VH,0,0],uMax:tx?24:14,uK:CS*CS,uW:tx?tx.w:0,uCull:[(tx?150:190)*q9,(tx&&tx.w>.02&&tx.w<.99?170:120)*v,tx&&tx.w>.02&&!st.split?1:0]});gl.uniform2i(P.spl.u.uN.l,pw,ph_);gl.drawArraysInstanced(gl.TRIANGLES,0,(pw-1)*(ph_-1)*6,3);gl.disable(gl.BLEND);
+    if(g&&TX.S&&!(st.set>.5)){const tx=st.tx&&maps[st.tx.a]&&maps[st.tx.b]&&st.tx.w>.001?st.tx:null;const lt=!tx&&st.stone&&st.stone.polish&&fz>1;const pw=tx?GW:lt?LW:NW,ph_=tx?GH:lt?LH:NH,pr=tx?ph:lt?ph1:ph0,S0=tx?TX.S:lt?TX.S1:TX.S0;const el=-L[2];const N=pw*ph_;K.to(pr);K.use(P.pho,{...gu(g.c.map((_,i)=>i),fz),uL:L,uS:S0,uTa:tx?maps[tx.a]:S0,uTb:tx?maps[tx.b]:S0,uGl:2.24*2.24*.56/N/el,uTx:tx?[tx.x,tx.y,tx.tw,tx.w]:[0,0,1,0],uTy:tx?[tx.m,tx.df,tx.ph,70*v]:[0,0,0,0],uTz:[.36/N,1]});K.tri();tick('photon',pr);
+      K.to(ca);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);const q9=v*v;K.use(P.spl,{uP:pr.ts[0],uD:pr.ts[1],uMap:[2/VW,2/VH,0,0],uMax:tx?24:14,uK:CS*CS,uW:tx?tx.w:0,uCull:[(tx?150:lt?330:190)*q9,(tx&&tx.w>.02&&tx.w<.99?170:lt?150:120)*v,tx&&tx.w>.02&&!st.split?1:0]});gl.uniform2i(P.spl.u.uN.l,pw,ph_);gl.drawArraysInstanced(gl.TRIANGLES,0,(pw-1)*(ph_-1)*6,3);gl.disable(gl.BLEND);
       K.to(cb);K.use(P.blu,{uT:ca,uS:[.8,0]});K.tri();K.to(ca);K.use(P.blu,{uT:cb,uS:[0,.8]});K.tri();if(tx){K.to(g1);K.use(P.dwn,{uT:ca});K.tri();for(const r of [1,2.2,3.6]){K.to(g2);K.use(P.blu,{uT:g1,uS:[r,0]});K.tri();K.to(g1);K.use(P.blu,{uT:g2,uS:[0,r]});K.tri()}glow=.14*tx.w}}
     tick('splat',g&&TX.S?ca:null);
     // table with print
     const ro=st.rod;let rl=null;if(ro){rl=rodLut(L,ro.r,lut);if(!lutT)lutT=K.tex(512,1,'RGBA16F','RGBA','FLOAT',lut);else{gl.bindTexture(gl.TEXTURE_2D,lutT.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,512,1,gl.RGBA,gl.FLOAT,lut)}}
     const gu0={...lit,uSh:sh,uS2:s2,uCa:ca,uVp:vp,uPage:page,uCam:cam,uBase:COL.base,uI0:COL.i0,uI1:COL.i1,uI2:COL.i2,uBlue:COL.blue,uJ0:COL.j0,uJ1:COL.j1,uJ2:COL.j2,uGw:g1,uCaG:[...st.cag,glow],uRoll:st.roll||[0,0,0,0],uDev:st.dev,uRod:ro?[ro.x,ro.y,ro.hl,ro.r]:[0,0,0,0],uRodL:rl?[rl.y0,rl.len]:[0,1],uRodC:lutT||TX.ag};
-    K.to(gr);gl.enable(gl.SCISSOR_TEST);const TH=ink.TH,k0=Math.floor(SY/TH),k1=Math.floor((SY+VH-.01)/TH);for(let k=k0;k<=k1;k++){const y0=Math.round((k*TH-SY)*DP),a=Math.max(0,y0),b=Math.min(gr.h,y0+Math.round(TH*DP));if(b<=a)continue;gl.scissor(0,a,gr.w,b-a);const t=ink.get(k);K.use(P.gro,{...gu0,uInk:t.tex,uInkR:[y0,1,0,0]});K.tri()}
+    K.to(gr);gl.enable(gl.SCISSOR_TEST);const TH=ink.TH,k0=Math.floor(SY/TH),k1=Math.floor((SY+VH-.01)/TH);for(let k=k0;k<=k1;k++){const y0=IQ>1?(k*TH-SY)*DP:Math.round((k*TH-SY)*DP),a=Math.max(0,Math.ceil(y0-.5)),b=Math.min(gr.h,IQ>1?Math.ceil(y0+TH*DP-.5):y0+Math.round(TH*DP));if(b<=a)continue;gl.scissor(0,a,gr.w,b-a);const t=ink.get(k);K.use(P.gro,{...gu0,uInk:t.tex,uInkR:[y0,1,0,IQ]});K.tri()}
     tick('ground',gr);
     // things lying on it
     gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
     for(const r of st.rel){const t=TX[r.k],e=t.w*r.U*.72+30;const b=box(r.x-e,r.y-e,r.x+e,r.y+e);if(!b)continue;sc(b,gr);K.use(P.rel,{...lit,...hf(t,r),uSh:sh,uCa:ca,uEnv:TX.env,uVp:vp,uPage:page,uCam:cam,uJ:j,uEG:.75,uTv:[1,0]});K.tri()}
-    if(st.stone&&TX.stone){const r=st.stone,e=1.22*r.U+40;const b=box(r.x-e,r.y-e,r.x+e,r.y+e);if(b){sc(b,gr);K.use(P.sto,{...lit,...hf(TX.stone,r),uSh:sh,uCa:ca,uEnv:TX.env,uLA:TX.LA,uAg:TX.ag,uVp:vp,uPage:page,uCam:cam,uJ:j,uEG:.75,uShape:SHAPE,uCut:[r.cut,CR,CZ,r.polish]});K.tri()}}
+    if(st.stone&&TX.stone){const r=st.stone,e=1.22*r.U+40;const b=box(r.x-e,r.y-e,r.x+e,r.y+e);if(b){sc(b,gr);K.use(P.sto,{...lit,...hf(TX.stone,r),uSh:sh,uCa:ca,uEnv:TX.env,uLA:TX.LA,uAg:TX.ag,uVp:vp,uPage:page,uCam:cam,uJ:j,uEG:.75,uShape:SHAPE,uSf:[.088+(L[0]/L[2]+.886)*.11,-.060+(L[1]/L[2]+.798)*.11,.050,.082],uCut:[r.cut,CR,CZ,r.polish]});K.tri()}}
     gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);
     tick('relief',gr);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,gr.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fr.f);gl.blitFramebuffer(0,0,gr.w,gr.h,0,0,gr.w,gr.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);K.to(fr);
     if(ro){const e=box(persp(ro.x-ro.hl-4,ro.r),persp(ro.y-ro.r-3,ro.r)-4,persp(ro.x+ro.hl+4,ro.r),persp(ro.y+ro.r+3,ro.r)+4);if(e){sc(e,fr);K.use(P.rod,{uG:gr,uEnv:TX.env,uVp:vp,uPage:page,uCam:cam,uJ:j,uRod:[ro.x,ro.y,ro.hl,ro.r],uEG:.75});K.tri()}}
@@ -161,16 +161,26 @@ async function start(K){const gl=K.gl;
     tick('rodblk',fr);const tops=[.075,.165,.185,.16];
     for(const ids of groups){if(!ids.length)continue;const b0=gbox(g,ids),b=box(...b0);if(!b)continue;sc(b,fr);const one=st.split&&ids.length===1&&ids[0]<4;const z=one?tops[ids[0]]*an['s'+ids[0]].w/2*st.land[ids[0]]:fz;const sA=st.ka[1]+st.ka[0]*.6;K.use(P.vie,{...gu(ids,z),uG:gr,uVp:vp,uPage:page,uCam:cam,uJ:j,uFrost:[.86*sA,.90*sA,.95*sA],uSet:[st.stone?st.stone.x:0,st.stone?st.stone.y:0,st.stone?st.stone.U:1,st.set||0],uL:L,uKA:st.ka});K.tri()}
     gl.disable(gl.SCISSOR_TEST);tick('glass',fr)}
-  function present(t){K.to(null);K.use(P.pre,{uT:t,uN1:1});K.tri()}
+  function present(t){K.to(null);if(t.w!==cv.width)K.use(P.prl,{uT:t,uRes:[cv.width,cv.height]});else K.use(P.pre,{uT:t,uN1:1});K.tri()}
+  // a moving frame: on a machine that cannot keep up it is drawn smaller, the resting picture is always full size
+  function moving(st){if(!lv){draw(st,[0,0]);present(fr);return}const q=LV[lv],w=Math.round(VW*DP*q),h=Math.round(VH*DP*q);if(!lo||lo.gr.w!==w){if(lo){lo.gr.free();lo.fr.free()}lo={gr:K.rt(w,h),fr:K.rt(w,h)}}const o=[DP,gr,fr];DP*=q;gr=lo.gr;fr=lo.fr;IQ=1/q;draw(st,[0,0]);present(fr);[DP,gr,fr]=o;IQ=1}
+  // frame pacing: raises or lowers the size of moving frames
+  const pace={d:[],ok:0,wait:3,base:16.7,seen:[],hold:__DEV__&&Q.has('fix')?1e9:0,test:null,log:[]};
+  function pacing(dt,cont){if(dt>2&&dt<250){pace.seen.push(dt);if(pace.seen.length>90)pace.seen.shift();if(pace.seen.length>=12){const a=[...pace.seen].sort((x,y)=>x-y);pace.base=clamp(a[Math.floor(a.length*.15)],6.5,17.5)}}
+    if(!cont){pace.d.length=0;return}pace.d.push(dt);if(pace.d.length<12)return;const a=pace.d.reduce((x,y)=>x+y,0)/pace.d.length;pace.d.length=0;if(__DEV__)pace.log.push(lv);
+    // a smaller frame that is not faster is not worth it: something else is holding the machine
+    if(pace.test){const q=pace.test;q.s+=a;if(++q.n<2)return;pace.test=null;if(q.s/q.n>q.a*.87){lv=q.from;pace.hold=60;return}}
+    if(pace.hold>0){pace.hold--;return}
+    if(a>Math.max(pace.base*1.55,12.5)){if(lv<2){if(pace.ok<0)pace.wait=Math.min(40,pace.wait*2);pace.test={from:lv,a,s:0,n:0};lv++}pace.ok=0}else if(lv&&a<pace.base*1.18){if(++pace.ok>=pace.wait){lv--;pace.ok=-3}}else if(pace.ok>0)pace.ok=0}
   let acc=0;const J=i=>[((i*.7548776662+.5)%1)-.5,((i*.5698402910+.5)%1)-.5];
   function still(st){draw(st,J(acc));K.to(ac);if(acc===0)gl.disable(gl.BLEND);else{gl.enable(gl.BLEND);gl.blendColor(0,0,0,1/(acc+1));gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)}K.use(P.cop,{uT:fr});K.tri();gl.disable(gl.BLEND);acc++}
   // ---- interaction
-  const ray=(px,py)=>{const x=px-VW/2,y=py-VH/2,l=Math.hypot(x,y,2400);return[x/l,y/l,-2400/l]};
-  function hitGlass(px,py){const g=ST&&ST.G;if(!g)return -1;const d=ray(px,py);let best=-1,bz=-1e9;g.c.forEach((c,i)=>{if(i>3)return;const o=rot(qc(g.q[i]),[-c[0],-c[1],2400-c[2]]),e=rot(qc(g.q[i]),d);const t=(.18*c[3]-o[2])/e[2];const x=(o[0]+e[0]*t)/c[3],y=(o[1]+e[1]*t)/c[3];if(((x-.56)/.52)**2+(y/.56)**2<1&&c[2]>bz){best=i;bz=c[2]}});return best}
+  const ray=(px,py)=>{const x=px-VW/2,y=py-VH/2,l=Math.hypot(x,y,CAM);return[x/l,y/l,-CAM/l]};
+  function hitGlass(px,py){const g=ST&&ST.G;if(!g)return -1;const d=ray(px,py);let best=-1,bz=-1e9;g.c.forEach((c,i)=>{if(i>3)return;const o=rot(qc(g.q[i]),[-c[0],-c[1],CAM-c[2]]),e=rot(qc(g.q[i]),d);const t=(.18*c[3]-o[2])/e[2];const x=(o[0]+e[0]*t)/c[3],y=(o[1]+e[1]*t)/c[3];if(((x-.53)/.55)**2+(y/.56)**2<1&&c[2]>bz){best=i;bz=c[2]}});return best}
   const hitBlk=(px,py)=>{if(!ST)return -1;for(const r of ST.blk){const x=px-VW/2,y=py-VH/2;if(Math.abs(x-r.x)<r.w*1.03&&Math.abs(y-r.y)<r.h*1.03)return r.i}return -1};
   const hitStone=(px,py)=>{const r=ST&&ST.stone;return r&&r.polish&&Math.hypot(px-VW/2-r.x,py-VH/2-r.y)<r.U*1.03};
   let drag=null,ST=null;const uiEl=e=>e.target.closest&&e.target.closest('a,button,input,select,textarea,label,form');
-  addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;ptr.x=e.clientX;ptr.y=e.clientY;lamp.tx=clamp((e.clientX/VW-.5)*2,-1,1);lamp.ty=clamp((e.clientY/VH-.5)*2,-1,1);
+  addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!VW||!VH)return;ptr.x=e.clientX;ptr.y=e.clientY;lamp.tx=clamp((e.clientX/VW-.5)*2,-1,1);lamp.ty=clamp((e.clientY/VH-.5)*2,-1,1);
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;const now=performance.now(),dt=Math.max(4,now-drag.t);drag.t=now;
       if(drag.k==='spin'){const a=[-dy*.0072,dx*.0072,0];const w=Math.hypot(a[0],a[1]);if(w>1e-5){spin.q=norm(qm(qa(a[0]/w,a[1]/w,0,w),spin.q));spin.w=[a[0]/dt*1000,a[1]/dt*1000,0]}}
       else if(drag.k==='turn'){const r=ST.stone,X=e.clientX-VW/2-(r?r.x:0),Y=e.clientY-VH/2-(r?r.y:0),l2=Math.max(X*X+Y*Y,4000);const da=(X*dy-Y*dx)/l2;turn.a+=da;turn.v=da/dt*1000}
@@ -178,7 +188,7 @@ async function start(K){const gl=K.gl;
     else hover(e);kick()},{passive:true});
   const norm=q=>{const l=Math.hypot(...q);return q.map(x=>x/l)};
   const clampLens=i=>{const a=an['s'+i],l=lens[i],m=a.w*.46;l.x=clamp(l.x,-m,m);l.y=clamp(l.y,-m,m)};
-  function hover(e){const ui=uiEl(e);const g=ui?-1:hitGlass(e.clientX,e.clientY),b=ui||g>=0?-1:hitBlk(e.clientX,e.clientY);root.style.cursor=g>=0&&!(ST&&ST.set>0)||b>=0||!ui&&hitStone(e.clientX,e.clientY)?'grab':'';over=g;if(g>=0&&ST&&ST.p&&!ST.split){const p=ST.p,k=2400/(2400-p.c[2]);tilt.tx=clamp((e.clientX-VW/2-p.c[0]*k)/(p.R*k),-1,1)*.11;tilt.ty=clamp((e.clientY-VH/2-p.c[1]*k)/(p.R*k),-1,1)*.11}else tilt.tx=tilt.ty=0;
+  function hover(e){const ui=uiEl(e);const g=ui?-1:hitGlass(e.clientX,e.clientY),b=ui||g>=0?-1:hitBlk(e.clientX,e.clientY);root.style.cursor=g>=0&&!(ST&&ST.set>0)||b>=0||!ui&&hitStone(e.clientX,e.clientY)?'grab':'';over=g;if(g>=0&&ST&&ST.p&&!ST.split){const p=ST.p,k=CAM/(CAM-p.c[2]);tilt.tx=clamp((e.clientX-VW/2-p.c[0]*k)/(p.R*k),-1,1)*.11;tilt.ty=clamp((e.clientY-VH/2-p.c[1]*k)/(p.R*k),-1,1)*.11}else tilt.tx=tilt.ty=0;
     const po=e.target.closest&&e.target.closest('.po');post.forEach((p,i)=>p.t=po&&po.classList.contains('p'+(i+1))?1:0)}
   addEventListener('pointerdown',e=>{if(e.button||uiEl(e)||e.pointerType==='touch')return;const g=hitGlass(e.clientX,e.clientY);let k=null;if(g>=0){if(ST.split&&ST.land[g]>.9)k={k:'lens',i:g,o:lens[g]};else if(!(ST.set>0))k={k:'spin'}}else{const b=hitBlk(e.clientX,e.clientY);if(b>=0)k={k:'blk',o:blk[b]}}
     if(!k&&hitStone(e.clientX,e.clientY)){k={k:'turn'};turn.v=0}
@@ -207,22 +217,23 @@ async function start(K){const gl=K.gl;
     return live}
   let lastS=-1,rafOn=false,pt=0,first=true;const phs=$$('#ph li');let phi=-1;
   function phases(st){const p=st.p6===undefined?-1:st.p6;const i=p<0?-1:Math.min(5,Math.floor(lin(p,0,.80)*6.0001));if(i!==phi){phi=i;phs.forEach((l,k)=>l.className=k<i?'d':k===i?'o':'')}}
-  function frame(t){rafOn=false;const dt=Math.min(.05,Math.max(.001,(t-pt)/1000));pt=t;const live=step(dt);const s=Math.round(scrollY*DP)/DP;const mv=live||s!==lastS;lastS=s;
-    if(mv){acc=0;ST=scene(s);ST.G=glass(ST);phases(ST);draw(ST,[0,0]);present(fr);if(first){first=false;root.classList.add('gl')}}
+  let wasMv=false;function frame(t){rafOn=false;const raw=t-pt;const dt=Math.min(.05,Math.max(.001,(t-pt)/1000));pt=t;const live=step(dt);const s=Math.round(scrollY*DP)/DP;const mv=live||s!==lastS;lastS=s;
+    pacing(raw,mv&&wasMv);wasMv=mv;if(mv){acc=0;ST=scene(s);ST.G=glass(ST);phases(ST);moving(ST);if(first){first=false;root.classList.add('gl');if(__DEV__&&RUNQ)window.__first=Math.round(performance.now())}}
     else if(acc<24){still(ST);if(acc>1)present(ac)}
     pre(s);if(mv||acc<24)kick();else idle()}
   // tiles just outside the window are printed ahead of time
   function pre(s){const k=Math.floor((s+VH)/ink.TH)+1,j=Math.floor(s/ink.TH)-1;if(!ink.has(k))ink.get(k);else if(!ink.has(j))ink.get(j)}
   function idle(){}
-  let RUN=null;kick=()=>{if(!rafOn&&ready){rafOn=true;requestAnimationFrame(t=>{if(t-pt>60)pt=t-16;if(!RUN)return frame(t);const a=performance.now(),y=scrollY;frame(t);RUN.push([performance.now()-a,y,t])})}};let ready=false;
+  let RUN=null;kick=()=>{if(!rafOn&&ready){rafOn=true;requestAnimationFrame(t=>{if(t-pt>60)pt=t-16;if(!__DEV__||!RUN)return frame(t);const a=performance.now(),y=scrollY;frame(t);RUN.push([performance.now()-a,y,t])})}};let ready=false;
   // ---- go
   await document.fonts.load('500 40px HG');await document.fonts.ready;resize();lampL();
-  ph=K.rt(GW,GH,'RGBA32F','RGBA','FLOAT',{near:1},2);ph0=K.rt(NW,NH,'RGBA32F','RGBA','FLOAT',{near:1},2);
+  ph=K.rt(GW,GH,'RGBA32F','RGBA','FLOAT',{near:1},2);ph0=K.rt(NW,NH,'RGBA32F','RGBA','FLOAT',{near:1},2);ph1=K.rt(LW,LH,'RGBA32F','RGBA','FLOAT',{near:1},2);
   await Promise.all([leaf(),env(),stone()]);
   const built=async n=>{while(!n.every(k=>P[k].done()))await new Promise(r=>setTimeout(r,12))};await built(['pho','spl','blu','bl4','sha','hsh','gro','sto','vie','pre','cop','dwn']);
-  if(TEST){await Promise.all([relief('paper',2.24,.10),relief('wool',2.24,.14),relief('card',2.24,.225),relief('bis',2.24,.20),relief('bag',2.24,.12),relief('key',2.9,.17),relief('box',2.24,.50),photos()]);for(const [k,s] of jobs())await mapFor(k,s);await name(Q.get('name')||'CloverStone');nm.m=1;
-    window.__draw=(s,n=1,o={})=>{if(o.lx!==undefined){lamp.x=o.lx;lamp.y=o.ly||0}lampL();if(o.rod!==undefined)rod.y=o.rod;else{const r=R.rows;rod.y=clamp(Math.floor((s+VH*.47-r.t)/(r.h/r.n)),0,r.n-1)}show(Math.round(rod.y));if(o.q)spin.q=norm(o.q);if(o.intro!==undefined)intro=o.intro;acc=0;const t0=performance.now();ST=scene(s);ST.G=glass(ST);phases(ST);for(let i=0;i<n;i++)still(ST);present(ac);gl.finish();const px=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);root.classList.add('gl');return{ms:Math.round(performance.now()-t0),err:gl.getError()}};window.__st=()=>ST;window.__prof=(s)=>{ST=scene(Math.round(s));ST.G=glass(ST);draw(ST,[0,0]);PF={};pf0=performance.now();draw(ST,[0,0]);const r=PF;PF=null;delete r.x;for(const k in r)r[k]=Math.round(r[k]);return r};window.__sec=()=>({sec,an,VH,max:maxS()});document.title='ready';if(PERF)await perf();return}
-  async function perf(){const out=[];const V=sec;const L_=[['hero',0],['val0',V.value.t-.35*VH],['val',V.value.t+.1*VH],['stone',V.process.t+.6*VH],['agate',V.process.t+2.2*VH],['lift',V.process.t+3*VH],['ind',V.industries.t+.9*VH],['case',V.cases.t+.4*VH],['team',V.team.t+.4*VH],['foot',maxS()]];
+  if(__DEV__)window.__live=()=>({ST,raf:rafOn,acc,maps:Object.keys(maps),tx:Object.keys(TX),tilt,spin:spin.q,hs:$('#hd').className,rod,act,lens,blk,nm:{a:nm.a,b:nm.b,m:nm.m},lv,pace,dbg:[lamp,intro,turn,glide,wheel,tgt,cur,scrollY,lastS,post,spin.w,spin.k,DP]});
+  if(__DEV__&&TEST){await Promise.all([relief('paper',2.24,.10),relief('wool',2.24,.14),relief('card',2.24,.225),relief('bis',2.24,.20),relief('bag',2.24,.12),relief('key',2.9,.17),relief('box',2.24,.50),photos()]);for(const [k,s] of jobs())await mapFor(k,s);await name(__DEV__&&Q.get('name')||'CloverStone');nm.m=1;
+    window.__draw=(s,n=1,o={})=>{if(o.lx!==undefined){lamp.x=o.lx;lamp.y=o.ly||0}lampL();if(o.rod!==undefined)rod.y=o.rod;else{const r=R.rows;rod.y=clamp(Math.floor((s+VH*.47-r.t)/(r.h/r.n)),0,r.n-1)}show(Math.round(rod.y));if(o.q)spin.q=norm(o.q);if(o.intro!==undefined)intro=o.intro;acc=0;const t0=performance.now();ST=scene(s);ST.G=glass(ST);phases(ST);if(o.lv){lv=o.lv;moving(ST);lv=0}else{for(let i=0;i<n;i++)still(ST);present(ac)}gl.finish();const px=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);root.classList.add('gl');return{ms:Math.round(performance.now()-t0),err:gl.getError()}};window.__st=()=>ST;window.__prof=(s)=>{ST=scene(Math.round(s));ST.G=glass(ST);draw(ST,[0,0]);PF={};pf0=performance.now();draw(ST,[0,0]);const r=PF;PF=null;delete r.x;for(const k in r)r[k]=Math.round(r[k]);return r};window.__sec=()=>({sec,an,VH,max:maxS()});document.title='ready';if(__DEV__&&PERF)await perf();if(Q.has('grid')){const V=sec,out=[],w=cv.width,h=cv.height,px=new Uint8Array(w*h*4),GX=16,GY=9;for(const y of [0,V.about.t+.2*VH,V.value.t-.3*VH,V.value.t+.12*VH,V.process.t+1.2*VH,V.process.t+2.3*VH,V.process.t+3.05*VH,V.industries.t+.5*VH,V.industries.t+1.75*VH,V.cases.t+.42*VH,V.team.t+.4*VH,V.blog.t+.6*VH,V.contact.t+.3*VH,maxS()]){const r=__draw(Math.round(y),1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);present(ac);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);let q='';for(let j=0;j<GY;j++)for(let i=0;i<GX;i++){let a=0,n=0;const x0=Math.floor(i*w/GX),x1=Math.floor((i+1)*w/GX),y0=Math.floor((GY-1-j)*h/GY),y1=Math.floor((GY-j)*h/GY);for(let yy=y0;yy<y1;yy+=7)for(let xx=x0;xx<x1;xx+=7){const o=(yy*w+xx)*4;a+=px[o]*.6+px[o+2]*.4;n++}q+='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-'[Math.min(63,Math.round(a/n/4))]}out.push(q+(r.err||''))}document.title='GRID '+w+'x'+h+' '+out.join('.')+' end'}return}
+  const perf=!__DEV__?0:async()=>{const out=[];const V=sec;const L_=[['hero',0],['val0',V.value.t-.35*VH],['val',V.value.t+.1*VH],['stone',V.process.t+.6*VH],['agate',V.process.t+2.2*VH],['lift',V.process.t+3*VH],['ind',V.industries.t+.9*VH],['case',V.cases.t+.4*VH],['team',V.team.t+.4*VH],['foot',maxS()]];
     for(const [n,s0] of L_){const m={};let best=1e9;const t1=performance.now();let c=0;while(performance.now()-t1<2200||c<14){c++;ST=scene(Math.round(s0));ST.G=glass(ST);PF={};tick('x',shf);pf0=performance.now();const t=performance.now();draw(ST,[0,0]);const a=performance.now()-t;best=Math.min(best,a);for(const k in PF)m[k]=Math.min(m[k]===undefined?1e9:m[k],PF[k]);PF=null;if(c%6===0)await new Promise(r=>setTimeout(r,0))}
       const sum=Object.entries(m).filter(([k])=>k!=='x').reduce((a,[k,q])=>a+q,0);out.push(n+' '+sum.toFixed(1)+'='+Object.entries(m).filter(([k,q])=>k!=='x'&&q>.15).map(([k,q])=>k.slice(0,2)+q.toFixed(1)).join('+'));document.title='... '+n}
     document.title='PERF '+VW+'x'+VH+'@'+DP+' '+out.join(' ')+' end'}
@@ -235,10 +246,10 @@ async function start(K){const gl=K.gl;
   for(const [k,t] of jobs().slice(1)){await rest();await mapFor(k,t)}
   await rest();await name('CloverStone');nm.m=1;
   for(const a of [['paper',2.24,.10],['wool',2.24,.14],['card',2.24,.225],['bis',2.24,.20]]){await rest();await relief(...a)}await photos();for(const a of [['bag',2.24,.12],['key',2.9,.17],['box',2.24,.50]]){await rest();await relief(...a)}
-  await built(['rel','rod','blk','bsh']);kick();
+  await built(['rel','rod','blk','bsh','prl']);kick();
   // first use of every scene happens unseen, so nothing hitches while scrolling
   for(const [k,f] of [['process',2.6],['industries',.6],['services',.3],['cases',.4],['team',.5],['blog',.6],['contact',.3]]){await rest();if(!ready)return;const keep=ST,o=SY;const t=scene(Math.round(sec[k].t+f*VH));t.G=glass(t);if(k==='services'&&!t.rod&&rod.y===null)rod.y=0;draw(t,[0,0]);ST=keep;SY=o;acc=0;kick()}
-  if(Q.has('run')){await new Promise(r=>setTimeout(r,600));const q=(a,p)=>a[Math.min(a.length-1,Math.floor(a.length*p))];const res=[];for(const [a,b] of [[0,maxS()],[maxS(),0]]){RUN=[];const T=Math.abs(b-a)/2600;const t0=performance.now();await new Promise(done=>{const f=()=>{const k=clamp((performance.now()-t0)/1000/T);wheel=true;tgt=mix(a,b,k);cur=tgt;kick();k<1?requestAnimationFrame(f):done()};f()});const R0=RUN;RUN=null;const c=R0.map(r=>r[0]).sort((x,y)=>x-y),d=[];for(let i=1;i<R0.length;i++)d.push(R0[i][2]-R0[i-1][2]);d.sort((x,y)=>x-y);const w=[...R0].sort((x,y)=>y[0]-x[0]).slice(0,4).map(r=>r[0].toFixed(0)+'@'+Math.round(r[1]));res.push('n'+R0.length+' cpu '+q(c,.5).toFixed(1)+' p95 '+q(c,.95).toFixed(1)+' p99 '+q(c,.99).toFixed(1)+' worst '+w.join(' ')+' raf '+q(d,.5).toFixed(1)+' p95 '+q(d,.95).toFixed(1)+' p99 '+q(d,.99).toFixed(1))}document.title='RUN '+res.join(' BACK ')+' end'}
+  if(__DEV__&&RUNQ){await new Promise(r=>setTimeout(r,600));const q=(a,p)=>a[Math.min(a.length-1,Math.floor(a.length*p))];const res=[];for(const [a,b] of [[0,maxS()],[maxS(),0]]){RUN=[];const T=Math.abs(b-a)/2600;const t0=performance.now();await new Promise(done=>{const f=()=>{const k=clamp((performance.now()-t0)/1000/T);wheel=true;tgt=mix(a,b,k);cur=tgt;kick();k<1?requestAnimationFrame(f):done()};f()});const R0=RUN;RUN=null;const c=R0.map(r=>r[0]).sort((x,y)=>x-y),d=[];for(let i=1;i<R0.length;i++)d.push(R0[i][2]-R0[i-1][2]);d.sort((x,y)=>x-y);const w=[...R0].sort((x,y)=>y[0]-x[0]).slice(0,4).map(r=>r[0].toFixed(0)+'@'+Math.round(r[1]));res.push('n'+R0.length+' cpu '+q(c,.5).toFixed(1)+' p95 '+q(c,.95).toFixed(1)+' p99 '+q(c,.99).toFixed(1)+' worst '+w.join(' ')+' raf '+q(d,.5).toFixed(1)+' p95 '+q(d,.95).toFixed(1)+' p99 '+q(d,.99).toFixed(1)+' avg '+(d.reduce((x,y)=>x+y,0)/d.length).toFixed(1)+' lv '+pace.log.splice(0).join(''))}document.title='RUN first '+window.__first+' '+res.join(' BACK ')+' end'}
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(small()){root.classList.remove('gl');root.classList.add('flat');return}root.classList.remove('flat');root.classList.add('gl');resize();lastS=-1;kick()},120)});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;root.classList.remove('gl');root.classList.add('flat')});
 }
