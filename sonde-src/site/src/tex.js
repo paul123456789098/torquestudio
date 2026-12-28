@@ -4,7 +4,7 @@ export async function img(id){ const el=document.getElementById('a-'+id); if(!el
 export async function tex(id,{rep=false,srgb=false,mips=true,aniso=4,filter}={}){ const i=await img(id); if(!i)return null; const t=new THREE.Texture(i); t.wrapS=t.wrapT=rep?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.generateMipmaps=mips; t.minFilter=mips?THREE.LinearMipmapLinearFilter:THREE.LinearFilter; t.magFilter=THREE.LinearFilter; t.anisotropy=aniso; t.needsUpdate=true; return t }
 export async function surfaces(){
   const D={dP:'dpaint',dM:'dmetal',dL:'dlinen',dS:'dplaster',dO:'doak',dW:'dwool'};
-  await Promise.all([...Object.entries(D).map(async([k,n])=>{G[k].value=await tex(n,{rep:true,aniso:8})}),(async()=>{G.uEnvA.value=await tex('envn',{mips:false})})(),(async()=>{G.uEnvB.value=await tex('envd',{mips:false})})(),(async()=>{G.tN.value=await tex('lnight',{mips:false})})(),(async()=>{G.tO.value=await tex('lout',{mips:false})})(),(async()=>{G.tH.value=await tex('lhall',{mips:false})})(),(async()=>{G.tP.value=await tex('lpage',{mips:false})||white()})()]);
+  await Promise.all([...Object.entries(D).map(async([k,n])=>{G[k].value=await tex(n,{rep:true,aniso:8})}),(async()=>{G.uEnvA.value=await tex('envn',{mips:false})})(),(async()=>{G.uEnvB.value=await tex('envd',{mips:false})})(),(async()=>{G.tN.value=await tex('lnight',{mips:false})})(),(async()=>{G.tO.value=await tex('lout',{mips:false})})(),(async()=>{G.tH.value=await tex('lhall',{mips:false})})(),(async()=>{G.tP.value=await tex('lpage',{mips:true})||white()})()]);
 }
 export const white=()=>{const t=new THREE.DataTexture(new Uint8Array([190,190,190,255]),1,1);t.needsUpdate=true;return t};
 

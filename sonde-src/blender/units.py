@@ -82,7 +82,7 @@ def bay(nu=9):
     """an empty bay: posts with holes and U marks, back wall, side rails"""
     G=Group('bay'); H=nu*UU
     for s in(1,-1):
-        G.add(plate([[(s*p[0],p[1]) for p in rr(30,H,.6,240,H/2,2)]]+[circ(2.7,s*250.2,11.1+k*22.225,18) for k in range(nu*2)]+[rr(9.3,9.3,1,s*232.6,z,3) for k in range(nu) for z in(k*UU+6.35,k*UU+22.225,k*UU+38.1)],2.4,.3,1,'XZ',(0,3.4,0)),'steel')
+        G.add(plate([[(s*p[0],p[1]) for p in rr(30,H,.6,240,H/2,2)]]+[circ(2.7,s*250.2,11.1+k*22.225,18) for k in range(nu*2)]+[rr(9.3,9.3,1,s*232.6,z,3) for k in range(nu) for z in(k*UU+6.35,k*UU+22.225,k*UU+38.1)],2.4,.3,1,'XZ',(0,3.4,0)),'post')
         for k in range(nu): G.add(box(16,300,2.2,.5,1,(s*214,160,k*UU+3)),'steel'); G.add(box(2,300,16,.5,1,(s*221.5,160,k*UU+11)),'steel')
         G.add(box(2,330,H,0,1,(s*224,168,H/2)),'dark')
     G.add(box(460,2,H,0,1,(0,334,H/2)),'dark')
@@ -113,7 +113,7 @@ def rail1():
     """one unit of both posts, tiled down the page"""
     G=Group('rail1')
     for s in(1,-1):
-        G.add(plate([[(s*p[0],p[1]) for p in rr(24,UU+.02,.02,246,UU/2,1)]]+[circ(2.7,s*250.2,11.1+k*22.225,18) for k in range(2)],2.4,.0,1,'XZ',(0,3.4,0)),'steel'); G.add(box(2,60,UU,0,1,(s*259.5,34,UU/2)),'dark')
+        G.add(plate([[(s*p[0],p[1]) for p in rr(24,UU+.02,.02,246,UU/2,1)]]+[circ(2.7,s*250.2,11.1+k*22.225,18) for k in range(2)],2.4,.0,1,'XZ',(0,3.4,0)),'post'); G.add(box(2,60,UU,0,1,(s*259.5,34,UU/2)),'dark')
     return G.build()
 
 def slot():

@@ -8,7 +8,7 @@ export function build(units,add){
   for(let i=0;i<9;i++){ const t=i?copy('toggle'):PART.toggle; A(t); tog.push(t); t.position.copy(V(-20+i*27.6,-5,P.z+196)); a.t[i]=st.on[i]; uTg.value[i]=st.on[i] }
   wire(); say();
 }
-export function say(){ const on=NAMES.filter((n,i)=>st.on[i]),el=$('#pol'); const L=on.length===9?'any of the nine services':on.length>1?on.slice(0,-1).join(', ')+' and '+on.at(-1):on[0]; const h=`<b>${fmt(st.from)}</b> and <b>${fmt(st.to)}</b>`, d=`<b>${st.depth} deploy${st.depth===1?'':'s'}</b>`; let s;
+export function say(){ const on=NAMES.filter((n,i)=>st.on[i]),el=$('#pol'); const nb=on.map(n=>`<i>${n}</i>`),L=on.length===9?'any of the nine services':on.length>1?nb.slice(0,-1).join(', ')+' and '+nb.at(-1):nb[0]; const h=`<b>${fmt(st.from)}</b> and <b>${fmt(st.to)}</b>`, d=`<b>${st.depth} deploy${st.depth===1?'':'s'}</b>`; let s;
   if(!on.length||!st.depth)s='Sonde watches everything and touches nothing. <b>Every incident wakes a human.</b>'; else if(st.ask)s=`Between ${h} Sonde prepares a rollback of <b>${L}</b>, up to ${d} back, and <b>asks before it presses the button</b>.`; else s=`Between ${h} Sonde may roll back <b>${L}</b>, up to ${d}. Anything else wakes a human.`; if(el.innerHTML!==s)el.innerHTML=s;
   $('#hrs').innerHTML=`${fmt(st.from)}<br>${fmt(st.to)}` }
 function wire(){ $('#tg').innerHTML=NAMES.map((n,i)=>`<button role="switch" aria-label="${n}"><span>${n}</span></button>`).join('');

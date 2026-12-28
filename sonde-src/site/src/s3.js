@@ -21,9 +21,10 @@ export function build(scene,bottom){
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec2 g=vec2(q.x/${PX.toFixed(1)}+.5,(q.y-uZ0)/${PZ.toFixed(4)});vec2 c=floor(g),f=g-c;vec2 dx=dFdx(g),dy=dFdy(g);float r=h(c),r2=h(c+7.7);if(r>.5)f.x=1.-f.x;vec2 s=(c+vec2(${GW/2},${GH/2})+.5)/vec2(${GW}.,${GH}.);float on=texture2D(tS,s).r;
 vec3 a=textureGrad(tOff,f,dx,dy).rgb,b=max(textureGrad(tOn,f,dx,dy).rgb-a,0.);vec3 t=mix(vec3(1.,.92,.80),vec3(1.,1.22,1.7),r2*r2*.8);gl_FragColor=vec4(a*uAmb*(.75+.5*r)+b*t*on*uLa*(.75+.5*r2),1.);}`}); m.toneMapped=false;
-  quad=new THREE.Mesh(new THREE.PlaneGeometry(900,900),m); quad.position.set(0,bottom*U,-YW*U); quad.layers.set(0); scene.add(quad); quad.userData.wall=true; for(let i=0;i<cur.length;i++)cur[i]=J[i]<.42?1:0;
+  quad=new THREE.Mesh(new THREE.PlaneGeometry(900,900),m); quad.position.set(0,bottom*U,-YW*U); quad.layers.set(0); scene.add(quad); quad.visible=false; for(let i=0;i<cur.length;i++)cur[i]=J[i]<.42?1:0;
 }
 
+export const show=v=>{ if(quad.visible===v)return false; quad.visible=v; return true };
 /** which cell of the wall is under a point of the window */
 export function pick(px,py,cam){ const v=new THREE.Vector3((px+(cam.userData.ox||0))/view.w*2-1,1-(py+(cam.userData.oy||0))/view.h*2,.5); cam.clearViewOffset(); v.unproject(cam).sub(cam.position); const t=(-YW*U-cam.position.z)/v.z,x=(cam.position.x+v.x*t)*100,y=(cam.position.y+v.y*t)*100; return [Math.floor(x/PX+.5),Math.floor((y-un.uZ0.value)/PZ)] }
 export const toggle=(c,r)=>{ const k=c+','+r; own.set(k,!(cur[id(c,r)]>.5)); live=true };

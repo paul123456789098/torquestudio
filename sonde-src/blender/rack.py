@@ -12,7 +12,7 @@ WIN=(170,Z0+13*UU+143,66,96)                                        # oval windo
 def materials():
     mat('shell',(.60,.59,.56),0,.52); mat('blade',(.50,.51,.51),0,.46); mat('dark',(.018,.02,.022),0,.6); mat('graphite',(.035,.038,.042),0,.42)
     mat('steel',(.62,.62,.61),1,.34); mat('alu',(.80,.80,.79),1,.30); mat('orange',(.88,.10,.012),0,.30); mat('rubber',(.012,.012,.012),0,.75)
-    mat('port',(.05,.052,.055),0,.38); mat('ceramic',(.72,.70,.64),0,.25); mat('diff',(.02,.02,.02),0,.8); mat('led',(.8,.8,.8),0,.3); mat('glass',(.8,.8,.8),0,.05)
+    mat('port',(.05,.052,.055),0,.38); mat('post',(.022,.024,.027),0,.46); mat('ceramic',(.72,.70,.64),0,.25); mat('diff',(.02,.02,.02),0,.8); mat('led',(.8,.8,.8),0,.3); mat('glass',(.8,.8,.8),0,.05)
 def shell():
     G=Group('shell'); cz=SH_Z+SH_H/2; W=SH_W; H=SH_H; r=34; f=16
     ring=[rr(W,H,r,0,cz,16),rr(516,SH_H-51,9,0,cz,8)]
@@ -25,7 +25,7 @@ def shell():
             G.add(plate([q],b-a,.35,1,'XZ',(0,a,0)),'shell')
     # side panels: flush sheets with a shadow gap, slots, quarter-turn locks and, on the right, the oval window
     y0,y1=a,b; z0,z1=SH_Z+r+.8,SH_Z+H-r-.8; cy=(y0+y1)/2
-    slots=[rr(118,5.2,2.55,cy+(c-1)*146,118+k*13.5,6) for c in range(3) for k in range(12)]
+    slots=[rr(118,5.2,2.55,cy+(c-1)*146,118+k*13.5,6) for c in range(3) for k in range(6)]
     locks=[(y0+22,z0+20),(y1-22,z0+20),(y0+22,z1-20),(y1-22,z1-20)]
     for sx in(1,-1):
         holes=list(slots)+[circ(7.4,p[0],p[1],28) for p in locks]
@@ -50,8 +50,8 @@ def shell():
     for sz in(1,-1): G.add(box(518,DEPTH-2*f-2,2,0,1,(0,Y0+DEPTH/2,cz+sz*(SH_H/2-25))),'dark')
     G.add(box(518,2,SH_H-48,0,1,(0,Y0+DEPTH-f-3,cz)),'dark')
     for sx in(1,-1):
-        G.add(plate([[(sx*p[0],p[1]) for p in rr(24,NU*UU+1,1,246,Z0+NU*UU/2,2)]]+[circ(2.7,sx*250.2,Z0+11.1+k*22.225,18) for k in range(NU*2)],2.4,.3,1,'XZ',(0,3.4,0)),'steel')
-        G.add(box(2.4,46,NU*UU,.2,1,(sx*257,27,Z0+NU*UU/2)),'steel')
+        G.add(plate([[(sx*p[0],p[1]) for p in rr(24,NU*UU+1,1,246,Z0+NU*UU/2,2)]]+[circ(2.7,sx*250.2,Z0+11.1+k*22.225,18) for k in range(NU*2)],2.4,.3,1,'XZ',(0,3.4,0)),'post')
+        G.add(box(2.4,46,NU*UU,.2,1,(sx*257,27,Z0+NU*UU/2)),'post')
     # plinth and levelling feet
     G.add(box(506,560,15,1.2,2,(0,Y0+DEPTH/2,SH_Z-7)),'graphite')
     for sx in(1,-1):

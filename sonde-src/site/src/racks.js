@@ -1,0 +1,14 @@
+// the rest of the hall: a row of ordinary racks along the back wall. Drawn from the real units once, tiled in a shader, lit by the same moon
+import * as THREE from 'three'; import { U,R } from './gl.js'; import { PART,copy,uz,UU } from './parts.js'; import { G,castShadow,hw } from './hw.js'; import * as S1 from './s1.js';
+export const RX=620,RY=1500,NT=8; const tA={value:null},tD={value:null};
+function snap(scene){
+  const g=new THREE.Group(),vis=[]; const T=['blade','drawer','blade','blank1','blade','blade','blank1','blade']; T.forEach((n,k)=>{ const o=copy(n); o.position.set(0,uz(5+k)*U,0); g.add(o); const r=copy('rail1'); r.position.set(0,uz(5+k)*U,.05*U); g.add(r) }); g.add(copy('shell')); scene.children.forEach(c=>{vis.push([c,c.visible]);c.visible=false}); scene.add(g); g.traverse(o=>{o.visible=true});
+  const w=1536,h=Math.round(w*NT*UU/RX),mid=(uz(5)+NT*UU/2)*U,c=new THREE.OrthographicCamera(-RX/2*U,RX/2*U,NT*UU/2*U,-NT*UU/2*U,1,40); c.position.set(0,mid,20); c.updateMatrixWorld(); const mk=()=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,anisotropy:8});
+  castShadow(R,scene,new THREE.Vector3(0,mid,0),4,new THREE.Vector3(-.40,.40,.80).normalize(),1); const led=G.uLed.value; G.uLed.value=new THREE.DataTexture(new Uint8Array(4),1,1); G.uLed.value.needsUpdate=true; G.uDay.value=1; G.uEnvM.value=0; G.uGob.value=0; G.uCA.value.setRGB(0,0,0); G.uCW.value.setRGB(0,0,0); const pm=G.uPMax.value; G.uPMax.value=1.8;
+  for(const k of [0,1]){ const t=mk(); G.uCD.value.setRGB(1,1,1).multiplyScalar(k?0:1); G.uEnvI.value=k?0:.5; G.uSunC.value.setRGB(1,1,1).multiplyScalar(k); R.setRenderTarget(t); R.clear(); R.render(scene,c); (k?tD:tA).value=t.texture } R.setRenderTarget(null); G.uPMax.value=pm; G.uLed.value=led; G.uDay.value=0; vis.forEach(([o,v])=>o.visible=v); scene.remove(g);
+}
+export function build(scene){
+  snap(scene); const m=hw({name:'racks',col:[.4,.4,.4],rou:.6,defs:{HALL:1,TILE:1},un:{tA,tD},extra:`uniform sampler2D tA,tD;float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 tile(vec3 E,vec3 S){vec2 g=vec2(vP.x/${RX.toFixed(1)}+.5,(vP.z-65.4)/${UU.toFixed(3)});vec2 c=floor(g),f=g-c;vec2 dx=dFdx(g)*2.6,dy=dFdy(g)*2.6;dx.y/=${NT}.;dy.y/=${NT}.;float r=h2(c+3.1),t=floor(r*${NT}.);vec2 u=vec2(f.x,(t+clamp(f.y,.012,.988))/${NT}.);vec3 a=textureGrad(tA,u,dx,dy).rgb,d=textureGrad(tD,u,dx,dy).rgb;vec3 o=a*E*.42+d*S*.5;
+if(t!=1.&&t!=3.&&t!=6.){vec2 l=vec2((f.x-.5)*${RX.toFixed(1)}+172.5,f.y*${UU.toFixed(3)}-34.6);float k=1.-smoothstep(.2,4.6,length(max(abs(l)-vec2(2.,0.),0.)));k*=k;float q=h2(c+9.4);o+=k*(q>.93?vec3(1.,.16,.01)*2.4:q>.22?vec3(.45,.72,1.)*1.7:vec3(.02));}
+return vP.z<30.?vec3(0.):o;}`}); const H=34,p=new THREE.Mesh(new THREE.PlaneGeometry(51,H),m); p.position.set(1.5,H/2,-RY*U); p.layers.set(0); scene.add(p); return p }

@@ -4,7 +4,7 @@ export const N=4,HP=122,WP=440; const SUB=10,ang=new Float32Array(N).fill(84),ve
 export function build(units,add){
   Un=units; z0=units.slot.z+15; const g=new THREE.BufferGeometry(),nv=N*(SUB+1)*2; pos=new Float32Array(nv*3); nor=new Float32Array(nv*3); const uv=new Float32Array(nv*2),ix=[]; for(let p=0;p<N;p++)for(let s=0;s<=SUB;s++)for(let k=0;k<2;k++){ const i=(p*(SUB+1)+s)*2+k; uv[i*2]=k; uv[i*2+1]=1-(p+s/SUB)/N; if(s<SUB&&k===0)ix.push(i,i+2,i+1,i+1,i+2,i+3) }
   g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(ix);
-  const m=hw({name:'paper',col:[.8,.77,.7],rou:.82,det:'dL',ds:.05,dt:.05,side:THREE.DoubleSide,un:{tDecP:uDec},extra:'uniform sampler2D tDecP;',surf:'{vec3 pc=texture2D(tDecP,vU).rgb;pc=pow(pc,vec3(2.2));bool bk=dot(vN,cameraPosition-vW)<0.;col=bk?vec3(.70,.67,.60):pc;}'});
+  const m=hw({name:'paper',defs:{FREE:1},col:[.8,.77,.7],rou:.82,det:'dL',ds:.05,dt:.05,side:THREE.DoubleSide,un:{tDecP:uDec},extra:'uniform sampler2D tDecP;',surf:'{vec3 pc=texture2D(tDecP,vU).rgb;pc=pow(pc,vec3(2.2));bool bk=dot(vN,cameraPosition-vW)<0.;col=bk?vec3(.70,.67,.60):pc;}'});
   mesh=new THREE.Mesh(g,m); mesh.frustumCulled=false; mesh.layers.enable(1); add(mesh,units.m2.z-20,units.slot.z+UU); DRAWN.then(t=>{uDec.value=t;fresh=true}); shape();
 }
 let fresh=true;

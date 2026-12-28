@@ -5,36 +5,41 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sonde. The outage ended before you woke up.</title>
 <meta name="description" content="Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own. Concept brand.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23FF4B1F%27/%3E%3Crect x=%276%27 y=%276%27 width=%2720%27 height=%278%27 rx=%272%27 fill=%27%23F3EEE4%27/%3E%3Crect x=%276%27 y=%2717%27 width=%2720%27 height=%273%27 rx=%271.5%27 fill=%27%23F3EEE4%27 opacity=%27.75%27/%3E%3Crect x=%276%27 y=%2723%27 width=%2720%27 height=%273%27 rx=%271.5%27 fill=%27%23F3EEE4%27 opacity=%27.75%27/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<div id="lab" aria-hidden="true"></div>
 <header class="hdr" id="hdr">
   <a class="logo" href="#top">Sonde</a>
-  <nav aria-label="Main"><a href="#night">Last night</a><a href="#morning">Report</a><a href="#stack">Stack</a><a href="#pricing">Pricing</a></nav>
+  <nav aria-label="Main"><a href="#detect">Last night</a><a href="#morning">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#pricing">Pricing</a></nav>
   <a class="btn btn-s" href="#contact">Book a demo</a>
 </header>
 <main id="top">
 <section id="night" aria-label="One night, one rack">
   <div class="scr hero" data-beat="0">
-    <h1><span class="hl">The outage<br>ended</span> <span class="hr">before you<br>woke up.</span></h1>
+    <h1><span class="hl">The <br>outage <br>ended </span><span class="hr">before <br>you <br>woke up.</span></h1>
     <p class="lead">Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own.</p>
     <div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" href="#detect">See last night</a></div>
   </div>
   <div class="scr cap" data-beat="1" id="detect"><div><h2>Checkout<br>gets slow.</h2><p>At 03:14:08 p99 latency on checkout-api jumps from 180 ms to 4.2 s. Sonde opens an incident on the second slow request, not the thousandth.</p></div></div>
-  <div class="scr cap" data-beat="2"><div><h2>One request, followed all the way down.</h2><p>Each unit slides out by the time it took. Auth: 19 ms. Cart: 43 ms. Then ledger-db: 3,912 ms spent waiting for a connection.</p></div></div>
+  <div class="scr cap" data-beat="2"><div><h2>One request, followed all the way down.</h2><p>Each unit slides out by the time it took. Four of them answer in milliseconds. ledger-db spends 3,912 ms waiting for a connection.</p></div></div>
   <div class="scr cap" data-beat="3"><div><h2>Someone dropped a zero.</h2><p>Deploy #4127 cut the ledger connection pool from 40 to 4. Sonde ties the wait to the line that caused it, three minutes after it shipped.</p></div></div>
+  <span id="morning" data-beat="5.25" class="at"></span>
   <div class="scr cap" data-beat="4"><div><h2>Rolled back. Nobody paged.</h2><p>Sonde puts back deploy #4126, watches latency settle and closes the incident 44 seconds after it began.</p></div></div>
+  <div class="scr cap rep" data-beat="5.35"><div><h2>07:30. Here is what happened while you slept.</h2><ol><li><b>03:14:08</b> p99 latency on checkout-api crosses 800 ms.</li><li><b>03:14:09</b> Incident #218 opened. The page is held.</li><li><b>03:14:21</b> Slow traces meet at ledger-db, waiting for connections.</li><li><b>03:14:30</b> Cause found: deploy #4127 set pool_size from 40 to 4.</li><li><b>03:14:40</b> Rolled back to deploy #4126 under the night policy.</li><li><b>03:14:51</b> Latency under objective. Incident closed.</li></ol></div></div>
 </section>
 <section id="page" aria-label="The rack in daylight">
-  <div class="un nums" data-u="nums"><button data-n="0" class="on">seconds from the first slow request to recovery</button><button data-n="1">checkouts delayed, none of them lost</button><button data-n="2">people woken up</button></div>
+  <div id="um" aria-hidden="true"></div>
+  <div class="un nums" data-u="nums"><button class="on"><b>44</b>seconds from the first slow request to recovery</button><button><b>212</b>checkouts delayed, none of them lost</button><button><b>0</b>people woken up</button></div>
   <div class="un inv stk" data-u="stackh" id="stack"><h2>It already speaks<br>your stack.</h2><p>One agent on every node. It reads what your services already send, and nothing in your code has to change.</p></div>
   <div class="un row" data-u="b0"><span>Speaks</span><p class="vh">OpenTelemetry</p></div><div class="un row" data-u="b1"><span>Runs on</span><p class="vh">Kubernetes, ECS, bare metal</p></div><div class="un row" data-u="b2"><span>Reads</span><p class="vh">Postgres, Kafka, Redis, gRPC</p></div><div class="un row" data-u="b3"><span>Reports to</span><p class="vh">Slack, Linear, PagerDuty</p></div><div class="un row" data-u="b4"><span>Wakes</span><p class="vh">nobody</p></div>
   <div class="un" data-u="m0"><div class="vh" id="how"><h2>How it finds the line</h2></div></div>
-  <div class="un gd" data-u="guardh" id="policy"><h2>It only touches what you let it touch.</h2><p id="pol" aria-live="polite"></p></div>
+  <div class="un gd" data-u="guardh" id="policy"><h2>It only touches<br>what you let it touch.</h2><p id="pol" aria-live="polite"></p></div>
   <div class="un pan" data-u="panel">
     <div id="ring" role="group" aria-label="Hours when Sonde may act"><p id="hrs"></p><i id="h-from" role="slider" tabindex="0" aria-label="From" aria-valuemin="0" aria-valuemax="24"></i><i id="h-to" role="slider" tabindex="0" aria-label="To" aria-valuemin="0" aria-valuemax="24"></i></div>
-    <div id="tg"></div>
+    <div id="tg"></div><span class="dl d2">Services it may roll back</span>
     <label class="dl" for="dep">Deploys it may undo</label><input id="dep" type="range" min="0" max="9" step="1" value="3">
     <button id="key" role="switch" aria-checked="true" aria-label="Act on its own"></button><span class="kl ka">Acts</span><span class="kl kb">Asks</span>
   </div>
@@ -51,7 +56,7 @@
   <div class="fin" id="contact">
     <h2>Sleep through<br>the next one.</h2>
     <div class="bk"><p>Thirty minutes. We replay one of your own incidents and show you where it would have ended.</p><a class="btn" href="mailto:hello@sonde.example?subject=Demo">Book a demo</a></div>
-    <nav class="ft" aria-label="Footer"><a href="#night">Last night</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="mailto:hello@sonde.example">hello@sonde.example</a><p>Sonde is a concept brand. Design and build by Pavlo Lobodiuk.</p></nav>
+    <nav class="ft" aria-label="Footer"><a href="#detect">Last night</a><a href="#morning">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="mailto:hello@sonde.example">hello@sonde.example</a><p>Sonde is a concept brand. Design and build by Pavlo Lobodiuk.</p></nav>
   </div>
 </footer>
 </main>

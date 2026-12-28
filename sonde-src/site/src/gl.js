@@ -7,7 +7,7 @@ export const R=new THREE.WebGLRenderer({canvas,antialias:false,depth:false,stenc
 R.setClearColor(0x000000,1); R.toneMapping=THREE.NoToneMapping; R.outputColorSpace=THREE.LinearSRGBColorSpace;
 R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap; R.shadowMap.autoUpdate=false; R.info.autoReset=false;
 export const MAXDPR=Math.min(window.devicePixelRatio||1,2);
-export const view={w:innerWidth,h:innerHeight,dpr:MAXDPR,k:1};
+export const view={w:innerWidth,h:innerHeight,dpr:MAXDPR,k:1}; const uK={value:1};
 const quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quadGeo=new THREE.BufferGeometry();
 quadGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3)); quadGeo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));
 const quad=new THREE.Mesh(quadGeo); quad.frustumCulled=false; const quadScene=new THREE.Scene(); quadScene.add(quad);
@@ -32,15 +32,15 @@ export function resize(){
   view.pw=w; view.ph=h; rest.reset();
 }
 const mAcc=fsq('uniform sampler2D a,b;uniform float k;varying vec2 vUv;void main(){gl_FragColor=mix(texture2D(a,vUv),texture2D(b,vUv),k);}',{a:{value:null},b:{value:null},k:{value:1}});
-const mDown=fsq('uniform sampler2D a;uniform vec2 px;uniform float th;varying vec2 vUv;vec3 f(vec2 o){vec3 c=min(texture2D(a,vUv+o*px).rgb,vec3(30.));float m=max(c.r,max(c.g,c.b));return c*smoothstep(th,th*2.2+.0001,m)/(1.+.12*m);}void main(){vec3 c=f(vec2(0))*.25;c+=(f(vec2(1,1))+f(vec2(-1,1))+f(vec2(1,-1))+f(vec2(-1,-1)))*.125;c+=(f(vec2(2,0))+f(vec2(-2,0))+f(vec2(0,2))+f(vec2(0,-2)))*.0625;gl_FragColor=vec4(c,1.);}',{a:{value:null},px:{value:new THREE.Vector2},th:{value:1}});
+const mDown=fsq('uniform sampler2D a;uniform vec2 px;uniform float th,k;varying vec2 vUv;vec3 f(vec2 o){vec3 c=min(texture2D(a,min(vUv*k+o*px,vec2(k)-px)).rgb,vec3(30.));float m=max(c.r,max(c.g,c.b));return c*smoothstep(th,th*2.2+.0001,m)/(1.+.12*m);}void main(){vec3 c=f(vec2(0))*.25;c+=(f(vec2(1,1))+f(vec2(-1,1))+f(vec2(1,-1))+f(vec2(-1,-1)))*.125;c+=(f(vec2(2,0))+f(vec2(-2,0))+f(vec2(0,2))+f(vec2(0,-2)))*.0625;gl_FragColor=vec4(c,1.);}',{a:{value:null},px:{value:new THREE.Vector2},th:{value:1},k:{value:1}});
 const mBlur=fsq('uniform sampler2D a;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(a,vUv).rgb*.227;c+=(texture2D(a,vUv+d*1.385).rgb+texture2D(a,vUv-d*1.385).rgb)*.316;c+=(texture2D(a,vUv+d*3.231).rgb+texture2D(a,vUv-d*3.231).rgb)*.0702;gl_FragColor=vec4(c,1.);}',{a:{value:null},d:{value:new THREE.Vector2}});
 export const post={ex:{value:1},nk:{value:0},sat:{value:1.06},bl:{value:.05},th:{value:1.1}};
-const mOut=fsq(`uniform sampler2D a,b0,b1,b2,b3;uniform float ex,nk,sat,bl;varying vec2 vUv;${TONE}
+const mOut=fsq(`uniform sampler2D a,b0,b1,b2,b3;uniform float ex,nk,sat,bl,uK;uniform vec2 pk;varying vec2 vUv;${TONE}
 float h(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-void main(){vec3 c=texture2D(a,vUv).rgb;if(bl>0.)c+=(texture2D(b0,vUv).rgb*.9+texture2D(b1,vUv).rgb*.8+texture2D(b2,vUv).rgb*.7+texture2D(b3,vUv).rgb*.6)*bl;c=oetf(grade(c,ex,nk,sat));gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/255.,1.);}`,{a:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},...post});
+void main(){vec3 c=texture2D(a,min(vUv*uK,vec2(uK)-pk*step(uK,.999))).rgb;if(bl>0.)c+=(texture2D(b0,vUv).rgb*.9+texture2D(b1,vUv).rgb*.8+texture2D(b2,vUv).rgb*.7+texture2D(b3,vUv).rgb*.6)*bl;c=oetf(grade(c,ex,nk,sat));gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/255.,1.);}`,{a:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},uK,pk:{value:new THREE.Vector2()},...post});
 export const rest={n:0,N:20,reset(){this.n=0},done(){return this.n>=this.N}};
-export function present(src){
-  if(post.bl.value>0){ let s=src,px=1/view.pw,py=1/view.ph; for(let i=0;i<4;i++){const A=bloom[i*2],B=bloom[i*2+1]; mDown.uniforms.a.value=s.texture; mDown.uniforms.px.value.set(px*(i?1:2),py*(i?1:2)); mDown.uniforms.th.value=i?.0:post.th.value; pass(mDown,A);
+export function present(src,k=1){ uK.value=k; mOut.uniforms.pk.value.set(.5/view.pw,.5/view.ph);
+  if(post.bl.value>0){ let s=src,px=1/view.pw,py=1/view.ph; for(let i=0;i<4;i++){const A=bloom[i*2],B=bloom[i*2+1]; mDown.uniforms.a.value=s.texture; mDown.uniforms.px.value.set(px*(i?1:2),py*(i?1:2)); mDown.uniforms.th.value=i?.0:post.th.value; mDown.uniforms.k.value=i?1:k; pass(mDown,A);
       for(const [x,y] of [[1,0],[0,1]]){const f=x?A:B,t=x?B:A; mBlur.uniforms.a.value=f.texture; mBlur.uniforms.d.value.set(x/A.width,y/A.height); pass(mBlur,t)} s=A; px=1/A.width; py=1/A.height; mOut.uniforms['b'+i].value=A.texture } }
   mOut.uniforms.a.value=src.texture; pass(mOut,null);
 }
@@ -49,7 +49,12 @@ export function draw(scene,cam,still){
   R.info.reset();
   const n=still?rest.n:0; if(!still)rest.n=0;
   if(n>0){const a=halton(n,2)-.5,b=halton(n,3)-.5; cam.setViewOffset(view.w,view.h,(cam.userData.ox||0)+a/view.dpr,(cam.userData.oy||0)+b/view.dpr,view.w,view.h)} else cam.setViewOffset(view.w,view.h,cam.userData.ox||0,cam.userData.oy||0,view.w,view.h);
-  R.setRenderTarget(rt); R.clear(); R.render(scene,cam);
-  if(still){ if(n===0){ mAcc.uniforms.k.value=1 } else mAcc.uniforms.k.value=1/(n+1); mAcc.uniforms.a.value=acc[1].texture; mAcc.uniforms.b.value=rt.texture; pass(mAcc,acc[0]); acc.reverse(); rest.n++; present(acc[1]); } else present(rt);
+  const k=still?1:view.k; if(k<1){ rt.viewport.set(0,0,Math.ceil(view.pw*k),Math.ceil(view.ph*k)); rt.scissor.copy(rt.viewport); rt.scissorTest=true } else { rt.viewport.set(0,0,view.pw,view.ph); rt.scissorTest=false } R.setRenderTarget(rt); R.clear(); R.render(scene,cam);
+  if(still){ if(n===0){ mAcc.uniforms.k.value=1 } else mAcc.uniforms.k.value=1/(n+1); mAcc.uniforms.a.value=acc[1].texture; mAcc.uniforms.b.value=rt.texture; pass(mAcc,acc[0]); acc.reverse(); rest.n++; present(acc[1]); } else present(rt,Math.ceil(view.pw*k)/view.pw);
 }
 export function halton(i,b){let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
+
+/** watches how long frames take while something moves and trades pixels for time; the resting picture is always full size */
+const pace={base:1/60,n:0,ema:0,slow:0,fast:0};
+export function pacing(dt,moving){ if(dt<=0||dt>.2)return; if(!moving){ pace.n=0; pace.base=pace.seen?Math.min(pace.base*1.0005,Math.max(1/240,dt)):dt; pace.seen=1; return } if(++pace.n<4)return; pace.ema=pace.ema?pace.ema*.85+dt*.15:dt; const b=Math.max(pace.base,1/121);
+  if(pace.ema>b*1.45){ pace.fast=0; if(++pace.slow>7){ view.k=Math.max(.55,view.k-.1); pace.slow=0; pace.ema=b*1.2 } } else { pace.slow=Math.max(0,pace.slow-1); if(pace.ema<b*1.12&&view.k<1){ if(++pace.fast>150){ view.k=Math.min(1,view.k+.1); pace.fast=0 } } else pace.fast=0 } }

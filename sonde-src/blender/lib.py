@@ -67,7 +67,7 @@ def lathe(prof,n=48,axis='Y',at=(0,0,0),caps=True):
     if caps:
         if len(rings[0])>1: bm.faces.new(rings[0][::-1])
         if len(rings[-1])>1: bm.faces.new(rings[-1])
-    R={'Z':Matrix.Identity(4),'Y':Matrix.Rotation(math.pi/2,4,'X'),'X':Matrix.Rotation(math.pi/2,4,'Y')}[axis]
+    R={'Z':Matrix.Identity(4),'Y':Matrix.Rotation(-math.pi/2,4,'X'),'X':Matrix.Rotation(math.pi/2,4,'Y')}[axis]
     bmesh.ops.transform(bm,matrix=R,verts=bm.verts); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     bmesh.ops.translate(bm,vec=Vector(at)*U,verts=bm.verts); return bm
 def cyl(r,h,bev=.3,n=48,axis='Y',at=(0,0,0),seg=2):

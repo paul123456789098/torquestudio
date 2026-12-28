@@ -5,6 +5,7 @@ const F={a:['...','...','.##','..#','###','#.#','###'],b:['#..','#..','###','#.#
 const line=s=>{ const c=[]; for(const ch of s){ const g=F[ch]||F[' ']; for(let x=0;x<g[0].length;x++)c.push(g.map(r=>r[x]==='#')); c.push([]) } return c };
 const T=['OpenTelemetry','Kubernetes    ECS    bare metal','Postgres    Kafka    Redis    gRPC','Slack    Linear    PagerDuty','nobody'].map(line); let U_,key='';
 export function build(units){ U_=units }
+export const reset=()=>{key=''};
 export function update(z,dt,h){
   const top=U_.b0.z+UU,bot=U_.b4.z; if(top<z-h-10||bot>z+h+10)return false; const p=(z+h-bot)/(2*h+top-bot), k=Math.round(p*2400); if(k===key)return false; key=k; buf.fill(0);
   T.forEach((t,r)=>{ const band=4-r, idx=band; // bottom blade of the group sits lowest in the texture

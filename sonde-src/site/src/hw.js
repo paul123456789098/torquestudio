@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import LN from './lnight.json'; import LP from './lpage.json'; import { U } from './gl.js';
 const v4=a=>new THREE.Vector4(...(a||[0,0,1,1])),val=v=>({value:v});
 export const G={uSun:val(new THREE.Vector3(0,1,0)),uSunC:val(new THREE.Color()),uGob:val(0),uGo:val(new THREE.Vector4()),uSh:val(null),uSh2:val(null),uShM:val(new THREE.Matrix4()),uShK:val(new THREE.Vector4()),uEnvA:val(null),uEnvB:val(null),uEnvM:val(0),uEnvI:val(1),uEnvMx:val(new THREE.Vector2(5,7)),
- tN:val(null),tO:val(null),tH:val(null),tP:val(null),uMax:val(new THREE.Vector3(...LN.max)),uPMax:val(LP.max),uCN:val(new THREE.Color(1,1,1)),uCW:val(new THREE.Color(1,1,1)),uCA:val(new THREE.Color(1,1,1)),uCD:val(new THREE.Color(1,1,1)),uOut:val(0),uDay:val(0),uRise:val(0),uLed:val(null),uLedZ:val(154.3),uLedA:val(new THREE.Color(1,1,1)),uLedB:val(new THREE.Color(1,1,1)),uTime:val(0),uCR:val(new THREE.Color(0,0,0)),uPg:val(v4(LP.rect)),uLampP:val(new THREE.Vector3()),
+ tN:val(null),tO:val(null),tH:val(null),tP:val(null),uMax:val(new THREE.Vector3(...LN.max)),uPMax:val(LP.max),uCN:val(new THREE.Color(1,1,1)),uCW:val(new THREE.Color(1,1,1)),uCA:val(new THREE.Color(1,1,1)),uCD:val(new THREE.Color(1,1,1)),uOut:val(0),uDay:val(0),uRise:val(0),uLed:val(null),uLedZ:val(154.3),uLedA:val(new THREE.Color(1,1,1)),uLedB:val(new THREE.Color(1,1,1)),tMa:val(null),tMb:val(null),tMc:val(null),uMir:val(new THREE.Matrix4()),uMk:val(0),uTime:val(0),uLift:val(0),uCR:val(new THREE.Color(0,0,0)),uPg:val(v4(LP.rect)),uLampP:val(new THREE.Vector3()),
  dP:val(null),dM:val(null),dL:val(null),dS:val(null),dO:val(null),dW:val(null)};
 const R=k=>{const o=k.split('.');const r=(LN[o[0]]||{})[o[1]]||[0,0,1,1];return `vec4(${r.map(x=>x.toFixed(6)).join(',')})`};
 const VS=`
@@ -36,13 +36,13 @@ precision highp float;precision highp sampler2DShadow;
 varying vec3 vP,vO,vN,vW;varying vec2 vU,vV;
 uniform vec3 uCol;uniform float uMet,uRou,uCoat,uDet,uDT,uDr;uniform vec3 uEm;
 uniform vec3 uSun,uSunC;uniform float uGob;uniform vec4 uGo;uniform sampler2DShadow uSh,uSh2;uniform mat4 uShM;uniform vec4 uShK;uniform sampler2D uEnvA,uEnvB;uniform float uEnvM,uEnvI;uniform vec2 uEnvMx;
-uniform sampler2D tN,tO,tH,tP;uniform vec3 uMax,uCN,uCW,uCA,uCD;uniform float uPMax,uOut,uDay,uRise,uLedZ,uTime;uniform sampler2D uLed;uniform vec3 uLedA,uLedB,uLampP;uniform vec4 uPg;
+uniform sampler2D tN,tO,tH,tP;uniform vec3 uMax,uCN,uCW,uCA,uCD;uniform float uLift,uPMax,uOut,uDay,uRise,uLedZ,uTime;uniform sampler2D uLed;uniform vec3 uLedA,uLedB,uLampP;uniform vec4 uPg;
 uniform sampler2D tDet;
 #ifdef ROOM
 uniform sampler2D tRa,tRb,tRc;uniform vec3 uRm;uniform vec3 uCR;
 #endif
-#ifdef DECAL
-uniform sampler2D tDec;uniform vec4 uDecR;
+#ifdef FLOOR
+uniform sampler2D tMa,tMb,tMc;uniform mat4 uMir;uniform float uMk;
 #endif
 const float PI=3.14159265;
 vec3 dc(vec3 c){return c*c*uMax;}
@@ -68,7 +68,11 @@ vec3 hallE(vec3 p,vec3 n){
   if(n.x>.5)return dc(texture2D(tH,rc(${R('hall.wallL')},vec2((p.y+3000.)/4750.,p.z/3400.))).rgb);
   return dc(texture2D(tH,rc(${R('hall.wallR')},vec2((1750.-p.y)/4750.,p.z/3400.))).rgb);}
 /** daylight on the long front of the page */
-float pageE(vec3 p,vec3 n){float a=texture2D(tP,vec2(uPg.x+uPg.z*p.x,uPg.y+uPg.w*p.z)).r;float w=clamp(-n.y,0.,1.);return a*a*uPMax*(.55+.45*w+.22*n.z);}
+vec3 pageE(vec3 p,vec3 n){
+#ifdef FREE
+ return vec3(.98)*(.62+.38*clamp(-n.y,0.,1.)+.26*n.z)*mix(1.,.30,smoothstep(-30.,250.,p.y));
+#endif
+ vec3 a=texture2D(tP,vec2(uPg.x+uPg.z*p.x,uPg.y+uPg.w*(p.z-uLift))).rgb;float w=clamp(-n.y,0.,1.);return a*a*uPMax*(.62+.38*w+.26*n.z);}
 float pane(float x,float w,float s){return clamp((w*.5-abs(x))/s+.5,0.,1.);}
 float gobo(vec3 p){
   if(uGob<.5)return 1.;
@@ -109,18 +113,30 @@ void main(){
   vec3 g3=hallE(vP,vec3(gN.x,-gN.z,gN.y));E=g3.x*uCN+g3.y*uCW+g3.z*uCA;
 #else
   if(uDay<.5){vec3 g3=nightE(vP,nr);E=g3.x*uCN+g3.y*uCW+g3.z*uCA;occ=clamp(g3.x*7.5+.18,0.,1.);}
-  else{float k=pageE(vP,nr);E=k*uCD;occ=clamp(k*1.7,.0,1.);}
+  else{vec3 k=pageE(vP,nr);E=k*uCD;occ=clamp(k.g*1.15,.0,1.);}
 #endif
 /*LIGHT*/
   float nl=max(dot(N,uSun),0.),gl=dot(gN,uSun);vec3 L=vec3(0.);vec3 dif=col*(1.-met);
-  if(gl>0.&&nl>0.){float s=shade(vW,gN,gl)*gobo(vP);if(s>0.){vec3 H=normalize(V+uSun);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float as=min(a+.01,1.);L+=(dif*(1.-F)+F*ggx(nh,as)*vis(nl,nv,as)*PI)*uSunC*nl*s;}}
-  vec2 ab=dfg(ro,nv);vec3 r=reflect(-V,N);vec3 sp=env(r,ro)*(f0*ab.x+ab.y);
+  float s=0.;if(gl>0.){s=gobo(vP);if(s>0.)s*=shade(vW,gN,gl);
+#ifndef ROOM
+  s*=smoothstep(.02,.11,gl);
+#endif
+  }
+#ifdef TILE
+  gl_FragColor=vec4(tile(E,uSunC*s),vW.y);return;
+#endif
+  if(nl>0.){if(s>0.){vec3 H=normalize(V+uSun);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float as=min(a+.01,1.);L+=(dif*(1.-F)+F*ggx(nh,as)*vis(nl,nv,as)*PI)*uSunC*nl*s;}}
+  vec2 ab=dfg(ro,nv);vec3 r=reflect(-V,N);vec3 sp=env(r,ro);
+#ifdef FLOOR
+  if(uMk>0.){vec4 m=uMir*vec4(vW,1.);vec2 mu=m.xy/m.w+nr.xy*vec2(.030,.012);vec4 a0=texture2D(tMa,mu);float hh=texture2D(tMb,mu).a;vec3 b0=texture2D(tMb,mu).rgb,c0=texture2D(tMc,mu).rgb;vec3 rf=mix(mix(a0.rgb,b0,smoothstep(.0,.45,hh)),c0,smoothstep(.5,4.2,hh));sp=mix(sp,rf,uMk);}
+#endif
+  sp*=f0*ab.x+ab.y;
   L+=dif*E+sp*occ;
 #ifdef COAT
-  {float cn=max(dot(gN,V),.02),fc=(.04+.96*pow(1.-cn,5.))*uCoat;L*=1.-fc;L+=env(reflect(-V,gN),.10)*fc*occ;if(gl>0.){vec3 H=normalize(V+uSun);float nh=max(dot(gN,H),0.);L+=uSunC*gl*ggx(nh,.02)*.25*fc*PI*shade(vW,gN,gl)*gobo(vP)*.6;}}
+  {float cn=max(dot(gN,V),.02),fc=(.04+.96*pow(1.-cn,5.))*uCoat;L*=1.-fc;L+=env(reflect(-V,gN),.10)*fc*occ;if(gl>0.){vec3 H=normalize(V+uSun);float nh=max(dot(gN,H),0.);L+=uSunC*gl*ggx(nh,.02)*.25*fc*PI*s*.6;}}
 #endif
   L+=em;
-  gl_FragColor=vec4(min(L,vec3(60.)),1.);}`;
+  gl_FragColor=vec4(min(L,vec3(60.)),vW.y);}`;
 /** makes a surface. o: col, met, rou, det (texture name), ds (detail strength), dt (tiles per mm), coat, em, defs, surf, extra */
 export function hw(o){
   const d={...(o.defs||{})}; if(o.det)d.DET=1; if(o.coat)d.COAT=1;

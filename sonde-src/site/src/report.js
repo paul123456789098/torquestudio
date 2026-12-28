@@ -4,6 +4,6 @@ export const ROWS=[['03:14:08','p99 latency on checkout-api crosses 800 ms.'],['
 const W=3040,H=840;
 export async function print(){
   await Promise.all(['500 40px SG','600 40px SG'].map(f=>document.fonts.load(f,'Sonde'))); const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d'); c.fillStyle='#000'; c.fillRect(0,0,W,H); c.fillStyle='#fff'; c.textBaseline='alphabetic';
-  c.letterSpacing='-6px'; c.font='540 196px SG'; c.fillText('07:30. Here is what happened',150,190); c.fillText('while you slept.',150,372); c.letterSpacing='0px';
-  const cw=(W-300)/6; ROWS.forEach(([t,s],i)=>{ const x=150+i*cw; c.font='600 58px SG'; c.fillText(t,x,548); c.font='460 41px SG'; let l='',y=612; for(const q of s.split(' ')){ const n=l?l+' '+q:q; if(c.measureText(n).width>cw-56&&l){c.fillText(l,x,y);y+=52;l=q}else l=n } c.fillText(l,x,y) });
+  c.letterSpacing='-6px'; c.font='540 178px SG'; c.fillText('07:30. Here is what happened',300,200); c.fillText('while you slept.',300,368); c.letterSpacing='0px';
+  const cw=(W-600)/6; ROWS.forEach(([t,s],i)=>{ const x=304+i*cw; c.font='600 58px SG'; c.fillText(t,x,548); c.font='460 40px SG'; let l='',y=612; for(const q of s.split(' ')){ const n=l?l+' '+q:q; if(c.measureText(n).width>cw-44&&l){c.fillText(l,x,y);y+=52;l=q}else l=n } c.fillText(l,x,y) });
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.NoColorSpace; t.anisotropy=8; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; REPT.value=t }

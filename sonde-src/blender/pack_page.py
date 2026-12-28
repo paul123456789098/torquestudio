@@ -1,0 +1,3 @@
+import json,numpy as np,cv2,os,sys; sys.path.insert(0,'/home/claude/work/bl'); from exr import *; from PIL import Image
+S=sys.argv[1] if len(sys.argv)>1 else '/home/claude/work/bl'; o=load(S+'/page.exr'); a=[v for v in o.values() if v.ndim==3][0][...,:3].astype(np.float32); m=json.load(open(S+'/page.json')); mx=float(np.percentile(a,99.7)); im=(np.sqrt(np.clip(a/mx,0,1))*255+.5).astype(np.uint8); f='/home/claude/work/site/assets/lpage.webp'; Image.fromarray(im).save(f,quality=92,method=6)
+json.dump({'max':round(mx,4),'rect':[.5,-m['z0']/(m['z1']-m['z0']),1/m['w'],1/(m['z1']-m['z0'])]},open('/home/claude/work/site/src/lpage.json','w')); print(im.shape,os.path.getsize(f)//1024,'KB max',mx)
