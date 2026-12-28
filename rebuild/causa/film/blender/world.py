@@ -234,7 +234,7 @@ def aux(name,frames,pose): # not a picture but what the player needs to move bet
         r.filepath=p+'_a.exr'; bpy.ops.render.render(write_still=True)
         low=[o for o in bpy.data.objects if o.type=='MESH' and (o.pass_index in (1,2) or o.name.startswith(('debris','surf')))]
         for o in low: o.visible_camera=False
-        S=Matrix.Diagonal((1,1,-1,1)); cam.matrix_world=S@keep@Matrix.Diagonal((-1,1,1,1)); cam.data.shift_x=-sx; r.filepath=p+'_b.exr'; bpy.ops.render.render(write_still=True)
+        S=Matrix.Diagonal((1,1,-1,1)); cam.matrix_world=S@keep@Matrix.Diagonal((-1,1,1,1)); cam.data.shift_x=-sx; r.filepath=os.path.dirname(p)+'/_tmp_b.exr'; bpy.ops.render.render(write_still=True); slim(r.filepath,p+'_b.exr')
         for o in low: o.visible_camera=True
         cam.matrix_world=keep; cam.data.shift_x=sx; cam.data.dof.use_dof=True
         for o in thin: o.visible_camera=True
@@ -246,12 +246,37 @@ def mirror(p): # what the water sees: distance and number of everything, small a
     sc=bpy.context.scene; r=sc.render; c=sc.cycles; s=r.image_settings; cam=sc.camera; W,H=r.resolution_x,r.resolution_y; old=(c.samples,c.use_adaptive_sampling,c.use_denoising,c.max_bounces,c.pixel_filter_type,c.filter_width,c.transparent_max_bounces)
     r.resolution_x,r.resolution_y=528,288; c.samples=1; c.use_adaptive_sampling=False; c.use_denoising=False; c.max_bounces=0; c.pixel_filter_type='BOX'; c.filter_width=.01; c.transparent_max_bounces=2; s.color_depth='32'; s.exr_codec='ZIP'; cam.data.dof.use_dof=False; keep=cam.matrix_world.copy(); sx=cam.data.shift_x; low=[o for o in bpy.data.objects if o.type=='MESH' and o.visible_camera and (o.pass_index in (1,2) or o.name.startswith(('debris','surf','rods','gull')))]
     for o in low: o.visible_camera=False
-    cam.matrix_world=Matrix.Diagonal((1,1,-1,1))@keep@Matrix.Diagonal((-1,1,1,1)); cam.data.shift_x=-sx; r.filepath=p+'_b.exr'; bpy.ops.render.render(write_still=True)
+    cam.matrix_world=Matrix.Diagonal((1,1,-1,1))@keep@Matrix.Diagonal((-1,1,1,1)); cam.data.shift_x=-sx; r.filepath=os.path.dirname(p)+'/_tmp_b.exr'; bpy.ops.render.render(write_still=True); slim(r.filepath,p+'_b.exr')
     for o in low: o.visible_camera=True
     cam.matrix_world=keep; cam.data.shift_x=sx; cam.data.dof.use_dof=True; r.resolution_x,r.resolution_y=W,H; c.samples,c.use_adaptive_sampling,c.use_denoising,c.max_bounces,c.pixel_filter_type,c.filter_width,c.transparent_max_bounces=old; s.color_depth='16'; s.exr_codec='DWAA'
+def slim(src,dst): # only what is needed from the renderer's file: colour, distance, number
+    try:
+        import OpenImageIO as oi
+        I=oi.ImageInput.open(src); pl,nm,k=[],[],0; want=('Combined.R','Combined.G','Combined.B','Depth.Z','Index.X')
+        while I.seek_subimage(k,0):
+            sp=I.spec(); ch=list(sp.channelnames); ix=[i for i,c in enumerate(ch) if c.endswith(want)]
+            if ix: a=np.asarray(I.read_image(k,0,0,sp.nchannels,'float'))[...,ix]; pl.append(a); nm+=[ch[i] for i in ix]; h,w=a.shape[:2]
+            k+=1
+        I.close(); a=np.ascontiguousarray(np.minimum(np.concatenate(pl,-1),60000.).astype(np.float16)); sp=oi.ImageSpec(w,h,a.shape[-1],'half'); sp.channelnames=tuple(nm); sp.attribute('compression','dwaa' if 'Combined' in nm[0] else 'zip'); O=oi.ImageOutput.create(dst); ok=O.open(dst,sp) and O.write_image(a); O.close()
+        if not ok or len(nm)<2: raise RuntimeError('not written')
+        return True
+    except Exception as e: log('slim:',repr(e)[:160]); os.rename(src,dst); return False
+def nosign(name,frames,pose,W,H): # the sign on the beam is a layer of its own: what stands behind it, picture by picture, and its own outline once
+    sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_z=True; vl.use_pass_object_index=True; r=sc.render; r.resolution_x=W; r.resolution_y=H; r.resolution_percentage=100; c=sc.cycles; c.use_adaptive_sampling=False; c.use_denoising=False; c.max_bounces=0; s=r.image_settings; s.media_type='MULTI_LAYER_IMAGE'; s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16'; s.exr_codec='ZIP'; d=OUT+name+'_c/'; os.makedirs(d,exist_ok=True); cam=sc.camera
+    sign=[o for o in bpy.data.objects if 12<=o.pass_index<=15 or o.name.startswith('rods')]; rest=[o for o in bpy.data.objects if o not in sign and o.type not in ('CAMERA','LIGHT')]
+    k=CFG['sign']; pose(k); r.film_transparent=True; c.samples=48; [setattr(o,'visible_camera',False) for o in rest]; r.filepath=d+'_tmp.exr'; bpy.ops.render.render(write_still=True); I=None
+    try: import OpenImageIO as oi; I=oi.ImageInput.open(d+'_tmp.exr'); a=np.asarray(I.read_image(0,0,0,4,'float')); np.save(d+'sign.npy',a.astype(np.float16)); I.close()
+    except Exception as e: log(repr(e))
+    log('sign'); [setattr(o,'visible_camera',True) for o in rest]; [setattr(o,'visible_camera',False) for o in sign]; r.film_transparent=False; c.samples=1; c.pixel_filter_type='BOX'; c.filter_width=.01; cam.data.dof.use_dof=False
+    for k in frames: pose(k); r.filepath=d+'_tmp.exr'; bpy.ops.render.render(write_still=True); slim(r.filepath,d+'%04d_c.exr'%k); log(name,k,'behind')
 def film(name,frames,pose,W,H,budget=520.,track=None,every=None):
     """renders what is still missing and stops in time: the queue belongs to everybody"""
     if CFG.get('aux'): return aux(name,frames,pose)
+    if CFG.get('sign'): return nosign(name,frames,pose,W,H)
+    if CFG.get('meta'): # only where the camera and the things are
+        d=OUT+name+'/'; os.makedirs(d,exist_ok=True)
+        for k in frames: info=pose(k) or {}; bpy.context.view_layer.update(); cam=bpy.context.scene.camera; info.update(cam=mat4(cam),lens=cam.data.lens,shift=[cam.data.shift_x,cam.data.shift_y],W=W,H=H,obj={str(o.pass_index):mat4(o) for o in bpy.data.objects if o.pass_index>=10 and o.type=='MESH'}); json.dump(info,open(d+'%04d.json'%k,'w'))
+        log(name,'meta done'); return
     sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_z=True; vl.use_pass_object_index=True; r=sc.render; r.resolution_x=W; r.resolution_y=H; r.resolution_percentage=100; s=r.image_settings; s.media_type='MULTI_LAYER_IMAGE'; s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16'; s.exr_codec='DWAA'; d=OUT+name+'/'; os.makedirs(d,exist_ok=True); n=0
     for k in frames:
         p=d+'%04d'%k
@@ -259,7 +284,7 @@ def film(name,frames,pose,W,H,budget=520.,track=None,every=None):
         if n and time.time()-T0+(time.time()-T0-t0)/n>budget: log('enough for one job'); break
         if not n: t0=time.time()-T0
         info=pose(k) or {}; bpy.context.view_layer.update(); cam=sc.camera; info.update(cam=mat4(cam),lens=cam.data.lens,shift=[cam.data.shift_x,cam.data.shift_y],W=W,H=H,obj={str(o.pass_index):mat4(o) for o in bpy.data.objects if o.pass_index>=10 and o.type=='MESH'})
-        r.filepath=p+'_.exr'; t=time.time(); bpy.ops.render.render(write_still=True); t1=time.time(); (None if CFG.get('nomirror') else mirror(p)); json.dump(info,open(p+'.json','w')); os.rename(p+'_.exr',p+'.exr'); n+=1; log(name,k,'%.1f + %.1f s'%(t1-t,time.time()-t1))
+        tmp=d+'_tmp.exr'; r.filepath=tmp; t=time.time(); bpy.ops.render.render(write_still=True); t1=time.time(); (None if CFG.get('nomirror') else mirror(p)); json.dump(info,open(p+'.json','w')); slim(tmp,p+'.exr'); n+=1; log(name,k,'%.1f + %.1f s'%(t1-t,time.time()-t1))
     left=[k for k in frames if not os.path.exists(d+'%04d.exr'%k)]; log(name,'left',len(left))
 # ---------------------------------------------------------------- water in the air
 def cloud(name,co,rad,mat,vals=None):

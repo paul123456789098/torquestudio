@@ -7,7 +7,7 @@ def rd(p):
 COLS=[5.2,6.6,8.3,7.2,9.6,11.0,9.0,6.1,3.4,4.6,6.9,9.2,11.6]
 def shade(m,X,Y): # for a spot of sand: how high above it is the edge that keeps the sun away. The shadow moves by that height
     el,az=np.radians(m['sun'][0]),np.radians(m['sun'][1]); ux,uy=np.sin(az),np.cos(az); T=np.tan(el); best=np.full(X.shape,1e9); h=np.zeros(X.shape)
-    B=[(600+6.4+(i-6)*4.15,86.+4.2*np.sin((i-6)*.42),.875,.88,hh) for i,hh in enumerate(COLS)]+[(600-6.4,66.,4.9,.55,6.55),(600+19.4,66.,4.9,.55,6.55)]
+    B=[(600+6.4+(i-6)*4.15,86.+4.2*np.sin((i-6)*.42),.875,.88,hh) for i,hh in enumerate(COLS)]+[(600-6.4,66.,5.6,.55,7.4),(600+19.4,66.,5.6,.55,7.4)]
     for bx,by,hx,hy,hh in B:
         dx,dy=bx-X,by-Y; al=dx*ux+dy*uy; ac=np.abs(dx*uy-dy*ux); w=abs(hx*uy)+abs(hy*ux)+.45; ok=(al>-.2)&(ac<w)&(al*T<hh+.45*T+.12)&(al<best); best=np.where(ok,al,best); h=np.where(ok,np.maximum(al,0)*T,h)
     return h
@@ -19,33 +19,57 @@ def drift(name,m,X,Y):
     if 'sun' in m and name=='sun' and m.get('s_',0)>0: return shade(m,X,Y)
     if 'tide' in m: return tide_near(m,X,Y)
     return None
+STEP=2 # 1/64 of an octave is enough
+ROD={'hero2':4,'hero':4,'fall':4,'final':4} # thin rods go with what they are welded to
+def front(z,c): # in every tile the nearest thing wins, even if only a hair of it is there: so nothing is torn off when the tiles fly apart
+    H,W=z.shape; far=np.float32(1e12); bz=np.full((H//4,W//4),far,np.float32); bc=np.zeros((H//4,W//4),np.uint8); K=np.ones((8,8),np.uint8)
+    for q in np.unique(c):
+        if q<2: continue
+        e=cv2.erode(np.where(c==q,z,far).astype(np.float32),K,borderType=cv2.BORDER_REPLICATE)[2::4,2::4]; t=e<bz; bz=np.where(t,e,bz); bc=np.where(t,q,bc)
+    m=(c[2::4,2::4]==bc)&(z[2::4,2::4]<bz*1.12); return np.where(m,z[2::4,2::4],bz),bc.astype(np.uint8) # the middle of the tile knows better, if it is the same thing
+def ss_(a,b,v): q=np.clip((v-a)/(b-a),0,1); return q*q*(3-2*q)
+_J={}
+def frozen(raw,k): # the moment stands still: nothing but the camera moves between this picture and its neighbours
+    def g(q):
+        p=raw+'%04d.json'%q
+        if q not in _J: _J[q]=json.load(open(p)).get('t') if os.path.exists(p) else None
+        return _J[q]
+    return g(k) is not None and (g(k)==g(k-1) or g(k)==g(k+1))
 def pack(name,frames=None,clean=0):
-    d='raw/'+name+'/' if any(f.endswith('_b.exr') for f in (os.listdir('raw/'+name) if os.path.isdir('raw/'+name) else [])) else A+name+'_aux/'; K=frames or sorted(int(f[:4]) for f in os.listdir(d) if f.endswith('.json')); out=[]; meta=[]; pc=pz=None
+    raw,ax='raw/'+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in (raw,ax) if os.path.isdir(d) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
     for k in K:
-        m=json.load(open(d+'%04d.json'%k)); own=os.path.exists(d+'%04d_a.exr'%k); z,i=rd(d+('%04d_a.exr' if own else '%04d.exr')%k); zb,ib=rd(d+'%04d_b.exr'%k); zb,ib=zb[:,::-1],ib[:,::-1]
-        if not own: z,i=z[2::4,2::4],i[2::4,2::4]
+        big=has(raw+'%04d.exr'%k); d=raw if big else ax; m=json.load(open(d+'%04d.json'%k)); z,i=rd(d+('%04d.exr' if big else '%04d_a.exr')%k); cp=A+name+'_c/%04d_c.exr'%k
+        if has(cp): zc,ic=rd(cp); si=((i>=12)&(i<=15))|(i==50); si=cv2.dilate(si.astype(np.uint8),np.ones((5,5),np.uint8))>0; z=np.where(si,zc,z); i=np.where(si,ic,i)
+        zb,ib=rd((raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
+        if big:
+            ii=np.clip(i,0,63); cf=np.where((z>5.5e4)|(ii==1)|(ii==2),0,lut[ii]); cf=np.where((ii==0)&(z<clean),0,cf) if clean else cf; fz,fc=front(np.minimum(z,1e9),cf); Z_=z; z,i=z[2::4,2::4],i[2::4,2::4]
         H,W=z.shape
-        if (i==50).any(): # thin rods: what is behind them
-            z2,i2,s2=z.copy(),i.copy(),i==50
-            for _ in range(12):
+        thick=None
+        if clean: # the spray: how much of it is in every tile, how far it is on the average, and what stands behind it
+            spf=((ii==0)&(Z_<clean)&(Z_>8.)).astype(np.float32); cov=cv2.resize(spf,(W,H),interpolation=cv2.INTER_AREA); lgz=cv2.resize(spf*np.log(np.clip(Z_,.1,1e4)).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); n_=cv2.GaussianBlur(cov,(0,0),2.6); lz=np.exp(cv2.GaussianBlur(lgz,(0,0),2.6)/np.maximum(n_,1e-5)); thick=ss_(.10,.60,n_)
+        s2=(i==50)|(((i==0)&(z<clean)) if clean else False)
+        if s2.any(): # what is behind the rods and the spray
+            z2,i2=z.copy(),i.copy()
+            for _ in range(60):
                 if not s2.any(): break
                 for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)): a_,b_,c_=np.roll(z2,(dy,dx),(0,1)),np.roll(i2,(dy,dx),(0,1)),np.roll(s2,(dy,dx),(0,1)); t=s2&~c_; z2[t]=a_[t]; i2[t]=b_[t]; s2=s2&~t
             z,i=z2,i2
-        if clean: # thin spray says nothing about distance: what is behind it does
-            sp=((i==0)&(z<clean)).astype(np.float32); n_=cv2.GaussianBlur(sp,(0,0),2.2); lz=np.exp(cv2.GaussianBlur(sp*np.log(np.clip(z,.1,1e4)).astype(np.float32),(0,0),2.2)/np.maximum(n_,1e-4)); thick=n_>.30; z2,i2,s2=z.copy(),i.copy(),sp>0
-            for _ in range(40):
-                if not s2.any(): break
-                for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)): a_,b_,c_=np.roll(z2,(dy,dx),(0,1)),np.roll(i2,(dy,dx),(0,1)),np.roll(s2,(dy,dx),(0,1)); t=s2&~c_; z2[t]=a_[t]; i2[t]=b_[t]; s2=s2&~t
-            z=np.where(thick,np.minimum(lz,z2),z2); i=np.where(thick,0,i2)
-        cls=np.zeros(z.shape,np.uint8); lut=np.vectorize(lambda v:CLS.get(v,2)); cls=np.where(z>1e5,0,lut(i)).astype(np.uint8); wat=i==2; cm=np.where(zb>1e5,0,lut(ib)); cm=np.where(cm>2,cm+32,cm); cls=np.where(wat,cm+64,cls).astype(np.uint8); zz=np.where(wat,zb,z)
-        C=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x,y); dz=X*C[2][0]+Y*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); g=(i==1)&(np.abs(zg/z-1)<.06); cls[g]=1 # the plane of the beach needs no numbers
+        cls=np.where(z>5.5e4,0,lut[np.clip(i,0,63)]).astype(np.uint8); wat=i==2; flat=(i==1)|(i==2)
+        if fz is not None: a_=cv2.GaussianBlur(cv2.resize((ii==2).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA),(0,0),1.7); b_=cv2.GaussianBlur(cv2.resize((ii==1).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA),(0,0),1.7); wat=np.where(flat,a_>.28*(a_+b_),False); i=np.where(flat,np.where(wat,2,1),i); cls=np.where(flat,2,cls).astype(np.uint8) # wet sand: whole areas are water or sand, not every grain by itself
+        cm=np.where(zb>5.5e4,0,lut[np.clip(ib,0,63)]); cm=np.where((ib==0)&(zb<clean),0,cm) if clean else cm; cm=np.where(cm>2,cm+32,cm); cls=np.where(wat,cm+64,cls).astype(np.uint8); zz=np.where(wat,zb,z)
+        C=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x,y); dz=X*C[2][0]+Y*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); g=(i==1)&(np.abs(zg/z-1)<(.12 if fz is not None else .06)); cls[g]=1 # the plane of the beach needs no numbers
+        if fz is not None: base=np.where(((cls&64)>0)|((cls&31)==1),zg,np.where((cls&31)==0,1e9,zz)); t=(fc>1)&(fz<base*.992); cls=np.where(t,fc,cls).astype(np.uint8); zz=np.where(t,fz,zz)
+        if thick is not None: # the same spray in the mirror of the water
+            sb=((ib==0)&(zb<clean)&(zb>8.)).astype(np.float32); nb=cv2.GaussianBlur(sb,(0,0),3.); tb=ss_(.03,.40,nb)*((cls&64)>0); lb=np.exp(cv2.GaussianBlur(sb*np.log(np.clip(zb,1.,1e4)).astype(np.float32),(0,0),3.)/np.maximum(nb,1e-5)); bg=np.where((cls&63)==0,3900.,np.where((cls&31)==1,20.,zz)); t=tb>.05; zz=np.where(t,1./(tb/lb+(1-tb)/bg),zz); cls=np.where(t,66,cls).astype(np.uint8)
+        if thick is not None: # the spray lies over everything without a seam: class 31 is a cloth, its tiles hold each other by the corners
+            bgz=np.where((cls&31)==0,4000.,np.where((cls&31)==1,np.minimum(zg,4000.),zz)); bgz=np.where((cls&64)>0,np.minimum(zg,4000.),bgz); tk=np.where((cls&95)==0,ss_(.010,.085,n_),thick); mixed=1./(tk/lz+(1-tk)/bgz); thick=np.where((cls&95)==0,np.maximum(thick,np.where(n_>.010,.02,0)),thick); ob=(cls==3)|(cls==4)|((cls<32)&(cls>4))|((cls==2)&(zz<500)); t=np.where(ob|cv2.dilate(ob.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),thick>.55,thick>.015); zz=np.where(t,mixed,zz); cls=np.where(t,31,cls).astype(np.uint8)
         zf=np.where((cls&31)==0,1e9,np.where((cls&31)==1,zg,zz)); zn,cn=zf.copy(),cls.copy() # whatever stands in front takes a thin rim of what is behind it along, so that no edge is ever cut
         for dy in (-1,0,1):
             for dx in (-1,0,1):
-                if dx or dy: a_,b_=np.roll(zf,(dy,dx),(0,1)),np.roll(cls,(dy,dx),(0,1)); t=((b_&31)>=2)&(a_<zn*.985)&(((b_^cls)&64)==0); zn=np.where(t,a_,zn); cn=np.where(t,b_,cn)
+                if dx or dy: a_,b_=np.roll(zf,(dy,dx),(0,1)),np.roll(cls,(dy,dx),(0,1)); t=((b_&31)>=2)&(b_!=31)&(a_<zn*.985)&(((b_^cls)&64)==0); t=t&((cls&64)>0) if fz is not None else t; zn=np.where(t,a_,zn); cn=np.where(t,b_,cn)
         cls=cn.astype(np.uint8); zz=np.where((cls&31)>=2,zn,zz)
         gx=C[0][3]+(X*C[0][0]+Y*C[0][1]-C[0][2])*np.minimum(zg,900); gy=C[1][3]+(X*C[1][0]+Y*C[1][1]-C[1][2])*np.minimum(zg,900); hd=drift(name,m,gx,gy); tid='tide' in m; hd=np.zeros(z.shape) if hd is None else np.where((cls==1)|(tid&(cls>=64)&(np.abs(zg)<200)),hd,0); hq=np.clip(np.rint(hd*64),0,4095); cls=np.where(hq>0,(cls&64)|129,cls).astype(np.uint8)
-        L=np.where(hq>0,hq,np.where((cls&31)>=2,np.clip(np.rint(np.log2(np.clip(zz,.25,4000))*128+256),0,4095),0)).astype(np.int32)
+        L=np.where(hq>0,hq,np.where((cls&31)>=2,np.clip(np.rint((np.log2(np.clip(zz,.25,4000))*128+256)/STEP)*STEP,0,4095),0)).astype(np.int32)
         def enc(c,l): # each pixel against the one on the left, or against the picture before
             r=l.copy(); r[:,1:]-=l[:,:-1]; r=r.astype(np.int16); return zlib.compress(np.concatenate([np.diff(c,axis=1,prepend=c[:,:1]*0).astype(np.uint8).ravel(),(r&255).astype(np.uint8).ravel(),((r>>8)&255).astype(np.uint8).ravel()]).tobytes(),9)
         b0=b'\0'+enc(cls,L); best=b0

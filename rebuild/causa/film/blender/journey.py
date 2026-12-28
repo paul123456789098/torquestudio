@@ -59,8 +59,8 @@ NAMES=['SAP','Oracle','Workday','Sage','DATEV','Xero','Stripe','Slack','Gmail','
 def gates(ink):
     V,F=load('gate',1.); mm_=[concrete('gate%d'%k,*c,71.+k*2.1,k=1.5,tide=.9,board=.36,cloud=.45,wear=.8,bk=.45) for k,c in enumerate(((PALE['base'],PALE['pale'],PALE['dark']),('#b9892c','#d8b468','#80591c'),(PALE['base'],PALE['pale'],PALE['dark']),('#8fb4e4','#c8daf0','#5a80b6'),(PALE['base'],PALE['pale'],PALE['dark']),('#d9621f','#ee9c62','#8f3a10')))]
     for i in range(GN): o=obj('gate%d'%i,mesh('gate%d'%i,V,F),mm_[i%6],(BO[0]+GX,GY+i*GS,7.52)); o.pass_index=3; q=letters(NAMES[i],AS+'culture-500.otf',min(1.75,13.2/len(NAMES[i])),.12,ink,align='CENTER',bevel=.006,res=10); q.location=(BO[0]+GX,GY+i*GS-.82,5.72); q.pass_index=3
-    V,F=load('slab',1.); m=concrete('wallG',PALE['base'],PALE['pale'],PALE['dark'],83.,k=1.5,tide=.8,board=.36,cloud=.5,wear=.8,bk=.4); o=obj('wallG',mesh('wallG',V,F),m,(BO[0]+GX-10.6,GY-1.2,6.25)); o.pass_index=3
-    for t,z in (('Running on systems',4.82),('you already trust',3.72)): q=letters(t,AS+'culture-500.otf',1.06,.12,ink,bevel=.005,res=10); q.location=(BO[0]+GX-10.6-4.75,GY-1.2-.62,z); q.pass_index=3
+    x,y=BO[0]+GX-11.1,133.; block('wallG',x,11.4,7.5,83.,y=y)
+    for t,z in (('Running on systems',5.78),('you already trust',4.56)): q=letters(t,AS+'culture-500.otf',1.18,.12,ink,bevel=.005,res=10); q.location=(x-5.05,y-.62,z); q.pass_index=3
 def lights(k): # at dusk every word on a stone begins to glow
     for m in bpy.data.materials:
         if m.name.startswith('ink'):
@@ -76,12 +76,12 @@ def bowl_set(ink):
         V,F=M1; V=V.copy(); V[:,0]*=1.75/5.2; V[:,1]*=1.6; V[:,2]*=12.4/9.5; x,y=cols_at(i); o=obj('colm%d'%i,mesh('colm%d'%i,V,F),lo if i==8 else cc[i%3],(x,y,hh),(0,0,0)); o.pass_index=3
     out['pages']=[]
     for i,(t,x) in enumerate((('We forecast',x0-6.4),('You steer',x0+19.4))): # two slabs that lie on the sand until they are needed
-        V,F=load('slab',1.); V=V.copy(); V[:,0]*=9.8/10.6; o=obj('wallf%d'%i,mesh('wallf%d'%i,V,F),W_); o.pass_index=40+i; h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10); h.pass_index=40+i
+        o=block('wallf%d'%i,x,11.2,7.4,41.,y=0.,sink=.05); o.pass_index=40+i; h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10); h.pass_index=40+i
         out['pages'].append((x,o,h))
     turn_pages(out,90.)
     gates(ink); return out
 def turn_pages(S,a): # degrees: 90 lies on its back, 0 stands
-    for x,o,h in S['pages']: T=Matrix.Translation((x,BO[1]+66.,-.72+.92*float(ss(0,40,a))))@Matrix.Rotation(math.radians(-a),4,'X'); o.matrix_world=T@Matrix.Translation((0,0,6.35)); h.matrix_world=T@Matrix.Translation((-4.3,-.62,4.62))@Matrix.Rotation(math.pi/2,4,'X')
+    for x,o,h in S['pages']: T=Matrix.Translation((x,BO[1]+66.,-.72+.72*float(ss(0,40,a))))@Matrix.Rotation(math.radians(-a),4,'X'); o.matrix_world=T@Matrix.Translation((0,0,7.4)); h.matrix_world=T@Matrix.Translation((-5.0,-.62,5.72))@Matrix.Rotation(math.pi/2,4,'X')
 def swing(S,phi): # phi: where the disc is in the cradle, radians to the right of its lowest point
     x,y,z=S['c']; R=RC-RD; S['disc'].location=(x+R*math.sin(phi),y,z-R*math.cos(phi)); S['disc'].rotation_euler=(0,phi*(RC/RD-1.),0)
 def bowl_ground(coarse=None,field=False):
