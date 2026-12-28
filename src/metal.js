@@ -132,7 +132,7 @@ void main(){
   #if FINISH==9
   { // ruby: light goes in, comes back red, glass on top
     vec3 Rr=refract(-V,Np,1./1.76); vec3 back=reflect(Rr,-N); vec3 g1=env(normalize(Rr+N*.9),.25), g2=env(back,.12); float Fg=.076+.924*pow(1.-nv,5.);
-    vec3 deep=(g1*.55+g2*.75)*(.35+.65*ao); float lum=dot(deep,vec3(.3,.5,.2)); col=uBase*(lum*1.5+.05)+vec3(1.,.02,.05)*lum*lum*.10; col+=min(spec,vec3(6.))*Fg*mix(.25,.55,so); }
+    vec3 deep=(g1*.55+g2*.75)*(.35+.65*ao); float lum=min(dot(deep,vec3(.3,.5,.2)),1.7); col=uBase*(lum*1.25+.06)+vec3(.55,.0,.02)*lum*lum*.10; col+=min(spec,vec3(4.))*Fg*mix(.12,.32,so); }
   #endif
   #ifdef COAT
   { // clear enamel: colour is depth, the surface is glass

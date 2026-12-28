@@ -4,7 +4,7 @@ export function materialsFor(tex = {}) {
   const st = 16.5, a = -.62; // Geneva stripes: pitch and direction
   const M = {
     // coin
-    ...Object.fromEntries(['eur', 'usd', 'gbp', 'chf'].map(k => ['sun_' + k, metal({ finish: 'flinque', base: SILVER, rough: .13, fan: .34, grain: .17, pitch: [180, 26, 1.1], smudge: .3, fans: 13, inner: k === 'chf' ? [.30, .03, .05] : [.05, .085, .19], face: tex[k] })])),
+    ...Object.fromEntries(['eur', 'usd', 'gbp', 'chf'].map(k => ['sun_' + k, metal({ finish: 'flinque', base: SILVER, rough: .10, fan: .25, grain: .17, pitch: [180, 26, 1.1], smudge: .3, fans: 13, inner: k === 'chf' ? [.30, .03, .05] : [.05, .085, .19], face: tex[k] })])),
     flag: metal({ finish: 'brush', base: SILVER, rough: .11, fan: .30, grain: .07, pitch: [260, 1, 0], smudge: .3, fans: 11, inner: IN_S }),
     en_red: metal({ finish: 'flinque', base: [.80, .80, .82], base2: [.60, .0008, .010], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .35, coat: 1, inner: IN_S }),
     en_navy: metal({ finish: 'flinque', base: [.80, .82, .86], base2: [.0010, .013, .185], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .35, coat: 1, inner: IN_S }),
@@ -48,7 +48,7 @@ export function materialsFor(tex = {}) {
     wordS: metal({ base: [.86, .885, .92], rough: .07, smudge: .25, inner: [.10, .15, .30] }),
     lod: metal({ finish: 'lod', inst: 1, base: SILVER, base2: BLUE, rough: .11, fan: .34, grain: .12, smudge: .2, fans: 7, inner: IN_S, face: tex.eur }),
     word: metal({ base: BLUE, rough: .07, smudge: .25, inner: IN_B }),
-    ruby: metal({ finish: 'gem', base: [.72, .003, .030], rough: .04, smudge: 0, inner: [.3, .02, .06] }),
+    ruby: metal({ finish: 'gem', base: [.62, .001, .020], rough: .04, smudge: 0, inner: [.3, .02, .06] }),
   };
   materialsFor.last = M;
   return h => M[h.mat] || (console.log('no material', h.name, h.mat), M.pol);

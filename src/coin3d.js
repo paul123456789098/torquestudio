@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { deg } from './engine.js';
 const CR = /* crystal */ `precision highp float; precision highp samplerCube; uniform samplerCube uEnv; uniform float uEnvLod; uniform mat3 uEnvRot; uniform float uExpo; uniform vec2 uPunch; in vec3 vW; in vec3 vN; in vec3 vO; out vec4 o; TONE
-void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; vec3 V=normalize(cameraPosition-vW); float nv=clamp(dot(N,V),1e-3,1.); vec3 R=reflect(-V,N); float F=.030+.97*pow(1.-nv,5.); vec3 c=textureLod(uEnv,uEnvRot*R,0.).rgb; float r=length(vO.xy); float rim=smoothstep(.868,.883,r); vec3 s=c*(F+.10*rim); vec3 t=srgb(agx(s*uExpo*1.25)); float a=clamp(F*.55+rim*.18,0.,1.); o=vec4(max(t-vec3(.004),0.)*(.85),a*.25); }`;
+void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N; vec3 V=normalize(cameraPosition-vW); float nv=clamp(dot(N,V),1e-3,1.); vec3 R=reflect(-V,N); float F=.030+.97*pow(1.-nv,5.); vec3 c=textureLod(uEnv,uEnvRot*R,0.).rgb; float r=length(vO.xy); float rim=smoothstep(.868,.883,r); c=min(c,vec3(5.)); vec3 s=c*(F*.62+.08*rim); vec3 t=srgb(agx(s*uExpo)); float a=clamp(F*.5+rim*.18,0.,1.); o=vec4(max(t-vec3(.004),0.)*(.85),a*.25); }`;
 export class CoinKit {
   constructor(coin, mv, mat, shared, tone) {
     this.coin = coin; this.mv = mv; this.mat = mat; this.M = null; this.shared = shared;
