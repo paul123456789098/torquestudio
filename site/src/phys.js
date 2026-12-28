@@ -49,7 +49,7 @@ export class World {
   step(dt) {
     if (this.asleep) return false;
     this.lag = (this.lag || 0) + dt; if (this.lag < .003) return true; dt = Math.min(this.lag, 1 / 30); this.lag = 0; const SUB = Math.max(2, Math.round(dt * 600)), h = dt / SUB, P = this.p, C = this.c, W = this.wind; this.t += dt;
-    const damp = Math.exp(-this.damp * h), n = P.length, FV = this.fv, VM = this.vm;
+    const damp = Math.exp(-(this.damp + (this.mv0 < 18 ? 1.5 : 0)) * h), n = P.length, FV = this.fv, VM = this.vm;
     for (const a of this.arms) { // torsion spring of every arm back to its drawn direction, scaled by what its ends carry
       if (a.lie >= 1) continue; const dx = a.B.x - a.A.x, dz = a.B.z - a.A.z, l = Math.hypot(dx, dz) || 1, tx = Math.cos(a.yaw), tz = Math.sin(a.yaw), ux = -dz / l, uz = dx / l;
       const held = c => { const b = c.b; if (b.kin) return 0; const x = b.x - c.a.x, y = b.y - c.a.y, z = b.z - c.a.z; return x * x + y * y + z * z > c.len * c.len * .96 ? 1 : 0; }, mA = .15 + held(a.ka) * a.mA, mB = .15 + held(a.kb) * a.mB;
@@ -80,7 +80,7 @@ export class World {
     }
     let mv = 0; for (let i = 0; i < n; i++) { const o = P[i]; o.fx = o.fy = o.fz = 0; if (o.w) mv = Math.max(mv, Math.abs(o.vx) + Math.abs(o.vy) + Math.abs(o.vz)); }
     for (const L of this.loads) mv = Math.max(mv, this._pose(L, dt));
-    if (mv < 2.2 && !W.on) { this.still += dt; if (this.still > 0.35) { this.asleep = true; for (const o of P) o.vx = o.vy = o.vz = 0; } } else this.still = 0;
+    this.mv0 = mv; if (mv < 2.6 && !W.on) { this.still += dt; if (this.still > 0.35) { this.asleep = true; for (const o of P) o.vx = o.vy = o.vz = 0; } } else this.still = 0;
     return true;
   }
   _touch() {

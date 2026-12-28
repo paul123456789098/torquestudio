@@ -112,7 +112,7 @@ export class Stage {
   async warmText(rest) { for (const m of this.textS.children.slice()) { const t = m.material.uniforms.uMask.value; if (m.parent) this.r.initTexture(t); await rest(); } }
   // a busy graphics card: moving things are drawn a little coarser until it is free again; the still picture is always drawn in full
   pace(ms, moving) {
-    const P = this.pc = this.pc || { b: 1e9, e: 0, n: 0, q: [], wait: 0 }; if (ms > 60) { P.n = 0; return; }
+    const P = this.pc = this.pc || { b: 1e9, e: 0, n: 0, q: [], wait: 0 }; if (ms > 60 || ms < 3) { P.n = 0; return; }
     if (!moving) { P.n = 0; P.q.push(ms); if (P.q.length > 21) { P.q.sort((a, b) => a - b); P.b = Math.min(P.b * 1.02, Math.max(4, P.q[8])); P.q = []; } return; }
     P.e = P.n++ ? P.e + (ms - P.e) * .07 : ms; P.wait--; if (P.n < 24 || P.wait > 0) return; const b = P.b < 1e8 ? P.b : 8.4;
     if (P.e > Math.max(b * 1.32, 10) && this.lv < 2) { this.lv++; P.wait = 30; } else if (P.e < b * 1.07 && this.lv > 0) { this.lv--; P.wait = P.drop && performance.now() - P.drop < 9000 ? 1800 : 420; P.drop = performance.now(); }
