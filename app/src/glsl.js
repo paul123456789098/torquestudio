@@ -101,7 +101,7 @@ void main(){
  }
  vec3 c=vec3(0.);float zOut=0.;
  // plate
- if(cW<.999&&cT<.999){vec3 X=vec3(P,0.);vec3 N=vec3(0,0,1);vec3 mn=micro(P,.052);
+ if(cW<.999&&cT<.999){vec3 X=vec3(P,0.);vec3 N=vec3(0,0,1);vec3 mn=micro(P,.040);
   float Hw=uShA[id0].x;float s=max(s0,0.);float sv=1.,ao=1.;vec2 bu=suv(P);
   if(uBk>.5){if(bu.x>0.&&bu.y>0.&&bu.x<1.&&bu.y<1.){vec2 bk=texture(uBake,bu).rg;sv=bk.r;ao=bk.g;}sv*=barSh(X);if(uKeyN>0){sv*=keySun(P,0.);ao*=keyAo(P,0.);}}
   else{sv=sunRelief(X,.4);for(int i=1;i<5;i++){float hz=float(i*i)*3.2;float d=min(ext(s,hz-Hw),ext(max(g0,0.),hz-uPinH));ao-=max(hz-d,0.)/hz*(.30/float(i));}ao=max(ao,.12);}
