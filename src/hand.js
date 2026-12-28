@@ -16,6 +16,8 @@ export class Turn {
   constructor({ snap = Math.PI, slow = 1.5, k = 26, c = 7.5 } = {}) { this.u = 0; this.v = 0; this.drag = false; Object.assign(this, { snap, slow, k, c }); }
   down() { this.drag = true; this.v = 0; }
   move(da, dt) { this.u += da; this.v = lerp(this.v, da / dt, .35); }
+  // half a turn from a tap
+  flip() { this.v = 6.3; }
   up(still) { this.drag = false; if (still) this.v = 0; this.v = clamp(this.v, -22, 22); }
   // calm: how strongly the page asks it back to its pose while scrolling
   step(dt, calm) {
