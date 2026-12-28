@@ -231,14 +231,14 @@ def m_stucco(name,r=.5,g=.42,b=.34,age=.6):
 def m_paint(name,r=.05,g=.06,b=.05,rough=.28,wear=.25,scale=1.0):
     """gloss paint on timber or iron: slight orange peel, chipped edges, grime in corners, rain on it"""
     s=N(name); v=s.uv(1.0*scale,1.0*scale); wn=s.img('wood_n.jpg',v,'Non-Color')
-    c=(r,g,b); n1=s.noise(5,5,.6); c=s.mix(s.maprange(n1,.3,.7,0,.35),c,(r*.55,g*.55,b*.55))
+    c=(r,g,b); n1=s.noise(1.7,3,.5); c=s.mix(s.maprange(n1,.3,.7,0,.22),c,(r*.62,g*.62,b*.62))
     ao=s.n('AmbientOcclusion',samples=6); ao.inputs['Distance'].default_value=.06; c=s.mix(s.maprange(ao.outputs['AO'],.3,.9,.65,0),c,(.018,.014,.012))
-    pt=s.n('NewGeometry').outputs['Pointiness']; ed=s.math('MULTIPLY',s.maprange(pt,.515,.56,0,1),s.maprange(s.noise(22,5,.7),.46,.60,0,1),clamp=True); ed=s.math('MULTIPLY',ed,wear*2,clamp=True)
+    bv=s.n('Bevel',samples=4); bv.inputs['Radius'].default_value=.007; dp=s.n('VectorMath',operation='DOT_PRODUCT'); s.l(bv.outputs[0],dp.inputs[0]); s.l(s.n('NewGeometry').outputs['True Normal'],dp.inputs[1]); ed=s.math('MULTIPLY',s.maprange(dp.outputs['Value'],.985,.86,0,1),s.maprange(s.noise(22,5,.7),.42,.58,0,1),clamp=True); ed=s.math('MULTIPLY',ed,wear*2.4,clamp=True)
     c=s.mix(ed,c,(.20,.15,.11))
     drops=s.noise(140,2,.5); dr=s.maprange(drops,.60,.66,0,1)
     g_=s.n('RGBToBW'); s.l(wn,g_.inputs[0])
     n=s.bump(g_.outputs[0],.0010,.6); n=s.bump(s.noise(38,3,.5),.0007,.5,n); n=s.bump(dr,.0016,.55,n)
-    s.bs(col=c,rough=s.fmix(dr,s.fmix(s.maprange(n1,.35,.7,0,1),rough,rough*1.6),.06),nor=n,spec=.5); return s.m
+    s.bs(col=c,rough=s.fmix(dr,s.fmix(s.maprange(n1,.35,.7,0,1),rough,rough*1.22),.06),nor=n,spec=.5); return s.m
 def m_iron(name,r=.018,g=.017,b=.018,rough=.36):
     s=N(name); n1=s.noise(9,5,.6); n2=s.noise(45,4,.6); dr=s.maprange(s.noise(120,2,.5),.60,.655,0,1)
     pt=s.n('NewGeometry').outputs['Pointiness']; ed=s.math('MULTIPLY',s.maprange(pt,.52,.60,0,1),s.maprange(s.noise(16,5,.7),.45,.62,0,1),clamp=True)
@@ -261,6 +261,11 @@ def m_glass(name,tint=.92,dirt=.12):
     m2=s.n('MixShader'); s.set(m2.inputs[0],s.math('MULTIPLY',fr.outputs[0],1.25,clamp=True)); s.l(m1.outputs[0],m2.inputs[1]); s.l(gl.outputs[0],m2.inputs[2]); s.l(m2.outputs[0],s.o.inputs[0]); return s.m
 def m_emit(name,r=1,g=.6,b=.3,e=5):
     s=N(name); em=s.n('Emission'); em.inputs[0].default_value=(r,g,b,1); em.inputs[1].default_value=e; s.l(em.outputs[0],s.o.inputs[0]); return s.m
+def m_room(name,r=1,g=.7,b=.4):
+    """surface of a lit room: the light on it is worked out beforehand and comes in as uv.x"""
+    s=N(name); em=s.n('Emission'); em.inputs[0].default_value=(r,g,b,1); s.l(s.sep(s.uv(),0),em.inputs[1]); s.l(em.outputs[0],s.o.inputs[0]); s.m.cycles.emission_sampling='NONE'; return s.m
+def m_glow(name,r=1,g=.7,b=.4,e=1):
+    m=m_emit(name,r,g,b,e); m.cycles.emission_sampling='NONE'; return m
 def m_flat(name,r=.1,g=.1,b=.1,rough=.7):
     s=N(name); s.bs(col=(r,g,b),rough=rough,nor=s.bump(s.noise(14,5,.6),.003,.5)); return s.m
 def m_img(name,file='',e=1.0,gloss=.2):
@@ -304,11 +309,11 @@ def m_planks(name,rough=.42):
 def m_cloth(name,file='awning.jpg',sc=.5,v=.7):
     s=N(name); u=s.uv(sc,sc); t=s.img(file,u); s.bs(col=s.hsv(t,.5,1,v),rough=.75,nor=s.bump(s.noise(60,3,.6),.002,.5)); return s.m
 def m_neon(name,r=1,g=.2,b=.4,e=18):
-    s=N(name); em=s.n('Emission'); lw=s.n('LayerWeight'); lw.inputs[0].default_value=.35; c=s.mix(lw.outputs['Facing'],(min(1,r*.55+.45),min(1,g*.55+.42),min(1,b*.55+.42)),(r,g,b)); s.l(c,em.inputs[0]); em.inputs[1].default_value=e; s.l(em.outputs[0],s.o.inputs[0]); return s.m
+    s=N(name); em=s.n('Emission'); lw=s.n('LayerWeight'); lw.inputs[0].default_value=.35; c=s.mix(lw.outputs['Facing'],(min(1,r*.78+.22),min(1,g*.78+.20),min(1,b*.78+.20)),(r,g,b)); s.l(c,em.inputs[0]); em.inputs[1].default_value=e; s.l(em.outputs[0],s.o.inputs[0]); return s.m
 def m_paper(name,r=1,g=.1,b=.03,e=2):
     """paper lantern lit from inside: hot in the middle, ribs darker"""
     s=N(name); lw=s.n('LayerWeight'); lw.inputs[0].default_value=.45; f=s.math('SUBTRACT',1,lw.outputs['Facing']); f=s.math('POWER',f,1.4)
-    c=s.mix(f,(r*.75,g*.35,b*.3),(r,min(1,g*3.6),min(1,b*4.2))); s.bs(col=(.30,.02,.012),rough=.7,emit=c,es=s.math('MULTIPLY',s.maprange(f,0,1,.35,1.5),e)); return s.m
+    c=s.mix(f,(r*.62,g*.40,b*.35),(r,min(1,g*1.55),min(1,b*1.1))); s.bs(col=(.30,.02,.012),rough=.7,emit=c,es=s.math('MULTIPLY',s.maprange(f,0,1,.30,1.45),e)); return s.m
 def m_dark(name): 
     s=N(name); s.bs(col=(.004,.004,.005),rough=.9); return s.m
-DEFS=dict(brick=m_brick,whitebrick=m_whitebrick,stone=m_stone,stucco=m_stucco,paint=m_paint,iron=m_iron,metal=m_metal,glass=m_glass,emit=m_emit,flat=m_flat,img=m_img,poster=m_poster,blind=m_blind,sett=m_sett,grit=m_grit,water=m_water,slab=m_slab,slate=m_slate,wood=m_wood,planks=m_planks,cloth=m_cloth,neon=m_neon,dark=m_dark,paper=m_paper)
+DEFS=dict(brick=m_brick,whitebrick=m_whitebrick,stone=m_stone,stucco=m_stucco,paint=m_paint,iron=m_iron,metal=m_metal,glass=m_glass,emit=m_emit,flat=m_flat,room=m_room,glow=m_glow,img=m_img,poster=m_poster,blind=m_blind,sett=m_sett,grit=m_grit,water=m_water,slab=m_slab,slate=m_slate,wood=m_wood,planks=m_planks,cloth=m_cloth,neon=m_neon,dark=m_dark,paper=m_paper)

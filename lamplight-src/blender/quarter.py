@@ -22,6 +22,48 @@ def light(kind,loc,col,power,size=.05,grp='prac',rot=None,name='L',spot=None):
     if rot is not None: o.rotation_euler=Vector(rot).to_track_quat('-Z','Y').to_euler()
     o.lightgroup=grp; return o
 
+ROOMC=[(1,.70,.42),(1,.58,.32),(.86,.82,.50),(1,.54,.38),(.76,.82,.92),(1,.78,.48),(1,.62,.54)]
+CURT=[(.95,.28,.18),(.34,.42,.64),(.95,.80,.56),(.42,.56,.34),(.88,.56,.26),(.70,.24,.34)]
+def room(g,x,z,w,h,y,grp='prac',seed=0,depth=None,P=None,shop=False,wall=None):
+    """lit room behind a window: walls, ceiling, hanging lamps, curtains. Its light is worked out here, so the renderer has nothing to sample"""
+    r=random.Random(seed); e=em(g,grp); wc=wall or r.choice(ROOMC); D=depth or r.uniform(2.0,2.7); ex=.06 if shop else .30; X0,X1=x-ex,x+w+ex; Y1=y+D; Z1=z+h+(.10 if shop else r.uniform(.16,.30)); Z0=z-(.55 if shop else .85); P=P or r.uniform(.11,.23)
+    n=max(2,int(w/1.25)) if shop else 1; Ls=[Vector((x+w*(i+.5)/n if shop else r.uniform(x+.2*w,x+.8*w),y+(D*.42 if shop else r.uniform(.75,1.3)),Z1-(.80 if shop else r.uniform(.46,.72)))) for i in range(n)]
+    def I(p,nn):
+        s=P*.15
+        for L in Ls: d=L-Vector(p); s+=P*max(0,d.normalized().dot(Vector(nn)))/(d.length_squared+.06)
+        return s
+    def plane(o,a,b,na,nb,nn,c,k=1.0):
+        o,a,b=Vector(o),Vector(a),Vector(b); vs=[tuple(o+a*(i/na)+b*(j/nb)) for j in range(nb+1) for i in range(na+1)]; val=[I(v,nn)*k for v in vs]; F=[(j*(na+1)+i,j*(na+1)+i+1,(j+1)*(na+1)+i+1,(j+1)*(na+1)+i) for j in range(nb) for i in range(na)]
+        e.add(vs,F,'room|%.2f|%.2f|%.2f'%(c if wall else (c[0],c[1]*.82,c[2]*.56)),[[(val[t],0) for t in f] for f in F])
+    dx,dz=X1-X0,Z1-Z0; m=max(5,int(dx/.3)); plane((X0,Y1,Z0),(dx,0,0),(0,0,dz),m,6,(0,-1,0),wc); plane((X0,y,Z0),(0,D,0),(0,0,dz),6,6,(1,0,0),wc,.9); plane((X1,y,Z0),(0,D,0),(0,0,dz),6,6,(-1,0,0),wc,.9); plane((X0,y,Z1),(dx,0,0),(0,D,0),m,7,(0,0,-1),tuple(.35+.65*v for v in wall) if wall else (1,.80,.58),.45 if shop else .8); plane((X0,y,Z0),(dx,0,0),(0,D,0),m,5,(0,0,1),(.52,.30,.17))
+    sh=r.choice(((1,.70,.38),(1,.62,.30),(1,.42,.24),(1,.80,.55)))
+    for L in Ls:
+        e.push(Matrix.Translation(L)); e.box(-.004,.004,-.004,.004,.05,Z1-L.z,'glow|.02|.012|.01|1')
+        if shop or r.random()<.45: sc=1.45 if shop else 1.0; e.lathe([(a*sc,b*sc) for a,b in ((.001,-.10),(.06,-.08),(.095,-.03),(.095,.03),(.06,.08),(.02,.10))],'glow|1|.70|.38|%.2f'%(1.25 if shop else 1.1),14,cap=False)
+        else: e.lathe([(.19,-.05),(.075,.11)],'glow|%.2f|%.2f|%.2f|.62'%sh,16,cap=False); e.lathe([(.001,-.06),(.03,-.04),(.03,0),(.001,.02)],'glow|1|.78|.50|1.8',8,cap=False)
+        e.pop()
+    if shop:                                     # shelves with goods
+        for j in range(3):
+            zz=z+.02+j*(h-.35)/3; k=(X1-X0-.3); e.quad((X0+.15,Y1-.26,zz),(X0+.15+k,Y1-.26,zz),(X0+.15+k,Y1-.26,zz+.03),(X0+.15,Y1-.26,zz+.03),'room|.40|.22|.12',[(I((x+w/2,Y1-.26,zz),(0,-1,0)),0)]*4); u=X0+.2
+            while u<X0+k:
+                b=r.uniform(.09,.28); hh=r.uniform(.14,.36); c=r.choice(((.9,.22,.14),(.95,.70,.26),(.30,.50,.62),(.86,.80,.66),(.40,.56,.30),(.62,.26,.44),(.95,.45,.20))); v=I((u,Y1-.24,zz+.15),(0,-1,0)); e.quad((u,Y1-.24,zz+.03),(u+b,Y1-.24,zz+.03),(u+b,Y1-.24,zz+.03+hh),(u,Y1-.24,zz+.03+hh),'room|%.2f|%.2f|%.2f'%c,[(v*1.5,0),(v*2.0,0),(v*2.4,0),(v*1.7,0)]); u+=b+r.uniform(.02,.16)
+        return
+    if r.random()<.65:                           # a picture on the far wall
+        a=r.uniform(.30,.62); b=r.uniform(.26,.46); u=r.uniform(x-.1,x+w-a+.1); t=z+r.uniform(.25,.55)*h; v=I((u,Y1,t),(0,-1,0)); 
+        for d,c in ((0,(.34,.20,.10)),(.04,r.choice(((.92,.82,.62),(.40,.50,.46),(.80,.44,.28))))): e.quad((u+d,Y1-.012-d*.2,t+d),(u+a-d,Y1-.012-d*.2,t+d),(u+a-d,Y1-.012-d*.2,t+b-d),(u+d,Y1-.012-d*.2,t+b-d),'room|%.2f|%.2f|%.2f'%c,[(v,0)]*4)
+    if r.random()<.74:
+        c=r.choice(CURT); K=14; a=r.uniform(.15,.31)
+        for s in (0,1):
+            cw=w*a*r.uniform(.8,1.25); vs=[]; val=[]
+            for i in range(K+1): t=i/K; u=x+.02+cw*t if s==0 else x+w-.02-cw*t; f=math.sin(t*K*1.05+seed%7); vs+=[(u,y-.03+.016*f,z+.01),(u,y-.03+.016*f,z+h-.01)]; q=(.035+P*.62)*(.62+.38*f)*(1-.25*t); val+=[q*1.05,q*.8]
+            F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(K)]; e.add(vs,F,'room|%.2f|%.2f|%.2f'%c,[[(val[t],0) for t in f] for f in F])
+    if r.random()<.26:                           # blind pulled half way
+        b=h*r.uniform(.20,.58); q=.05+P*1.1; e.quad((x+.03,y-.05,z+h-b),(x+w-.03,y-.05,z+h-b),(x+w-.03,y-.05,z+h),(x+.03,y-.05,z+h),'room|1|.72|.44',[(q*1.15,0),(q*1.15,0),(q*.8,0),(q*.8,0)]); e.box(x+.03,x+w-.03,y-.06,y-.045,z+h-b-.02,z+h-b,'glow|.16|.08|.04|.6')
+    if r.random()<.24:                           # a plant on the sill
+        u=x+w*r.uniform(.25,.75); e.push(Matrix.Translation((u,y-.055,z+.01))); e.lathe([(.045,0),(.062,.10)],'glow|.30|.13|.06|.35',12,cap=False)
+        for i in range(9):
+            a=r.uniform(-1.15,1.15); L=r.uniform(.14,.30); p=[(math.sin(a*t)*L*t*1.1,0,.10+L*t*math.cos(a*t*.8)) for t in (0,.35,.7,1)]; wd=(.004,.020,.017,.001); vs=[]; [vs.extend([(q[0]-wd[j],0,q[2]),(q[0]+wd[j],0,q[2])]) for j,q in enumerate(p)]; e.add(vs,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(3)],'glow|.10|.17|.05|%.2f'%r.uniform(.10,.30))
+        e.pop()
 def sash(g,x,z,w,h,rev=.11,paint=CREAM,lit=None,bars=1,sill=True,lintel='stone',stone='stone',grp='prac',curt=None):
     """double-hung sash window in a hole; returns the hole"""
     f=.05
@@ -32,7 +74,10 @@ def sash(g,x,z,w,h,rev=.11,paint=CREAM,lit=None,bars=1,sill=True,lintel='stone',
         for i in range(bars): c=a+(b-a)*(i+1)/(bars+1); g.box(c-.011,c+.011,y+.004,y+.030,z0+.045,z1-.045,paint)
         g.quad((a+.04,y+.017,z0+.04),(b-.04,y+.017,z0+.04),(b-.04,y+.017,z1-.04),(a+.04,y+.017,z1-.04),'glass')
     if lit:
-        e=em(g,grp); y=rev+.17; e.quad((x+.03,y,z+.03),(x+w-.03,y,z+.03),(x+w-.03,y,z+h-.03),(x+.03,y,z+h-.03),lit,[(0,0),(1,0),(1,1),(0,1)])
+        sd=int(abs(x*131.7+z*977.3+w*53.1+g.T[0][3]*17.3+g.T[1][3]*29.7)*100)%1000003; rq=random.Random(sd); rq.random()
+        if rq.random()<.72: room(g,x,z,w,h,rev+.16,grp,sd)
+        else:
+          pp=lit.split('|'); lit='|'.join(pp[:4]+['%.2f'%(float(pp[4])*.15)]+pp[5:]); e=em(g,grp); y=rev+.17; e.quad((x+.03,y,z+.03),(x+w-.03,y,z+.03),(x+w-.03,y,z+h-.03),(x+.03,y,z+h-.03),lit,[(0,0),(1,0),(1,1),(0,1)])
     else:
         y=rev+.7; g.quad((x-.3,y,z-.3),(x+w+.3,y,z-.3),(x+w+.3,y,z+h+.3),(x-.3,y,z+h+.3),'dark')
         if curt is None: curt=R.random()<.75
@@ -77,9 +122,9 @@ def cable(g,pts,r=.008,sag=.1,n=14,m='flat|.012|.012|.012|.6'):
 def lampbox(g,x,z,grp='prac',e=9,out=.30,power=26,col=(1,.66,.34)):
     """little bulkhead or swan-neck lamp over a sign, aims down at the wall"""
     m='paint|.02|.02|.02|.25|.2'; g.tube([(x,0,z),(x,-.05,z+.10),(x,-out*.55,z+.17),(x,-out,z+.10),(x,-out,z+.02)],.011,m,8); g.push(Matrix.Translation((x,-out,z-.07))@Matrix.Rotation(math.radians(-16),4,'X')).lathe([(.095,0),(.085,.03),(.05,.07),(.022,.10),(.018,.12)],m,18,cap=False).pop()
-    p=g.T@Vector((x,-out-.01,z-.05)); em(g,grp).push(Matrix.Translation((x,-out,z-.045))).lathe([(.001,-.028),(.022,-.02),(.028,0),(.02,.02),(.001,.025)],'emit|1|.70|.40|%g'%(e*3),10,cap=False).pop(); E[grp].T=g.T
+    p=g.T@Vector((x,-out-.01,z-.05)); em(g,grp).push(Matrix.Translation((x,-out,z-.045))).lathe([(.001,-.028),(.022,-.02),(.028,0),(.02,.02),(.001,.025)],'emit|1|.70|.40|%g'%(e*.9),10,cap=False).pop(); E[grp].T=g.T
     light('SPOT',p,col,power,.03,grp,rot=(g.T.to_3x3()@Vector((0,.42,-1))),spot=(125,.6))
-def shop(g,x0,x1,H=3.25,paint='paint|.02|.035|.03|.2|.25',art=None,door='r',grp='prac',e=1.5,sign=None,font='playfair-display-sc-900',ssize=.30,smat='metal|.95|.66|.28|.22|.15',lamps=2,awn=None,blind=0,semi=None,floor=(.20,.13,.08)):
+def shop(g,x0,x1,H=3.25,wall=None,paint='paint|.02|.035|.03|.2|.25',art=None,door='r',grp='prac',e=1.5,sign=None,font='playfair-display-sc-900',ssize=.30,smat='metal|.95|.66|.28|.22|.15',lamps=2,awn=None,blind=0,semi=None,floor=(.20,.13,.08)):
     W=x1-x0; p=.27; fz=H-.72
     for x in (x0,x1-p):                     # pilasters, plinths, consoles
         g.box(x,x+p,-.075,.02,0,fz,paint); g.box(x-.012,x+p+.012,-.095,.02,0,.34,paint); g.box(x+.045,x+p-.045,-.090,-.07,.46,fz-.22,paint); g.box(x-.015,x+p+.015,-.10,.02,fz-.12,fz,paint)
@@ -98,12 +143,12 @@ def shop(g,x0,x1,H=3.25,paint='paint|.02|.035|.03|.2|.25',art=None,door='r',grp=
     g.box(wa,wb,-.045,.015,tz-.022,tz+.022,paint)
     g.quad((wa,-.012,st+.04),(wb,-.012,st+.04),(wb,-.012,fz-.03),(wa,-.012,fz-.03),'glass')
     # window display: floor, side walls, back with a lit picture
-    D=1.15; w3='flat|.16|.10|.075|.8'; g.quad((wa,0,st),(wb,0,st),(wb,D,st),(wa,D,st),'wood|%g|%g|%g|.3'%floor); g.quad((wa,0,st),(wa,D,st),(wa,D,fz),(wa,0,fz),w3); g.quad((wb,D,st),(wb,0,st),(wb,0,fz),(wb,D,fz),w3); g.quad((wa,D,st),(wb,D,st),(wb,D,fz),(wa,D,fz),w3); g.quad((wa,0,fz-.03),(wb,0,fz-.03),(wb,D,fz-.03),(wa,D,fz-.03),w3)
+    D=1.15; w3='flat|.16|.10|.075|.8' if not wall else 'flat|%.3f|%.3f|%.3f|.7'%tuple(.012+.17*v for v in wall); g.quad((wa,0,st),(wb,0,st),(wb,D,st),(wa,D,st),'wood|%g|%g|%g|.3'%floor); g.quad((wa,0,st),(wa,D,st),(wa,D,fz),(wa,0,fz),w3); g.quad((wb,D,st),(wb,0,st),(wb,0,fz),(wb,D,fz),w3); g.quad((wa,D,st),(wb,D,st),(wb,D,st+.42),(wa,D,st+.42),w3); g.box(wa,wb,D-.02,D+.03,st+.40,st+.44,paint); room(g,wa,st+.05,wb-wa,fz-st-.20,D+.04,grp,int(abs(g.T[0][3]*31+g.T[1][3]*17+x0*7)*100)%99991,depth=2.6,P=.15,shop=True,wall=wall); g.quad((wa,0,fz-.03),(wb,0,fz-.03),(wb,D,fz-.03),(wa,D,fz-.03),w3)
     if art:
-        ew=min(wb-wa-.3,2.3); eh=ew/1.5; 
+        ew=min((wb-wa)*.44,2.0); eh=ew/1.5; 
         if eh>fz-st-.34: eh=fz-st-.34; ew=eh*1.5
-        cx=(wa+wb)/2; cz=(st+fz)/2-.04; y=D-.10; g.box(cx-ew/2-.05,cx+ew/2+.05,y+.004,D,cz-eh/2-.05,cz+eh/2+.05,'metal|.7|.5|.25|.3|.3')
-        em(g,grp).quad((cx-ew/2,y,cz-eh/2),(cx+ew/2,y,cz-eh/2),(cx+ew/2,y,cz+eh/2),(cx-ew/2,y,cz+eh/2),'img|g_%s.jpg|%g'%(art,e*1.5),[(0,0),(1,0),(1,1),(0,1)])
+        cx=wa+ew/2+.30 if door=='r' else wb-ew/2-.30; cz=(st+fz)/2-.04; y=.42; g.box(cx-ew/2-.05,cx+ew/2+.05,y+.004,y+.05,cz-eh/2-.05,cz+eh/2+.05,'metal|.7|.5|.25|.3|.3')
+        em(g,grp).quad((cx-ew/2,y,cz-eh/2),(cx+ew/2,y,cz-eh/2),(cx+ew/2,y,cz+eh/2),(cx-ew/2,y,cz+eh/2),'img|g_%s.jpg|%g'%(art,min(.40,e*.19)),[(0,0),(1,0),(1,1),(0,1)])
     q=g.T@Vector(((wa+wb)/2,.35,fz-.08)); 
     if e>0: light('AREA',q,(1,.70,.42),e*22,(max(.3,wb-wa-.3),.10),grp,rot=g.T.to_3x3()@Vector((0,.35,-1)))
     if da is not None:                      # recessed door
@@ -114,7 +159,7 @@ def shop(g,x0,x1,H=3.25,paint='paint|.02|.035|.03|.2|.25',art=None,door='r',grp=
         hx=da+(.07 if door=='r' else dw-.07); g.tube([(hx,ry-.01,1.0),(hx,ry-.07,1.02),(hx,ry-.07,1.28),(hx,ry-.01,1.30)],.011,'metal|.85|.62|.28|.2|.2',8)
         g.quad((da-.2,ry+1.6,0),(da+dw+.2,ry+1.6,0),(da+dw+.2,ry+1.6,fz),(da-.2,ry+1.6,fz),'flat|.10|.06|.045|.8')
     if sign:
-        t=text_mesh(sign,font,ssize,.03,smat,.004,name='sign_'+sign.replace(' ','_')); place(t,g.T,((x0+x1)/2,-.115,fz+.26-ssize*.36)); SIGNS.append(t)
+        nn=smat.startswith('neon'); t=text_mesh(sign,font,ssize,.006 if nn else .03,smat,.0015 if nn else .004,name='sign_'+sign.replace(' ','_')); place(t,g.T,((x0+x1)/2,-.115,fz+.26-ssize*.36)); SIGNS.append(t)
         for i in range(lamps): lampbox(g,x0+W*(i+.5)/lamps,fz+.80,grp,out=.42,power=14)
     if awn:
         d=1.05; z1=fz+.0; z0=z1-.42; m='cloth|awning.jpg|.5|.62'; n=24
@@ -194,7 +239,7 @@ def lamp_mesh():
         g.tube(P,.010,m,8)
     lantern(g,3.0)
     e=Geo(); 
-    for k in range(4): a=k*math.pi/2; e.push(Matrix.Translation((.035*math.cos(a),.035*math.sin(a),3.24))).lathe([(.001,0),(.014,.008),(.016,.045),(.010,.062),(.001,.066)],'emit|1|.74|.42|60',10,cap=False).pop()
+    for k in range(4): a=k*math.pi/2; e.push(Matrix.Translation((.035*math.cos(a),.035*math.sin(a),3.24))).lathe([(.001,0),(.014,.008),(.016,.045),(.010,.062),(.001,.066)],'emit|1|.74|.42|16',10,cap=False).pop()
     _LP['post']=g.done('lamp_post',.0025).data; o=bpy.data.objects['lamp_post']; o.hide_render=True; o.location=(0,0,-50); _LP['obj']=o
     q=e.done('lamp_mantle',0); q.hide_render=True; q.location=(0,0,-50); _LP['mantle']=q.data; return _LP
 def lantern(g,z,s=1.0,m='iron'):

@@ -49,7 +49,7 @@ def render_passes(stop,W,spp=256,spp2=96,gpu=False,out='/tmp/pv/',built=False,wh
         # emissive meshes stay in the picture but do not shine
         em=[]
         for m in bpy.data.materials:
-            if m.name.split('|')[0] in('emit','neon','blind','img','paper'):
+            if m.name.split('|')[0] in('emit','neon','blind','img','paper','room','glow'):
                 for n in m.node_tree.nodes:
                     if n.type=='EMISSION' or n.type=='BSDF_PRINCIPLED':
                         s=n.inputs.get('Strength') or n.inputs.get('Emission Strength'); 
@@ -81,6 +81,7 @@ def render_pano(W=1536,spp=128,spp2=96,gpu=False,out='/tmp/pv/',built=False,at=(
         if not built: build()
         bpy.data.objects['pedestal'].hide_render=True; bpy.data.objects['lantern_proxy'].hide_render=True; render_passes('P',W,spp,spp2,gpu,out,True,'12',False); bpy.data.objects['pedestal'].hide_render=False
     finally: g['camera']=c0; g['plate_size']=keep
-if __name__=='__main__' and len(sys.argv)>3:
+if __name__=='__main__' and len(sys.argv)>3 and sys.argv[1]=='pano': render_pano(int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),False,sys.argv[5],False)
+elif __name__=='__main__' and len(sys.argv)>3:
     a=sys.argv
     for k,c in enumerate(a[1]): render_passes(c,int(a[2]),int(a[3]),int(a[4]),False,a[5],built=k>0)

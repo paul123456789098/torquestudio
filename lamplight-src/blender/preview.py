@@ -18,4 +18,4 @@ def run(stops,width=756,spp=32,w=(1,1,.0,1),out='/tmp/',gpu=False,expo=1.6,over=
     for s in stops:
         t=time.time(); camera(s,over=over); sc.render.filepath=os.path.join(out,'p_%s%s.jpg'%(s,tag)); bpy.ops.render.render(write_still=True); print('stop',s,'%.1fs'%(time.time()-t))
 if __name__=='__main__' and len(sys.argv)>2:
-    a=sys.argv; run(a[1],int(a[2]),int(a[3]),[float(x) for x in a[4].split(',')],a[5])
+    a=sys.argv; run(a[1],int(a[2]),int(a[3]),[float(x) for x in a[4].split(',')],a[5],show='noshow' not in a,expo=2.2 if 'noshow' in a else 1.6)

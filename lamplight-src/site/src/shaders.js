@@ -2,7 +2,7 @@ export const CH=.82;                    // height of one picture cell with the n
 // what the lamp throws: three columns that roll, a picture and its name, or a headline
 export const THROW=`
 uniform highp sampler2DArray tArt; uniform highp sampler2DArray tHead; uniform sampler2D tName; uniform sampler2D tCage;
-uniform vec3 uL; uniform float uA,uTurn; uniform vec3 uC; uniform vec2 uN; uniform float uW; uniform vec3 uS,uVel; uniform ivec4 uI0,uI1,uI2; uniform float uLeak,uPic; uniform vec3 uAvg;
+uniform vec3 uL; uniform float uA,uTurn; uniform vec3 uC; uniform vec2 uN; uniform float uW; uniform vec3 uS,uVel; uniform ivec4 uI0,uI1,uI2; uniform float uLeak,uPic,uGate; uniform vec3 uAvg;
 const float CH=${CH.toFixed(4)};
 vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 int idAt(int c,int j){ j=clamp(j,0,3); return c==0?uI0[j]:c==1?uI1[j]:uI2[j]; }
@@ -16,7 +16,7 @@ vec3 column(int c,float x,float y,float lod){          // y 0..1 over the gate
 // light through the gate for a direction q seen from the lamp; a: how much of the gate covers the point
 vec3 gate(vec3 q0,out float a){ float c=cos(uA),s=sin(uA); vec3 q=vec3(c*q0.x+s*q0.y,-s*q0.x+c*q0.y,q0.z); float dn=dot(q.xy,uN); vec2 r=vec2(uN.y,-uN.x); float k=dot(uC.xy-uL.xy,uN)/max(dn,1e-4);
   vec3 h=uL+q*k; vec2 uv=vec2(dot(h.xy-uC.xy,r)/uW+.5,(uC.z-h.z)/(uW*CH)+.5); vec2 fw=max(fwidth(uv),1e-5); float lod=clamp(log2(max(fw.x*960.,1e-3)),0.,6.);
-  vec2 e=min(uv,1.-uv); a=0.; if(dn<=0.02||e.x<-.02||e.y<-.02) return vec3(0.); a=smoothstep(-.0028,.0028,e.x)*smoothstep(-.0034,.0034,e.y);
+  vec2 e=min(uv,vec2(1.,uGate)-uv); a=0.; if(dn<=0.02||e.x<-.02||e.y<-.02) return vec3(0.); a=smoothstep(-.0028,.0028,e.x)*smoothstep(-.0034,.0034,e.y);
   float x3=clamp(uv.x,0.,.99999)*3.; int col=int(x3); float g=abs(fract(x3)-.5); int near=idAt(col,1); float bar=(near>=8||fract(uv.y-uS[col])*CH>.672||(col==0&&fract(x3)<.5)||(col==2&&fract(x3)>.5))?1.:smoothstep(.5,.490,g);
   return a<=0.?vec3(0.):column(col,uv.x,clamp(uv.y,.0004,.9996),lod)*a*bar; }
 float cage(vec3 q0){ float c=cos(uTurn),s=sin(uTurn); vec3 q=normalize(vec3(c*q0.x+s*q0.y,-s*q0.x+c*q0.y,q0.z)); return textureLod(tCage,vec2(atan(q.x,q.y)*.15915494+.5,.5-asin(clamp(q.z,-1.,1.))*.31830989),0.).r; }
@@ -48,6 +48,6 @@ const mat3 Ai=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405
 const mat3 Ao=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
 const mat3 R1=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956), R2=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);
 vec3 agx(vec3 c){ c=Ai*(R1*max(c,0.)); c=clamp((log2(max(c,1e-10))+12.47393)/16.500009,0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232; c=Ao*c; c=pow(max(c,0.),vec3(2.2)); c=clamp(R2*c,0.,1.); return mix(c*12.92,1.055*pow(max(c,1e-9),vec3(1./2.4))-.055,step(.0031308,c)); }`;
-export const POST_F=`in vec2 v; out vec4 o; uniform sampler2D t0,tB; uniform vec4 uP; uniform float uTop,uTall; uniform vec2 uFv; uniform float uCut; uniform sampler2D tL; uniform vec4 uLr; ${AGX}
+export const POST_F=`in vec2 v; out vec4 o; uniform sampler2D t0,tB; uniform vec4 uP; uniform float uTop,uTall,uCurve; uniform vec2 uFv; uniform float uCut; uniform sampler2D tL; uniform vec4 uLr; ${AGX}
 float h(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-void main(){ vec3 c=textureLod(t0,v,0.).rgb+textureLod(tB,v,0.).rgb*uP.y; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uP.z),0.); vec2 q=(v-.5)*uFv/vec2(.702,.3839); c*=1.-uP.w*dot(q,q)*1.6; c*=1.-.56*smoothstep(uTop,0.,(1.-v.y)*uFv.y/.3839); c*=1.-uTall*.80*smoothstep(.58,.34,1.-v.y); vec3 g=agx(c*uP.x); g=mix(g,g*g*(3.-2.*g),.38); g+=(h(gl_FragCoord.xy)-.5)/255.; float a=1.; if(uCut>.5){ a=step(1.5,textureLod(t0,v,0.).a); vec2 q2=(v-uLr.xy)/uLr.zw; if(all(greaterThan(q2,vec2(0.)))&&all(lessThan(q2,vec2(1.)))) a=max(a,textureLod(tL,q2,0.).a); } o=vec4(g*a,a); }`;
+void main(){ vec3 c=textureLod(t0,v,0.).rgb+textureLod(tB,v,0.).rgb*uP.y; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uP.z),0.); vec2 q=(v-.5)*uFv/vec2(.702,.3839); c*=1.-uP.w*dot(q,q)*1.6; c*=1.-.56*smoothstep(uTop,0.,(1.-v.y)*uFv.y/.3839); vec3 g=agx(c*uP.x); g=mix(g,g*g*(3.-2.*g),uCurve); g*=1.-uTall*.74*smoothstep(.64,.40,1.-v.y); g+=(h(gl_FragCoord.xy)-.5)/255.; float a=1.; if(uCut>.5){ a=step(1.5,textureLod(t0,v,0.).a); vec2 q2=(v-uLr.xy)/uLr.zw; if(all(greaterThan(q2,vec2(0.)))&&all(lessThan(q2,vec2(1.)))) a=max(a,textureLod(tL,q2,0.).a); } o=vec4(g*a,a); }`;

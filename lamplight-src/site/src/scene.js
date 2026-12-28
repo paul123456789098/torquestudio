@@ -21,6 +21,8 @@ export const ST=[
  {id:'contact',k:'A',v:{...A,yaw:348}},
 ];
 export const N=ST.length;
+// outer edge of the lantern or the kiosk at every resting place, in lens units: narrow windows slide the lens so that it stays whole
+export const EDGE=[.70,.70,-.72,.735,-.62,.53,.53,.478,0,0,0,0,.70];
 // where the light goes: middle of the picture, direction of the wall, width
 export const AIM=[
  [-6.47,8.2,3.79,0,1,7.0],[-7.02,8.2,3.89,0,1,5.9],[3.62+.763*4.35,8.26-.647*4.35,3.9,.647,.763,5.5],[9.17,2.21,3.9,.9722,.2343,5.5],[2.78,-12.04,6.15,.222,-.975,6.2],
@@ -41,5 +43,8 @@ export function viewProj(b,hx,hy,shx=0,shy=0){ const {r,u,f,p}=b; const d=(a)=>-
  return new Float32Array([X[0],Y[0],Z[0],W[0],X[1],Y[1],Z[1],W[1],X[2],Y[2],Z[2],W[2],X[3],Y[3],Z[3],W[3]]) }
 export const GAMES=[['velvet-sevens','Velvet Sevens'],['cherry-fuse','Cherry Fuse'],['gold-alley','Gold Alley'],['rooftop-raccoon','Rooftop Raccoon'],['disco-dynasty','Disco Dynasty'],['lantern-rush','Lantern Rush'],['night-diner','Night Diner'],['alley-magic','Alley Magic']];
 // what lies in the gate at every resting place: 8 headline, 9 last headline, 10 nothing
+// how far the shutter under the picture is open: a headline leaves room for the words below it
+export const GATE=[.80,1,1,1,1,1,1,1,1,1,1,1,.74];
 export const SHOW=[8,0,1,2,3,3,3,10,10,10,10,10,9];
-export const CELL=[0,4,8,12,16,18,18,20,22,24,24,26,30];
+// the page pushes the strips up, the lever throws them down
+export const CELL=[0,-4,-8,-12,-16,-18,-18,-20,-22,-24,-24,-26,-30];

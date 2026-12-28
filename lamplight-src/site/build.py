@@ -9,7 +9,7 @@ h=open(R+'/src/page.html').read(); font=lambda f,w,n:"@font-face{font-family:%s;
 h=h.replace('/*fonts*/',''.join(font(*a) for a in (('Kanit',600,'kanit-600.woff2'),('Kanit',700,'kanit-700.woff2'),('Prompt',400,'prompt-400.woff2'),('Prompt',500,'prompt-500.woff2'))))
 I='/home/claude/torquestudio/lamplight/img/'; h=h.replace('<!--logo-->','<img alt="Lamplight Gaming" width="131" height="46" src="data:image/webp;base64,%s">'%b64(I+'logo-white.f65ed542.webp')); h=h.replace('<!--icon-->','<link rel="icon" href="data:image/png;base64,%s">'%b64(I+'favicon.44823519.png'))
 h=h.replace('<!--faq-->',''.join('<button class="w" type="button" aria-expanded="%s"><span><b>%s</b><em>%s</em></span></button>'%('true' if i==0 else 'false',q,a) for i,(q,a) in enumerate(Q)))
-if os.path.exists(R+'/raw/first.avif'): h=h.replace('<!--first-->','<img id="first" alt="" src="data:image/avif;base64,%s">'%b64(R+'/raw/first.avif'))
+if os.path.exists(R+'/raw/first.avif'): h=h.replace('<!--first-->','<picture><source media="(max-aspect-ratio:21/20)" srcset="data:image/avif;base64,%s"><img id="first" alt="" src="data:image/avif;base64,%s"></picture>'%(b64(R+'/raw/first_tall.avif'),b64(R+'/raw/first.avif')))
 files=''
 if prod:
     order=['A.json','A_prac.avif','A_amb.avif','A_wd.avif','A_wi.avif','A.mesh','lantern.json','lantern.bin','P.json']+['P_%s.avif'%k for k in('prac','amb','wd','wi')]+['det_iron.webp','det_rain.webp','stone.webp','cage.webp']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/g_*.webp'))+['coin.webp','mark.webp','tk1.webp','tk2.webp']
