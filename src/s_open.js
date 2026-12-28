@@ -18,7 +18,7 @@ export function open(X) {
       const a = clamp(y / (L.week.top + 240 - vh * .42)), k = ease(a, .02, .96); const heroY = m ? L.spot : L.heroB - R0 - 34, yPin = vh * .515; const x1 = m ? vw - L.g * .6 - R1 : vw * .735;
       let P = { x: lerp(vw / 2, x1, k), y: lerp(heroY - y, yPin, smooth(a, 0, .8)), R: lerp(R0, R1, k), yaw: lerp(-20, 194, ease(a, 0, .92)) * deg, roll: 0 };
       // from the week down to the shelf
-      const y1 = L.slab - vh * .73, y0 = y1 - vh * 1.06, u = clamp((y - y0) / (y1 - y0)), sy = L.slab - y; const uc = clamp(1 - (vh * .95 - vh * .73) / (vh * 1.06)); // the moment the shelf reaches the coin
+      const way = vh * (m ? .62 : 1.06), y1 = L.slab - vh * .73, y0 = y1 - way, u = clamp((y - y0) / (y1 - y0)), sy = L.slab - y; const uc = clamp(1 - (vh * .95 - vh * .73) / way); // the moment the shelf reaches the coin
       const xc = lerp(x1, col(1), .30); if (u > 0) { const q = smooth(u, 0, uc), w = outC(u, uc, 1); const R = lerp(R1, R2, q); const x = u < uc ? lerp(x1, xc, q) : lerp(xc, col(1), w); const bot = u < uc ? lerp(yPin + R1, vh * .95, q) : sy; const r0 = (xc - col(1)) / R2; P = { x, y: Math.min(bot, sy) - R, R, yaw: lerp(194 * deg, 360 * deg + REST, smooth(u, 0, uc)), roll: u < uc ? -r0 * q * 1.0 - (1 - q) * 0 : -(x - col(1)) / R2 }; }
       const moving = Math.abs(y - lastY) > .5; const b1 = T.step(dt, moving && !T.drag); const m1 = px.step(dt), m2 = py.step(dt), me = mainEdge.step(dt);
       px.t = main.s.on && hands.x > -1e3 ? clamp((hands.x - P.x) / vw, -.6, .6) * .20 : 0; py.t = main.s.on && hands.x > -1e3 ? clamp((hands.y - P.y) / vh, -.6, .6) * (u > .5 ? 0 : .09) : 0;
