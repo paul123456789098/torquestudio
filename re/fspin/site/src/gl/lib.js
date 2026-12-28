@@ -16,6 +16,8 @@ uniform sampler2D tL1,tL2,tEnvW,tEnvR,tEnvL,tNoise; uniform vec3 uG;   // group 
 ${AGX}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// asphalt without a visible repeat: two cuts of the same slab, joined along the stones
+vec4 slab(sampler2D t,sampler2D c,vec2 u,out float a){vec2 v=vec2(u.y,-u.x)*.93+vec2(.37,.71);vec4 A=texture(t,u),B=texture(t,v);float n=texture(tNoise,u*.21+.13).r*.8+texture(tNoise,u*.9).r*.2,k=ss(.47,.53,n+(B.b-A.b)*.09);B.rg=vec2(-B.g,B.r);a=mix(texture(c,u).r,texture(c,v).r,k);return mix(A,B,k);}
 vec3 edgeV(vec3 a,vec3 b){float x=dot(a,b),y=abs(x),n=.8543985+(.4965155+.0145206*y)*y,d=3.4175940+(4.1616724+y)*y,v=n/d,t=x>0.?v:.5*inversesqrt(max(1.-x*x,1e-7))-v;return cross(a,b)*t;}
 float quad(mat3 m,vec3 a,vec3 b,vec3 c,vec3 d){a=normalize(m*a);b=normalize(m*b);c=normalize(m*c);d=normalize(m*d);vec3 f=edgeV(a,b)+edgeV(b,c)+edgeV(c,d)+edgeV(d,a);float l=length(f);return max((l*l+f.z)/(l+1.),0.);}
 float rect(mat3 m,vec3 P,Rect r){vec3 c=r.c-P;if(dot(cross(r.x,r.y),c)<0.)return 0.;return quad(m,c+r.x-r.y,c-r.x-r.y,c-r.x+r.y,c+r.x+r.y);}

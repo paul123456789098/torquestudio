@@ -99,7 +99,7 @@ uniform float uEx,uDim; uniform float uLit[5]; uniform vec3 uSelf; uniform float
 void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP),q=vO/uM.y,b=pow(abs(vOn),vec3(6.)); b/=b.x+b.y+b.z; vec2 m=texture(tMet,q.yz).rg*b.x+texture(tMet,q.xz).rg*b.y+texture(tMet,q.xy).rg*b.z;
   float k=vA.x,e=ss(.56,.74,k),cav=1.-ss(.30,.47,k),ao=pow(mix(vA.z,vA.y,uEx),.72); vec3 f0=mix(uCol,uEdge,e*.85); f0=mix(f0,vec3(.012,.011,.010),cav*uM.z);
-  float r=clamp(uM.x+(m.x-.5)*.34+cav*.22+m.y*.12,.09,.9); if(dot(N,V)<.02)N=normalize(N+V*(.02-dot(N,V))); float nv=sat(dot(N,V));
+  float r=clamp(uM.x+(m.x-.5)*.25+cav*.22+m.y*.12,.09,.9); if(dot(N,V)<.02)N=normalize(N+V*(.02-dot(N,V))); float nv=sat(dot(N,V));
   float so=sat(pow(nv+ao,exp2(-16.*r-1.))-1.+ao); so*=mix(ao,1.,.6);
   mat3 B=basis(N,V); Ltc l=ltc(B,nv,r); vec3 s=vec3(0.);
   for(int i=0;i<4;i++)s+=rect(l.m,vP,uK[i])*uK[i].L*uG.x;
@@ -118,6 +118,9 @@ void main(){
   Ltc l2=ltc(B,nv,.12+(m.x-.5)*.1); vec3 s2=vec3(0.); for(int i=0;i<4;i++)s2+=rect(l2.m,vP,uK[i])*uK[i].L*uG.x; c=c*(1.-.05*uM.w)+(s2*fres(l2,vec3(.04))+env(R,.12)*(.04+.96*pow(1.-nv,5.)))*so*uM.w;
 #endif
   put(c*uDim);}`;
+// a brake that has worked: colour runs from dull red to orange with heat
+export const HEAT=METF.replace('uniform float uEx,uDim;','uniform float uEx,uDim,uHeat,uPick; uniform vec3 uRing;').replace('put(c*uDim);}',`float rr=length(vO.yz),w=ss(uRing.x-.012,uRing.x+.010,rr)*(1.-ss(uRing.y-.006,uRing.y+.004,rr)),ang=atan(vO.y,vO.z),nn=texture(tNoise,vec2(ang*1.6,rr*9.)).r,T=uHeat*w*mix(.70,1.10,nn)*(.80+.34*ss(.112,.140,rr))+uHeat*w*(1.-ao)*.75; T=clamp(T,0.,1.45);
+  vec3 em=vec3(1.,.105+.30*T*T,.006+.05*T*T*T)*pow(T,2.9)*5.4; c=c*(1.-.80*min(T*1.2,1.))+em; c+=vec3(1.,.045,.03)*uPick*uRing.z*(.55+.6*(1.-ao)); put(c*uDim);}`);
 /* ---------------------------------------------------------------- wet asphalt */
 export const FLOV=/* glsl */`${VL}
 in vec3 position; uniform mat4 modelMatrix,viewMatrix,projectionMatrix; out vec3 vP; out vec2 vOa; out vec4 vOb; out float vOc;
@@ -125,9 +128,9 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;open(vP,vec3(0,0,1),vO
 export const FLOF=/* glsl */`
 #define NOLAMP
 ${SPEC}
-in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa;
+in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa,uSeg;
 void main(){
-  vec3 V=normalize(uCam-vP); vec2 uv=vP.xy*2.; vec4 A=texture(tAs,uv); float a=texture(tAsC,uv).r; a=pow(a,2.2); vec3 c0=vec3(1.012,1.,.99)*a; float h=A.b,rg=mix(.46,.66,h);
+  vec3 V=normalize(uCam-vP); vec2 uv=vP.xy*2.; float a;vec4 A=slab(tAs,tAsC,uv,a); a=pow(a,2.2); vec3 c0=vec3(1.012,1.,.99)*a; float h=A.b,rg=mix(.46,.66,h);
   vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=(w.x>0.&&w.x<1.&&w.y>0.&&w.y<uWordS.w)?texture(tWord,vec2(w.x,1.-w.y)).r:0.;
   float n1=texture(tNoise,vP.xy*.31).r,n2=texture(tNoise,vP.xy*1.9+.3).r,n3=texture(tNoise,vP.yx*.085+.17).r;
   float worn=ss(.80,1.02,h*.55+n1*.55+n2*.45),p=wd*(1.-worn),lvl=ss(.30,.72,n3*.86+n1*.14)*1.05-.20,wet=ss(-.34,.30,lvl-h)*(1.-.55*p);
@@ -136,10 +139,10 @@ void main(){
   vec2 eu=(vP.xy-uBox.xz)/(uBox.yw-uBox.xz); vec4 e0=texture(tF0,eu); vec3 e1=texture(tF1,eu).rgb; e0*=e0*uFm; e1*=e1*uFm2.x;
   vec3 E=e0.x*uG.x*vec3(.925,1.,1.075)+e0.y*uG.y*vec3(1.,.03,.016)+(e0.z*uLit[0]+e0.w*uLit[1]+e1.x*uLit[2]+e1.y*uLit[3]+e1.z*uLit[4])*uLampC;
   vec3 k=normalize(vec3(.3,-.5,1.)); float key=sat(dot(n,k))/k.z; vec3 c=col*E*mix(1.,key,.8)*.96*A.a;
-  float fall=mix(1.,uFa.w,ss(uFa.z,uFa.z+1.5,distance(vP.xy,uFa.xy))); c*=fall; vec2 occ=sat(vec2(e0.x,e0.y)*1.02/max(vOa,1e-4))*fall;
+  float fall=mix(1.,uFa.w,ss(uFa.z,uFa.z+1.5,distance(vP.xy,uFa.xy))); if(dot(uSeg,uSeg)>0.){vec2 e=uSeg.zw-uSeg.xy,g=vP.xy-uSeg.xy;float q=length(g-e*sat(dot(g,e)/dot(e,e)));fall*=1.-.86*exp(-q*q*60.)-.12*exp(-q*3.);} c*=fall; vec2 occ=sat(vec2(e0.x,e0.y)*1.02/max(vOa,1e-4))*fall;
   Ltc l=ltc(basis(n,V),nv,r); vec3 f0=vec3(.04); c+=rig(l,vP,fres(l,f0),occ,vec4(1.),1.)*A.a;
   vec2 ab=dfg(nv,r); vec2 sc=gl_FragCoord.xy/uRes; float dist=length(uCam-vP); vec2 off=n.xy*vec2(.10,.16)/dist; float lod=mix(3.8,1.6,wet);
-  vec3 rf=textureLod(tRef,sc+off,lod).rgb*.4+textureLod(tRef,sc+off*1.6+vec2(0.,.014),lod).rgb*.3+textureLod(tRef,sc+off*1.6-vec2(0.,.014),lod+.6).rgb*.3; c+=rf*(f0*ab.x+ab.y)*mix(.55,1.,wet)*A.a*uRefl;
+  vec3 rf=textureLod(tRef,sc+off,lod).rgb*.4+textureLod(tRef,sc+off*1.6+vec2(0.,.014),lod).rgb*.3+textureLod(tRef,sc+off*1.6-vec2(0.,.014),lod+.6).rgb*.3; c+=rf*(f0*ab.x+ab.y)*mix(.55,1.,wet)*A.a*uRefl*mix(1.,ss(uFa.z+.95,uFa.z+.25,distance(vP.xy,uFa.xy)),step(uFa.w,.99));
   put(c);}`;
 /* ---------------------------------------------------------------- still scenery with its light already in the map */
 export const BAKV=/* glsl */`in vec3 position; in vec2 uv; uniform mat4 modelMatrix,viewMatrix,projectionMatrix; out vec3 vP; out vec2 vU;
