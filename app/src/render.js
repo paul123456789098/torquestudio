@@ -68,9 +68,9 @@ export class Renderer{
  accum(o){if(!o.acc){this.accN=0;this.src=this.A.t[0];return;}const gl=this.gl;if(!this.ACC||this.ACC.w!==this.w||this.ACC.h!==this.h){if(this.ACC){this.ACC.t.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(this.ACC.f);}this.ACC=G.fbo(gl,this.w,this.h,[[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT]]);this.accN=0;}
   this.accN++;gl.enable(gl.BLEND);gl.blendColor(0,0,0,1/this.accN);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);this.pass(this.P.copy,{uA:this.A.t[0]},this.ACC);gl.disable(gl.BLEND);this.src=this.ACC.t[0];}
  pass(P,vals,F){const gl=this.gl;const p=G.ready(gl,P);gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,F?F.f:null);gl.viewport(0,0,F?F.w:this.w,F?F.h:this.h);const u={n:0};G.setU(gl,p,vals,u);gl.drawArrays(gl.TRIANGLES,0,3);}
- post(o){const {B1,B2,B3,P,sc}=this;this.pass(P.down,{uA:this.src,uD:[1/this.w,1/this.h],uTh:1.6,uSc:sc},B1);
+ post(o){const {B1,B2,B3,P,sc}=this;this.pass(P.down,{uA:this.src,uD:[1/this.w,1/this.h],uTh:2.4,uSc:sc},B1);
   this.pass(P.blur,{uA:B1.t[0],uD:[1/B1.w,0]},B2);this.pass(P.blur,{uA:B2.t[0],uD:[0,1/B1.h]},B1);
-  this.pass(P.fin,{uA:this.src,uB:B1.t[0],uExp:this.common.uExp,uVig:.16,uRes:[this.w,this.h],uSc:sc},null);}
+  this.pass(P.fin,{uA:this.src,uB:B1.t[0],uExp:this.common.uExp,uVig:.16,uRes:[this.w,this.h],uSc:sc,uAA:o.acc?Math.max(0,1-this.accN/8):1},null);}
 }
 function camInvCol(k){const q=[k.c[0]-k.eye[0],k.c[1]-k.eye[1],k.c[2]-k.eye[2]];// matrix with columns du,dv,q -> inverse, column-major out
  const [a,d,g]=k.du,[b,e,h]=k.dv,[c,f,i]=q;const m=inv3([a,b,c,d,e,f,g,h,i]);return [m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];}

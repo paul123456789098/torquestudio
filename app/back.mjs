@@ -1,0 +1,10 @@
+// down and back up again, then left alone: what is on screen and does the drawing stop
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox','--js-flags=--max-old-space-size=1500']});
+const p=await b.newPage({viewport:{width:1512,height:827}});p.on('console',m=>{const t=m.text();if(!/GPU stall|404/.test(t))console.log(m.type(),t.slice(0,300))});p.on('pageerror',e=>console.log('PE',(e.stack||e.message).slice(0,600)));
+await p.goto('http://localhost:8130/dev.html?manual=1',{waitUntil:'load'});await p.waitForFunction(()=>document.title==='ready',null,{timeout:60000});
+await p.evaluate(()=>{window.go=(a,b,v=2600)=>{const T=__tx,n=Math.max(1,Math.ceil(Math.abs(b-a)/v*60));for(let i=1;i<=n;i++){T.setHold(a+(b-a)*i/n);T.step(1/60,false);}T.sim(.4);};});
+const shot=async n=>{await p.evaluate(()=>__tx.draw());await p.screenshot({path:`/home/claude/work/shots/b_${n}.jpg`,type:'jpeg',quality:82,timeout:120000});};
+const at=async(k,pr)=>p.evaluate(([k,pr])=>{const T=__tx;return T.scrollOf(T.by[k].y)+(pr||0)*(T.by[k].pin||0);},[k,pr]);let pos=0;const go=async(y,v)=>{await p.evaluate(([a,b,v])=>go(a,b,v),[pos,y,v]);pos=y;};
+await go(await at('build'),3000);await go(await at('years',.99)+300);await shot(0);await go(await at('years',.97));await shot(1);await go(await at('years',.5));await shot(2);await go(await at('years',0));await p.evaluate(()=>__tx.sim(1.0));await shot(3);await go(await at('racing',.5));await shot(4);await go(await at('stack')+100);await shot(5);await go(await at('speed',.5));await shot(6);await go(0,2600);await shot(7);
+const out=await p.evaluate(()=>{const T=__tx,r=[];for(const s of T.S){T.setHold(T.scrollOf(s.y)+10);T.V.idle=0;let t=0,q=0;for(let i=0;i<60;i++)T.step(1/60,false);T.V.idle=0;for(let i=0;i<60*75;i++){const b=T.step(1/60,false);t=i/60;q=b?0:q+1;if(q>30)break;}r.push(s.id+' '+(q>30?'still after '+t.toFixed(0)+'s':'NEVER STILL'));}return r.join('\n');});console.log(out);await b.close();
