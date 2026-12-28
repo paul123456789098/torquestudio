@@ -114,7 +114,7 @@ export class Stage {
   pace(ms, moving) {
     const P = this.pc = this.pc || { b: 1e9, e: 0, n: 0, q: [], wait: 0 }; if (ms > 60 || ms < 3) { P.n = 0; return; }
     if (!moving) { P.n = 0; P.q.push(ms); if (P.q.length > 21) { P.q.sort((a, b) => a - b); P.b = Math.min(P.b * 1.02, Math.max(4, P.q[8])); P.q = []; } return; }
-    P.e = P.n++ ? P.e + (ms - P.e) * .07 : ms; P.wait--; if (P.n < 24 || P.wait > 0) return; const b = P.b < 1e8 ? P.b : 8.4;
+    P.e = P.n++ ? P.e + (ms - P.e) * .07 : ms; P.wait--; if (P.n < 24 || P.wait > 0) return; const b = P.b < 1e8 ? P.b : 16.7;
     if (P.e > Math.max(b * 1.32, 10) && this.lv < 2) { this.lv++; P.wait = 30; } else if (P.e < b * 1.07 && this.lv > 0) { this.lv--; P.wait = P.drop && performance.now() - P.drop < 9000 ? 1800 : 420; P.drop = performance.now(); }
   }
   // when nothing moves, sixteen slightly shifted frames melt into one: clean edges, soft contact shadows
