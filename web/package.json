@@ -1,0 +1,29 @@
+{
+  "name": "web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/caveat": "^6.0.1",
+    "@fontsource-variable/jost": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.1",
+    "@fontsource/abril-fatface": "^6.0.0",
+    "@fontsource/libre-caslon-display": "^6.0.0",
+    "@fontsource/oranienbaum": "^6.0.0",
+    "@fontsource/rozha-one": "^6.0.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}

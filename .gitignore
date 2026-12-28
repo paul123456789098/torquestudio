@@ -1,0 +1,9 @@
+node_modules/
+dist/
+__pycache__/
+tex/wood_alb.png
+tex/wood_aux.png
+blender/*_c.png
+blender/*_m.png
+blender/wall.png
+web/data/tex/weave.png

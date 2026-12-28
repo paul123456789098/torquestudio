@@ -1,0 +1,30 @@
+// workbench: renders single frames of the wheel for comparison with Cycles and makes the maps seen from above
+import * as T from 'three';
+import { bitmap, tex } from './tex.js';
+import { uniforms } from './uni.js';
+import { makeWheel, railGeo } from './wheel.js';
+import { mat, PARTS } from './shade.js';
+const D = '/data/', q = new URLSearchParams(location.search);
+const J = u => fetch(D + u).then(r => r.json()), P = async (u, o) => { const r = await fetch(D + 'tex/' + u); if (!r.ok) return null; return tex(await bitmap(await r.blob()), o); };
+const R = T.RepeatWrapping;
+window.boot = async () => {
+  const L = await J('lights.json'), W = await J('wheel.json'), buf = await (await fetch(D + 'wheel.bin')).arrayBuffer(), U = uniforms(L), N = { mip: false, ws: R };
+  const X = { wood: await P('wood_alb.webp', { wrap: R, an: 8 }), aux: await P('wood_aux.webp', { wrap: R, an: 8 }), Econe: await P('E_cone.png', N), Eapron: await P('E_apron.png', N), Erim: await P('E_rimwood.png', N), Enum: await P('E_num.png', N), Efl: await P('E_floors.png', { mip: false }), Ecl: await P('E_cloth.png', { mip: false }), weave: await P('weave.webp', { wrap: R, an: 8 }), print: await P('print_live.png', { an: 8 }) };
+  U.tEnv.value = await P('env.webp', { ws: R }); U.tEnvB.value = await P('envb.png', { ws: R }); U.tTR.value = await P('turret.png', { mip: false }); U.tTop.value = await P('top.webp', {}); U.tStat.value = await P('stat.webp', { mip: false }); U.tGround.value = await P('ground.webp', {});
+  const cv = document.createElement('canvas'); document.body.append(cv); const rr = new T.WebGLRenderer({ canvas: cv, antialias: false, preserveDrawingBuffer: true, alpha: true }); rr.outputColorSpace = T.LinearSRGBColorSpace; rr.toneMapping = T.NoToneMapping; rr.setPixelRatio(1); rr.autoClear = false;
+  const cloth = m => { const o = new T.Mesh(new T.PlaneGeometry(1.32, 3.37), mat(U, PARTS.CLOTH, m ? { MODE: m } : {}, { tPrint: X.print, tEc: X.Ecl, tWeave: X.weave, uPrint: new T.Vector4(-.66, -2.75, 1 / 1.32, 1 / 3.37), uEcR: new T.Vector4(-.66, -2.75, 1 / 1.32, 1 / 3.37), uC0: V3('#470f5e'), uC1: V3('#65207d'), uInk: new T.Vector3(.60, .345, .085), uPx: 0 })); o.geometry.setAttribute('aS', new T.BufferAttribute(new Float32Array(4), 1)); o.position.y = -1.065; return o; };
+  const out = (w, h) => { const rt = new T.WebGLRenderTarget(w, h, { samples: 4, type: T.UnsignedByteType }); return rt; };
+  const png = (rt, w, h) => { const a = new Uint8Array(w * h * 4); rr.readRenderTargetPixels(rt, 0, 0, w, h, a); const c = new OffscreenCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h); im.data.set(a); g.putImageData(im, 0, 0); return c.convertToBlob({ type: 'image/png' }).then(b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })); };
+  // maps from above: size in mm, mode as in shade.js. rows come out bottom first, as everything else is stored
+  window.top_ = async (px, mm, mode, parts) => { const w = makeWheel(U, X, W, buf, mode); w.ball.visible = false; w.root.traverse(o => { if (o.isMesh && parts && !parts.includes(o.name)) o.visible = false; }); const s = new T.Scene(); s.add(w.root); const h = mm / 2000, c = new T.OrthographicCamera(-h, h, h, -h, .01, 2); c.up.set(0, 1, 0); c.position.set(0, 0, 1); c.lookAt(0, 0, 0); U.uBall.value.w = 0; const rt = out(px, px); rr.setRenderTarget(rt); rr.setClearColor(0, 1); rr.clear(); rr.render(s, c); return png(rt, px, px); };
+  window.ground_ = async (w, h, x0, y0, x1, y1) => { const s = new T.Scene(); s.add(cloth(3)); const c = new T.OrthographicCamera(x0, x1, y1, y0, .01, 3); c.position.set(0, 0, 1); c.up.set(0, 1, 0); c.lookAt(0, 0, 0); const rt = out(w, h); rr.setRenderTarget(rt); rr.setClearColor(0, 0); rr.clear(); rr.render(s, c); return png(rt, w, h); };
+  let S;
+  window.shot = async (w, h, cam, ball, rot, opt = {}) => {
+    if (!S) { S = new T.Scene(); const wh = makeWheel(U, X, W, buf); S.add(wh.root); S.w = wh; S.add(cloth(0)); const rail = new T.Mesh(railGeo(.66, .62, -2.75, .30), mat(U, PARTS.LEATHER, {}, {}, { side: T.DoubleSide })); rail.frustumCulled = false; S.add(rail); const sky = new T.Mesh(new T.SphereGeometry(20, 32, 16), mat(U, PARTS.SKY, {}, { uBlur: opt.blur || 0 }, { side: T.BackSide })); sky.geometry.setAttribute('aS', new T.BufferAttribute(new Float32Array(sky.geometry.attributes.position.count), 1)); S.add(sky); console.log('tris', wh.tris); }
+    const c = new T.PerspectiveCamera(2 * Math.atan(18 / cam.f / (w / h)) * 180 / Math.PI, w / h, .02, 60); c.up.set(0, 0, 1); c.position.set(...cam.p); c.lookAt(...cam.t); c.updateMatrixWorld(); U.uCam.value.copy(c.position); U.uRot.value = rot; S.w.rot.rotation.z = rot; S.w.ball.position.set(...ball); U.uBall.value.set(...ball, .0105);
+    S.traverse(o => { if (o.isMesh) o.visible = !opt.only || opt.only.includes(o.name); });
+    const rt = out(w, h); rr.setRenderTarget(rt); rr.setClearColor(0, 1); rr.clear(); const t = performance.now(); rr.render(S, c); const u = await png(rt, w, h); console.log('ms', performance.now() - t, rr.info.programs.length); return u;
+  };
+  return true;
+};
+function V3(h) { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return new T.Vector3(...c); }

@@ -1,0 +1,257 @@
+// one shading core for everything on the table: analytic softboxes, studio panorama, and a small ray tracer for the wheel reflecting itself
+import { ShaderMaterial, GLSL3, Vector3, Vector2, Vector4, FrontSide } from 'three';
+export const CORE = /* glsl */`
+precision highp float; precision highp sampler2D;
+#define PI 3.14159265359
+#define TAU 6.28318530718
+uniform vec3 uCam; uniform float uExp; uniform float uPow;
+uniform vec3 uLP[3],uLU[3],uLV[3],uLN[3]; uniform float uLR[3],uLS[3];
+uniform vec3 uSP[2],uSU[2],uSV[2],uSN[2],uSC[2]; uniform vec2 uSH[2];
+uniform sampler2D tEnv,tEnvB; uniform float uEnvK;
+uniform vec3 uW; uniform float uRot; uniform vec4 uBall;            // wheel centre, rotor angle, ball (xyz metres, w radius)
+uniform sampler2D tTop,tStat,tTR,tGround; uniform vec4 uGround;     // rotor from above, light from above, turret radius, lit cloth from above
+uniform float uLocal;
+float sat(float x){return clamp(x,0.,1.);} vec3 sat3(vec3 x){return clamp(x,0.,1.);}
+float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float hash11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float vnoise(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec3 decEnv(vec3 c){return pow(c,vec3(2.6))*uEnvK;}
+vec2 eqUV(vec3 d){return vec2(atan(d.x,d.y)/TAU+.5,asin(clamp(d.z,-1.,1.))/PI+.5);}
+// studio seen in direction d from P; the panorama was shot at (0,0,.17)
+vec3 studio(vec3 P,vec3 d,float rough){
+  vec3 q=P-vec3(0.,0.,.17); float R=5.2; float b=dot(q,d),c=dot(q,q)-R*R; float t=-b+sqrt(max(b*b-c,0.)); vec3 e=normalize(q+d*t);
+  vec2 uv=eqUV(e); float l=clamp(rough*9.,0.,5.);
+  vec3 s=decEnv(textureLod(tEnv,uv,l).rgb); if(rough>.18){s=mix(s,decEnv(textureLod(tEnvB,uv,clamp((rough-.3)*6.,0.,4.)).rgb),smoothstep(.18,.34,rough));} return s;
+}
+float sdOct(vec2 p,float r){const vec3 k=vec3(-.9238795325,.3826834323,.4142135623);p=abs(p);p-=2.*min(dot(vec2(k.x,k.y),p),0.)*vec2(k.x,k.y);p-=2.*min(dot(vec2(-k.x,k.y),p),0.)*vec2(-k.x,k.y);p-=vec2(clamp(p.x,-k.z*r,k.z*r),r);return length(p)*sign(p.y);}
+vec3 lamps(vec3 P,vec3 d,float w){
+  vec3 s=vec3(0.);
+  for(int i=0;i<3;i++){float dn=dot(d,uLN[i]);if(dn<-.02){float t=dot(uLP[i]-P,uLN[i])/dn;if(t>0.){vec3 q=P+d*t-uLP[i];vec2 h=vec2(dot(q,uLU[i]),dot(q,uLV[i]));float R=uLR[i],e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,sdOct(h,R));m*=min(1.,R*R/(e*e*.6+1e-6)+.0);float rr=min(length(h)/(R*1.0824),1.);rr=rr*rr*(3.-2.*rr);s+=vec3(1.,.965,.92)*(uLS[i]*mix(1.35,.62,rr)*m);}}}
+  for(int i=0;i<2;i++){float dn=dot(d,uSN[i]);if(dn<-.02){float t=dot(uSP[i]-P,uSN[i])/dn;if(t>0.){vec3 q=P+d*t-uSP[i];vec2 h=abs(vec2(dot(q,uSU[i]),dot(q,uSV[i])))-uSH[i];float e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,h.x)*smoothstep(e,-e,h.y);m*=min(1.,uSH[i].x/(e*.75));s+=uSC[i]*m;}}}
+  return s*uPow;
+}
+// diffuse light of the softboxes for things that move (value is radiance of a white surface)
+vec3 lampDiffuse(vec3 P,vec3 N,float wrap){
+  vec3 s=vec3(0.);
+  for(int i=0;i<3;i++){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];float c=sat((dot(N,q)+wrap)/(1.+wrap));s+=vec3(1.,.965,.92)*(uLS[i]*.86*A*c*sat(-dot(q,uLN[i]))/(PI*d2+A));}
+  for(int i=0;i<2;i++){vec3 q=uSP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=4.*uSH[i].x*uSH[i].y;float c=sat((dot(N,q)+wrap)/(1.+wrap));s+=uSC[i]*(A*c*sat(-dot(q,uSN[i]))/(PI*d2+A));}
+  return s*uPow;
+}
+vec3 ambient(vec3 N){return mix(vec3(.055,.030,.030),vec3(.085,.075,.085),N.z*.5+.5)*uPow;}
+// light and colour of the wheel seen from straight above, millimetres round the axis
+vec3 topLight(vec2 p){return pow(textureLod(tStat,p/808.+.5,0.).rgb,vec3(2.2))*4.;}
+vec3 rotorAlb(vec2 p,float lod){float c=cos(uRot),s=sin(uRot);vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);return pow(textureLod(tTop,q/550.+.5,lod).rgb,vec3(2.2));}
+#ifdef TRACE
+const vec3 GOLD=vec3(.905,.640,.285);
+// surfaces of revolution z=m*r+c, r0<r<r1, millimetres round the wheel axis
+float hitCone(vec3 o,vec3 d,float m,float c,float r0,float r1,float tb){
+  float oz=o.z-c,m2=m*m,A=m2*dot(d.xy,d.xy)-d.z*d.z,B=m2*dot(o.xy,d.xy)-oz*d.z,C=m2*dot(o.xy,o.xy)-oz*oz,D=B*B-A*C; if(D<0.)return tb; D=sqrt(D);
+  float t1=(-B-D)/A,t2=(-B+D)/A,a=min(t1,t2),b=max(t1,t2);
+  for(int i=0;i<2;i++){float t=i==0?a:b;if(t>.35&&t<tb){vec3 p=o+d*t;float r=length(p.xy);if(r>r0&&r<r1&&(p.z-c)*m>0.)return t;}}
+  return tb;
+}
+// what a reflected ray meets inside the wheel. returns alpha 1 when it hit
+vec4 traceWheel(vec3 Pw,vec3 d,float rough,float foot){
+  vec3 o=(Pw-uW)*1000.; float tb=1e9; int id=0; float t;
+  if(o.z<175.||d.z<0.){
+    t=hitCone(o,d,-.335,120.6,104.,174.,tb);if(t<tb){tb=t;id=1;}
+    t=hitCone(o,d,-.137,99.98,47.,104.,tb);if(t<tb){tb=t;id=1;}
+    if(d.z<0.){t=(58.-o.z)/d.z;if(t>.35&&t<tb){float r=length(o.xy+d.xy*t);if(r>174.&&r<221.){tb=t;id=1;}}}
+    t=hitCone(o,d,.3648,-13.17,221.,272.4,tb);if(t<tb){tb=t;id=1;}
+    t=hitCone(o,d,.4808,-43.7,272.4,328.,tb);if(t<tb){tb=t;id=2;}
+    {float A=dot(d.xy,d.xy),B=dot(o.xy,d.xy),C=dot(o.xy,o.xy)-353.*353.,D=B*B-A*C;if(D>0.&&C<0.){t=(-B+sqrt(D))/A;float z=o.z+d.z*t;if(t>.35&&t<tb&&z>112.&&z<150.5){tb=t;id=3;}}}
+    // turret: how close does the ray pass to the axis
+    {float A=dot(d.xy,d.xy);if(A>1e-5){float ts=-dot(o.xy,d.xy)/A;vec3 p=o+d*ts;float ro=length(p.xy);if(ts>2.&&p.z>91.&&p.z<261.&&ro<53.){float R=texture(tTR,vec2((p.z-91.)/170.,.5)).r*60.;float e=max(foot*ts,.15);float a=smoothstep(R+e,R-e,ro);float tt=ts-sqrt(max(R*R-ro*ro,0.)/A);if(a>.02&&tt<tb&&tt>.5){vec3 h=o+d*tt;vec3 n=normalize(vec3(h.xy/max(R,1.),.12));vec3 r2=reflect(d,n);vec3 w=Pw+d*tt*.001;vec3 c=GOLD*(studio(w,r2,.22)+lamps(w,r2,.03)+(r2.z<0.?topLight(h.xy*3.)*.25:vec3(0.)));if(a>.98)return vec4(c,1.);
+      if(id>0){vec3 q=o+d*tb;vec3 k=id==1?rotorAlb(q.xy,2.)*topLight(q.xy):topLight(q.xy);return vec4(mix(k,c,a),1.);} return vec4(c,a);}}}}
+  }
+  // the ball
+  if(uBall.w>0.){vec3 oc=Pw-uBall.xyz;float b=dot(oc,d),c=dot(oc,oc)-uBall.w*uBall.w,D=b*b-c;if(D>0.){t=(-b-sqrt(D));if(t>0.0004&&t*1000.<tb){vec3 h=Pw+d*t,n=normalize(h-uBall.xyz);vec3 c0=vec3(.80,.755,.655)*(topLight((uBall.xy-uW.xy)*1000.)*(.45+.55*n.z)+ambient(n));return vec4(c0,1.);}}}
+  if(id==0)return vec4(0.);
+  vec3 q=o+d*tb; float lod=clamp(log2(max((foot+rough*rough*1.2)*tb*3.7,1.)),0.,6.);
+  if(id==1)return vec4(rotorAlb(q.xy,lod)*topLight(q.xy),1.);
+  if(id==2)return vec4(topLight(q.xy),1.);
+  // black lacquer wall: mostly what it mirrors
+  vec3 n=normalize(vec3(-q.xy,60.)); vec3 r2=reflect(d,n); float f=.04+.96*pow(1.-sat(-dot(d,n)),5.); vec3 w=Pw+d*tb*.001; return vec4(vec3(.004)+f*(studio(w,r2,.1)+lamps(w,r2,.02)),1.);
+}
+#endif
+// everything a mirror-like surface sees
+vec3 world(vec3 P,vec3 d,float rough){
+#if defined(MODE) && MODE>0
+  return vec3(0.);
+#endif
+  float foot=.0012; float w=1.35*rough*rough+foot;
+#ifdef TRACE
+  vec4 h=traceWheel(P,d,rough,foot); if(h.a>.985)return h.rgb;
+#else
+  vec4 h=vec4(0.);
+#endif
+  vec3 c;
+  if(d.z<-.002&&P.z>-.01){float t=-P.z/d.z;vec2 g=P.xy+d.xy*t;vec2 uv=(g-uGround.xy)*uGround.zw;
+    if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 k=textureLod(tGround,uv,clamp(log2(max(w*t*1400.,1.)),0.,6.));c=pow(k.rgb,vec3(2.2))*4.;if(k.a<.99)c=mix(studio(P,d,rough),c,k.a);}else c=studio(P,d,rough);
+  }else c=studio(P,d,rough)+lamps(P,d,w);
+  return mix(c,h.rgb,h.a);
+}
+float fresnel(float f0,float c){float k=1.-sat(c);float k2=k*k;return f0+(1.-f0)*k2*k2*k;}
+vec3 AgX(vec3 c){
+  const mat3 IN=mat3(vec3(.856627153315983,.137318972929847,.11189821299995),vec3(.0951212405381588,.761241990602591,.0767994186031903),vec3(.0482516061458583,.101439036467562,.811302368396859));
+  const mat3 OUT=mat3(vec3(1.1271005818144368,-.1413297634984383,-.14132976349843826),vec3(-.11060664309660323,1.157823702216272,-.11060664309660294),vec3(-.016493938717834573,-.016493938717834257,1.2519364065950405));
+  const mat3 S2R=mat3(vec3(.6274,.0691,.0164),vec3(.3293,.9195,.0880),vec3(.0433,.0113,.8956)); const mat3 R2S=mat3(vec3(1.6605,-.1246,-.0182),vec3(-.5876,1.1329,-.1006),vec3(-.0728,-.0083,1.1187));
+  c=S2R*(c*uExp); c=IN*c; c=max(c,1e-10); c=clamp((log2(c)+12.47393)/(4.026069+12.47393),0.,1.);
+  vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
+  c=OUT*c; c=pow(max(vec3(0.),c),vec3(2.2)); c=R2S*c; return clamp(c,0.,1.);
+}
+vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(max(c,1e-6),vec3(1./2.4))-.055,step(.0031308,c));}
+#ifndef MODE
+#define MODE 0
+#endif
+#if MODE==0
+#define OUTPUT(c,a,e) fragColor=vec4(toS(AgX(c))+(hash12(gl_FragCoord.xy)-.5)/255.,1.)
+#elif MODE==1
+#define OUTPUT(c,a,e) fragColor=vec4(pow(sat3(a),vec3(1./2.2)),1.)
+#elif MODE==2
+#define OUTPUT(c,a,e) fragColor=vec4(pow(sat3((e)/4.),vec3(1./2.2)),1.)
+#else
+#define OUTPUT(c,a,e) fragColor=vec4(pow(sat3((a)*(e)/4.),vec3(1./2.2)),1.)
+#endif
+`;
+export const VERT = /* glsl */`
+in float aS; 
+#ifdef HAS_U
+in float aU; out float vU;
+#endif
+out vec3 vP,vN,vL; out float vS;
+void main(){ vL=position; vS=aS;
+#ifdef HAS_U
+vU=aU;
+#endif
+vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }
+`;
+const HEAD = /* glsl */`
+in vec3 vP,vN,vL; in float vS; out vec4 fragColor;
+uniform sampler2D tWood,tAux,tE; 
+float ln(float d,float w){float a=fwidth(d);return clamp((w*.5-abs(d))/max(a,1e-5)+.5,0.,1.);}
+vec3 bakedE(float s){float a=atan(vP.y-uW.y,vP.x-uW.x)/TAU;a=a<0.?a+1.:a;vec3 c=textureLod(tE,vec2(a,s),0.).rgb;return c*c*5.;}
+// the ball takes light away around itself
+float ballShade(vec3 P,vec3 N){ if(uBall.w<=0.)return 1.; vec3 q=uBall.xyz-P;float d=length(q);if(d>.16)return 1.;vec3 b=q/d;float ang=asin(min(uBall.w/d,.999));float s=0.;
+  for(int i=0;i<2;i++){vec3 l=uLP[i]-P;float ld=length(l);l/=ld;float a=uLR[i]/ld;float c=acos(clamp(dot(l,b),-1.,1.));float v=smoothstep(abs(ang-a)*.9,ang+a,c);v=mix(1.-min(1.,ang*ang/(a*a)),1.,v);s+=v*(i==0?.40:.36);}
+  float ao=1.-sat(dot(N,b)*.8+.2)*min(1.,uBall.w*uBall.w/(d*d))*.95; return s+.24*ao; }
+`;
+// ---------------------------------------------------------------- parts of the wheel
+const WOOD = /* glsl */`
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); float NV=dot(N,V); vec2 p=vL.xy*1000.; float r=length(p),z=vL.z*1000.; float th=atan(p.y,p.x);
+#if PART==0            // cone: grain runs to the centre, book-matched
+  float q=(th+TAU/16.)/(TAU/8.),k=floor(q),a=(q-k-.5)*TAU/8.; k=mod(k,8.); float sg=mod(k,2.)<.5?1.:-1.,pr=floor(k*.5); vec2 m=vec2(r*cos(a)+40.+pr*83.,sg*r*sin(a)+60.+pr*71.); float bl=ln(r*sin(abs(a)-TAU/16.),1.9),br=0.; vec2 gd=vec2(cos(a),sin(a));
+#elif PART==1          // slope
+  float q=th/(TAU/8.),k=floor(q),a=(q-k-.5)*TAU/8.; k=mod(k,8.); float sg=mod(k,2.)<.5?1.:-1.,pr=floor(k*.5); vec2 m=vec2(sg*r*sin(a)+150.+pr*67.,r*cos(a)-250.+pr*78.); float bl=ln(r*sin(abs(a)-TAU/16.),1.9),br=0.; vec2 gd=vec2(sin(a),cos(a));
+#else                  // rim, with two brass lines let into it
+  float q=(th+TAU/16.)/(TAU/8.),k=floor(q),a=(q-k-.5)*TAU/8.; k=mod(k,8.); float sg=mod(k,2.)<.5?1.:-1.,pr=floor(k*.5); vec2 m=vec2(sg*a*380.+160.+pr*91.,vS*90.883+20.+pr*83.); float top=step(145.,z); float br=max(ln(r-391.,1.1),ln(r-366.,1.1))*top; float bl=ln(r*sin(abs(a)-TAU/16.),1.4)*(1.-br); vec2 gd=vec2(sin(a),cos(a));
+#endif
+  m/=320.; vec3 alb=pow(texture(tWood,m).rgb,vec3(2.2)); vec3 ax=texture(tAux,m).rgb;
+  alb=mix(alb,vec3(.0042,.0036,.0040),bl);
+  vec3 E=bakedE(vS)*ballShade(vP,N)*uPow;
+  // figure: the fibres lean, so the light travels across the wood when it turns
+  float lean=(ax.g-.5); alb*=1.+lean*.55*dot(normalize(V.xy+1e-4),normalize(vec2(vP.xy-uW.xy)));
+  vec3 c=alb*E;
+  // lacquer
+  float o1=vnoise(vP.xy*46.+vP.z*31.)-.5,o2=vnoise(vP.yx*46.+9.7-vP.z*27.)-.5; vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T); vec3 Nc=normalize(N+(T*o1+B*o2)*.0060);
+  vec3 R=reflect(-V,Nc); float F=fresnel(.0426,dot(Nc,V)); vec3 L=world(vP+N*.0002,R,.018);
+  if(br>0.){vec3 g=vec3(.87,.60,.25);c=mix(c,g*(world(vP+N*.0002,R,.16)*.9+E*.10),br);alb=mix(alb,g*.45,br);}
+  // grease and fine dust only read inside the highlight
+  float sm=fbm(vP.xy*23.+3.1); L*=1.-.10*smoothstep(.45,.75,sm);
+  c=c*(1.-F)+L*F; OUTPUT(c,alb,E);
+}`;
+const LACQ = /* glsl */`
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T);
+  float o1=vnoise(vP.xy*40.+vP.z*31.)-.5,o2=vnoise(vP.yx*40.+5.-vP.z*27.)-.5; vec3 Nc=normalize(N+(T*o1+B*o2)*.0050);
+  vec3 R=reflect(-V,Nc); float F=fresnel(.043,dot(Nc,V)); float sw=vnoise(vec2(atan(vP.y-uW.y,vP.x-uW.x)*260.,vS*90.)); 
+  vec3 L=world(vP+N*.0002,R,.020); float sh=ballShade(vP,N);
+#if PART==3   // the ball polishes a dull band into the track
+  float tr=smoothstep(.30,.36,vS)*smoothstep(.56,.48,vS); if(tr>.01)L=mix(L,world(vP+N*.0002,R,.19)*(.92+.16*sw),tr*.55);
+#endif
+  vec3 c=vec3(.0048,.0042,.0054)*(1.4*uPow)*sh*(1.-F)+L*F; OUTPUT(c,vec3(.0048,.0042,.0054),vec3(1.4));
+}`;
+const BRASS = /* glsl */`
+uniform float uRough,uBrush;
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T); vec2 lp=vL.xy;
+  float n1=fbm(lp*61.+vL.z*57.),n2=vnoise(lp*47.+vL.z*35.)-.5,n3=vnoise(lp.yx*47.+7.-vL.z*41.)-.5; vec3 col=vec3(.905,.640,.285);
+  float rg=uRough+.055*smoothstep(.40,.70,n1); vec3 c;
+  float sh=ballShade(vP,N);
+#ifdef BRUSH       // turned metal: the highlight is drawn out across the circles
+  float br=vnoise(vec2(length(lp)*5200.,3.))-.5; float b2=vnoise(vec2(length(lp)*1700.,9.))-.5; vec3 s=vec3(0.); float ws=0.;
+  for(int i=0;i<5;i++){float u=(float(i)-2.)*.5;float w=exp(-u*u*1.4);vec3 n=normalize(N+B*(u*uBrush+br*.05+b2*.03));s+=world(vP+N*.0002,reflect(-V,n),.12)*w;ws+=w;} c=col*s/ws*(.93+.18*br);
+#else
+  vec3 Nn=normalize(N+(T*n2+B*n3)*.0045); vec3 R=reflect(-V,Nn); c=world(vP+N*.0003,R,rg);
+#ifdef FRET        // inside a pocket the metal sees enamel below and the next separator beside it
+  if(R.z<.75){ vec3 o=(vP-uW)*1000.; float r=length(o.xy); float a=atan(o.y,o.x); vec3 tg=vec3(-sin(a),cos(a),0.); float dt=dot(R,tg); float zf=mix(51.6,55.,(r-181.)/37.6); float gap=r*TAU/37.-1.8; float tw=gap/max(abs(dt),.04); float tz=R.z<0.?(o.z-zf)/max(-R.z,.02):1e6; float tt=min(tw,tz); vec3 h=o+R*tt; vec3 E0=topLight(h.xy);
+    if(tz<tw){ c=rotorAlb(h.xy,1.5)*E0*1.05; } else { float up=smoothstep(52.,65.,h.z); vec3 k=vec3(.905,.640,.285)*(E0*mix(.16,.62,up)+rotorAlb(h.xy,3.)*E0*.35); c=mix(k,c,smoothstep(63.5,67.,h.z)); } }
+#endif
+  float f=pow(1.-sat(dot(Nn,V)),5.); col=mix(col,vec3(1.,.93,.80),f*.7); c*=col;
+#endif
+  c*=mix(.55,1.,sh); OUTPUT(c,col*.5,vec3(1.6));
+}`;
+const NUM = /* glsl */`
+uniform vec3 uRed,uBlack,uGreen;
+#ifdef HAS_U
+in float vU;
+#endif
+vec3 sector(float th){float j=floor(mod(th+PI/37.,TAU)/(TAU/37.));float i=mod(37.-j,37.);return i<.5?uGreen:(mod(i,2.)>.5?uRed:uBlack);}
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); float th=atan(vL.y,vL.x); vec3 E;
+#if PART==5          // enamel floors of the pockets: light is baked for every place on the circle, the rotor carries the pocket through it
+  float w=atan(vP.y-uW.y,vP.x-uW.x)/TAU*37.+.5; float j=floor(w); float fr=fract(vU); // where on the circle this pocket stands
+  float jl=floor(vU); float ph=mod(jl+uRot/TAU*37.,37.); float j0=floor(ph),f=ph-j0; float v=.03+.94*vS; vec3 a=textureLod(tE,vec2((j0+.05+.9*fr)/37.,v),0.).rgb,b=textureLod(tE,vec2((mod(j0+1.,37.)+.05+.9*fr)/37.,v),0.).rgb; E=mix(a*a,b*b,f)*5.*uPow*ballShade(vP,N);
+  vec3 alb=sector(th)*.9; float g=vnoise(vL.xy*2600.); vec3 c=alb*E*(.94+.12*g); vec3 R=reflect(-V,normalize(N+vec3(g-.5,vnoise(vL.yx*2600.)-.5,0.)*.05)); float F=fresnel(.04,dot(N,V)); c+=F*world(vP+N*.0003,R,.30)*.8;
+#else
+  E=bakedE(sat((260.8-length(vL.xy)*1000.)/39.6))*uPow*ballShade(vP,N); 
+#ifdef LEAF         // gold leaf under the lacquer
+  vec3 g=vec3(.93,.66,.27),alb=g*.6; vec3 R0=reflect(-V,N); vec3 c=g*(world(vP+N*.0003,R0,.34)*.55+E*.52);
+#else
+  vec3 alb=sector(th),c=alb*E;
+#endif
+  float o1=vnoise(vL.xy*60.)-.5,o2=vnoise(vL.yx*60.+4.)-.5; vec3 Nc=normalize(N+vec3(o1,o2,0.)*.005); float F=fresnel(.043,dot(Nc,V)); c=c*(1.-F)+world(vP+N*.0003,reflect(-V,Nc),.022)*F;
+#endif
+  OUTPUT(c,alb,E);
+}`;
+const BALL = /* glsl */`
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 o=(uBall.xyz-uW)*1000.; float inb=smoothstep(405.,350.,length(o.xy))*step(o.z,200.);
+  vec3 up=mix(lampDiffuse(vP,vec3(0.,0.,1.),0.)+ambient(vec3(0.,0.,1.)),topLight(o.xy),inb);
+  float g=fbm(vL.xy*900.+vL.z*700.); vec3 alb=vec3(.80,.755,.655)*(.96+.06*g);
+  // light from above, wrapped a little through the material; below it the wheel throws its own colour back
+  vec3 dl=lampDiffuse(vP,N,.22)*mix(1.,.80,inb)+ambient(N)*mix(1.,.6,inb); vec3 under=inb>0.?mix(vec3(.05),rotorAlb(o.xy+N.xy*14.,5.),step(length(o.xy),272.))*up:pow(textureLod(tGround,(vP.xy-uGround.xy)*uGround.zw,5.).rgb,vec3(2.2))*4.;
+  float ao=mix(1.,smoothstep(-1.05,.35,N.z),.75); vec3 c=alb*(dl*ao+under*sat(.42-.58*N.z)*.8); c+=vec3(.05,.022,.010)*up*sat(1.-abs(dot(N,V)))*.5;
+  vec3 Nn=normalize(N+(vec3(vnoise(vL.xy*1500.),vnoise(vL.yz*1500.),vnoise(vL.zx*1500.))-.5)*.012); vec3 R=reflect(-V,Nn); float F=fresnel(.04,dot(Nn,V)); c=c*(1.-F)+world(vP+N*.0006,R,.10+.12*smoothstep(.45,.7,g))*F; OUTPUT(c,alb,dl);
+}`;
+// ---------------------------------------------------------------- the cloth
+const CLOTH = /* glsl */`
+uniform sampler2D tPrint,tEc,tWeave; uniform vec4 uPrint,uEcR; uniform vec3 uC0,uC1,uInk; uniform float uPx;
+void main(){
+  vec3 V=normalize(uCam-vP); vec2 p=vP.xy; float NV=sat(V.z);
+  float f=fbm(p*vec2(3.2,1.8)+3.7); vec3 col=mix(uC0,uC1,clamp((f-.28)/.47,0.,1.)*.57+.05);
+  vec4 wv=texture(tWeave,p*25.); col*=.78+.44*wv.r;
+  vec2 pu=(p-uPrint.xy)*uPrint.zw; float ink=0.; if(pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.)ink=texture(tPrint,pu).r;
+  float wear=mix(.62,1.,smoothstep(.22,.5,wv.g)); ink*=wear;
+  vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb; vec3 E=e*e*5.*uPow;
+  float g=1.-NV; vec3 c=col*E*(1.-.16*g); c+=vec3(.58,.35,.80)*E*(.030*pow(g,2.2)+.004)*(.7+.6*wv.b);          // nap catches light at a slant
+  if(ink>0.){vec3 R=reflect(-V,normalize(vec3((wv.rb-.5)*.22,1.))); vec3 s=studio(vP,R,.45)+lamps(vP,R,.42); vec3 k=uInk*(E*.80+s*.30); c=mix(c,k,ink);}
+  OUTPUT(c,mix(col,uInk,ink),E);
+}`;
+const LEATHER = /* glsl */`
+uniform sampler2D tLea;
+void main(){
+  vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 R=reflect(-V,N); float F=fresnel(.045,dot(N,V)); vec3 E=lampDiffuse(vP,N,0.)+ambient(N);
+  vec3 L=world(vP+N*.001,R,.30); vec3 c=vec3(.010,.0085,.011)*E*(1.-F)+L*F*.9; OUTPUT(c,vec3(.010),E);
+}`;
+const SKY = /* glsl */`
+uniform float uBlur;
+void main(){ vec3 d=normalize(vP-uCam); vec3 c=studio(uCam,d,uBlur); OUTPUT(c,c,vec3(1.)); }`;
+export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY };
+export function mat(U, frag, def = {}, uni = {}, opt = {}) {
+  const uniforms = { ...U }; for (const k in uni) uniforms[k] = { value: uni[k] };
+  return new ShaderMaterial({ glslVersion: GLSL3, uniforms, defines: def, vertexShader: VERT, fragmentShader: CORE + (opt.head === false ? '' : HEAD) + frag, side: opt.side ?? FrontSide, ...(opt.mat || {}) });
+}
+export { HEAD };
