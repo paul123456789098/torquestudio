@@ -6,13 +6,13 @@ export const PAL = ['#0b3b47', '#FF6B1A', '#F3EEE4', '#B98A45', '#00303C', '#e9e
 
 // ---- cords: twisted thread, straight when it carries weight, sagging when it does not ----
 const CVH = `uniform float uFl; attribute vec3 iA; attribute vec3 iB; attribute vec4 iP; attribute vec3 iC; varying vec4 vCd; varying vec3 vCc;`;
-const CVB = `vec3 cA=iA,cB=iB; float ct=position.y; vec3 cc=mix(cA,cB,ct); cc.y-=iP.y*4.*ct*(1.-ct); cc.y=max(cc.y,uFl+iP.x); vec3 td=normalize(cB-cA+vec3(1e-5)); td.y-=iP.y*4.*(1.-2.*ct)/max(length(cB-cA),1.); td=normalize(td); vec3 s1=normalize(cross(td,vec3(.02,.05,1.))); vec3 s2=cross(s1,td);`;
+const CVB = `vec3 cA=iA,cB=iB; float ct=position.y; vec3 cc=mix(cA,cB,ct); cc.y-=iP.y*4.*ct*(1.-ct); vec3 td=normalize(cB-cA+vec3(1e-5)); td.y-=iP.y*4.*(1.-2.*ct)/max(length(cB-cA),1.); if(cc.y<uFl+iP.x){ cc.y=uFl+iP.x; td.y=0.; td.x+=1e-4; } td=normalize(td); vec3 s1=normalize(cross(td,vec3(.02,.05,1.))); vec3 s2=cross(s1,td);`;
 export class Cords {
   constructor(max = 80) {
     const c = new T.CylinderGeometry(1, 1, 1, 9, 22, true); c.translate(0, .5, 0); const g = new T.InstancedBufferGeometry(); g.index = c.index; g.setAttribute('position', c.attributes.position); g.setAttribute('normal', c.attributes.normal); g.setAttribute('uv', c.attributes.uv);
     this.a = iattr(g, 'iA', 3, max); this.b = iattr(g, 'iB', 3, max); this.p = iattr(g, 'iP', 4, max); this.c = iattr(g, 'iC', 3, max); this.g = g; this.n = 0; this.max = max;
     const vb = CVB + `transformed=cc+(s1*position.x+s2*position.z)*iP.x; vCd=vec4(ct*length(cB-cA),atan(position.z,position.x),iP.x,iP.z); vCc=iC;`, vn = CVB + `objectNormal=normalize(s1*position.x+s2*position.z);`;
-    this.fl = { value: -1e5 }; const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .72, sheen: .35, sheenRoughness: .6, sheenColor: new T.Color(1, 1, 1) }), { key: 'cord', uniforms: { uFl: this.fl }, vh: CVH, vb: vb.replace(CVB, ''), vn, fh: 'varying vec4 vCd; varying vec3 vCc;', fc: `float tw=sin(vCd.x*1.55/max(vCd.z,.6)+vCd.y*2.); diffuseColor.rgb=vCc*(.86+.2*tw);` });
+    this.fl = { value: -1e5 }; const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .78, clearcoat: .001 }), { key: 'cord', uniforms: { uFl: this.fl }, vh: CVH, vb: vb.replace(CVB, ''), vn, fh: 'varying vec4 vCd; varying vec3 vCc;', fc: `float ph=vCd.x*1.55/max(vCd.z,.6), tw=sin(ph+vCd.y*2.)*(1.-smoothstep(.9,2.4,fwidth(ph))); diffuseColor.rgb=vCc*(.88+.18*tw);` });
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; const s = shadowMats({ vh: CVH, vb: vb, vn: '', uniforms: { uFl: this.fl } }); this.mesh.userData.depthMat = s.depthMat; this.mesh.userData.maskMat = s.maskMat;
   }
   begin() { this.n = 0; }

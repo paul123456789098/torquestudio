@@ -9,7 +9,7 @@ export const U = {
   uSunC: { value: new T.Vector3(.47, .435, .375) }, uAmb: { value: new T.Vector3(.555, .568, .592) },
   uPl: { value: null }, uSh: { value: null }, uAo: { value: null },
   uPc: { value: Array.from({ length: MAXP }, () => new T.Vector4(1, 1, 1, 1e9)) }, uPg: { value: Array.from({ length: MAXP }, () => new T.Vector4(1, .5, 0, 0)) },
-  uSM: { value: new T.Matrix4() }, uSMap: { value: null }, uSTx: { value: 1 / 2048 }, uOpen: { value: 0 }, uJit: { value: new T.Vector2() },
+  uSM: { value: new T.Matrix4() }, uSMap: { value: null }, uSTx: { value: 1 / 2048 }, uOpen: { value: 0 }, uFlr: { value: -1e9 }, uJit: { value: new T.Vector2() },
 };
 export const COMMON = /* glsl */`
 uniform float uV,uDpr,uD,uOpen,uS; uniform vec2 uRes; uniform vec3 uSun,uSunC,uAmb; uniform vec4 uPc[${MAXP}],uPg[${MAXP}]; uniform sampler2D uPl;
@@ -144,23 +144,23 @@ export class Stage {
 
 // ---- materials of things ----
 const VH = `out vec3 vWP; flat out int vK; flat out vec3 vPc;\nuniform vec4 uPc[${MAXP}]; uniform vec2 uRes; uniform float uDpr;\n`, VB = `{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vWP=(modelMatrix*wp4).xyz; vK=0; for(int i=1;i<${MAXP};i++) if(-vWP.y>=uPc[i].w) vK=i; vPc=uPc[vK].rgb; }`;
-const FH = COMMON + /* glsl */`in vec3 vWP; flat in int vK; flat in vec3 vPc; uniform mat4 uSM; uniform highp sampler2DShadow uSMap; uniform float uSTx; uniform float uEnvK;
+const FH = COMMON + /* glsl */`in vec3 vWP; flat in int vK; flat in vec3 vPc; uniform mat4 uSM; uniform highp sampler2DShadow uSMap; uniform float uSTx; uniform float uEnvK; uniform float uFlr;
 const vec2 PT[6]=vec2[6](vec2(.0,.42),vec2(-.72,-.18),vec2(.70,-.30),vec2(-.42,.80),vec2(.62,.66),vec2(-.10,-.92));
 float sunSee(vec3 w,vec3 n){ vec3 q=w+n*1.6; vec3 c=(uSM*vec4(q,1.)).xyz*.5+.5; float v=0.; for(int i=0;i<6;i++) v+=texture(uSMap,vec3(c.xy+PT[i]*2.2*uSTx,c.z-.00045)); v/=6.; if(v<.004) return 0.; vec2 h=w.xy-uSun.xy/uSun.z*w.z; return v*gob(vec2(h.x+uRes.x/uDpr*.5,-h.y),1.,vK); }
 vec3 wallGlow(){ return vPc*(uSunC*.60+uAmb*.86); }
 `;
 const LB = T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); { vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); directLight.color=uSunC/uSun.z*3.14159*sunSee(vWP,nW)*.98; }`);
 const LM = T.ShaderChunk.lights_fragment_maps + /* glsl */`
-{ vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); float k=smoothstep(.45,-.9,nW.z); vec3 wg=wallGlow(); irradiance=mix(irradiance*uEnvK,wg*3.14159*.86,k);
-  vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); float f=smoothstep(.04,-.10,rW.z); vec3 wr=wg; radiance=mix(radiance*uEnvK,wr,f*(1.-.35*material.roughness));
+{ vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); float k=smoothstep(.45,-.9,nW.z); vec3 wg=wallGlow(); irradiance=mix(irradiance*uEnvK,wg*3.14159*.86,k); float hF=vWP.y-uFlr, nF=hF>-2.?exp(-max(hF,0.)/(150.*uS)):0.; const vec3 oak=vec3(.40,.262,.150); irradiance=mix(irradiance,oak*2.6,nF*smoothstep(.15,-.85,nW.y)*.92);
+  vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); float f=smoothstep(.04,-.10,rW.z), fF=nF*smoothstep(.02,-.22,rW.y); vec3 wr=wg; wr=mix(wr,oak*.82,fF); radiance=mix(mix(radiance*uEnvK*mix(1.,1.8,metalnessFactor),oak*.82,fF),wr,f*(1.-.35*material.roughness));
 #ifdef USE_CLEARCOAT
-  clearcoatRadiance=mix(clearcoatRadiance*uEnvK,wr,f);
+  clearcoatRadiance=mix(mix(clearcoatRadiance*uEnvK,oak*.82,fF),wr,f);
 #endif
 }`;
 export function dress(m, o = {}) { // hook a standard material into the wall's light
   m.toneMapped = false; m.userData.key = o.key; m.userData.tx = Object.values(o.uniforms || {}).map(u => u.value).filter(v => v && v.isTexture); m.userData.envK = m.userData.envK || { value: o.env ?? 1 };
   m.onBeforeCompile = s => {
-    for (const k of ['uV', 'uRes', 'uDpr', 'uD', 'uSun', 'uSunC', 'uAmb', 'uPc', 'uPg', 'uPl', 'uSM', 'uSMap', 'uSTx', 'uOpen', 'uS']) s.uniforms[k] = U[k]; s.uniforms.uEnvK = m.userData.envK; if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
+    for (const k of ['uV', 'uRes', 'uDpr', 'uD', 'uSun', 'uSunC', 'uAmb', 'uPc', 'uPg', 'uPl', 'uSM', 'uSMap', 'uSTx', 'uOpen', 'uS', 'uFlr']) s.uniforms[k] = U[k]; s.uniforms.uEnvK = m.userData.envK; if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
     s.vertexShader = VH + (o.vh || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VB);
     s.fragmentShader = FH + (o.fh || '') + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', LB).replace('#include <lights_fragment_maps>', LM).replace('#include <opaque_fragment>', (o.fo || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb=toOut(gl_FragColor.rgb);').replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.fc || '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''));
     s.fragmentShader = s.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');

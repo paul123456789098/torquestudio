@@ -1,13 +1,13 @@
 // Small-step XPBD for hanging things: loads, rigid arms with a movable pivot, one-sided cords.
 // Units are CSS pixels, y points up, z points from the wall to the viewer.
 export const G = 2600;
-const SUB = 10, IT = 3, VM = 2600;
+const IT = 3, VM = 1900;
 
 export class World {
   constructor() {
     this.p = []; this.c = []; this.loads = []; this.arms = []; this.cords = [];
     this.floorY = -Infinity; this.floor = null; this.wind = { x: 0, y: 0, z: 0 }; this.asleep = false; this.still = 0; this.t = 0;
-    this.minZ = 24; this.damp = .62;
+    this.minZ = 24; this.damp = .62; this.vm = VM; this.lev = 0; this.fv = { x: 0, y: 0 }; this.x0 = -Infinity;
   }
   part(x, y, z, m, r = 0) {
     const o = { x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, w: m > 0 ? 1 / m : 0, m, r, fx: 0, fy: 0, fz: 0, drag: 1 };
@@ -48,13 +48,14 @@ export class World {
 
   step(dt) {
     if (this.asleep) return false;
-    dt = Math.min(dt, 1 / 30); const h = dt / SUB, P = this.p, C = this.c, W = this.wind; this.t += dt;
-    const damp = Math.exp(-this.damp * h), n = P.length;
+    this.lag = (this.lag || 0) + dt; if (this.lag < .003) return true; dt = Math.min(this.lag, 1 / 30); this.lag = 0; const SUB = Math.max(2, Math.round(dt * 600)), h = dt / SUB, P = this.p, C = this.c, W = this.wind; this.t += dt;
+    const damp = Math.exp(-this.damp * h), n = P.length, FV = this.fv, VM = this.vm;
     for (const a of this.arms) { // torsion spring of every arm back to its drawn direction, scaled by what its ends carry
       if (a.lie >= 1) continue; const dx = a.B.x - a.A.x, dz = a.B.z - a.A.z, l = Math.hypot(dx, dz) || 1, tx = Math.cos(a.yaw), tz = Math.sin(a.yaw), ux = -dz / l, uz = dx / l;
       const held = c => { const b = c.b; if (b.kin) return 0; const x = b.x - c.a.x, y = b.y - c.a.y, z = b.z - c.a.z; return x * x + y * y + z * z > c.len * c.len * .96 ? 1 : 0; }, mA = .15 + held(a.ka) * a.mA, mB = .15 + held(a.kb) * a.mB;
       const ang = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz), al = a.len * a.s, ar = a.len - al, om = ((a.B.vx - a.A.vx) * ux + (a.B.vz - a.A.vz) * uz) / l, q = a.kY * a.kY * ang - 2 * a.cY * a.kY * om, fA = -q * al * mA, fB = q * ar * mB;
       a.A.fx += ux * fA; a.A.fz += uz * fA; a.B.fx += ux * fB; a.B.fz += uz * fB;
+      if (this.lev) { const ti = Math.atan2(a.B.y - a.A.y, l), ot = (a.B.vy - a.A.vy) / a.len, g = this.lev * this.lev * ti + 2 * .45 * this.lev * ot; a.A.fy += g * al * mA; a.B.fy -= g * ar * mB; } // keeps an arm from see-sawing
     }
     for (const L of this.loads) if (L.goal) { const o = L.p, k = 420 * o.m, c = 34 * o.m; o.fx += (L.goal.x - o.x) * k - o.vx * c; o.fy += (L.goal.y - o.y) * k - o.vy * c + G * o.m; o.fz += (L.goal.z - o.z) * k * .4 - o.vz * c; }
     for (let s = 0; s < SUB; s++) {
@@ -63,7 +64,7 @@ export class World {
         const o = P[i]; if (!o.w) { o.px = o.x; o.py = o.y; o.pz = o.z; continue; }
         const d = o.drag * 0.9;
         o.vx += (o.fx * o.w + (W.x - o.vx) * d * (W.on || 0)) * h; o.vy += (-G + o.fy * o.w + W.y * d) * h; o.vz += (o.fz * o.w + (W.z - o.vz) * d * (W.on || 0)) * h;
-        o.vx *= damp; o.vy *= damp; o.vz *= damp;
+        o.vx = FV.x + (o.vx - FV.x) * damp; o.vy = FV.y + (o.vy - FV.y) * damp; o.vz *= damp;
         o.px = o.x; o.py = o.y; o.pz = o.z; o.x += o.vx * h; o.y += o.vy * h; o.z += o.vz * h;
       }
       for (let k = 0; k < IT; k++) {
@@ -85,7 +86,7 @@ export class World {
   _touch() {
     const L = this.loads, f = this.floor;
     for (let i = 0; i < L.length; i++) {
-      const a = L[i].p; if (a.z < this.minZ + a.r * 0.5) a.z = this.minZ + a.r * 0.5;
+      const a = L[i].p; if (a.z < this.minZ + a.r * 0.5) a.z = this.minZ + a.r * 0.5; if (a.w && a.x - a.r < this.x0) a.x += (this.x0 - a.x + a.r) * .06;
       if (f && a.y - L[i].fr < f.y) { a.y = f.y + L[i].fr; const k = f.mu ?? 0.5; a.x += (a.px - a.x) * k; a.z += (a.pz - a.z) * k; }
       if (!a.r) continue;
       for (let j = i + 1; j < L.length; j++) {
