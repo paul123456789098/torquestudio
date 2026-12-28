@@ -1,0 +1,12 @@
+// one self-contained html: node build-film.mjs [out]. takes come from reel/*.bin + *.json
+import {build} from 'esbuild';import fs from 'fs';import path from 'path';
+const R=path.dirname(new URL(import.meta.url).pathname),out=process.argv[2]||R+'/build/vera.html',b64=f=>fs.readFileSync(R+'/'+f).toString('base64'),RD=process.env.REEL||R+'/reel';
+const min=!process.env.DEV,opt={bundle:true,write:false,minify:min,target:'es2022',legalComments:'none',logLevel:'error'};
+const js=(await build({...opt,entryPoints:[R+'/page/main.js'],format:'esm'})).outputFiles[0].text;let css=fs.readFileSync(R+'/page/style.css','utf8');if(min)css=(await build({...opt,stdin:{contents:css,loader:'css'}})).outputFiles[0].text;
+let h=fs.readFileSync(R+'/page/index.html','utf8');const mime={webp:'image/webp',svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png',avif:'image/avif'},miss=new Set;
+const img=(m,f)=>{const p='assets/img/'+f;if(!fs.existsSync(R+'/'+p)){miss.add(f);return'data:image/gif;base64,R0lGODlhAQABAAAAACw='}return`data:${mime[f.split('.').pop()]};base64,${b64(p)}`};css=css.replace(/img:([\w.-]+)/g,img);
+const fonts=`@font-face{font-family:Season;src:url(data:font/woff2;base64,${b64('assets/fonts/SeasonSerif.woff2')}) format("woff2");font-display:block}@font-face{font-family:Archivo;font-weight:100 900;src:url(data:font/woff2;base64,${b64('node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2')}) format("woff2");font-display:block}`;
+const order=['lamps','push','board','orb','sheets','docs','council','peers','cabinet','dome','desk2','foot'],have=order.filter(n=>fs.existsSync(`${RD}/${n}.json`));let tot=0;
+const reel=have.map(n=>{const b=fs.readFileSync(`${RD}/${n}.bin`);tot+=b.length;return`<script type="application/json" data-take="${n}">${fs.readFileSync(`${RD}/${n}.json`,'utf8')}</script><script type="text/plain" id="b-${n}">${b.toString('base64')}</script>`}).join('\n')+(fs.existsSync(RD+'/tips.json')?`\n<script type="application/json" id="r-tips">${fs.readFileSync(RD+'/tips.json','utf8')}</script>`:'');
+h=h.replace('/*FONTS*/',()=>fonts).replace('/*CSS*/',()=>css).replace(/img:([\w.-]+)/g,img).replace('<!--REEL-->',()=>reel).replace('/*JS*/',()=>js.replace(/<\/script/g,'<\\/script'));if(min)h=h.replace(/<!--(?!\[)[\s\S]*?-->\n?/g,'');
+fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,h);console.log('built',out,(h.length/1e6).toFixed(2)+' MB','js',(js.length/1e3|0)+'k','reel',(tot/1e6).toFixed(2)+' MB',have.join(' '),miss.size?'missing '+[...miss]:'');
