@@ -8,6 +8,12 @@ export async function unmesh(bytes){const r=await inflate(bytes),dv=new DataView
   const A=new Uint8Array(n*4);for(let i=0;i<n;i++){A[4*i]=r[o+i];A[4*i+1]=r[o+n+i]}o+=2*n;
   const I=new Uint32Array(m);let a=0;for(let i=0;i<m;i++){const z=r[o+i]|(r[o+m+i]<<8)|(r[o+2*m+i]<<16);a+=(z>>>1)^-(z&1);I[i]=a}
   return{P,N:Nn,U,A,I}}
+/** a mesh that carries its own light, one texel per vertex */
+export class Prop{constructor(G,m){const n=this.n=m.P.length/3,h=this.h=Math.ceil(n/512);this.G=G;this.mesh=upMesh(G,m);this.d=new Float32Array(512*h*2*4);this.fill(m.P,m.N);this.pts=G.tex({w:512,h:h*2,data:this.d,fmt:'rgba32f',filter:'nearest'});this.lm=G.target(512,h,{fmt:'rgba16f',filter:'nearest'})}
+  fill(P,N){const d=this.d,o=512*this.h*4;for(let i=0;i<this.n;i++){d[4*i]=P[3*i];d[4*i+1]=P[3*i+1];d[4*i+2]=P[3*i+2];d[4*i+3]=1;d[o+4*i]=N[4*i]/127;d[o+4*i+1]=N[4*i+1]/127;d[o+4*i+2]=N[4*i+2]/127}}
+  put(P,N){this.fill(P,N);this.G.up(this.pts,this.d);this.G.put(this.mesh,0,P);this.G.put(this.mesh,1,N)}
+  /** same shape, own light */
+  inst(){const q=Object.create(Prop.prototype);Object.assign(q,this);q.lm=this.G.target(512,this.h,{fmt:'rgba16f',filter:'nearest'});return q}}
 export const upMesh=(G,m)=>G.mesh({0:{data:m.P,size:3},1:{data:m.N,size:3,norm:true,stride:4},2:{data:m.U,size:2},3:{data:m.A,size:2,stride:4}},m.I);
 /** a slab with rounded edges, uv in cm; m: material byte */
 export function rbox(w,h,d,r=.1,m=0,seg=4,at=[0,0,0]){const P=[],N=[],U=[],A=[],I=[];const hx=w/2-r,hy=h/2-r,hz=d/2-r;const F=[[[1,0,0],[0,0,-1],[0,1,0],hz,hy,hx],[[-1,0,0],[0,0,1],[0,1,0],hz,hy,hx],[[0,1,0],[1,0,0],[0,0,-1],hx,hz,hy],[[0,-1,0],[1,0,0],[0,0,1],hx,hz,hy],[[0,0,1],[1,0,0],[0,1,0],hx,hy,hz],[[0,0,-1],[-1,0,0],[0,1,0],hx,hy,hz]];

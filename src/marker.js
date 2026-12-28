@@ -21,5 +21,5 @@ export class MarkerStage extends Section{
     const X={M,toL:m4.rot3inv(M),pos:[x,h,z],eyeL:m4.pt(m4.inv(M),[0,D,0])},L=lights({ring:0,key:1.5,keyD:[-20,34,-22],keyT:.16,fill:.3,fillD:[30,26,20],sky:1.0,floor:[.62,.58,.50],hor:[.34,.33,.31]}),n=this.nil;
     const bx={uBxN:3,uBxC:[0,7.9,0,.66, 0,2.2,0,.52, 0,.85,0,.2, ...new Array(12).fill(0)],uBxH:[.70,5.1,.70,0, .57,.85,.57,0, .26,.8,.22,0, ...new Array(12).fill(0)]},u={...L,...n.T.u(),uSdf:n.sdf,uSR:n.sr,uToL:X.toL,uPos:X.pos};
     if(!still||still===1)S.bg({...u,...bx,uFlat:1,uSplit:-999,uGroundC:[1,1,1]},still?1:.5);const E=[X.pos,[x+d[0]*13,h+d[1]*13,z+d[2]*13]],P=[];for(const e of E)for(const a of[-1.3,1.3])for(const b of[-1.3,1.3])P.push([e[0]+a,Math.max(0,e[1]),e[2]+b]);
-    S.obj(S.rect(P),PV=>S.prop(this.pen,{...u,...bx,uBxN:0,uM:M,uObj:m4.id(),uEye:X.eyeL,uCloth1:[0,0,0],uFoilC:[0,0,0],uCloth:this.c.cloth,uFoil:this.c.none,uFoilM:[1,1,0,0],uExp:1.1,uSelf:0,uHide:0},PV),still,scale);S.comp({uRingOn:0,uRingC:[0,0,0],uRingP:[0,0,-1],uRingR:1,uExp:1,uRaw:2})}
+    const pl=[{p:this.pen,U:{...u,...bx,uBxN:0,uM:M,uObj:m4.id(),uEye:X.eyeL,uCloth1:[0,0,0],uFoilC:[0,0,0],uCloth:this.c.cloth,uFoil:this.c.none,uFoilM:[1,1,0,0],uExp:1.1,uSelf:0,uHide:0}}];if(!still)S.plight(pl);S.obj(S.rect(P),PV=>S.pdraw(pl,PV),still,scale);S.comp({uRingOn:0,uRingC:[0,0,0],uRingP:[0,0,-1],uRingR:1,uExp:1,uRaw:2})}
 }

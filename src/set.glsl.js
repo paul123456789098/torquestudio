@@ -27,10 +27,15 @@ void main(){ vec4 a=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(a.xyz/a.w-uEyeW
   float ao; if(uFlat>.5){ float t2=d.y<-1e-4?-e.y/d.y:1e6; p=e+d*t2; if(uSplit>-900.&&(t2>9e5||p.z<uSplit)){o=vec4(uGround2,0.);return;} if(t2>9e5||p.z<-60.){o=vec4(uGroundC,0.);return;} vec3 q=uToL*(p-uPos),n=uToL*vec3(0,1,0); vec3 E=irrP(q+n*.03,n,vec3(.6),0,ao); float r=clamp(dot(E,vec3(.3,.6,.1))/irr0(n),0.,1.); r=mix(1.,smoothstep(-.12,.93,r),smoothstep(-58.,-26.,p.z)); o=vec4(uGroundC*pow(vec3(r),vec3(1.10,1.,.86)),0.); return; }
   vec3 q=uToL*(p-uPos),n=uToL*N; vec3 E=irrP(q+n*.03,n,uWall,0,ao); o=vec4(uWall*E,1.); }`;
 export const PVERT=HEAD+/*glsl*/`
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec2 aM; uniform mat4 uPV,uM; uniform mat4 uObj; out vec3 vL,vN,vQ; out vec2 vU; flat out int vM; out float vA;
-void main(){ vec4 q=uObj*vec4(aP,1.); vL=q.xyz; vQ=aP; mat3 q3=mat3(uObj); vN=normalize(q3*(aN/vec3(dot(q3[0],q3[0]),dot(q3[1],q3[1]),dot(q3[2],q3[2])))); vU=aU; vM=int(aM.x+.5); vA=aM.y/255.; gl_Position=uPV*(uM*q); }`;
-export const PFRAG=HEAD+TABLE+TOOLS+LIGHT+BOXES+PLIGHT+/*glsl*/`
-in vec3 vL,vN,vQ; in vec2 vU; flat in int vM; in float vA; out vec4 o; uniform vec3 uEye,uCloth1,uFoilC; uniform sampler2D uCloth,uFoil; uniform float uExp; uniform vec4 uFoilM; uniform int uSelf,uHide;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec2 aM; uniform mat4 uPV,uM; uniform mat4 uObj; uniform sampler2D uPL; out vec3 vL,vN; out vec2 vU; flat out int vM; out vec4 vE;
+void main(){ vE=texelFetch(uPL,ivec2(gl_VertexID%512,gl_VertexID/512),0); vec4 q=uObj*vec4(aP,1.); vL=q.xyz; mat3 q3=mat3(uObj); vN=normalize(q3*(aN/vec3(dot(q3[0],q3[0]),dot(q3[1],q3[1]),dot(q3[2],q3[2])))); vU=aU; vM=int(aM.x+.5); gl_Position=uPV*(uM*q); }`;
+/** one texel per vertex */
+export const PLF=HEAD+TABLE+LIGHT+BOXES+PLIGHT+/*glsl*/`uniform sampler2D uPts; uniform mat4 uObj; uniform int uSelf; out vec4 o; void main(){ ivec2 t=ivec2(gl_FragCoord.xy); int h=textureSize(uPts,0).y/2; vec4 a=texelFetch(uPts,t,0); if(a.w<.5){o=vec4(0.);return;} vec3 n=texelFetch(uPts,t+ivec2(0,h),0).xyz; mat3 q=mat3(uObj); n=normalize(q*(n/vec3(dot(q[0],q[0]),dot(q[1],q[1]),dot(q[2],q[2])))); vec3 p=(uObj*vec4(a.xyz,1.)).xyz; float ao; vec3 E=irrP(p+n*.035,n,vec3(.5),uSelf,ao); o=vec4(E,ao); }`;
+const ENV=PLIGHT.slice(PLIGHT.indexOf('/** what a shiny'));
+const DOME=LIGHT.slice(LIGHT.indexOf('vec3 dome('),LIGHT.indexOf('/** irradiance'));
+const LU=LIGHT.slice(0,LIGHT.indexOf('float sdL('));
+export const PFRAG=HEAD+TOOLS+LU+DOME+ENV+/*glsl*/`
+in vec3 vL,vN; in vec2 vU; flat in int vM; in vec4 vE; out vec4 o; uniform vec3 uEye,uCloth1,uFoilC; uniform sampler2D uCloth,uFoil; uniform float uExp; uniform vec4 uFoilM; uniform int uSelf,uHide;
 void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),V=normalize(uEye-vL),alb=vec3(.5); float sp=.0,rg=.6,foil=0.; vec3 dx=dFdx(vL),dy=dFdy(vL); vec2 ux=dFdx(vU),uy=dFdy(vU); float det=ux.x*uy.y-ux.y*uy.x; vec3 T=normalize((dx*uy.y-dy*ux.y)*sign(det)+1e-6),B=normalize((dy*ux.x-dx*uy.x)*sign(det)+1e-6);
   if(vM==0){ vec4 w=texture(uCloth,vU*.25); vec4 f=texture(uFoil,vU*uFoilM.xy+uFoilM.zw); foil=f.r; vec2 n=(w.rg-.5)*(1.-.65*foil); N=normalize(N+(T*n.x+B*n.y)*1.05); alb=uCloth1*(.42+.95*w.a)+vec3(.030,.032,.034)*(.5+w.b); alb*=mix(1.,.93+.14*fbm(vU*.7),1.); sp=.035; rg=.55; }
   else if(vM==1){ float u=vU.x,v=vU.y; float s=n2(vec2(u*.22,v*34.))*.45+n2(vec2(u*.5+7.,v*92.))*.33+n2(vec2(u*1.3+3.,v*210.))*.22; float c=smoothstep(.16,.5,s); alb=mix(vec3(.60,.52,.39),vec3(.86,.80,.68),c)*(.93+.12*n2(vec2(u*.7,v*3.))); N=normalize(N+B*(s-.5)*.5); }
@@ -44,7 +49,7 @@ void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),
   else if(vM==10){ alb=vec3(.01,.44,.90); sp=.045; rg=.18; }
   else if(vM==11){ alb=lin(texture(uFoil,vU).rgb)*(vU.x<.3334?.60:.86); sp=.03; rg=.34; }
   else if(vM==5){ vec4 f=texture(uFoil,vU); alb=lin(f.rgb)*1.25; }
-  alb=mix(alb,vec3(.02),foil); float ao; vec3 E=irrP(vL+vN*.035,N,alb,uSelf,ao); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
+  alb=mix(alb,vec3(.02),foil); float ao=vE.a; vec3 E=vE.rgb*clamp(1.+1.15*dot(N-normalize(vN),uToL*uKeyD),.3,1.8); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
   vec3 F=vec3(sp+(1.-sp)*fr*(vM==2?.6:.10)); if(foil>.0){F=mix(F,uFoilC*(.75+.25*fr),foil); rg=mix(rg,.22,foil);} c+=F*env(bk*vL+uPos,bk*R,rg)*vis; if(vM>6&&vM<12&&vM!=8){float l=dot(c,vec3(.27,.67,.06));c=max(mix(vec3(l),c,vM==11?1.22:1.4),0.);} o=vec4(srgb(agx(c*uExp)),1.); }`;
 /** last pass: studio, ring, object, light spilling over edges, dither */
 export const COMP=HEAD+TOOLS+/*glsl*/`

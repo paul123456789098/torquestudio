@@ -1,7 +1,7 @@
 // one pinned picture: quarter-size studio pass, the object in its own multisampled target, a single pass to the screen
-import {FSQ} from './engine/gl.js';import {m4,nrm} from './engine/math.js';import {BGF,PVERT,PFRAG,COMP,FLATF,EMV,EMF} from './set.glsl.js';
+import {FSQ} from './engine/gl.js';import {m4,nrm} from './engine/math.js';import {BGF,PVERT,PFRAG,PLF,COMP,FLATF,EMV,EMF} from './set.glsl.js';
 let PG=null;const POOL={},TOR={};
-export const setPrograms=G=>PG||(PG={bg:G.prog(FSQ,BGF),prop:G.prog(PVERT,PFRAG),comp:G.prog(FSQ,COMP),flat:G.prog(FSQ,FLATF),em:G.prog(EMV,EMF),avg:G.prog(FSQ,`precision highp float;in vec2 vUv;uniform sampler2D uT;uniform vec2 uK;uniform float uA;out vec4 o;void main(){o=vec4(texture(uT,vUv*uK).rgb,texture(uT,vUv*uK).a)*vec4(1.);o*=1.;}`)});
+export const setPrograms=G=>PG||(PG={bg:G.prog(FSQ,BGF),prop:G.prog(PVERT,PFRAG),pl:G.prog(FSQ,PLF),comp:G.prog(FSQ,COMP),flat:G.prog(FSQ,FLATF),em:G.prog(EMV,EMF),avg:G.prog(FSQ,`precision highp float;in vec2 vUv;uniform sampler2D uT;uniform vec2 uK;uniform float uA;out vec4 o;void main(){o=vec4(texture(uT,vUv*uK).rgb,texture(uT,vUv*uK).a)*vec4(1.);o*=1.;}`)});
 const HAL=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 export class Stage{
   constructor(G,canvas){this.G=G;this.cv=canvas;this.bm=canvas&&canvas.getContext('bitmaprenderer');this.w=this.h=0;this.k=0;this.dirty=true;setPrograms(G)}
@@ -23,5 +23,7 @@ export class Stage{
     if(still){const a=this.pool('acc',w,h,{fmt:'rgba16f'});g.bind(a);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendColor(0,0,0,1/still);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);if(still===1)gl.disable(gl.BLEND);g.use(PG.avg,{uT:t.tex,uK:this.ok});g.full();gl.disable(gl.BLEND);this.ot=a;this.ok=[w/a.w,h/a.h]}}
   comp(U){const g=this.G,gl=g.gl;g.size(this.w,this.h);g.bind(null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);g.use(PG.comp,{...U,uBg:this.bgT.tex,uObjT:this.ot?this.ot.tex:this.bgT.tex,uRect:this.r||[2,2,3,3],uObjK:this.ok||[1,1],uIPV:this.iPV,uEyeW:this.eye,uRes:[this.w,this.h]});g.full()}
   show(){this.bm&&this.bm.transferFromImageBitmap(this.G.cv.transferToImageBitmap())}
-  prop(mesh,U,PV){const g=this.G;g.use(PG.prop,{...U,uPV:PV});g.draw(mesh)}
+  /** L: [{p:Prop,U}] light first, outside the multisampled pass */
+  plight(L){const g=this.G,gl=g.gl;gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);for(const{p,U}of L){g.bind(p.lm);g.use(PG.pl,{...U,uPts:p.pts});g.full()}}
+  pdraw(L,PV){const g=this.G;for(const{p,U}of L){g.use(PG.prop,{...U,uPV:PV,uPL:p.lm.tex});g.draw(p.mesh)}}
 }

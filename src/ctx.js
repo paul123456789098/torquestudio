@@ -1,5 +1,5 @@
 // shared: one GL context, workers, textures, organs, light and colour of the paper world
-import {G} from './engine/gl.js';import {hex,nrm} from './engine/math.js';import {Body} from './stack.js';import {cloth} from './cloth.js';import {unmesh,upMesh} from './mesh.js';import WORKER from 'virtual:worker';
+import {G} from './engine/gl.js';import {hex,nrm} from './engine/math.js';import {Body} from './stack.js';import {cloth} from './cloth.js';import {unmesh,Prop} from './mesh.js';import WORKER from 'virtual:worker';
 export const fromB64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u};
 const RAW={};export const raw=id=>{if(!RAW[id]){const e=document.getElementById('b-'+id);RAW[id]=fromB64(e.textContent.trim());e.remove()}return RAW[id]};
 export const flat=a=>a.flat();
@@ -13,7 +13,7 @@ export class Ctx{
   organ(name,opt={}){return this.bodies[name]||(this.bodies[name]=(async()=>{const p=await this.job('organ',{bytes:raw(name),opt:{...opt,prof:null}});return new Body(this.G,p,opt.prof)})())}
   print(topic,font){return this.tx[topic]||(this.tx[topic]=(async()=>{const N=(window.devicePixelRatio||1)>1.4&&innerWidth>900?4096:2048;const b=await this.job('print',{opt:{N,topic,font}});const t=this.G.tex({data:b,fmt:'r8',wrap:'repeat',mip:true,aniso:16});b.close&&b.close();return t})())}
   art(name,opt){return this.job('art',{bytes:raw(name),opt})}
-  mesh(name){return this.bodies['m-'+name]||(this.bodies['m-'+name]=unmesh(raw(name)).then(m=>upMesh(this.G,m)))}
+  mesh(name){return this.bodies['m-'+name]||(this.bodies['m-'+name]=unmesh(raw(name)).then(m=>new Prop(this.G,m)))}
 }
 /** the studio light; every stage starts from it */
 export const lights=(o={})=>{const s=o.sky??1;return{uKeyD:nrm(o.keyD||[-34,25,34]),uKeyC:hex(o.keyH||'#fff1df',o.key??1.04),uKeyT:o.keyT??.21,uFillD:nrm(o.fillD||[40,5,26]),uFillC:hex('#dfeeff',o.fill??.27),uFrontD:nrm(o.frontD||[.15,.75,1]),uFrontC:hex('#fff6ea',o.front??0),uRingC:[.50,.93,1.12].map(v=>v*(o.ring??1)),uRingP:o.ringP||[0,13.4,-14],uRingR:o.ringR??10.2,uRingU:o.ringU||[1,0,0],uRingV:o.ringV||[0,1,0],uSkyC:hex('#f6faff',1.05*s),uHorC:(o.hor||[.06,.09,.12]).map(v=>v*s),uFloorC:(o.floor||[.20,.31,.42]).map(v=>v*s),uQ:1}};

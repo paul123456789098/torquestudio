@@ -15,7 +15,7 @@ vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.05
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 `;
 export const TABLE=/*glsl*/`
-uniform sampler2D uTab;   // per level. 0: y,dx,dz,present  1: angle,tint,layer,mark  2: thickness,board,book,hash  3: glow,-,-,-
+uniform sampler2D uTab;   // per level. 0: y,dx,dz,present  1: angle,tint,layer,mark  2: thickness,board,book,hash  3: glow,open,-,-
 uniform sampler2D uInv;   // height -> level
 uniform vec2 uYr; uniform float uNL;
 `;
@@ -84,14 +84,22 @@ void main(){ float hs=vT2.w; int bk=int(vT2.z+.5); float r=vV*2.-1.,fw=fwidth(vV
   int mk=int(vT1.w+.5); if(mk>0&&vT2.y<.5){ vec3 mc=uMark[mk-1]; alb=mix(alb,mc*(.8+.2*crev),.94); }
   vec3 c=alb*E*crev; c+=vG*alb*vec3(.35,.85,1.05);
   o=vec4(srgb(agx(c*uExp)),1.); }`;
-export const CAP=HEAD+TABLE+TOOLS+LIGHT+COMMON+/*glsl*/`
-void main(){ int lev=vI.x; bool top=vI.y==0; bool board=vT2.y>.5; float hs=vT2.w; int bk=int(vT2.z+.5); vec3 N=vN,alb; float e=sdL(lev,vL.xz);
+export const CAP=HEAD+TABLE+TOOLS+COMMON+/*glsl*/`
+uniform sampler2DArray uSdf; uniform vec2 uSR; uniform sampler2D uAt; uniform float uRows; uniform vec3 uFloorC,uHorC,uKeyD; uniform mat3 uToL;
+void main(){ int lev=vI.x; bool top=vI.y==0; bool board=vT2.y>.5; float hs=vT2.w; int bk=int(vT2.z+.5); vec3 N=vN,alb; float e=texture(uSdf,vec3(vS/(2.*uSR.x)+.5,vT1.z)).r;
   vec3 cream=uPage[bk]*mix(.90,1.05,vT1.y);
   if(board){ vec4 w=texture(uCloth,(vS+hs*7.)*.25); alb=uBook[bk]*(.42+.95*w.a)+vec3(.036,.037,.038)*(.6+.8*w.b); N=normalize(N+vec3((w.r-.5)*1.1,0,(w.g-.5)*1.1)); float wr=smoothstep(-.10,.0,e+.05*n2(vS*7.)); alb=mix(alb,alb*.7+vec3(.115,.11,.105),wr*.5); }
   else { vec2 q=top?vS:vec2(-vS.x,vS.y); vec2 pu=(vec2(q.x,q.y)+vec2(h11(hs*7.1)-.5,h11(hs*3.7)-.5)*6.)/20.+.5; float ink=mix(1.,texture(uPrint,pu).r,smoothstep(-.07,-.17,e)); alb=cream*(.955+.07*fbm(vS*6.+hs*30.));
-    float di=texture(uInk,vec3(vS/(2.*uSR.x)+.5,vT1.z)).r; float aw=fwidth(di)+.004; float f=smoothstep(aw,-aw,di)*uInkK,ht=smoothstep(-.35,.35,sin((vS.x+vS.y)*40.)),ln=(1.-smoothstep(.018,.018+aw*1.5,abs(di)))*uInkK;
-    alb*=mix(.12,1.,mix(ink,1.,smoothstep(.07,-.02,di)*uInkK)); alb=mix(alb,cream*mix(vec3(.50,.76,.90),vec3(.70,.87,.95),ht),f*.85); alb*=mix(1.,.14,ln);
+    if(uInkK>0.){ float di=texture(uInk,vec3(vS/(2.*uSR.x)+.5,vT1.z)).r; float aw=fwidth(di)+.004; float f=smoothstep(aw,-aw,di)*uInkK,ht=smoothstep(-.35,.35,sin((vS.x+vS.y)*40.)),ln=(1.-smoothstep(.018,.018+aw*1.5,abs(di)))*uInkK;
+      alb*=mix(.12,1.,mix(ink,1.,smoothstep(.07,-.02,di)*uInkK)); alb=mix(alb,cream*mix(vec3(.13,.52,.84),vec3(.44,.77,.95),ht),f*.9); alb*=mix(1.,.14,ln); } else alb*=mix(.12,1.,ink);
     vec2 b=vS*.55+hs*60.; float k0=n2(b),k1=n2(b+vec2(.35,0.)),k2=n2(b+vec2(0.,.35)); N=normalize(N+vec3(k0-k1,0.,k0-k2)*.16); }
   int mk=int(vT1.w+.5); if(mk>0&&!board){ vec3 mc=uMark[mk-1]; float t=smoothstep(-.42,-.36,e); alb=mix(alb,mc,t*.94); }
-  float gap=abs(texelFetch(uTab,ivec2(clamp(lev+(top?1:-1),0,int(uNL)-1),0),0).x-texelFetch(uTab,ivec2(lev,0),0).x); float nw=smoothstep(-.34,-.10,e)*mix(1.,.55,smoothstep(.15,.9,gap)); float ao=1.; vec3 E=vE; if(nw<.995)E=mix(irr(vL+vN*.05,N,lev,alb,.25,.07,ao),vE,nw); if(!board||!top){float op=smoothstep(.08,.55,gap); E+=uOpen*op*(top?1.:.45)*(.34+.66*exp(e*.42))*(.55+.45*ao);} else E+=uOpen*.4*smoothstep(.08,.55,gap); vec3 V=normalize(uEye-vL); vec3 c=alb*E; float fr=pow(1.-clamp(abs(dot(N,V)),0.,1.),4.); c+=fr*.05*E*(board?1.:.5); c+=vG*alb*vec3(.35,.85,1.05);
+  int NL=int(uNL),n=clamp(lev+(top?1:-1),0,NL-1); float y0=texelFetch(uTab,ivec2(lev,0),0).x,y1=texelFetch(uTab,ivec2(n,0),0).x,gap=n==lev?9.:abs(y1-y0)-(top?vT2.x:texelFetch(uTab,ivec2(n,2),0).x); vec3 E=vE; float ao=vA,op=smoothstep(.03,.5,gap);
+  if(top){ if(texelFetch(uTab,ivec2(lev,3),0).y>.5){ vec2 t=clamp((vS/uSR.x*.5+.5)*32.,.5,31.5)/32.; vec4 q=texture(uAt,(vec2(float(lev%32),float(lev/32))+t)/vec2(32.,uRows)); float nw=smoothstep(-.34,-.10,e)*mix(1.,.45,op); E=mix(q.rgb,vE,nw); ao=mix(q.a,1.,nw); } if(!board)E+=uOpen*op*(.34+.66*exp(e*.42))*(.55+.45*ao); }
+  else { E=vE*.42+(uFloorC*.85+uHorC*.3)*(.18+.82*smoothstep(.1,2.4,gap)); if(!board)E+=uOpen*op*.42*(.34+.66*exp(e*.42)); }
+  E*=clamp(1.+1.15*dot(N-vN,uToL*uKeyD),.35,1.7);
+  vec3 V=normalize(uEye-vL); vec3 c=alb*E; float fr=pow(1.-clamp(abs(dot(N,V)),0.,1.),4.); c+=fr*.05*E*(board?1.:.5); c+=vG*alb*vec3(.35,.85,1.05);
   o=vec4(srgb(agx(c*uExp)),1.); }`;
+/** light on the open sheets: 32x32 samples per sheet, tiles in one atlas */
+export const AVERT=HEAD+/*glsl*/`uniform sampler2D uList; uniform float uRows; flat out int vLv; out vec2 vQ; void main(){ int i=gl_VertexID; vec2 c=vec2((i==1||i==2||i==4)?1.:0.,(i==2||i==4||i==5)?1.:0.); int l=int(texelFetch(uList,ivec2(gl_InstanceID,0),0).r+.5); vLv=l; vQ=c; vec2 t=(vec2(float(l%32),float(l/32))+c)/vec2(32.,uRows); gl_Position=vec4(t*2.-1.,0.,1.); }`;
+export const AFRAG=HEAD+TABLE+LIGHT+/*glsl*/`flat in int vLv; in vec2 vQ; out vec4 o; void main(){ vec4 a=texelFetch(uTab,ivec2(vLv,0),0),b=texelFetch(uTab,ivec2(vLv,1),0),c=texelFetch(uTab,ivec2(vLv,2),0); vec2 s=(vQ*2.-1.)*uSR.x; float cs=cos(b.x),sn=sin(b.x); vec2 q=vec2(s.x*cs+s.y*sn,-s.x*sn+s.y*cs)+a.yz; float ao; vec3 E=irr(vec3(q.x,a.x+c.x+.05,q.y),vec3(0.,1.,0.),vLv,c.y>.5?vec3(.05):vec3(.8,.72,.6),.25,.07,ao); o=vec4(E,ao); }`;
