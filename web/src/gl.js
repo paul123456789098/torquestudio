@@ -15,6 +15,8 @@ export class GL {
     this.mBlur = M(`uniform sampler2D a; uniform vec2 d; void main(){ vec3 c=texture(a,uv0).rgb*.2270270; c+=(texture(a,uv0+d*1.3846154).rgb+texture(a,uv0-d*1.3846154).rgb)*.3162162; c+=(texture(a,uv0+d*3.2307692).rgb+texture(a,uv0-d*3.2307692).rgb)*.0702703; o=vec4(c,1.); }`, { a: null, d: new T.Vector2() });
     // round lens blur over a whole layer
     this.mDof = M(HS + `uniform sampler2D a; uniform vec2 r; uniform vec2 s; void main(){ vec4 c=vec4(0.); float w=0.; float j=h12(gl_FragCoord.xy)*6.2831853; for(int i=0;i<64;i++){float f=sqrt((float(i)+.5)/64.),t=float(i)*2.3999632+j*.0; vec2 u=(uv0+vec2(cos(t),sin(t))*f*r)*s; vec4 k=texture(a,clamp(u,vec2(0.),s)); float l=1.+3.5*pow(max(k.r,max(k.g,k.b)),5.); c+=k*l; w+=l;} o=c/w; }`, { a: null, r: new T.Vector2(), s: new T.Vector2(1, 1) });
+    // the taps of the lens stand a little apart, this closes the gaps between them
+    this.mSoft = M(`uniform sampler2D a; uniform vec2 r; void main(){ vec4 c=texture(a,uv0); for(int i=0;i<12;i++){float f=sqrt((float(i)+1.)/12.),t=float(i)*2.3999632; c+=texture(a,uv0+vec2(cos(t),sin(t))*f*r);} o=c/13.; }`, { a: null, r: new T.Vector2() });
     this.mCopy = M(`uniform sampler2D a; uniform float k; void main(){ o=texture(a,uv0)*k; }`, { a: null, k: 1 }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
     this.msaa = Math.min(4, this.gl.getParameter(this.gl.MAX_SAMPLES));
   }
@@ -50,7 +52,7 @@ export class GL {
   }
   present(a, b, q, glow, fade = 1, target = null) { const u = this.mMix.uniforms; u.a.value = a; u.b.value = b; u.s.value.set(q, q); u.lim.value.set(q - .5 / this.w, q - .5 / this.h); u.g1.value = this.q1.texture; u.g2.value = this.s2.texture; u.glow.value = glow; u.fade.value = fade; this.pass(this.mMix, target); }
   // one layer blurred as a lens would: radius as a share of the height
-  dof(src, dst, rad, q = 1) { const u = this.mDof.uniforms; u.a.value = src; u.r.value.set(rad * this.h / this.w, rad); u.s.value.set(q, q); this.pass(this.mDof, dst); }
-  extra() { if (this.x && this.x.w === this.w && this.x.h === this.h) return this.x; if (this.x) for (const k of ['far', 'farB', 'near', 'lcd']) this.x[k].dispose(); const h = [Math.ceil(this.w / 2), Math.ceil(this.h / 2)]; return this.x = { w: this.w, h: this.h, far: this.rt(this.w, this.h), farB: this.rt(...h), near: this.rt(...h), lcd: this.rt(Math.min(2048, this.w), Math.min(1120, Math.round(Math.min(2048, this.w) * this.h / this.w)), { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8 }) }; }
+  dof(src, dst, rad, q = 1) { const u = this.mDof.uniforms; u.a.value = src; u.r.value.set(rad * this.h / this.w, rad); u.s.value.set(q, q); const t = this.extra().soft, g = rad * .17; this.pass(this.mDof, t); const v = this.mSoft.uniforms; v.a.value = t.texture; v.r.value.set(g * this.h / this.w, g); this.pass(this.mSoft, dst); }
+  extra() { if (this.x && this.x.w === this.w && this.x.h === this.h) return this.x; if (this.x) for (const k of ['far', 'farB', 'near', 'soft', 'lcd']) this.x[k].dispose(); const h = [Math.ceil(this.w / 2), Math.ceil(this.h / 2)]; return this.x = { w: this.w, h: this.h, far: this.rt(this.w, this.h), farB: this.rt(...h), near: this.rt(...h), soft: this.rt(...h), lcd: this.rt(Math.min(2048, this.w), Math.min(1120, Math.round(Math.min(2048, this.w) * this.h / this.w)), { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8 }) }; }
   accumulate(a, b, n) { if (!this.acc) this.acc = this.rt(this.w, this.h, { type: T.HalfFloatType }); this.mAcc.uniforms.a.value = a; this.mAcc.uniforms.b.value = b; this.mAcc.blendAlpha = 1 / n; this.pass(this.mAcc, this.acc); }
 }

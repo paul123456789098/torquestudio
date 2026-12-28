@@ -18,7 +18,7 @@ async function boot() {
   const G = app.G = new GL($('#gl')); const A = { t: {} }; const ph = ['cec16de3fed1', '80c78c4dcc5e', '9f614dbac8e7', 'd858da561f13', '85ec28e0a427', '37a80bd0d28c', '69d3be65eac6', '85c8f2ee95ed', '91dc2fc5002b'];
   const [li, wj, wb, photos, yk, cj, rj, rb] = await Promise.all([J('lights.json'), J('wheel.json'), get('wheel.bin').then(r => r.arrayBuffer()), Promise.all(ph.map(n => BM('photo/' + n + '.webp'))), get('yank.bin').then(r => r.arrayBuffer()).then(unpack), J('chase.json'), J('rig.json'), get('rig.bin').then(r => r.arrayBuffer()), document.fonts.load('600 40px Jost'), document.fonts.load('700 40px Jost'), document.fonts.load('400 40px Jost'), document.fonts.load('600 40px Caveat'), ...Object.entries(TX).map(async ([k, [n, o]]) => { A.t[k] = tex(await BM(n), o); })]);
   mark('files'); A.lights = li; A.yank = yk; A.chase = cj; A.rig = rj; A.rigGeo = await unrig(rj, rb); A.wheel = wj; A.bin = wb; A.photos = [photos[0], photos[1], photos[2], photos[3], [photos[4], photos[5]]]; A.news = photos.slice(6); root.classList.add('gl');
-  const W = app.W = new World(G, A); G.before = () => W.cells(); const S = app.S = new Scroll(app.calm); app.flow = new Flow(app); app.pins = new Pins(app); mark('scene'); await layout(true); S.where = where; S.land = y => { app.hs = y; if (y > app.L.vh * .5) $('header').classList.add('off'); };
+  const W = app.W = new World(G, A); G.before = () => W.cells(); const S = app.S = new Scroll(app.calm); app.flow = new Flow(app); app.pins = new Pins(app); mark('scene'); await layout(true); S.where = where; S.land = y => { app.hs = y; if (y > app.L.vh * .5) head(true); };
   addEventListener('resize', () => { clearTimeout(app.rz); app.rz = setTimeout(() => layout(), 120); size(); app.wake(); }); addEventListener('pointermove', e => { app.mx = e.clientX / innerWidth * 2 - 1; app.my = 1 - e.clientY / innerHeight * 2; }, { passive: true }); app.mx = app.my = 0;
   size(); app.flow.first(); app.pins.still(); mark('built'); await warm(); app.frame(0); await sync(); root.classList.add('live'); mark('live'); let last = performance.now(); if (!app.todo) app.pins.start(); const loop = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; tick(dt); requestAnimationFrame(loop); }; if (!window.__still) requestAnimationFrame(loop); app.ready = true;
 }
@@ -41,6 +41,8 @@ async function layout(first) {
 }
 function where(t) { const L = app.L, r = t.getBoundingClientRect(), y = r.top + scrollY; if (t.id === 'week') return L.p[2][0] + (L.f[2][0] - L.p[2][0]) * .108; if (t.id === 'hero') return 0; return Math.max(0, y); }
 app.wake = () => { app.rest = 0; };
+// the menu leaves on the way down and comes back on its own plate, so it never lies over words
+const head = off => { const c = $('header').classList; if (off === c.contains('off')) return; c.toggle('off', off); clearTimeout(app.ht); if (off) app.ht = setTimeout(() => c.add('solid'), 460); else c.add('solid'); };
 // keeps the refresh rate: the picture in motion gets as many pixels as the graphics chip can deliver right now. At rest it is always full size
 const tune = { q: 1, cost: [], ref: 8.33, seen: [], qs: [], ex: null, dt: 8.33 };
 function budget(dt) {
@@ -52,7 +54,7 @@ app.tune = tune;
 function tick(dt) {
   const moved = app.S.step(dt); app.t += dt; const k = 1 - Math.exp(-dt * 7); app.smx = lerp(app.smx || 0, app.mx, k); app.smy = lerp(app.smy || 0, app.my, k); const mm = Math.abs(app.smx - (app.lmx ?? 9)) + Math.abs(app.smy - (app.lmy ?? 9)) > .0015; if (mm) { app.lmx = app.smx; app.lmy = app.smy; }
   const s = scrollY, L = app.L; const act = app.pins.live(dt, s) | app.flow.live(dt, s, app.S.v); if (moved || s !== app.ls || mm || act || app.dirty) { app.ls = s; app.dirty = false; app.rest = 0; budget(dt); const g = app.G.gl, k = tune.ex && !app.lockq && tune.qs.length < 6 ? g.createQuery() : null; if (k) g.beginQuery(tune.ex.TIME_ELAPSED_EXT, k); app.frame(0); if (k) { g.endQuery(tune.ex.TIME_ELAPSED_EXT); tune.qs.push([k, app.pins.zone || 1, app.q]); } } else if (app.rest < (app.todo ? 3 : 20)) { app.rest++; app.frame(app.rest); } else if (app.todo) { if (app.todo.length) { const q = app.q; app.q = .25; app.pins.frame(app.todo.shift(), 0, 0, 0); app.q = q; app.frame(1); app.rest = 1; } else { app.todo = null; mark('ready'); if (s < L.vh) app.pins.start(); } }
-  const h = $('header'), v = s - (app.hs ?? s); if (Math.abs(v) > 6) { h.classList.toggle('off', v > 0 && s > L.vh * .4); app.hs = s; } h.classList.toggle('solid', s > L.vh * .5);
+  const v = s - (app.hs ??= s), up = s <= L.vh * .1; if (Math.abs(v) > 6) { head(v > 0 && !up); app.hs = s; } if (up) $('header').classList.remove('off', 'solid');
 }
 // n = 0: a frame in motion; n > 0: one more sample while the picture stands still
 const HX = i => { let f = 1, r = 0, b = 2; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, HY = i => { let f = 1, r = 0, b = 3; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
