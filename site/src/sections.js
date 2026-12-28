@@ -177,7 +177,12 @@ export class Pricing extends Sec {
   }
   pick(x, y) { for (const { L } of this.b) { const q = this.proj(L.p.x, L.p.y, L.p.z); if (Math.abs(q.x - x) < 210 * q.k && Math.abs(q.y - y) < 345 * q.k) return L; } return null; }
   breeze(x, y, vx, vy) { const L = this.pick(x, y); if (L && Math.abs(vx) > 60) { L.tw = (L.tw || 0) + clamp(vx, -700, 700) * .0011; L.p.fx += clamp(vx, -700, 700) * .5; this.w.wake(); } void vy; }
-  drag(L, pt, vx) { super.drag(L, pt, vx * .22); }
+  drag(L, pt, vx) { super.drag(L, pt, vx * .22); L.goal.x = clamp(L.goal.x, L.x0 - 62, L.x0 + 62); L.goal.y = clamp(L.goal.y, L.hy0 - 8, L.hy0 + 9); }
+  // the tags hang close to each other: one that swings knocks its neighbour, nothing slides over the text
+  update(dt) {
+    const r = this.step(dt), G = 24, P = this.b.map(b => b.L); if (this.w.asleep) return r; for (let n = 0; n < 2; n++) for (let i = 0; i < 2; i++) { const A = P[i], B = P[i + 1], e = A.p.x - A.x0 - B.p.x + B.x0 - G; if (e <= 0) continue; const a = A.goal ? 0 : B.goal ? 1 : .5, v = A.p.vx - B.p.vx; A.p.x -= e * a; B.p.x += e * (1 - a); if (v > 0) { const j = .9 * v; if (A.goal) B.p.vx += 1.8 * v; else if (B.goal) A.p.vx -= 1.8 * v; else { A.p.vx -= j; B.p.vx += j; } } }
+    for (const L of P) { const d = L.p.x - L.x0, m = clamp(d, -46, 46); if (m !== d) { L.p.x = L.x0 + m; if (L.p.vx * d > 0) L.p.vx *= -.4; } } return r;
+  }
   after() { const c = this.c; for (const { L, G, el } of this.b) { const q = this.proj(L.p.x, L.p.y, L.p.z), r = { x: c.W / 2 + L.x0 * c.s, y: c.H / 2 + (-(-476 - 345) * c.s + this.top) - (c.v + c.H / 2) }; const e = new T.Euler().setFromQuaternion(G.quaternion, 'ZXY'); el.style.transform = `translate(${(q.x - r.x).toFixed(2)}px,${(q.y - r.y).toFixed(2)}px) perspective(${c.D | 0}px) rotateZ(${(-e.z).toFixed(4)}rad) rotateX(${(-e.x).toFixed(4)}rad) rotateY(${e.y.toFixed(4)}rad) scale(${(q.k / c.s).toFixed(4)})`; } }
 }
 
@@ -226,7 +231,7 @@ export class Advisors extends Sec {
     return this.step(dt);
   }
   pose() { const o = this.o; for (const L of this.w.loads) { this.place(L, o); o.updateMatrix(); this.im.setMatrixAt(L.i, o.matrix); this.rm.setMatrixAt(L.i, o.matrix); this.ey.setMatrixAt(L.i, o.matrix); } this.im.instanceMatrix.needsUpdate = this.rm.instanceMatrix.needsUpdate = this.ey.instanceMatrix.needsUpdate = true; }
-  after() { const c = this.c; for (const L of this.w.loads) { const q = this.proj(L.p.x, L.p.y - 89, L.p.z), x = q.x - c.W / 2 - L.lx * c.s, y = q.y - (this.top - c.v) - (89 - L.ly) * c.s; L.lab.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (L.back) L.lab.style.opacity = ss(.35, .95, Math.cos(L.yaw)).toFixed(3); } }
+  after() { const c = this.c, H = this.w.loads.find(L => L.goal), h = H && this.proj(H.p.x, H.p.y, H.p.z); for (const L of this.w.loads) { const q = this.proj(L.p.x, L.p.y - 89, L.p.z), x = q.x - c.W / 2 - L.lx * c.s, y = q.y - (this.top - c.v) - (89 - L.ly) * c.s; L.lab.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (L.back) L.lab.style.opacity = ss(.35, .95, Math.cos(L.yaw)).toFixed(3); else { const o = h && H !== L ? ss(70, 104, Math.hypot((q.x - h.x) * .72, q.y + 12 * h.k - h.y) / h.k) : 1; if (o !== (L.op ?? 1)) { L.op = o; L.lab.style.opacity = o < 1 ? o.toFixed(3) : ''; } } } }
 }
 async function createImageBitmapFrom(u) { return createImageBitmap(await (await fetch(u)).blob()); }
 
