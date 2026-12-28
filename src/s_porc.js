@@ -4,7 +4,7 @@ import * as THREE from 'three'; import { Sprite, Spring, clamp, lerp, smooth, de
 const Q = [[.5898, .3885, -.5547, .832, .4517], [.4715, .3157, -.7689, .6394, .6164], [.3231, .2293, -.9224, .3863, .8467], [.1323, .1382, -.9851, .172, .863], [-.0521, .0189, -.9966, -.0819, .8419], [-.2141, -.1454, -.9561, -.2931, .7728], [-.3923, -.3818, -.8487, -.5289, .7161]];
 const FAN = [-17, -8.5, 0, 8.5, 17], N = Q.length * FAN.length;
 export function porc(X) {
-  const { E, L, hands } = X; const s = E.add(new Sprite({ margin: 1.56, ax: 1, ay: .84, dist: 6.2, lift: .02, z: 10, visible: false, maxAcc: 24, sizeStep: 16, look: new THREE.Vector3(-.12, 0, .03), light: { env: 'front', eye: .5, expo: 1.3 }, shade: [[4, 10, 12, .36], [12, 32, 40, .22]] }));
+  const { E, L, hands } = X; const s = E.add(new Sprite({ margin: 1.56, ax: 1, ay: .84, dist: 6.2, lift: .02, z: 10, visible: false, maxAcc: 24, sizeStep: 16, look: new THREE.Vector3(-.12, 0, .03), light: { expo: 1.16 }, shade: [[4, 10, 12, .36], [12, 32, 40, .22]] }));
   const yaw = new THREE.Group(), tl = new THREE.Group(), g = new THREE.Group(); g.rotation.x = Math.PI / 2; tl.add(g); yaw.add(tl); s.scene.add(yaw); const h = X.props['porc.porc'], M = X.mat(h); g.add(new THREE.Mesh(h.geometry, M)); Q.forEach((q, i) => M.uniforms.uQR.value[i].set(q[0], q[1], q[2], q[3]));
   const mk = n => { const p = X.props[n], m = new THREE.InstancedMesh(p.geometry, X.mat(p.mat === 'blue' ? { ...p, mat: 'blueq' } : p), N); m.frustumCulled = false; g.add(m); return m; }; const need = [mk('quill.quills'), mk('quill.blue')];
   const B = Q.map(() => new Spring(0, 210, .30)), wait = Q.map(() => 0), px = new Spring(0, 46), py = new Spring(0, 46); let ly = 0, scare = 0, key = '';
