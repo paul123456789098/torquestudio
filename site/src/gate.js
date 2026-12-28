@@ -68,19 +68,19 @@ export class Gate {
     const u = this.c2.u, s = clamp(S.y - this.y0, 0, this.len), T = this.T, { W, H } = S; let dirty = false; if (s !== this.s) { this.s = s; dirty = true } this.live = false; if (!vis) return false;
     const v = this.A.film; if (this.film === 'on') { this.live = true; if (v.readyState >= 2 && v.currentTime > 0) { u.uVid.value = 1 } dirty = true; if (v.ended || s > T.c) this.end() }
     // slot at eye level
-    const u1 = sm(0, 1, clamp(s / T.a)), u2 = clamp((s - T.b) / (T.c - T.b)), full = Math.max(this.eyeY, H - this.eyeY) + 4, h1 = 58 * Math.min(1.15, H / 827); const slot = u1 * h1 + (u2 * u2 * (3 - 2 * u2)) * (full - h1); u.uSlot.value = slot; this.slot = slot; u.uFlip.value = u2;
+    const u1 = sm(0, 1, clamp(s / T.a)), u2 = clamp((s - T.b) / (T.c - T.b)), full = Math.max(this.eyeY, H - this.eyeY) + 4, h1 = 71 * Math.min(1.15, H / 827); const slot = u1 * h1 + (u2 * u2 * (3 - 2 * u2)) * (full - h1); u.uSlot.value = slot; this.slot = slot; u.uFlip.value = u2;
     // scanner over the portrait
     const B = this.band, bw = Math.min(W * .135, 215); if (this.sweep >= 0) { this.sweep += S.dt / 2.3; const q = this.sweep; B.tx = lerp(W + bw, W * .5, sm(0, 1, clamp(q))); B.x = B.tx; B.tw = bw; if (q >= 1 || S.over && q > .1) { this.sweep = -1; this.rested = !S.over } dirty = true } else if (S.over && !S.touch) { B.tx = S.mx; B.tw = bw; this.rested = false } else if (!this.rested) B.tw = 0;
     if (this.film !== 'end') B.tw = 0; if (slot > 8) B.tw = 0; const e = 1 - Math.exp(-S.dt * 15), x = B.x, w = B.w; if (B.w < 1) B.x = B.tx; B.x += (B.tx - B.x) * e; B.w += (B.tw - B.w) * (1 - Math.exp(-S.dt * 11)); if (Math.abs(B.x - x) + Math.abs(B.w - w) > .06) dirty = true; else { B.x = B.tx; B.w = B.tw } u.uBand.value.set(B.x, B.w < .5 ? -1 : B.w);
     // belt travel, line of the scanner
     const cx = (Math.min(s, T.last) - T.first) * this.k / this.ppm; this.cam.position.set(cx, this.hc, (H / 2 - this.eyeY) / this.ppm * (1 - sm(0, 1, u2))); this.cam.lookAt(cx, 0, this.cam.position.z); this.pl.position.x = cx; this.pl.position.z = this.cam.position.z; this.pl.scale.set(W / this.ppm * 1.1, 1, H / this.ppm * 1.1);
     const inn = sm(T.c - 230, T.first + 20, s), all = sm(T.last - T.step * .6, T.last + 60, s), out = sm(T.last + 150, T.last + 450, s); let L = lerp(lerp(W + 30, W * .5, inn), W + 30, all); if (S.over && !S.touch && s > T.c - 60 && out < .02 && !this.drag) L = lerp(L, clamp(S.mx, 0, W), sm(T.c - 60, T.first, s)); L = lerp(L, -40, out); const tl = L; if (this.line > 9e3) this.line = L; const pl = this.line; this.line += (tl - this.line) * (1 - Math.exp(-S.dt * (out > 0 || inn < 1 ? 26 : 13))); if (Math.abs(this.line - pl) > .05) dirty = true; else this.line = tl; u.uLine.value = this.line;
-    this.paint.set(((T.a + 95) - T.first) * this.k / this.ppm - this.pw / 2, (H / 2 - H / 2) - 30, 520, 60);
+    this.paint.set(((T.a + 95) - T.first) * this.k / this.ppm - this.pw / 2, -34, 520, 60);
     if (dirty) this.labels(S); return dirty;
   }
   labels(S) {
-    const show = this.s > this.T.b && this.slot > 200, z = this.hc / (this.hc - 50), w = 242 * this.ppm * z; for (const it of this.items) {
-      const x = S.W / 2 + (it.g.position.x - this.cam.position.x) * this.ppm * z, on = show && x > -500 && x < S.W + 500, y = S.H / 2 + (93 * z + 5) * this.ppm; if (it.on !== on) { it.on = on; it.lab.style.display = on ? 'block' : 'none' } if (!on) continue;
+    const z = this.hc / (this.hc - 50), w = 242 * this.ppm * z, y = S.H / 2 - this.cam.position.z * this.ppm + (93 * z + 5) * this.ppm, show = this.s > this.T.b && this.eyeY + this.slot > y + 36; for (const it of this.items) {
+      const x = S.W / 2 + (it.g.position.x - this.cam.position.x) * this.ppm * z, on = show && x > -500 && x < S.W + 500; if (it.on !== on) { it.on = on; it.lab.style.display = on ? 'block' : 'none' } if (!on) continue;
       it.lab.style.transform = `translate3d(${(x - w / 2).toFixed(1)}px,${y.toFixed(1)}px,0)`; it.cols ??= [...it.lab.querySelectorAll('.c')]; it.cw ??= it.cols.map(c => c.offsetWidth); it.cols.forEach((c, i) => { const cx = i ? x + w / 2 - it.cw[i] / 2 : x - w / 2 + it.cw[i] / 2, sd = cx > this.line ? '1' : '0'; if (c.dataset.side !== sd) c.dataset.side = sd })
     }
   }

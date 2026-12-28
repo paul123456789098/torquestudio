@@ -2,6 +2,7 @@ import { Stage, THREE, clamp, comp, fsq } from './stage.js'; import { Mats } fro
 const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
 $('#frames').innerHTML = DATA.map(d => `<li data-id="${d.id}"><button type="button" data-open="${d.id}" aria-label="${d.name}, ${d.kind}, ${EUR(d.price)}"><span class="c" data-side="0"><b class="r">${EUR(d.price)}</b><b class="x">${d.mat}</b></span><span class="c" data-side="0"><i class="r">${d.kind}</i><i class="x">${d.g} g</i></span></button></li>`).join('');
 $$('.gh').forEach(h => { const t = h.dataset.lines.split('|'); h.innerHTML = t.map(x => `<span>${x} </span>`).join('') });
+if (location.protocol === 'file:') $$('a[href^="/"]').forEach(a => { a.href = 'https://torquestudio.es' + a.getAttribute('href') });   // opened from the disk, the way back still leads home
 async function boot() {
   const film = document.createElement('video'); film.muted = true; film.playsInline = true; film.preload = 'auto';
   const [man, bin] = await Promise.all([raw('models').then(b => JSON.parse(new TextDecoder().decode(b))), raw('bin').then(inflate), MeshoptDecoder.ready, document.fonts.load('700 40px Heros'), document.fonts.load('400 20px Heros'), document.fonts.load('700 40px "Heros Cn"')]);
