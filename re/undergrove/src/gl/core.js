@@ -13,7 +13,7 @@ export async function bytes(name){
   return new Uint8Array(await (await fetch('assets/'+name)).arrayBuffer());
 }
 export async function tex(name,o={}){
-  const b=await bytes(name), im=await createImageBitmap(new Blob([b],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  const b=await bytes(name), im=await createImageBitmap(new Blob([b],{type:name.endsWith('avif')?'image/avif':'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
   const t=new THREE.Texture(im); t.flipY=false; t.colorSpace=o.srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.wrapS=o.ws||THREE.RepeatWrapping; t.wrapT=o.wt||THREE.RepeatWrapping;
   t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=o.an||8; t.needsUpdate=true; t.onUpdate=()=>{ im.close&&im.close(); t.onUpdate=null }; return t;
 }

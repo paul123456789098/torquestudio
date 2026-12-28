@@ -1,13 +1,15 @@
-import {THREE,R,rt,V,clamp,lerp,ss} from './core.js';
-import {makeSoil} from './soil.js'; import {plantMaterial} from './plant.js'; import {H} from './can.js';
+import {THREE,R,rt,V,clamp,lerp,ss,rnd} from './core.js';
+import {makeSoil} from './soil.js'; import {plantMaterial} from './plant.js'; import {H} from './can.js'; import {clodMaterial,scatter,lipTop} from './clods.js'; import {crownRows,stumps,sides} from './taproot.js';
 /* the page ends where it was going all along: a strip of real ground slides up over the paper, with the plant above the line and its whole root below */
 export const GK=5.6;
 export class Ground{
   constructor(w){ this.w=w; this.k=[0,0]; }
   async init(){
     const w=this.w, s=this.scene=new THREE.Scene(); const so=this.soil=await makeSoil(true); s.add(so); const U=this.u=so.u; U.mac.value=1; U.dTop.value=10; U.dEnd.value=230; U.cave.value.set(28,44,0,0); U.fall.value=.0135; U.key.value.set(3.7,3.2,2.55); U.sky.value.set(.34,.34,.36);
-    const free={u:{...w.sh.u,sMat:{value:new THREE.Matrix4().set(0,0,0,2,0,0,0,2,0,0,0,.5,0,0,0,1)}}}; const pu=w.plantM.uniforms; this.pm=plantMaterial({a:pu.tA.value,n:pu.tN.value,env:w.env.studio,sun:free}); this.g=new THREE.Group(); this.plant=new THREE.Mesh(w.geo.plant,this.pm); this.plant.frustumCulled=false; this.plant.position.set(-8.7,0,0); this.g.add(this.plant);
-    const rows=[]; for(let i=0;i<=26;i++){ const t=i/26; rows.push([31+t*9,18.5*Math.sqrt(1-Math.pow(1-t,2.6))*.98+.2,0,0]); } for(let i=1;i<=150;i++){ const t=i/150; rows.push([40+t*118,18.7*Math.pow(1-t,.86)*(1+.035*Math.sin(t*21))+.12,3.4*Math.sin(t*4.1)*t-3*t*t,2.6*t]); } this.root=w.root.body(rows,1); this.root.position.y=H; this.g.add(this.root); this.g.position.set(0,-7,-3.5); s.add(this.g);
+    const free={u:{...w.sh.u,sMat:{value:new THREE.Matrix4().set(0,0,0,2,0,0,0,2,0,0,0,.5,0,0,0,1)}}}; const pu=w.plantM.uniforms; this.pm=plantMaterial({a:pu.tA.value,n:pu.tN.value,f:pu.tF.value,env:w.env.studio,sun:free}); this.g=new THREE.Group(); this.plant=new THREE.Mesh(w.geo.plant,this.pm); this.plant.frustumCulled=false; this.plant.position.set(-8.7,0,0); this.g.add(this.plant);
+    const at=t=>[40+t*120,18.6*Math.pow(1-t,.90)*(1+.03*Math.sin(t*21))+.22*(1-t*t),3.4*Math.sin(t*4.1)*t-3*t*t+1.6*Math.sin(t*9)*t*t*t,2.6*t], rows=crownRows(); for(let i=1;i<=190;i++) rows.push(at(i/190)); rows.push([160.02,0,at(1)[2],2.6]); const T=w.root; this.root=T.body(rows); this.root.add(T.threads(stumps(),T.dry,11),T.threads(sides(at,30,9,.07,.95,[8,42]),T.hair)); this.root.position.y=H;
+    const r=rnd(5), top=[]; for(let i=0;i<560;i++){ const x=(r()-.5)*390, q=.4+Math.pow(r(),4)*4.2, z=r()<.7?lerp(-4,1.4,r()):-4-r()*28; top.push([x,H-10-lipTop(((x+28.7)%57.4+57.4)%57.4-28.7+Math.floor((x+28.7)/57.4)*57.4)+q*.15,z,q]); } this.clods=scatter(clodMaterial(U),w.clodG,top); s.add(this.clods);
+    this.g.add(this.root); this.g.position.set(0,-7,-.6); s.add(this.g);
     const l=this.sun=new THREE.DirectionalLight(0xffffff,3.6); l.color.setRGB(1,.90,.76); l.castShadow=true; l.shadow.mapSize.set(1024,1024); l.shadow.radius=4; l.shadow.bias=-.0006; l.shadow.normalBias=.15; const q=l.shadow.camera; q.left=-60;q.right=60;q.top=90;q.bottom=-90;q.near=10;q.far=500; s.add(l,l.target); this.cam=new THREE.PerspectiveCamera(20,1,20,2000); this.on=false; }
   /* y: where the ground line stands in the window, in css px from the top */
   update(c,y){ const L=c.L, on=this.on=y<L.h+75*GK; if(!on) return false; const cam=this.cam, D=L.h/(2*GK*c.TF); cam.aspect=L.w/L.h; const Y=H-10+(y-L.h/2)/GK; cam.position.set(0,Y,D); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const gx=L.w/GK*.265; this.g.position.x=gx; this.sun.position.set(gx-70,H+90,110); this.sun.target.position.set(gx,H-70,0); this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld();

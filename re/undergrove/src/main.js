@@ -12,15 +12,15 @@ export const mouse={x:0,y:0,nx:0,ny:0,down:false,over:false};
 
 function measure(){
   const w=document.documentElement.clientWidth,h=innerHeight; const top=e=>e.getBoundingClientRect().top+scrollY;
-  L.w=w;L.h=h;L.k=w/58.3; for(const id of['open','plants','fibre','water','days','close','five','case']) L[id]=top($('#'+id));
+  L.w=w;L.h=h;L.k=w<820?Math.max(w/58.3,h/46):w/58.3; document.documentElement.style.setProperty('--k',L.k+'px'); for(const id of['open','plants','fibre','water','days','close','five','case']) L[id]=top($('#'+id));
   L.foot=top($('.tq-end')); L.lock=L.plants-h;                                   /* the zoom has landed: from here one scrolled pixel is one pixel of the can */
   L.free=L.plants+(MAC.end-MAC.top)*L.k-h;             /* the can's bottom stands on the lower edge of the window */
-  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=Math.min(w*.50/250,h*.80/238); L.y5=h*.285/L.k5; L.unpin=L.five+.75*h; L.craneX=TX-w*.215/L.k6;
+  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.215/L.k6; L.cy=w<820?62+h*.27/L.k6:62;
   L.shut=L.five-h*.62;
-  L.kh=Math.min(h*.882/235, w/440);                      /* pixels per millimetre on the paper sets */
+  L.kh=w<820?h*.355/235:Math.min(h*.882/235, w/440);                      /* pixels per millimetre on the paper sets */
 }
 const dist=k=>L.h/(2*k*TF);                            /* camera distance that gives k pixels per millimetre at z=0 */
-const E0=.192, E5=.150, E6=1.06, heroAim=()=>L.h*.462/L.kh/.98-6;         /* the paper sets are seen from 11 degrees above */
+const E0=.192, E5=.150, E6=1.06, heroAim=()=>L.w<820?L.h*.262/L.kh:L.h*.462/L.kh/.98-6;         /* the paper sets are seen from 11 degrees above */
 /* the camera: x,y in mm (y = depth from the top of the can at the middle of the window), k = scale */
 function shot(s){
   const o={open:0,macro:1,phase:'in'}; const mid=L.h/2/L.k;
@@ -32,7 +32,7 @@ function shot(s){
   else if(s<=L.free){ o.open=1; o.spread=1; o.k=L.k; o.d=dMac; o.p=(s-L.lock)/(L.free-L.lock); if(dMac-mid>TRU.level+MAC.bottom-H+.6){ o.macro=0; o.spread=0; o.d=dMac-(MAC.bottom-H); o.tail=1; } }
   else if(s<=L.shut){ const p=inv(L.free,L.shut,s); o.phase='close'; o.p=p; o.macro=0; const z=ss(0,.86,p), q=z*.7+.3*z*z*(3-2*z); const k1=L.k5; o.k=Math.exp(lerp(Math.log(L.k),Math.log(k1),q)); const f=(1/L.k-1/o.k)/(1/L.k-1/k1); const d0=(MAC.top+(L.free-L.plants)/L.k)+mid-(MAC.bottom-H); o.d=lerp(d0,H-L.y5,f); o.e=E5*ss(.25,1,p); o.open=1-ss(.38,.95,p); }
   else { /* the row stands still while it opens, then the camera climbs over it to the tray in front */
-    o.phase='five'; o.macro=0; o.p=1; o.wave=inv(L.five-.42*L.h,L.five+.62*L.h,s); const run=Math.max(0,s-L.unpin), t=o.t=clamp(run/(L.case-L.unpin)), q=t*t*(3-2*t); o.k=Math.exp(lerp(Math.log(L.k5),Math.log(L.k6),q)); o.e=lerp(E5,E6,q); o.x=lerp(0,L.craneX,ss(.16,1,t)); o.z=lerp(0,ZC-22,q); o.gy=L.foot-s; let y=lerp(L.y5-run/L.k5,62,q); o.open=0; const over=Math.max(0,s-L.case)/L.k6; if(over){ y-=over*Math.cos(o.e); o.z+=over*Math.sin(o.e); } o.d=H-y; }
+    o.phase='five'; o.macro=0; o.p=1; o.wave=inv(L.five-.42*L.h,L.five+.62*L.h,s); const run=Math.max(0,s-L.unpin), t=o.t=clamp(run/(L.case-L.unpin)), q=t*t*(3-2*t); o.k=Math.exp(lerp(Math.log(L.k5),Math.log(L.k6),q)); o.e=lerp(E5,E6,q); o.x=lerp(0,L.craneX,ss(.16,1,t)); o.z=lerp(0,ZC-22,q); o.gy=L.foot-s; let y=lerp(L.y5-run/L.k5,L.cy,q); o.open=0; const over=Math.max(0,s-L.case)/L.k6; if(over){ y-=over*Math.cos(o.e); o.z+=over*Math.sin(o.e); } o.d=H-y; }
   return o;
 }
 let last=performance.now(), still=0, awake=performance.now(), calm=1, slow=0, fast=0, heroEl=$('#heroText'), nav=$('#nav'), prevKey='';
@@ -44,7 +44,7 @@ function dom(o,D){
   else heroEl.style.visibility='hidden';
   const lt=(S>L.plants+8.5*L.k&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60; nav.classList.toggle('lt',lt); if(S<60) nav.classList.remove('up'); else if(vel>90) nav.classList.add('up'); else if(vel<-90) nav.classList.remove('up');
   /* the 21 days */
-  const S0=L.days-L.h*.1, S1=L.days+MAC.days*L.k-L.h*1.35; { const d0=MAC.top+(S0-L.plants+L.h/2)/L.k, d1=MAC.top+(S1-L.plants+L.h/2)/L.k; world.dayStep=(d1-d0)/21*5; world.dayTop=d0-MAC.level+(L.h*.135)/L.k/.8-8+1; }
+  const S0=L.days-L.h*.1, S1=L.days+MAC.days*L.k-L.h*1.35; { const d0=MAC.top+(S0-L.plants+L.h/2)/L.k, d1=MAC.top+(S1-L.plants+L.h/2)/L.k; world.dayStep=(d1-d0)/21*5; world.dayTop=d0-MAC.level+(L.h*.175)/L.k/.8-8+1; }
   const p=clamp((S-S0)/(S1-S0)), d=Math.min(21,1+Math.floor(p*20.999)); world.day=p; world.days=S>L.days-L.h*.9?d:0; world.leak=ss(L.days-1.15*L.h,L.days-.5*L.h,S);
   if(d!==dom.d){ dom.d=d; $('#dN').textContent=d; const t=(d-1)/20, q=1-Math.exp(-3.1*t), g=6-3*q/(1-Math.exp(-3.1)); $('#dS').textContent=g.toFixed(1)+' g'; $('#dP').textContent=(6.1-2.6*(1-Math.exp(-4*t))/(1-Math.exp(-4))).toFixed(1)+' pH'; $('#dA').textContent=(.27*(6-g)/3).toFixed(2)+' %'; }
 }

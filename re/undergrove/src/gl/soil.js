@@ -6,7 +6,7 @@ const chunk=THREE.ShaderChunk;
 export const SOILFS=`
 uniform sampler2D tA,tL,tN; uniform vec3 key,sky,lamp; uniform vec3 w3; uniform vec4 lampP; uniform float fall; uniform vec4 drum[11]; uniform float nd; uniform vec4 tint; uniform vec4 damp[4];
 vec3 soilAlb(vec2 u){vec3 a=texture2D(tA,u).rgb;return a*a*(a*.305306011+.682171111)+a*.012522878;}`;
-let maps=null;
+let maps=null; export const soilMaps=()=>maps;
 /* flat: an endless strip of ground instead of the inside of a can */
 export async function makeSoil(flat=false){
   const [a,l,n,h]=maps||(maps=await Promise.all([tex('soil_a.webp',{an:4}),tex('soil_l.webp',{an:4}),tex('soil_n.webp',{an:4}),tex('soil_h.webp',{an:1})]));
@@ -21,19 +21,28 @@ export async function makeSoil(flat=false){
    #endif
    varying vec2 vU; varying vec3 vW; varying vec3 vN; varying float vD,vTopF;
    float n1(vec2 p){return sin(p.x*.31+1.7*sin(p.y*.23))*.5+sin(p.x*.77-p.y*.41+2.)*.3+sin(p.x*1.9+p.y*1.3)*.12;}
-   vec3 surf(vec2 q,out float d,out vec2 uv){ /* q.x across in mm, q.y runs along the sheet: 0..26 top surface, then the face, then 26 mm of underside */
-     float L=dEnd-dTop, top=26., t=q.y*(L+2.*top); float x=q.x;
+   /* q.x across in mm, q.y along the sheet: 26 mm of top surface, then the face, then 26 mm of underside. uv follows the real length of the sheet, so nothing is drawn out where it turns */
+   vec3 surf(vec2 q,out vec3 N,out vec2 uv,out float am){
+     float L=dEnd-dTop, top=26., t=q.y*(L+2.*top), x=q.x;
      #ifdef FLAT
-     float half_=34.;
+     float half_=34., ell=1., cv=0.;
      #else
-     float half_=sqrt(max(0.,28.45*28.45-x*x));
+     float half_=sqrt(max(0.,28.45*28.45-x*x)), ell=sqrt(max(0.,1.-x*x/812.)), cv=cave.w*smoothstep(cave.x,cave.y,dTop+t-top+1.6*n1(vec2(x,t)));
      #endif
-     float zf=-1.4-(cave.w*smoothstep(cave.x,cave.y,dTop+t-top+1.6*n1(vec2(x,t))))*17.5*sqrt(max(0.,1.-x*x/812.)); vec3 p; uv=vec2(x/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
-     float edge=1.1*n1(vec2(x*1.3,3.)), low=2.6*n1(vec2(x*1.1,11.))+1.5*n1(vec2(x*2.7,5.));
-     if(t<top){ float k=1.-t/top; float r=smoothstep(0.,.16,k); p=vec3(x,dTop+edge*.5+(1.-r)*1.2,mix(zf,-half_,k)); }
-     else if(t<top+L){ p=vec3(x,dTop+edge*.5+(t-top),zf); }
-     else { float k=(t-top-L)/top; p=vec3(x,dEnd+low*(1.-k)*.9+edge*.5,mix(zf,-half_,k)); }
-     d=p.y; return p; }
+     float zf=-1.4-cv*17.5*ell, dz=cv*17.5*x/(812.*max(ell,.16)); 
+     #ifndef FLAT
+     zf-=2.7*smoothstep(9.6,6.2,abs(x-9.4))*(1.-smoothstep(27.,34.,dTop+t-top)); /* room for the stalks */
+     #endif
+     vec3 p, F=normalize(vec3(-dz,0.,1.)); uv=vec2((x+sign(x)*8.2*cv*pow(1.-ell,1.6))/${P.toFixed(1)}+.5,t/${P.toFixed(1)});
+     float edge=1.1*n1(vec2(x*1.3,3.)), low=2.6*n1(vec2(x*1.1,11.))+1.5*n1(vec2(x*2.7,5.)); float tb=t-top-L;
+     if(t<top){ float k=1.-t/top; uv.y=(top-k*(half_+zf))/57.4; float r=smoothstep(0.,.16,k); p=vec3(x,dTop+edge*.5+(1.-r)*1.2,mix(zf,-half_,k)); }
+     else if(tb<0.){ p=vec3(x,dTop+edge*.5+(t-top)+(low*.9)*smoothstep(-9.,0.,tb),zf); }
+     else { float k=tb/top; uv.y=(top+L+k*(half_+zf))/57.4; p=vec3(x,dEnd+low*(1.-k)*.9+edge*.5,mix(zf,-half_,k)); }
+     N=normalize(mix(mix(vec3(0.,1.,0.),F,smoothstep(-2.,1.6,t-top)),vec3(0.,-1.,0.),smoothstep(-1.6,2.,tb))); am=mix(1.,.40,exp(-pow((t-top)/2.6,2.)))*mix(1.,.45,exp(-pow(tb/2.6,2.)))*(t<top?.55:1.);
+     #ifndef FLAT
+     am*=smoothstep(28.45,24.2,abs(x));
+     #endif
+     return p; }
    vec2 q0(){
      #ifdef FLAT
      return q+vec2(ox,0.);
@@ -41,14 +50,10 @@ export async function makeSoil(flat=false){
      return q;
      #endif
    }
-   void main(){ float d; vec2 uv; vec2 q=q0(); vec3 p=surf(q,d,uv); float d2; vec2 u2; float e=.35; vec3 px=surf(q+vec2(e,0.),d2,u2), py=surf(q+vec2(0.,.0022),d2,u2); vec3 N=normalize(cross(px-p,py-p)); N=vec3(N.x,-N.y,N.z); if(N.z<0.&&abs(N.z)>.3) N=-N;
-     float h=textureLod(tH,uv,1.).r*7.2-1.-4.7; vec3 w=vec3(p.x,${H.toFixed(2)}-p.y,p.z); vec3 disp=N*h*.62; 
-     #ifdef FLAT
-     w+=disp;
-     #else
-     float rim=smoothstep(28.5,27.,abs(q.x)); w+=disp*rim; float rN=28.42-2.35*smoothstep(142.3,149.6,w.y); w.x=clamp(w.x,-rN,rN); w.z=max(w.z,.14-sqrt(max(0.,rN*rN-w.x*w.x)));
+   void main(){ vec3 N; vec2 uv; float am; vec2 q=q0(); vec3 p=surf(q,N,uv,am); float d=p.y; float h=textureLod(tH,uv,1.).r*7.2-5.7; vec3 w=vec3(p.x,${H.toFixed(2)}-p.y,p.z)+N*h*.62*am;
+     #ifndef FLAT
+     float rN=28.42-2.35*smoothstep(142.3,149.6,w.y); w.x=clamp(w.x,-rN,rN); float zb=w.z; w.z=max(zb,.14-sqrt(max(0.,rN*rN-w.x*w.x))); uv.x+=sign(w.x)*(w.z-zb)/${P.toFixed(1)};
      #endif
-     
      vU=uv; vD=d; vN=N; vTopF=N.y; vW=w; vec3 transformedNormal=normalMatrix*N; vec4 worldPosition=vec4(w,1.);
      #include <shadowmap_vertex>
      gl_Position=projectionMatrix*viewMatrix*worldPosition; }`,
