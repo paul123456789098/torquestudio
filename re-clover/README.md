@@ -1,0 +1,14 @@
+# CloverStone concept, 2026 rebuild
+
+"From raw stone, a clear clover." The page is a white studio table seen from directly above. Everything printed on it is real type; a glass clover, light, stone and materials act on that type.
+
+- `site/` page source: `page.html`, `style.css`, `src/*.js` (raw WebGL2, no libraries). Built with esbuild into one HTML file.
+- `tools/` packing and build scripts, screenshot helpers.
+- `bake/`, `blender/` generators: leaf shape, agate palette, Blender 5.2 scripts for the studio panorama, the stone, four materials and three objects (all captured from above as colour, normal, height, occlusion).
+- `pk/` packed assets that go into the final file.
+
+How it works
+- Glass: signed distance field of four leaves and a stem, traced with refraction, internal reflection, absorption and dispersion.
+- Light: a photon grid is traced through the same glass every frame and drawn as a mesh; brightness is the ratio of areas. The same photons are re-aimed by a transport map (Poisson solve in a worker, advection on the GPU) to write numbers and the visitor's name.
+- Stone: height field lapped down by a cutting plane; the face is a solid agate texture grown around the clover's distance field.
+- Text: every `.k` element is measured in the DOM and printed into page tiles, the DOM copy stays selectable and accessible.

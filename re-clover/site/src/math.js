@@ -1,0 +1,12 @@
+export const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+export const qa=(x,y,z,a)=>{const l=Math.hypot(x,y,z)||1,s=Math.sin(a/2)/l;return[x*s,y*s,z*s,Math.cos(a/2)]};
+export const qc=q=>[-q[0],-q[1],-q[2],q[3]];
+export const rot=(q,v)=>{const[x,y,z,w]=q,cx=y*v[2]-z*v[1]+w*v[0],cy=z*v[0]-x*v[2]+w*v[1],cz=x*v[1]-y*v[0]+w*v[2];return[v[0]+2*(y*cz-z*cy),v[1]+2*(z*cx-x*cz),v[2]+2*(x*cy-y*cx)]};
+export const slerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(d<0){d=-d;s=-1}let k0=1-t,k1=t*s;if(d<.9995){const th=Math.acos(d),si=Math.sin(th);k0=Math.sin((1-t)*th)/si;k1=Math.sin(t*th)/si*s}const r=[a[0]*k0+b[0]*k1,a[1]*k0+b[1]*k1,a[2]*k0+b[2]*k1,a[3]*k0+b[3]*k1],l=Math.hypot(...r);return r.map(v=>v/l)};
+export const mix=(a,b,t)=>a+(b-a)*t,mix3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+export const lin=(x,a,b)=>clamp((x-a)/(b-a));
+export const ss=(x,a,b)=>{const t=lin(x,a,b);return t*t*(3-2*t)};
+export const s5=(x,a,b)=>{const t=lin(x,a,b);return t*t*t*(t*(t*6-15)+10)};
+export const eo=t=>1-Math.pow(1-t,3);
+export const D=Math.PI/180;
