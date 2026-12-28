@@ -1,0 +1,277 @@
+// One material for every object: enamel over guilloche, gold, gunmetal, covers. Light = analytic softboxes + small room cube + spark.
+import * as THREE from 'three';
+export const NR=6;
+export const U={ // shared uniforms
+  uRC:{value:Array.from({length:NR},()=>new THREE.Vector3())},uRU:{value:Array.from({length:NR},()=>new THREE.Vector3(1,0,0))},uRV:{value:Array.from({length:NR},()=>new THREE.Vector3(0,1,0))},
+  uRE:{value:Array.from({length:NR},()=>new THREE.Vector3())},uNR:{value:0},
+  uEnv:{value:null},uEnvI:{value:1},uEnvTex:{value:new THREE.Vector3(1/768,1/1024,8)},
+  uSparkP:{value:new THREE.Vector3(0,99,0)},uSparkE:{value:new THREE.Vector3()},
+  uMicro:{value:null},uDust:{value:null},uTime:{value:0},
+  uShM:{value:new THREE.Matrix4()},uShT:{value:null},uShOn:{value:0},uShR:{value:.004},uShI:{value:new THREE.Vector2(0,-1)},
+  uJit:{value:new THREE.Vector2()},uCore:{value:new THREE.Vector4(0,-99,0,0)},uCoreC:{value:new THREE.Vector3()},uFloor:{value:new THREE.Vector4(0,0,0,0)},uGold:{value:.0}
+};
+export const LIGHT=/*glsl*/`
+#define NR ${NR}
+uniform vec3 uRC[NR],uRU[NR],uRV[NR],uRE[NR];uniform int uNR;
+uniform samplerCube uEnv;uniform float uEnvI;uniform vec3 uEnvTex;
+uniform vec3 uSparkP,uSparkE;
+uniform sampler2D uMicro,uDust;uniform float uTime;
+uniform mat4 uShM;uniform sampler2D uShT;uniform float uShOn,uShR;uniform vec2 uShI,uJit;uniform vec4 uCore;uniform vec3 uCoreC;uniform vec4 uFloor;uniform float uGold;
+#define PI 3.14159265
+float sat(float x){return clamp(x,0.,1.);} vec3 sat3(vec3 x){return clamp(x,0.,1.);}
+float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float erfa(float x){x*=.7071;return sign(x)*sqrt(1.-exp(-1.2732*x*x));}
+float edgeC(float x,float s){s=max(s,2e-4);return .5*(erfa((1.-x)/s)+erfa((1.+x)/s));}
+vec3 room(vec3 R,float rough){float r=clamp(rough,0.,1.);return textureLod(uEnv,R,uEnvTex.z*r*(2.-r)).rgb*uEnvI;}
+// key light visibility from the shadow map (light 0)
+float keyVis(vec3 P,vec3 N){
+  if(uShOn<.5)return 1.;
+  vec4 q=uShM*vec4(P+N*.012,1.);vec3 s=q.xyz/q.w*.5+.5;if(s.x<.002||s.y<.002||s.x>.998||s.y>.998||s.z>1.)return 1.;
+  float a=hash12(gl_FragCoord.xy+uJit*97.)*6.283,v=0.;
+  for(int i=0;i<10;i++){float r=sqrt((float(i)+.5)/10.)*uShR,t=float(i)*2.39996+a;float d=texture(uShT,s.xy+vec2(cos(t),sin(t))*r).r;v+=step(s.z-.0012,d);}
+  return v/10.;
+}
+// a rectangular softbox seen in a surface of given roughness: GGX lobe = three gaussians, each integrated over the rectangle
+vec3 rectSpec(vec3 P,vec3 R,float rough,float kv){
+  vec3 sum=vec3(0.);float a=max(rough*rough,.0008),s3=min(367.*a*a,1.3);bool wide=a>.006;
+  for(int i=0;i<NR;i++){if(i>=uNR)break;
+    vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P;float hu=length(u),hv=length(v);vec3 n=cross(u,v)/(hu*hv);
+    float cn=dot(c,n);if(cn>=0.)continue;            // behind the lamp
+    float dn=dot(R,n);if(dn>.0&&!wide)continue;dn=min(dn,-.02);
+    float t=cn/dn;vec3 h=R*t-c;float x=dot(h,u)/(hu*hu),y=dot(h,v)/(hv*hv),ds=length(c);t=min(t,ds*6.);float sl=2.*a*t/max(-dn,.25);
+    float cv=0.,far=max((abs(x)-1.)*hu,(abs(y)-1.)*hv);
+    if(far<6.2*sl+.3*max(hu,hv)){                    // far lamps never pay for the integral
+      float f=mix(1.12,.5,smoothstep(.0,1.45,length(vec2(x,y))));
+      cv=.764*f*edgeC(x,max(.713*sl/hu,.13))*edgeC(y,max(.713*sl/hv,.13));
+      if(wide)cv+=.218*edgeC(x,2.34*sl/hu)*edgeC(y,2.34*sl/hv);else cv*=1.26;}
+    if(wide)cv+=.018*min(4.*hu*hv*-cn/(ds*ds*ds)/(6.283*s3),1.)*exp((dot(R,c)/ds-1.)/s3);
+    sum+=uRE[i]*cv;
+  }
+  return sum;
+}
+vec3 edgeInt(vec3 a,vec3 b){float x=dot(a,b),y=abs(x);float q=.8543985+(.4965155+.0145206*y)*y,w=3.417594+(4.1616724+y)*y,v=q/w;float th=x>0.?v:.5*inversesqrt(max(1.-x*x,1e-7))-v;return cross(a,b)*th;}
+vec3 rectDiff(vec3 P,vec3 N,float kv,float wrap){
+  vec3 sum=vec3(0.);
+  for(int i=0;i<NR;i++){if(i>=uNR)break;
+    vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P;vec3 n=cross(u,v);if(dot(c,n)>=0.)continue;
+    vec3 a=normalize(c-u-v),b=normalize(c+u-v),d=normalize(c+u+v),e=normalize(c-u+v);
+    vec3 F=edgeInt(a,b)+edgeInt(b,d)+edgeInt(d,e)+edgeInt(e,a);float z=dot(F,N),l=length(F);if(dot(F,c)<0.){z=-z;}
+    float ff=max((l*l+z+wrap*l)/(l+1.),0.);
+    sum+=uRE[i]*ff*(i==0?kv:1.);
+  }
+  return sum*PI;
+}
+// what a mirror sees when it looks down: the lit floor and the lamps reflected in it
+vec3 below(vec3 P,vec3 R,float rough){
+  if(uFloor.w<.5||R.y>-.004)return vec3(0.);
+  float t=max(P.y,0.)/-R.y;vec3 h=P+R*t;float F=.04+.96*pow(max(1.+R.y,0.),5.);vec2 q=h.xz*vec2(.24,.24);
+  return (rectSpec(h,vec3(R.x,-R.y,R.z),sqrt(sqrt(rough*rough*rough*rough+.0004)),1.)*F+uFloor.rgb/pow(1.+dot(q,q),2.))*smoothstep(-.004,-.05,R.y);
+}
+// highlight antialiasing: a curved edge inside one pixel acts as a rougher surface
+float edgeR(float r,vec3 n){vec3 a=dFdx(n),b=dFdy(n);float k=min(.55*(dot(a,a)+dot(b,b)),.22);return sqrt(sqrt(r*r*r*r+k));}
+vec3 softDiff(vec3 P,vec3 N,float kv){vec3 sum=vec3(0.);for(int i=0;i<NR;i++){if(i>=uNR)break;vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P,n=cross(u,v);float d2=dot(c,c),id=inversesqrt(d2);float A=dot(n,n);A=sqrt(A);float cl=max(-dot(c,n)/A*id,0.);sum+=uRE[i]*(4.*A*cl*max(dot(c,N)*id*.85+.15,0.)/(d2+1.27*A))*(i==0?kv:1.);}return sum;}
+float ggxPoint(vec3 N,vec3 V,vec3 L,float rough){float a=max(rough*rough,.012),a2=a*a;vec3 H=normalize(L+V);float nh=sat(dot(N,H)),nl=sat(dot(N,L)),nv=sat(dot(N,V))+1e-3;float d=nh*nh*(a2-1.)+1.;float D=a2/(PI*d*d);float k=a*.5;float G=1./(4.*mix(nl,1.,k)*mix(nv,1.,k));return D*G*nl;}
+vec2 dfg(float rough,float nv){const vec4 c0=vec4(-1.,-.0275,-.572,.022),c1=vec4(1.,.0425,1.04,-.04);vec4 r=rough*c0+c1;float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;return vec2(-1.04,1.04)*a+r.zw;}
+float specOcc(float nv,float ao,float rough){return sat(pow(nv+ao,exp2(-16.*rough-1.))-1.+ao);}
+`;
+export const vert=/*glsl*/`
+in float aAO;in float aS;in float aM;
+#ifdef INST
+in vec4 iA;in vec4 iB;flat out vec4 vIA;flat out vec4 vIB;
+#endif
+out vec3 vW,vN,vO,vON;out float vAO,vS,vA;flat out int vM;
+void main(){
+  vec4 p=vec4(position,1.);vec3 n=normal;vO=position;vON=normal;
+  mat4 m=modelMatrix;
+  #ifdef INST
+    m=m*instanceMatrix;vIA=iA;vIB=iB;
+  #endif
+  vec4 w=m*p;vW=w.xyz;vN=mat3(m)*n;vAO=aAO;vS=aS;vM=int(aM+.02);vA=fract(aM+.0001);
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+export const frag=/*glsl*/`
+precision highp float;precision highp int;
+${LIGHT}
+uniform vec3 uCam;
+uniform vec3 uTint;        // enamel colour (transmission of the poured layer)
+uniform vec3 uMetal;       // body metal F0
+uniform int uPat;          // guilloche: 0 none, 1 rays from a point in the plane, 2 rays around +Z on a sphere, 3 waves (plaque), 4 plate rose
+uniform vec4 uPatP;        // origin xy, ray count, wave
+uniform sampler2D uMap;uniform float uMapOn;uniform vec4 uMapR; // cover atlas rect
+uniform float uMicroS,uGlow,uCool,uAOk;uniform vec3 uGlowC,uLed;uniform float uClipY;
+uniform float uFade,uCoat;uniform vec3 uDim;uniform vec4 uRope;
+#ifdef TRAY
+uniform vec3 uLedA[9];
+#endif
+in vec3 vW,vN,vO,vON;in float vAO,vS,vA;flat in int vM;
+#ifdef INST
+flat in vec4 vIA;flat in vec4 vIB;
+#endif
+out vec4 o;
+mat3 basis(vec3 n){vec3 a=abs(n.y)<.99?vec3(0,1,0):vec3(1,0,0);vec3 t=normalize(cross(a,n));return mat3(t,cross(n,t),n);}
+// returns slope direction * strength in object space, w = groove height 0..1; aniso = variance lost to filtering
+vec3 gE;
+vec4 guilloche(vec3 p,vec3 n,out float lost){
+  lost=0.;gE=vec3(0.);vec3 e1,e2;float ph,amp=.34;
+  if(uPat==1||uPat==3){
+    vec2 q=p.xy-uPatP.xy;float r=length(q)+1e-4,t=atan(q.y,q.x);vec2 er=q/r,et=vec2(-er.y,er.x);
+    float K=uPatP.z,F=uPatP.w,A=K*.011;
+    ph=t*K+A*sin(r*F);vec2 g=et*(K/r)+er*(A*F*cos(r*F));float l=length(g);e1=vec3(g/l,0.);
+    float w=fwidth(ph);w=min(w,6.);if(abs(dFdx(t))+abs(dFdy(t))>1.)w=length(vec2(dFdx(p.x),dFdy(p.y)))*l;
+    float k=1.-smoothstep(1.1,2.9,w);k*=smoothstep(.0,.12,r-.02);
+    float s=sin(ph),c=cos(ph);lost=(1.-k)*amp;gE=e1;return vec4(e1*c*amp*k,.5+.5*s*k);
+  }
+  if(uPat==2){
+    float psi=acos(clamp(p.z/length(p),-1.,1.)),t=atan(p.y,p.x);float sp=max(sin(psi),1e-3);vec3 d=normalize(p);
+    vec3 epsi=normalize(vec3(p.x*p.z,p.y*p.z,-(p.x*p.x+p.y*p.y))+1e-6),et=normalize(vec3(-p.y,p.x,0.)+1e-6);
+    float K=uPatP.z,F=uPatP.w,A=K*.018;
+    ph=t*K+A*sin(psi*F);vec3 g=et*(K/sp)+epsi*(A*F*cos(psi*F));float l=length(g);e1=g/l;
+    float w=length(fwidth(p))*l*.7;
+    float k=1.-smoothstep(1.1,2.9,w);
+    float s=sin(ph),c=cos(ph);lost=(1.-k)*amp;gE=e1;return vec4(e1*c*amp*k,.5+.5*s*k);
+  }
+  if(uPat==4){ // gold field: fine sunburst
+    float r=length(p.xy)+1e-4,t=atan(p.y,p.x);vec2 er=p.xy/r,et=vec2(-er.y,er.x);float K=uPatP.z,F=uPatP.w,A=K*.02;
+    ph=t*K+A*sin(r*F);vec2 g=et*(K/r)+er*(A*F*cos(r*F));float l=length(g);
+    float w=length(fwidth(p.xy))*l*.7;float k=1.-smoothstep(1.1,2.9,w);k*=smoothstep(.02,.12,r);amp=.30;
+    lost=(1.-k)*amp;gE=vec3(g/l,0.);return vec4(vec3(g/l,0.)*cos(ph)*amp*k,.5+.5*sin(ph)*k);
+  }
+  return vec4(0.,0.,0.,.6);
+}
+uniform mat3 uNM;
+vec3 qrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+void main(){
+  if(vW.y<uClipY)discard;
+  vec3 V=normalize(uCam-vW),Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;
+  int mt=vM;vec3 col=vec3(0.);
+  // light of the fuse, of the second fuse and of the blast core
+  vec3 Lp=uSparkP-vW;float d2=dot(Lp,Lp);vec3 Ls=Lp/sqrt(d2);vec3 Es=uSparkE/(d2+.02);
+  vec3 Lp2=uCore.xyz-vW;float d22=dot(Lp2,Lp2);vec3 Ls2=Lp2/sqrt(d22);vec3 Es2=uCoreC/(d22+uCore.w);
+  float kv=keyVis(vW,Ng);
+  if(mt==9){ // cotton cord, three twisted strands
+    float d=(vS-uRope.x)*uRope.y,R=uRope.w;float a=vA*2.04082;
+    vec4 mk=texture(uMicro,vec2(a*.5,vS*1.9));float nz=mk.b-.46;
+    float e=d+nz*R*1.6;if(e<0.)discard;
+    float yarn=sin((a*7.+vS/R*.55)*6.28318),fib=sin((a*31.+vS/R*2.6+nz*3.)*6.28318);
+    float w=fwidth(vS/R*2.6)*6.283;fib*=1.-smoothstep(1.2,3.,w);
+    vec3 alb=mix(vec3(.60,.50,.37),vec3(.86,.78,.64),.5+.5*yarn*.8)*(.88+.24*fib)*(1.+nz*.7);
+    float ch=smoothstep(R*7.,R*.6,e);alb=mix(alb,alb*vec3(.42,.24,.13),smoothstep(R*15.,R*4.,e)*.75);alb=mix(alb,vec3(.012,.010,.010),ch);
+    vec3 N=normalize(Ng+normalize(cross(Ng,V)+1e-4)*fib*.22);
+    vec3 irr=rectDiff(vW,N,kv,.18)+room(N,1.)*PI;
+    col=alb*(irr*vAO*vAO+(Es*sat(dot(N,Ls)*.8+.2)+Es2*sat(dot(N,Ls2)*.8+.2))*vAO)*.3183;
+    float rim=pow(1.-sat(dot(N,V)),3.);col+=alb*rim*irr*.12*vAO;
+    float em=exp(-e/(R*.55))*(.55+.9*sat(nz*3.+.5));col+=vec3(1.,.20,.028)*em*uRope.z*14.+vec3(1.,.5,.16)*exp(-e/(R*.22))*uRope.z*22.;
+    o=vec4(max(col,0.)*uFade,abs(vW.y));return;
+  }
+  vec3 On=normalize(vON);
+  // micro surface, triplanar by the dominant axis of the object normal
+  vec3 an=abs(On);bool zz=an.z>=an.x&&an.z>=an.y,yy=!zz&&an.y>=an.x;
+  vec2 uv=zz?vO.xy:(yy?vO.xz:vO.zy);uv*=uMicroS;
+  vec4 mic=texture(uMicro,uv);float dust=texture(uDust,uv*1.7+.31).r;
+  vec2 ms=(mic.rg-.5)*2.;vec3 ox=zz||yy?vec3(1,0,0):vec3(0,0,1),oy=yy?vec3(0,0,1):vec3(0,1,0);
+  #ifdef INST
+    ox=qrot(vIB,ox);oy=qrot(vIB,oy);
+  #endif
+  vec3 Wx=uNM*ox,Wy=uNM*oy;
+  float smudge=mic.b,ao=mix(1.,vAO,uAOk);
+  bool enamel=mt==1||mt==5||mt==4;
+  if(!enamel){
+    vec3 F0;float r;
+    if(mt==0){F0=uMetal;r=.19;}
+    else if(mt==2){F0=vec3(1.,.76,.33);r=.13;}
+    else if(mt==3){F0=vec3(1.,.735,.285);r=.16;}
+    else if(mt==6){F0=vec3(.02);r=.3;}
+    else if(mt==7){F0=vec3(.04);r=.42;}
+    else {F0=vec3(1.,.77,.37);r=.28;}
+    bool au=mt==2||mt==3||mt==8;
+    vec3 tilt=vec3(0.),sp2=vec3(0.);float lost=0.;
+    if(mt==3){vec4 g=guilloche(vO,On,lost);
+      #ifdef INST
+        g.xyz=qrot(vIB,g.xyz);gE=qrot(vIB,gE);
+      #endif
+      tilt=uNM*g.xyz;sp2=uNM*gE*lost*.72;}
+    vec3 mm=(Wx*ms.x+Wy*ms.y)*(au?.020:.016);
+    r=sqrt(sqrt(r*r*r*r+lost*lost*.25));r=clamp(r+(smudge-.46)*(au?.10:.09),.06,.8);
+    r=edgeR(mix(r,.5,(1.-dust)*(au?.2:.4)),Ng);
+    vec3 N=normalize(Ng-tilt-mm-sp2);float nv=sat(dot(N,V))+1e-3;vec3 R=reflect(-V,N);float so=specOcc(nv,ao,r);
+    vec2 ab=dfg(r,nv);vec3 sp=F0*ab.x+ab.y;float ms1=1.-(ab.x+ab.y);vec3 comp=1.+F0*ms1/(ab.x+ab.y);
+    vec3 rad=(room(R,r)+below(vW,R,r))*so+rectSpec(vW,R,r,kv)*mix(so,1.,.35*smoothstep(.0,.5,ao))*(.35+.65*kv);
+    if(lost>.02){vec3 Nq=normalize(Ng-tilt-mm+sp2),Rq=reflect(-V,Nq);rad=rad*.5+.5*(room(Rq,r)*so+rectSpec(vW,Rq,r,kv)*mix(so,1.,.35)*(.35+.65*kv));}
+    if(au)rad+=vec3(.95,.86,.80)*uGold*so*(.25+.75*smoothstep(-.75,.9,R.y+.35*V.y+.25*(smudge-.46)));
+    col=rad*sp*comp;
+    col+=(Es*ggxPoint(N,V,Ls,r)+Es2*ggxPoint(N,V,Ls2,max(r,.2)))*F0*ao;
+    if(au)col+=F0*F0*(Es2*sat(dot(Ng,Ls2))*.10+Es*sat(dot(Ng,Ls))*.05)*ao;
+    if(mt==7){vec3 alb=vec3(.2);
+      #ifdef INST
+        alb=vIA.rgb;float a=atan(vO.y,vO.x)/6.28318*8.;float sg=abs(fract(a)-.5);float rr=length(vO.xy);if(sg>.33&&rr>.80)alb=vec3(.82,.79,.76);if(sg>.44&&rr>.80)alb=vIA.rgb;
+      #endif
+      vec3 irr=rectDiff(vW,Ng,kv,0.)+room(Ng,1.)*ao*3.14;col=alb*(irr*ao*.3183+(Es*sat(dot(Ng,Ls))+Es2*sat(dot(Ng,Ls2)))*.3183)*(1.-.04)+rad*(.04*ab.x+ab.y);}
+    #ifdef INST
+      if(mt==8&&vIA.w>.5){vec3 irr=rectDiff(vW,Ng,kv,0.)+room(Ng,1.)*ao*3.14;col=vec3(.80,.77,.76)*irr*ao*.3183+rad*(.04*ab.x+ab.y)*.7+vec3(.8,.77,.76)*(Es2*sat(dot(Ng,Ls2)))*.3183;}
+    #endif
+    if(mt==6)col+=uLed;
+    #ifdef TRAY
+      {vec2 g=vO.xy/1.20+1.5;ivec2 c=clamp(ivec2(floor(g)),ivec2(0),ivec2(2));vec3 le=uLedA[c.y*3+c.x];vec2 pc=(vec2(c)-1.)*1.20;float rr=length(vO.xy-pc);if(mt==6)col+=le;else col+=le*exp(-abs(rr-.48)*22.)*F0*(mt==3?.35:.22);}
+    #endif
+    if(!au)col=mix(col,col*vec3(.6,.55,.55)+.003,(1.-dust)*.3);
+  }else{
+    float lost=0.;vec4 g=vec4(0.,0.,0.,.6);
+    if(mt==1){g=guilloche(vO,On,lost);
+      #ifdef INST
+        g.xyz=qrot(vIB,g.xyz);gE=qrot(vIB,gE);
+      #endif
+    }
+    vec3 tilt=uNM*g.xyz;
+    vec3 Nc=normalize(Ng-(Wx*ms.x+Wy*ms.y)*.013);
+    float nv=sat(dot(Nc,V))+1e-3;float cr=clamp(max(.040,uCoat)+(smudge-.46)*(.07+uCoat*.2)+(1.-dust)*.22,.022,.6);cr=edgeR(cr,Ng);
+    vec3 Rc=reflect(-V,Nc);vec2 ac=dfg(cr,nv);float Fc=.04*ac.x+ac.y;float so=specOcc(nv,ao,cr);
+    vec3 coat=(room(Rc,cr)*so+rectSpec(vW,Rc,cr,kv)*mix(so,1.,.35)*(.3+.7*kv))*Fc;
+    coat+=(Es*ggxPoint(Nc,V,Ls,max(cr,.09))+Es2*ggxPoint(Nc,V,Ls2,max(cr,.12)))*.045*ao;
+    vec3 base=vec3(0.);float ct=sqrt(1.-(1.-nv*nv)/2.25);           // refracted cosine
+    if(mt==1){
+      vec3 sp2=uNM*gE*lost*1.04;vec3 N=normalize(Ng-tilt*1.45-sp2);vec3 R=reflect(-V,N);float r=sqrt(sqrt(.0045+lost*lost*.5));
+      float thin=smoothstep(.0,.05,vS-.0255);                          // enamel gets thinner at the rim
+      float depth=mix(.38,1.,thin)*(1.18-.36*g.w);
+      vec3 tr=pow(uTint,vec3(depth*(.55/ct+.55)));
+      vec3 F0=vec3(.95,.92,.92);
+      vec3 rad=(room(R,r)+below(vW,R,r))*ao+rectSpec(vW,R,r,kv)*mix(ao,1.,.3)*(.25+.75*kv);
+      if(lost>.02){vec3 Nq=normalize(Ng-tilt*1.45+sp2),Rq=reflect(-V,Nq);rad=rad*.5+.5*(room(Rq,r)*ao+rectSpec(vW,Rq,r,kv)*mix(ao,1.,.3)*(.25+.75*kv));}
+      vec3 irr=(softDiff(vW,Ng,kv)+room(Ng,1.)*PI*ao)*.3183;
+      base=rad*F0*tr*.92+irr*pow(uTint,vec3(.8))*.045*ao;
+      base+=(Es*(ggxPoint(N,V,Ls,max(r,.26))*F0+.05*sat(dot(Ng,Ls)))+Es2*(ggxPoint(N,V,Ls2,max(r,.26))*F0+.05*sat(dot(Ng,Ls2))))*tr*ao;
+    }else{
+      vec3 alb=vec3(.93,.92,.92);
+      if(mt==5&&uMapOn>.5){vec2 q=vO.xy/vec2(1.5,1.)+.5;vec4 rc=uMapR;
+        #ifdef INST
+          rc=vIA;
+        #endif
+        alb=texture(uMap,rc.xy+q*rc.zw).rgb;}
+      vec3 irr=(rectDiff(vW,Ng,kv,.12)+room(Ng,1.)*PI*ao)*.3183;
+      base=alb*(irr*ao+(Es*sat(dot(Ng,Ls))+Es2*sat(dot(Ng,Ls2)))*.3183*ao);
+      if(mt==5)base+=alb*uCool;else base+=alb*.17*ao;
+    }
+    #ifdef TRAY
+      {vec2 g=vO.xy/1.20+1.5;ivec2 c=clamp(ivec2(floor(g)),ivec2(0),ivec2(2));vec3 le=uLedA[c.y*3+c.x];float rr=length(vO.xy-(vec2(c)-1.)*1.20);base+=le*exp(-max(rr-.49,0.)*13.)*uTint*.20;}
+    #endif
+    base*=(1.-Fc)*(1.-Fc);
+    col=base+coat;
+    col*=1.-(1.-dust)*.10;
+  }
+  // light escaping from the inside through the seams
+  if(uGlow>0.){float k=(mt==0||mt==2)?exp(-vS*60.)*smoothstep(1.02,.90,length(vO)):0.;col+=uGlowC*uGlow*k;}
+  if(uDim.z<1.)col*=mix(1.,uDim.z,smoothstep(uDim.x,uDim.y,-vW.z));
+  o=vec4(max(col,0.)*uFade,abs(vW.y));
+}`;
+export function jewel(opts={}){
+  const m=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:vert,fragmentShader:frag,defines:{...(opts.inst?{INST:1}:{}),...(opts.leds?{TRAY:1}:{})},uniforms:{...U,uLedA:{value:Array.from({length:9},()=>new THREE.Vector3())},
+    uCam:{value:new THREE.Vector3()},uTint:{value:new THREE.Vector3(...(opts.tint||[.94,.030,.066]))},uMetal:{value:new THREE.Vector3(...(opts.metal||[.23,.21,.30]))},
+    uPat:{value:opts.pat||0},uPatP:{value:new THREE.Vector4(...(opts.patP||[0,0,300,40]))},uMap:{value:opts.map||null},uMapOn:{value:opts.map?1:0},uMapR:{value:new THREE.Vector4(0,0,1,1)},
+    uMicroS:{value:opts.micro||1},uGlow:{value:0},uGlowC:{value:new THREE.Vector3(1,.45,.12)},uCool:{value:0},uAOk:{value:1},uLed:{value:new THREE.Vector3()},uFade:{value:1},uCoat:{value:opts.coat||0},uDim:{value:new THREE.Vector3(0,1,1)},uClipY:{value:-1e9},uRope:{value:new THREE.Vector4(1e9,-1,0,.035)},uNM:{value:new THREE.Matrix3()}}});
+  m.side=opts.side??THREE.FrontSide;return m;
+}
+const _m=new THREE.Matrix4();
+export function bindFrame(mesh,cam){ // per draw: camera and rotation of the object
+  const u=mesh.material.uniforms;u.uCam.value.setFromMatrixPosition(cam.matrixWorld);
+  _m.extractRotation(mesh.matrixWorld);u.uNM.value.setFromMatrix4(_m);
+  mesh.material.uniformsNeedUpdate=true;
+}
