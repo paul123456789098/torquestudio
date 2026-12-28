@@ -6,10 +6,10 @@ const EL=11*Math.PI/180;
 export class SpineStage extends Section{
   constructor(ctx,el){super(ctx,el);this.docs=[...el.querySelectorAll('#docs li')];this.turn=new Turn(el,{});this.hv=GRP.map(()=>new Spring(0,9));this.docs.forEach((d,k)=>{d.addEventListener('pointerenter',()=>{this.hv[k].t=1;this.force=true});d.addEventListener('pointerleave',()=>{this.hv[k].t=0;this.force=true})});this.op=this.docs.map(()=>-1)}
   async load(font){[this.B,this.pr]=await Promise.all([this.c.organ('spine',{prof:PROF,print:false,size:112,half:7.6}),this.c.print('spine',font)]);this.ready=true;this.force=true}
-  layout(Y){this.ppc=env.small?26:Math.min(62,Math.max(44,env.vw*.0372));const c=this.ppc*Math.cos(EL);this.docs.forEach((d,k)=>{d.style.height=(GRP[k].y1-GRP[k].y0)*c+'px'});super.layout(Y);this.lt=this.docs[0].getBoundingClientRect().top+Y}
+  layout(Y){this.ppc=env.small?35:Math.min(62,Math.max(44,env.vw*.0372));const c=this.ppc*Math.cos(EL);this.docs.forEach((d,k)=>{d.style.height=(GRP[k].y1-GRP[k].y0)*c+'px'});super.layout(Y);this.lt=this.docs[0].getBoundingClientRect().top+Y}
   update(now,dt){let b=this.turn.step(dt);for(const s of this.hv)if(!s.rest){s.step(dt);b=true}else s.v=0;return b}
   draw(still,scale){const S=this.S,C=this.c,B=this.B,Y=Math.max(0,this.sy)*env.vh+this.top,cp=this.ppc*Math.cos(EL),yq=TOP-(Y+env.vh/2-this.lt)/cp,yc=Math.max(yq,2.9),hh=env.vh/2/this.ppc,fov=9,Ds=hh/Math.tan(fov/2*Math.PI/180);this.yc=yc;
-    const cx=env.small?-.45:0,eye=[0,yc+Math.sin(EL+this.turn.t*.5)*Ds,Math.cos(EL+this.turn.t*.5)*Ds];S.camera(eye,[0,yc,0],fov,Ds*.6,Ds*1.6,[-cx,0]);
+    const cx=env.small?-.64:0,eye=[0,yc+Math.sin(EL+this.turn.t*.5)*Ds,Math.cos(EL+this.turn.t*.5)*Ds];S.camera(eye,[0,yc,0],fov,Ds*.6,Ds*1.6,[-cx,0]);
     const yaw=.62+(TOP-yc)/TOP*-2.5+this.turn.a,M=m4.trs([0,0,0],[0,yaw,0]),X={M,toL:m4.rot3inv(M),pos:[0,0,0],eyeL:m4.pt(m4.inv(M),eye)};const rs=lerp(.235,.5,ss(.0,.75,this.sy)),ro=(.5-rs)*env.vh/cp,ry=yc+.2+ro,on=ss(-.12,.34,this.sy);
     const L=lights({key:.62,keyH:'#ffe9d2',keyD:[-30,20,34],fill:.16,sky:.34,floor:[.10,.16,.30],hor:[.05,.08,.15],ring:2.3*on,ringP:[0,ry,0],ringR:4.78,ringU:[1,0,0],ringV:[0,0,1]});
     const a=yc-hh-1.6,b=yc+hh+1.6;let lo=0,hi=PROF.length-1;while(lo<hi&&PROF[lo].y<a)lo++;while(hi>lo&&PROF[hi].y>b)hi--;B.clip(lo,hi);const off=yc>TOP+hh+1||yc<-hh-1;

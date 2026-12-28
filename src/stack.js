@@ -30,7 +30,7 @@ export class Body{
     this.mesh=G.mesh({0:{data:p.V,size:4},1:{data:p.ID,size:1}},I);this.pts=G.tex({w:PW,h:p.ph,data:p.pts,fmt:'rgba32f',filter:'nearest'});this.lm=G.mrt(PW,p.ph);
     this.size=p.size;this.sdf=p.tex||G.arr({w:p.size,h:p.size,d:p.oneLayer?1:p.n,data:p.F});this.sh={ink:null};this.sr=[p.half,RANGE];this.RG=p.RG;this.np=p.np;this.p=null;programs(G)}
   /** keep only levels a..b: contiguous because sheets are stored from the top down */
-  clip(a,b){const r=this.RG,n=r.length/6;let hi=Math.min(n-1,b),lo=Math.max(0,a);while(hi>lo&&r[hi*6]<0)hi--;while(lo<hi&&r[lo*6]<0)lo++;this.cl=[r[hi*6],r[lo*6+1],r[hi*6+2],r[lo*6+3],r[hi*6+4],r[lo*6+5]]}
+  clip(a,b){const r=this.RG,n=r.length/6;let hi=Math.min(n-1,b),lo=Math.max(0,a);while(hi>lo&&r[hi*6]<0)hi--;while(lo<hi&&r[lo*6]<0)lo++;if(r[hi*6]<0||r[lo*6]<0){this.cl=[0,0,0,0,0,0];return}this.cl=[r[hi*6],r[lo*6+1],r[hi*6+2],r[lo*6+3],r[hi*6+4],r[lo*6+5]]}
   /** L: lights, X: {M,toL,pos,PV,eye} */
   light(L,X,parts=1){if(this.fresh!==1){parts=1;this.fresh=1;this.lit=null}this.ph=((this.ph||0)+1)%parts;const g=this.G,gl=g.gl,o=this.lm,r0=this.cl?Math.floor(this.cl[4]/PW):0,r1=this.cl?Math.max(r0+1,Math.ceil(this.cl[5]/PW)):o.h,q=this.lit;gl.bindFramebuffer(gl.FRAMEBUFFER,o.fb);gl.viewport(0,0,o.w,o.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.SCISSOR_TEST);
     // rows that have just come into view are lit at once, the rest in turns

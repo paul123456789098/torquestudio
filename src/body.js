@@ -1,5 +1,5 @@
 // first screen and story: a heart cut out of five medical books, opened by the wheel, its pages pulled out as sources, then lungs built from the ground up
-import {Section,Turn,env} from './section.js';import {lights,paperU,flat} from './ctx.js';import {m4,hex,Spring,ss,lin,clamp,lerp,hash,io,outC} from './engine/math.js';import {LEVELS,PAGES} from './geo.js';
+import {Section,Turn,env,fitW} from './section.js';import {lights,paperU,flat} from './ctx.js';import {m4,hex,Spring,ss,lin,clamp,lerp,hash,io,outC} from './engine/math.js';import {LEVELS,PAGES} from './geo.js';
 const N=LEVELS.length,D2R=Math.PI/180;
 // bundles of six pages; covers stay with their own pages
 const GR=LEVELS.map(l=>l.b*9+Math.min(8,Math.floor(Math.max(0,Math.min(PAGES-1,l.i-1))/6))),NG=45,GC=Array.from({length:NG},(_,g)=>{const q=LEVELS.map((l,i)=>i).filter(i=>GR[i]===g);return(q[0]+q[q.length-1])/2});
@@ -30,18 +30,19 @@ export class BodyStage extends Section{
     let bw=()=>0;if(this.beat&&this.bt>.5){const t=this.bt-.5,p=(t0,a)=>i=>{const x=(t-t0)*1.55-i/N*.42;return x>0&&x<1?a*Math.sin(Math.PI*x)*(1-x)*1.5:0},A=p(0,.055),B=p(.34,.036),C=p(1.12,.05),D=p(1.46,.032);bw=i=>A(i)+B(i)+C(i)+D(i)}
     const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.36,k.g+.62,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
     this.H1.T.fill((i,o)=>{const L=LEVELS[i];lift+=bw(i)*(L.bd?0:1)*.16;let y=y0+L.y+gp[GR[i]]+lift;if(up>0){const a=clamp((up-.42*(1-i/N))/.58);y+=70*a*a}o[0]=y;let dx=0,dz=0;const b=this.band[L.b].x;if(b>.001&&!L.bd){dx+=b*(1.15+.35*Math.sin(L.i*.7));dz+=b*.5}
-      const j=SRC.indexOf(i);if(j>=0&&found>0){const a=outC(clamp(found*2.1-hash(j+3)*1.1)),t=TOP.includes(i),bk=t?0:i===CASE?low:pri;const r=a*(1-bk)*(1-gone);dx+=r*(6.7+1.6*hash(j+9)+(t?2.1*pri:0));dz+=r*(1.2+1.3*hash(j+20));if(r>.02){o[5]=s>k.g+.05?(t?(i===205||i===122?2:1):i===CASE?4:1):1}}
+      const j=SRC.indexOf(i);if(j>=0&&found>0){const a=outC(clamp(found*2.1-hash(j+3)*1.1)),t=TOP.includes(i),bk=t?0:i===CASE?low:pri;const r=a*(1-bk)*(1-gone);const w=env.small?.36:1;dx+=r*w*(6.7+1.6*hash(j+9)+(t?2.1*pri:0));dz+=r/w*(1.2+1.3*hash(j+20));if(r>.02){o[5]=s>k.g+.05?(t?(i===205||i===122?2:1):i===CASE?4:1):1}}
       const p=this.pull.get(i);if(p){const e=p.x;dz+=e*8.8;dx+=e*2.2}
       o[1]=dx*ux-dz*uz;o[2]=dx*uz+dz*ux;o[4]=this.hy})}
   lungs(s){const k=this.k,v=lin(k.f+.02,k.f+.90,s),n=N,A=2.1;this.L1.T.fill((i,o)=>{const L=LEVELS[i],x=clamp(i/n*A+1-v*(1+A),0,1.2),d=x*x*(1.3-.2*x)*46,c=Math.min(1,d/9);o[0]=BT+.06+L.y+d;o[1]=(hash(i+11)-.5)*5*c;o[2]=(hash(i+23)-.5)*4*c;o[4]=(hash(i+37)-.5)*2.2*c})}
-  /** the camera always holds the whole object: height of the target and distance for a given tilt */
-  fit(el,yt,zt,zb,m){const c=Math.cos(el),s=Math.sin(el),k=m*Math.tan(12.5*D2R),ty=(yt*c-zt*s+k*yt*s+k*zt*c-zb*s-k*zb*c)/(2*c);return[ty,(zb*s+k*zb*c+ty*(c-k*s))/k]}
+  /** the camera always holds the whole object between two lines of the window: height of the target and distance for a given tilt */
+  fit(el,yt,zt,zb,m1,m2=-m1,t=Math.tan(12.5*D2R)){const c=Math.cos(el),s=Math.sin(el),p=m1*t,q=m2*t,a1=-c-p*s,e1=-yt*c+zt*s-p*yt*s-p*zt*c,a2=-c-q*s,e2=zb*s-q*zb*c,d=a2*p-a1*q;return[(e2*p-e1*q)/d,(a1*e2-a2*e1)/d]}
   cam(s){const k=this.k,a=ss(.03,k.a+.1,s),b=ss(k.r-.35,k.r+.25,s),c=ss(k.f-.3,k.f+.55,s);let el=lerp(7.5,31,a);el=lerp(el,25,b);el=lerp(el,9,c);
+    if(env.small){const w=ss(.25,.85,s),[ty,D]=this.fit(el*D2R,this.htop(s),-4,10.5,lerp(.33,.25,w),lerp(-.63,-.96,w),Math.tan(this.fov*D2R/2));return{el:el*D2R+this.turn.t,D:Math.max(57,D),ty,sx:0}}
     const f=ss(.0,.42,s);let D=57,ty=this.ty0;if(f>0&&c<1){const q1=this.fit(el*D2R,this.htop(s),-4,9.8,.93),q2=this.fit(el*D2R,20.65,-14,9.8,.94),[y,d]=q1[1]>q2[1]?q1:q2;D=lerp(57,Math.max(57,d),f);ty=lerp(ty,y,f)}D=lerp(D,68,b);ty=lerp(ty,10.1,b);D=lerp(D,57,c);ty=lerp(ty,9.6,c);
-    let sx=lerp(-.02*1512/env.vw,.27,a);sx=lerp(sx,.14,b);sx=lerp(sx,.25,c);if(env.small)sx=0;let pl=0;for(const p of this.pull.values())pl=Math.max(pl,Math.min(1,p.x));pl*=1-ss(.3,.8,s);el=lerp(el,25,pl);D=lerp(D,66,pl);ty=lerp(ty,10.3,pl);return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
+    let sx=lerp(-.02*1512/env.vw,.27,a);sx=lerp(sx,.14,b);sx=lerp(sx,.25,c);let pl=0;for(const p of this.pull.values())pl=Math.max(pl,Math.min(1,p.x));pl*=1-ss(.3,.8,s);el=lerp(el,25,pl);D=lerp(D,66,pl);ty=lerp(ty,10.3,pl);return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
   /** height of the opened heart */
   htop(s){const k=this.k,open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s)));let h=0;for(let g=0;g<NG;g++){const d=(g-fo)/2.3;h+=1.75*open*Math.exp(-d*d)+.05*open}return BT+.86+LEVELS.H+h}
-  draw(still,scale){const S=this.S,s=this.sy,k=this.k,C=this.c;this.ty0=9.0;this.yaw=this.turn.a;this.hy=0;const m=this.cam(s),tg=[0,m.ty,0],eye=[0,m.ty+Math.sin(m.el)*m.D,Math.cos(m.el)*m.D];const fov=25*(env.small?1.5:1);S.camera(eye,tg,fov,4,700,[m.sx,0]);
+  draw(still,scale){const S=this.S,s=this.sy,k=this.k,C=this.c;this.ty0=9.0;this.yaw=this.turn.a;this.hy=0;const fov=this.fov=env.small?Math.max(32,fitW(17.8,57,this.ow/this.oh)):25,m=this.cam(s),tg=[0,m.ty,0],eye=[0,m.ty+Math.sin(m.el)*m.D,Math.cos(m.el)*m.D];S.camera(eye,tg,fov,4,700,[m.sx,0]);
     const by=-13*D2R+this.yaw,M=m4.trs([0,0,0],[0,by,0]),pos=[0,0,0];this.hy=13*D2R;const X=this.X={M,toL:m4.rot3inv(M),pos,eyeL:m4.pt(m4.inv(M),eye)};const op=ss(.12,k.a,s)*(1-ss(k.f+.1,k.f+.6,s));const L=lights({front:.42*op,ringP:[0,10.7,-14],ringR:9.7,key:1.16});
     const useH=s<k.f+.32,useL=this.L1&&s>k.f-.02;this.yaw=by;const Bs=[];if(!still){if(useH)this.heart(s);if(useL)this.lungs(s)}if(useH)Bs.push([this.H1,this.pr]);if(useL)Bs.push([this.L1,this.pl]);
     if(still<2)for(const[b]of Bs)b.light(L,X,still?1:2);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
@@ -52,8 +53,8 @@ export class BodyStage extends Section{
     S.comp({uRingC:L.uRingC,uRingP:L.uRingP,uRingR:L.uRingR,uRingOn:1,uExp:1});if(!still)this.labels(s)}
   put(e,p,a,ax=0,ay=-.5){if(a<=.004){if(e._o){e.style.opacity=0;e._o=0}return}const q=m4.pt(this.S.PV,p),x=(q[0]*.5+.5)*this.ow,y=(.5-q[1]*.5)*this.oh;e.style.opacity=a;e._o=1;e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(${ax*100}%,${ay*100}%)`}
   labels(s){const k=this.k,g=this.tg,T=this.H1.T,M=this.X.M,at=(l,ex=0)=>{const n=T.n,o=l*4,p=m4.pt(M,[T.d[o+1],T.d[o],T.d[o+2]]);return[p[0]+this.half(l)+ex,p[1],p[2]]};const pri=ss(k.r+.62,k.r+.92,s),out=1-ss(k.f-.5,k.f-.34,s),f=ss(k.r+.18,k.r+.4,s);
-    const cp=[10.2,20.6,3];this.put(g.found,cp,f*(1-ss(k.r+.6,k.r+.74,s)),0,-.5);this.put(g.prio,cp,ss(k.r+.76,k.r+.92,s)*(1-ss(k.g-.05,k.g+.12,s)),0,-.5);const n=Math.round(12*clamp(lin(k.r+.02,k.r+.5,s)));if(n!==this.nn){this.nn=n;g.found.querySelector('em').textContent=n}
-    const gr=i=>ss(k.g+.02+i*.1,k.g+.2+i*.1,s)*out;this.put(g.rct,at(205,-1.5),gr(0),0);this.put(g.meta,at(152,-1.2),gr(1),0);this.put(g.kase,at(CASE,-1.2),gr(2)*(1-ss(k.g+.5,k.g+.6,s)),0);
-    g.lay.forEach((e,b)=>{const y=BT+.1+LEVELS[b*54].y+LEVELS.H/10;this.put(e,[8.5,y,0],this.L1?ss(k.f+.30+b*.13,k.f+.44+b*.13,s):0,0)})}
+    const cp=env.small?[-7.6,19.4,3]:[10.2,20.6,3];this.put(g.found,cp,f*(1-ss(k.r+.6,k.r+.74,s)),0,-.5);this.put(g.prio,cp,ss(k.r+.76,k.r+.92,s)*(1-ss(k.g-.05,k.g+.12,s)),0,-.5);const n=Math.round(12*clamp(lin(k.r+.02,k.r+.5,s)));if(n!==this.nn){this.nn=n;g.found.querySelector('em').textContent=n}
+    const gr=i=>ss(k.g+.02+i*.1,k.g+.2+i*.1,s)*out;const ax=env.small?-.75:0;this.put(g.rct,at(205,-1.5),gr(0),ax);this.put(g.meta,at(152,-1.2),gr(1),ax);this.put(g.kase,at(CASE,-1.2),gr(2)*(1-ss(k.g+.5,k.g+.6,s)),ax);
+    g.lay.forEach((e,b)=>{const y=BT+.1+LEVELS[b*54].y+LEVELS.H/10;this.put(e,env.small?[-7.8,y,5]:[8.5,y,0],this.L1?ss(k.f+.30+b*.13,k.f+.44+b*.13,s):0,0)})}
   half(l){const p=this.H1.hw||(this.H1.hw=new Map());if(p.has(l))return p.get(l);let m=4.2;if(l<70)m=2.6;else if(l<110)m=3.6;p.set(l,m);return m}
 }

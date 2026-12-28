@@ -1,6 +1,8 @@
 // a section with a live picture: measures itself, draws only while something moves, then sharpens and stops
 import {Stage,ACC} from './stage.js';
 export const env={vw:innerWidth,vh:innerHeight,dpr:1,scale:.9,small:false};
+/** vertical angle that shows w centimetres across a picture of this shape */
+export const fitW=(w,D,asp)=>2*Math.atan(w/(2*D*asp))*180/Math.PI;
 export function measure(){env.vw=document.documentElement.clientWidth;env.vh=innerHeight;env.dpr=Math.min(2,window.devicePixelRatio||1);env.small=env.vw<900;document.documentElement.style.setProperty('--vh',env.vh/100+'px')}
 export class Section{
   constructor(ctx,el){this.c=ctx;this.el=el;this.cv=el.querySelector('canvas.gl');this.S=ctx?new Stage(ctx.G,this.cv):null;this.host=this.cv.parentElement;this.y=0;this.still=0;this.force=true;this.ready=false;this.key=''}

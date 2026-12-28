@@ -3,7 +3,7 @@ import {env} from './section.js';import {clamp,ss,lin,lerp,io} from './engine/ma
 const W=[.67,.88,.66,.80,.72,1.02];
 export class Leaflet{
   constructor(el,app){this.el=el;this.app=app;this.p=[...el.querySelectorAll('.pan')];this.sh=this.p.map(()=>-1);this.ready=true;this.on=null}
-  layout(Y){const r=document.getElementById('run').getBoundingClientRect();this.top=r.top+Y;this.H=r.height;const s=env.small?1.9:Math.max(1,900/env.vw);this.w=W.map((w,i)=>Math.round(i===5?env.vw*1.02:w*env.vw*(i===5?1:s)));this.p.forEach((e,i)=>{e.style.width=this.w[i]+1+'px'});this.sum=this.w.reduce((a,b)=>a+b,0);this.k='';
+  layout(Y){const r=document.getElementById('run').getBoundingClientRect();this.top=r.top+Y;this.H=r.height;const s=Math.max(1,900/env.vw);this.w=W.map((w,i)=>Math.round(i===5?env.vw*1.02:env.small?env.vw*.94:w*env.vw*s));this.p.forEach((e,i)=>{e.style.width=this.w[i]+1+'px'});this.sum=this.w.reduce((a,b)=>a+b,0);this.k='';
     // where each document sits in the middle of the window, for the links from the first screen
     let x=0;const ids=['','p5','p3','p2','p1'];this.w.forEach((w,i)=>{if(ids[i]){const c=x+w/2-env.vw*.5;const t=this.inv(c);const a=document.getElementById(ids[i]);a.style.top=Math.round(t*this.H-env.vh)+'px'}x+=w})}
   // p: 0 leaflet waits outside on the right, 1 the last fold covers the window
