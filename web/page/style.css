@@ -25,7 +25,7 @@ h1{font-size:3.85rem}h2{font-size:5.2rem}p{font-size:1.45rem;line-height:1.42;fo
 #screen{position:absolute;inset:0;transform-origin:0 0}
 #poster{position:absolute;left:50%;top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%)}html.live #poster{visibility:hidden}
 #screen h1{position:absolute;left:3rem;top:7rem;text-shadow:0 .1rem 1.4rem rgba(20,6,24,.55)}
-.lead{position:absolute;right:3rem;top:7.1rem;width:27.6rem}.lead p{font-size:1.3rem;line-height:1.42}.lead p{text-shadow:0 .1rem 1rem rgba(20,6,24,.6)}.lead .cta{margin-top:.85rem;height:3.4rem;font-size:1.2rem}
+.lead{position:absolute;right:3rem;top:7.1rem;width:27.6rem}.lead p{font-size:1.3rem;line-height:1.42}.lead p{text-shadow:0 .1rem 1rem rgba(20,6,24,.6)}.lead .cta{margin-top:.75rem;height:3.2rem;font-size:1.2rem}
 #spin{position:absolute;left:24%;top:25%;width:52%;height:50%;border-radius:50%;cursor:grab;touch-action:pan-y}#spin:active{cursor:grabbing}#spin:focus-visible{outline-offset:-1rem;border-radius:50%}
 .side{position:absolute;visibility:hidden}
 #studio{right:4rem;top:9.5rem;width:36rem}#studio p{margin-top:1.8rem;width:30rem}

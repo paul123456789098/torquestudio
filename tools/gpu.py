@@ -1,0 +1,19 @@
+# gpu.py : one page for the Mac. It draws the same places of the site on the real graphics chip, compares them with the frames made here and times them
+import asyncio, json, base64
+from playwright.async_api import async_playwright
+D='/home/claude/re-lucky/web/dist/'; P=[0,.2,.45,.8,1.2,1.65,2.1,2.75,3.0,3.75,4.85,5.25,5.55,5.8,6.1,6.6,7.1,7.6,8.0,8.6,9.2,9.6,10.1,10.4,10.7,11.4,12.3,13.2,13.8,14.05,14.3,15.3,16.3,17.3,18.3,19.0]
+SHOT='''async(y,W)=>{const w=W||window,a=w.app;w.scrollTo(0,y*w.innerHeight);for(let i=0;i<8;i++){a.pins.live(.04,w.scrollY);a.flow.live(.5,w.scrollY,0);}const g=a.G.gl,px=new Uint8Array(4),fin=()=>{g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);};a.frame(0);fin();const T=[];if(W)for(let i=0;i<7;i++){const t=performance.now();a.frame(0);fin();T.push(performance.now()-t);}for(let i=1;i<=6;i++)a.frame(i);const c=w.document.createElement('canvas');c.width=504;c.height=276;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(w.document.querySelector('#gl'),0,0,504,276);return [c,T.sort((p,q)=>p-q)[3]||0];}'''
+async def main():
+    html=open(D+'LuckyStreak.html').read(); R=[]
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=await b.new_page(viewport=dict(width=1512,height=827),device_scale_factor=2); g.set_default_timeout(900000)
+        g.on('pageerror',lambda e: print('E',str(e)[:500])); await g.add_init_script('window.__still=1'); await g.goto('http://localhost:8802/dist/dev.html'); await g.evaluate('app.boot')
+        for y in P: R.append(await g.evaluate('async y=>{const S='+SHOT+';const [c]=await S(y);return c.toDataURL("image/webp",.9);}',y))
+        await b.close()
+    page='''<!doctype html><meta charset=utf-8><title>wait</title><body style="margin:0;background:#111;overflow:hidden"><iframe id=f style="width:1512px;height:827px;border:0;display:block"></iframe><script id=h type="text/plain">'''+base64.b64encode(html.encode()).decode()+'''</script><script>
+const P='''+json.dumps(P)+''',R='''+json.dumps(R)+''',S='''+SHOT+''';
+(async()=>{const t=new TextDecoder().decode(Uint8Array.from(atob(h.textContent),c=>c.charCodeAt(0))).replace('<head>','<head><script>window.__still=1<\\/script>');f.srcdoc=t;await new Promise(r=>f.onload=r);const W=f.contentWindow;W.addEventListener('error',e=>{(window.err||=[]).push(e.message)});await W.app.boot;const O=[],dbg=W.app.G.gl.getExtension('WEBGL_debug_renderer_info');window.gpu=dbg?W.app.G.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'';window.size=W.document.querySelector('#gl').width+'x'+W.document.querySelector('#gl').height;
+for(let i=0;i<P.length;i++){document.title='shot '+i;const [c,ms]=await S(P[i],W);const im=new Image();im.src=R[i];await im.decode();const k=document.createElement('canvas');k.width=504;k.height=276;const x=k.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const A=c.getContext('2d').getImageData(0,0,504,276).data,B=x.getImageData(0,0,504,276).data;const G=[0,1,2].map(()=>new Float32Array(42*23)),bias=[0,0,0];for(let q=0,n=0;q<A.length;q+=4,n++){const X=n%504,Y=(n/504)|0,g=((Y/12)|0)*42+((X/12)|0);for(let c=0;c<3;c++){const d=A[q+c]-B[q+c];G[c][g]+=d/144;bias[c]+=d/(504*276);}}let m=0,mi=0,over=0;for(let j=0;j<42*23;j++){const v=Math.max(...G.map(g=>Math.abs(g[j])));if(v>6)over++;if(v>m){m=v;mi=j;}}O.push([P[i],bias.map(v=>v.toFixed(1)).join('_'),m.toFixed(0),(mi%42*12)+'_'+((mi/42|0)*12),over,ms.toFixed(0)]);await new Promise(r=>setTimeout(r,30));}
+document.title=('done '+window.gpu+' '+window.size+' '+(window.err||'')+' '+O.map(o=>o.join('/')).join(' ')).replace(/,/g,'_');})().catch(e=>{document.title='fail '+e;});</script>'''
+    open(D+'gpu.html','w').write(page); print('gpu.html',round(len(page)/1e6,2),'MB')
+asyncio.run(main())
