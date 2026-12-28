@@ -291,6 +291,10 @@ uniform sampler2D tMat; uniform vec4 uMat; uniform vec3 uM0,uM1; uniform float u
 float matSd(vec2 q){ // straight side to the dealer, round side to the players
   float a=uMat.z,h=uMat.w; vec2 p=vec2(abs(q.x),q.y); float r=.016; float R=(a*a+h*h*1.0)/(2.*h)*1.02; float arc=length(vec2(p.x,p.y+(h-R)*1.-h*.5+0.))-R; vec2 b=vec2(p.x-a,-(p.y+h*.5)); float top=p.y-h*.5; vec2 e=vec2(max(arc,p.x-a),top)+r; return length(max(e,0.))+min(max(e.x,e.y),0.)-r; }
 #endif
+#ifdef MAT
+// length along the seam, so every stitch is as long as the next one
+float seam(vec2 q){ float a=uMat.z,h=uMat.w,r=.016,R=(a*a+h*h)/(2.*h)*1.02; vec2 p=vec2(abs(q.x),q.y),c=vec2(0.,R-h*.5); vec2 k=p-vec2(a-r,h*.5-r); if(k.x>0.&&k.y>0.)return a-r+atan(k.x,k.y)*r; if(p.y-h*.5>p.x-a&&k.y>0.)return p.x; if(length(p-c)-R>p.x-a)return atan(p.x,c.y-p.y)*R; return h*.5-p.y; }
+#endif
 void main(){
   vec3 V=normalize(uCam-vP); vec2 p=vP.xy; vec3 N=vec3(0.,0.,1.);
 #ifdef SIM
@@ -311,7 +315,7 @@ void main(){
   float mx=1.; vec3 mN=vec3(0.);
 #ifdef MAT
   { vec2 q=t-uMat.xy; float d=matSd(q); if(d<.012){ float aa=fwidth(d)+1e-5; float in_=smoothstep(aa,-aa,d); mx*=1.-.55*smoothstep(.010,0.,d+.001*0.)*(1.-in_);        // it casts a thin shadow
-      float rl=.0165-.007*uMT,fr=mix(-uMat.z-.03,uMat.z+.03,uMT); float w=(q.x-fr)/rl; vec3 mc=q.x<fr?uM1:uM0; if(uMT>=1.)mc=uM1; vec3 m2=mc*(.80+.40*wv.r); float st=smoothstep(.0007,.0003,abs(abs(d+.0052)-.0000))*step(.35,fract(atan(q.y,q.x)*uMat.z/.0042)); m2=mix(m2,vec3(.75,.50,.16),st*.9);
+      float rl=.0165-.007*uMT,fr=mix(-uMat.z-.03,uMat.z+.03,uMT); float w=(q.x-fr)/rl; vec3 mc=q.x<fr?uM1:uM0; if(uMT>=1.)mc=uM1; vec3 m2=mc*(.80+.40*wv.r); float st=smoothstep(.0007,.0003,abs(abs(d+.0052)-.0000))*step(.35,fract(seam(q)/.0042+.675)); m2=mix(m2,vec3(.75,.50,.16),st*.9);
       vec2 mu=vec2(q.x/(2.*uMat.z)+.5,.5-q.y/uMat.w); float k=(uMT>=1.||q.x<fr)?texture(tMat,mu).r:0.; col=mix(col,m2,in_); ink=mix(ink,k*in_,in_); cr*=1.-in_; float edge=smoothstep(0.,-.0016,d)*1.; mN.xy+=-normalize(q+1e-5)*(1.-edge)*in_*.5;
       if(uMT>0.&&uMT<1.&&d<0.){ if(abs(w)<1.){ col=uM1*.62*(.80+.40*wv.r); ink=0.; mN.x+=w*1.6; mx*=1.-.55*w*w*w*w; } else mx*=1.-.60*exp(-(abs(w)-1.)*(w>0.?2.6:5.)); } } }
 #endif
