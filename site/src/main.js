@@ -18,6 +18,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
 (async () => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; if (!DEV) window.scrollTo(0, 0);
   if (q.has('bench')) window.__lg = []; let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
+  const root = document.documentElement; st.r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('ready', 'painted'); }); st.r.domElement.addEventListener('webglcontextrestored', () => location.reload()); // the page stays readable if the graphics card is taken away
   mk('stage'); window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
   const bar = $('#hdr'); let ly = 0;
   const [pl] = await Promise.all([tex(A.plaster, false, true), document.fonts.load('300 40px Ivy'), document.fonts.load('italic 400 40px Ivy'), document.fonts.load('400 20px Proxima'), document.fonts.load('600 20px Proxima'), document.fonts.load('700 20px Proxima')]); U.uPl.value = pl; mk('fonts');
