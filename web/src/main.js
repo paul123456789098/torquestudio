@@ -34,12 +34,15 @@ async function warm() {
 }
 function size() { const d = Math.min(devicePixelRatio || 1, 2); app.w = innerWidth; app.h = innerHeight; app.G.size(Math.round(app.w * d), Math.round(app.h * d)); app.d = d; }
 // where everything stands on the table for this window
+const marksOf = L => [0, L.f[0][0], L.p[1][0], L.f[1][0], L.p[2][0], L.f[2][0], L.f[2][0] + L.f[2][1] - L.vh];
 async function layout(first) {
+  let kept = null; if (!first && app.L && (app.L.vw !== innerWidth || app.L.vh !== innerHeight)) { const s = app.ls ?? scrollY, B = marksOf(app.L); let i = 0; while (i < 5 && s >= B[i + 1]) i++; kept = [i, (s - B[i]) / Math.max(1, B[i + 1] - B[i])]; } // a resized window stays at the same place of the table
   size(); const rem = parseFloat(getComputedStyle(root).fontSize), pxm = VH / 827 / (rem / 16), top = e => e.getBoundingClientRect().top + scrollY, vh = innerHeight, S = vh * pxm, L = app.L = { rem, pxm, S, vh, vw: innerWidth, fov: FOV }; L.H = S / 2 / Math.tan(FOV / 2 * Math.PI / 180); const f = ['#f1', '#f2', '#f3'].map(s => $(s)), p = ['#hero', '#cloth', '#week'].map(s => $(s)); L.f = f.map(e => [top(e), e.offsetHeight]); L.p = p.map(e => [top(e), e.offsetHeight]);
+  if (kept) { const B = marksOf(L), y = B[kept[0]] + kept[1] * (B[kept[0] + 1] - B[kept[0]]); app.S.own = app.S.jump = false; scrollTo(0, y); app.S.y = app.S.to = app.hs = scrollY; }
   L.y1 = -.755; L.y1b = L.y1 - L.f[0][1] * pxm; L.y2 = L.y1b + S; L.y2b = L.y2 - L.f[1][1] * pxm; L.yW2 = L.y2b - .585; L.y3 = L.yW2 - .44; L.y3b = L.y3 - L.f[2][1] * pxm; L.yLea = L.y3b + 34 * rem * pxm; L.yEnd = L.y3b - .5;
   const need = first || app.lw !== innerWidth || app.lr !== rem; app.lw = innerWidth; app.lr = rem; if (need) { const P = app.prints || (app.prints = {}); const k = Math.min(devicePixelRatio || 1, 2); let i = 0; for (const n of ['live', 'connect', 'house']) { const e = f[i++], q = P[n] || (P[n] = new Print(app.G, e, k)); q.k = k; await q.make(); } } L.prints = app.prints; app.W.layout(L); app.flow.layout(L); app.pins.layout(L); app.dirty = true;
 }
-function where(t) { const L = app.L, r = t.getBoundingClientRect(), y = r.top + scrollY; if (t.id === 'week') return L.p[2][0] + (L.f[2][0] - L.p[2][0]) * .108; if (t.id === 'hero') return 0; return Math.max(0, y); }
+function where(t) { const L = app.L, r = t.getBoundingClientRect(), y = r.top + scrollY; if (t.id === 'week') return L.p[2][0] + (L.f[2][0] - L.p[2][0]) * .108; if (t.id === 'hero') return 0; if (t.id === 'studio') return app.pins.t1 * .42; return Math.max(0, y); }
 app.wake = () => { app.rest = 0; };
 // the menu leaves on the way down and comes back on its own plate, so it never lies over words
 const head = off => { const c = $('header').classList; if (off === c.contains('off')) return; c.toggle('off', off); clearTimeout(app.ht); if (off) app.ht = setTimeout(() => c.add('solid'), 460); else c.add('solid'); };
