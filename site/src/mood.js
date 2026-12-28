@@ -19,7 +19,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Mood {
   constructor(c) { this.c = c; this.keys = []; this.n = 0; }
   layout() { this.by = Object.fromEntries(this.c.S.map(x => [x.id, x])); // [section, how far its top edge has travelled up the window (0 bottom, 1 top), light]
-    const c = this.c, at = (id, f) => { const x = c.S.find(x => x.id === id); return x.top + (f - 1) * c.H; }, end = (id, f) => { const x = c.S.find(x => x.id === id); return x.top + x.h - c.H + f * c.H; };
+    const c = this.c, h = c.hb = Math.min(c.H, 920 * c.s), o = c.ho = (c.H - h) / 2, at = (id, f) => this.by[id].top + (f - 1) * h - o, end = (id, f) => { const x = this.by[id]; return x.top + x.h - h + f * h - o; }; // in a very tall window the day follows its middle band
     this.keys = [[0, 'day'], [at('services', 1), 'day'], [at('more', .4), 'noon'], [at('fee', 1), 'day'], [at('pricing', 1), 'after'], [at('advisors', .7), 'after'], [end('advisors', 0), 'gold'], [at('homes', .10), 'gold'], [at('homes', .36), 'sunset'], [at('homes', .56), 'blue'], [at('homes', .60), 'blue2'], [at('homes', .86), 'night'], [end('homes', .16), 'night'], [at('press', .34), 'blue2'], [at('press', .38), 'blue'], [at('press', .60), 'dawn'], [at('press', .98), 'morning'], [at('faq', .8), 'day'], [1e9, 'day']]; this.last = null;
     for (let i = 1; i < this.keys.length; i++) this.keys[i][0] = Math.max(this.keys[i][0], this.keys[i - 1][0] + 1);
   }

@@ -135,7 +135,7 @@ export class Stage {
   }
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); U.uRes.value.set(W, H); U.uDpr.value = dpr; this.D = h * 2.3; U.uD.value = this.D;
-    const sd = this.sd = Math.min(1.25, dpr), S = [Math.round(w * sd), Math.round(h * sd)], E = [Math.ceil(w / 8), Math.ceil(h / 8)], Q = [Math.ceil(w / 4), Math.ceil(h / 4)]; this.tMask.setSize(...S); this.tSh.setSize(...S); this.tA.setSize(...E); this.tB.setSize(...E); this.tQ.setSize(...Q); this.tP.setSize(...Q); this.tObj.setSize(W, H); if (this.tAcc) { this.tAcc.setSize(W, H); this.tHold.setSize(W, H); this.tShA.setSize(...S); } this.nAcc = 0; this.skM = 0; this.dirty = true;
+    const sd = this.sd = Math.min(1, dpr), S = [Math.round(w * sd), Math.round(h * sd)], F = this.shF = [Math.round(w * Math.min(1.25, dpr)), Math.round(h * Math.min(1.25, dpr))], E = [Math.ceil(w / 8), Math.ceil(h / 8)], Q = [Math.ceil(w / 4), Math.ceil(h / 4)]; this.tMask.setSize(...S); this.tSh.setSize(...S); this.tA.setSize(...E); this.tB.setSize(...E); this.tQ.setSize(...Q); this.tP.setSize(...Q); this.tObj.setSize(W, H); if (this.tAcc) { this.tAcc.setSize(W, H); this.tHold.setSize(W, H); this.tShA.setSize(...F); } this.nAcc = 0; this.skM = 0; this.dirty = true;
   }
   cast(o) { o.traverse(m => { if (m.isMesh) this.casters.add(m); }); }
   uncast(o) { o.traverse(m => this.casters.delete(m)); }
@@ -169,7 +169,7 @@ export class Stage {
   // when nothing moves, the picture is developed: forty-eight frames, each with its own shift, its own point of the sun and four other directions of the room's light
   still(v) {
     const r = this.r, n = this.nAcc; if (n >= NS) return false; const W = this.tObj.width, H = this.tObj.height;
-    if (!this.tAcc) { this.tAcc = this.rt(this.hf); this.tAcc.setSize(W, H); this.tHold = this.rt({}); this.tHold.setSize(W, H); this.tShA = this.rt(this.hf); this.tShA.setSize(this.tSh.width, this.tSh.height); }
+    if (!this.tAcc) { this.tAcc = this.rt(this.hf); this.tAcc.setSize(W, H); this.tHold = this.rt({}); this.tHold.setSize(W, H); this.tShA = this.rt(this.hf); this.tShA.setSize(...this.shF); }
     if (!n) { const u = this.mCopy.uniforms; u.tM.value = this.tObj.texture; u.uT.value.set(this.kx / W / W, this.ky / H / H); this.pass(this.mCopy, this.tHold); U.uShA.value = this.tShA.texture; }
     const hal = (i, b) => { let f = 1, o = 0; while (i > 0) { f /= b; o += f * (i % b); i = Math.floor(i / b); } return o; }, a = n * 2.39996, q = Math.sqrt((n * 19 % NS + .5) / NS) * .021; this.sunJ = [Math.cos(a) * q, Math.sin(a) * q]; this.things(v, false, hal(n + 1, 2) - .5, hal(n + 1, 3) - .5); this.sunJ = null;
     const avg = (m, tex, w, h, t) => { const p = m.uniforms; if (tex) p.tM.value = tex; p.uT.value.set(1 / w, 1 / h); m.blendAlpha = 1 / (n + 1); m.blending = n ? T.CustomBlending : T.NoBlending; this.pass(m, t); }; avg(this.mAccW, null, this.tShA.width, this.tShA.height, this.tShA); avg(this.mAcc, this.tObj.texture, W, H, this.tAcc); this.nAcc++;
