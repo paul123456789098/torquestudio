@@ -1,4 +1,4 @@
-import sys,time; sys.path.insert(0,'/home/claude/re-spiko/blender')
+import sys,time; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__))); from paths import font,out,LOGO
 import bl,coin,faces,geo,export,bpy,math,logo
 from collections import defaultdict
 t=time.time(); bl.reset(); mats={}; O=[]; G={}
@@ -8,7 +8,7 @@ def add(n,mn,g,grp):
 # shell shared by all four
 for n,m,g in (('rimf','pol',coin.rim_front()),('beads','pol',coin.beads()),('ring','edge',coin.ring_blue()),('band','pol',coin.band()),('caps','blue',coin.caps())): add(n,m,g,'shell')
 add('field','sun_eur',coin.field(),'eur'); add('porc','blue',coin.porcupine(),'eur'); add('stars','blue',coin.stars(),'eur')
-W=['/home/claude/work/r/face_eur.png','/home/claude/work/r/face_usd.png','/home/claude/work/r/face_gbp.png','/home/claude/work/r/face_chf.png']
+W=[out('face_eur.png'),out('face_usd.png'),out('face_gbp.png'),out('face_chf.png')]
 coin.face_map(W[0],[P for P,J in logo.porcupine()]+coin.star_shapes())
 for w,p in zip(('usd','gbp','chf'),W[1:]):
     M,c=faces.build(w); dx=-.092 if w=='chf' else 0.
@@ -30,4 +30,4 @@ for o in O:
     if o.name.endswith('.floor'):
         a=o.data.color_attributes['Col']; c=np.full(len(a.data)*4,.72,np.float32); a.data.foreach_set('color',c)
 O=[o for o in O if o.name not in ('gbp.field','gbp.porc','gbp.floor','gbp.blue')]
-print('ao',time.time()-t); export.dump('/home/claude/work/r/coin',O,G); print('t',time.time()-t)
+print('ao',time.time()-t); export.dump(out('coin'),O,G); print('t',time.time()-t)

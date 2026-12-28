@@ -1,7 +1,7 @@
-import sys,time; sys.path.insert(0,'/home/claude/re-spiko/blender')
+import sys,time; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__))); from paths import font,out,LOGO
 import bl,movement,export,bpy,math
 t=time.time(); bl.reset(); mats={}
-P=movement.build('/home/claude/work/r/everett-bold.ttf'); print('built',time.time()-t); O=[];G={}
+P=movement.build(font()); print('built',time.time()-t); O=[];G={}
 for p in P:
     for mn,g in p.M.items():
         if not g.f: continue
@@ -13,4 +13,4 @@ T=[o for o in O if o.name.split('.')[-1] in ('print','ink')]; print('text',[o.na
 if '--ao' in sys.argv:
     for o in T: o.hide_render=True
     export.bake_ao([o for o in O if o not in T],64,.35); print('ao',time.time()-t)
-export.dump('/home/claude/work/r/movement',O,G); print('t',time.time()-t)
+export.dump(out('movement'),O,G); print('t',time.time()-t)
