@@ -12,7 +12,7 @@ export {powder};
 // the narrow board takes only its own piece of the big pictures. Fractions of the source: x, y, w, h; the pitch is turned over its diagonal so the chalk runs across and the sun stays top left
 const CUT={m_court_c:['court_c',(880+372-392)/1760,0,784/1760,1],m_court_p:['court_p',(880+372-392)/1760,0,784/1760,1],m_sand_a:['sand_a',0,0,2480/3605,1],m_sand_s:['sand_s',0,0,2480/3605,1],m_grass_a:['grass_a',277/2580,0,1640/2580,1,1],m_grass_s:['grass_s',277/2580,0,1640/2580,1,1]};
 async function piece(b,[,x,y,w,h,turn]){const X=Math.round(x*b.width),Y=Math.round(y*b.height),W=Math.round(w*b.width),H=Math.round(h*b.height);if(!turn){try{return await createImageBitmap(b,X,Y,W,H,{colorSpaceConversion:'none',premultiplyAlpha:'none'});}catch(e){return createImageBitmap(b,X,Y,W,H);}}
- const c=new OffscreenCanvas(H,W),g=c.getContext('2d');g.setTransform(0,1,1,0,0,0);g.drawImage(b,X,Y,W,H,0,0,W,H);return c;}
+ const c=new OffscreenCanvas(H,W),g=c.getContext('2d');g.setTransform(0,1,1,0,0,0);g.drawImage(b,X,Y,W,H,0,0,W,H);return c.transferToImageBitmap();}
 export async function loadTex(R,A,names,small){const one=async n=>{if(R.tx[n])return;const k=CUT[n],f=k?k[0]:small&&A['m_'+n]?'m_'+n:n;const b=await img(A[f]||('assets/'+f+'.webp'));const p=k?await piece(b,k):b;if(!R.tx[n])R.texImg(n,p,{r:/_n$/.test(n),mir:/(grass|court)/.test(n)});b.close&&b.close();if(p!==b&&p.close)p.close();};
  // one after another on a phone: two unpacked pictures at a time are enough for its memory
  if(small)for(const n of names)await one(n);else await Promise.all(names.map(one));}

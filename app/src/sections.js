@@ -15,7 +15,7 @@ export const hero={id:'hero',need:['basket_c','basket_n','soccer_c','soccer_n','
   rows.forEach((r,ri)=>{const w=r.map(t=>textPath(t,{size,track:.6}).width);let x=-(w.reduce((a,b)=>a+b,0)+sp*(r.length-1))/2;r.forEach((t,i)=>{const c=textPath(t,{size,track:.6,align:'left',x,y:y0+ri*pitch});S.geo.push({id,c});S.shapes[id]={h:44,bev:2.8,rough:.26,color:C.white};S.words.push({id,x:x+w[i]/2,row:ri});x+=w[i]+sp;id++;});});
   S.fin=id;S.shapes[id]={h:12,bev:.9,rough:.2,metal:1,color:C.steel};for(let i=-L.n;i<=L.n;i++)S.geo.push({id,c:rrPath(i*p+p/2-1.5,L.top,3,H-L.top+40,1.5)});
   S.pins=[];for(let r=0;r<2;r++)for(let i=-Math.ceil(S.lw/88);i<=Math.ceil(S.lw/88);i++)S.pins.push([i*48+(r%2?24:0),L.top-46+r*24,3.8,30]);},
- setup(S,V){const w=S.w=new World(S,1500);const L=S.L_;w.awakeAbove=L.top-30;w.vib=330;w.fr=.02;w.bigL=-V.W/2+4;w.bigR=V.W/2-4;S.sig=S.sg||9.6;S.peak=S.pk||8.6;S.floorY=new Float32Array(L.n*2+2).fill(S.h+6);
+ setup(S,V){const w=S.w=new World(S,1500);const L=S.L_;w.awakeAbove=L.top-30;w.vib=330;w.fr=.02;w.laneP=L.p;w.laneY=L.top+11;w.laneB=S.h+36;w.bigL=-V.W/2+4;w.bigR=V.W/2-4;S.sig=S.sg||9.6;S.peak=S.pk||8.6;S.floorY=new Float32Array(L.n*2+2).fill(S.h+6);
   S.target=i=>S.peak*Math.exp(-.5*(i/S.sig)**2)+.4*Math.exp(-.5*(i/(S.sw||22))**2);S.lane=x=>Math.round(x/L.p);S.open=0;
   w.floor=(x,i)=>S.open?1e9:(S.floorY[S.lane(x)+L.n]||S.h+6);
   this.bell(S);S.cnt=0;if(S.big0)w.big.push(...S.big0.map(b=>({vx:0,vy:0,...b,q:b.q.slice()})));else w.big.push({type:'basket',x:-648,y:L.top-94.8,vx:0,vy:0,r:58,q:[-.42,-.825,.362,-.112]},{type:'soccer',x:600,y:L.top-90.6,vx:0,vy:0,r:52,q:[-.952,-.252,-.003,.176]},{type:'tennis',x:694,y:L.top-64.6,vx:0,vy:0,r:25,q:[.487,.044,.743,-.457]});S.t=0;S.fill=1;

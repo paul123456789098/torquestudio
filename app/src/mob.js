@@ -10,7 +10,9 @@ const lines=(S,id,ts,size,y,p,o={})=>ts.forEach((t,i)=>S.geo.push({id:Array.isAr
 const p17=n=>n*24.6; // height of n lines of running text
 export function mode(m){modeP(m);modeT(m);SCREW.p=m?140:252;}
 // ---------------------------------------------------------------- 1
-const HT=['TxODDS','Sports Data','Platform','Powering the','World’s Leading','Sportsbooks'];
+// the sports balls never hide the button: they stop under it
+function solidKey(S,V){S.w.cons.push(w=>{const q=S.keys&&S.keys[0];if(!q||!q.hw)return;for(const b of w.big){const c=(b.x>q.cx-q.hw-b.r*.5?q.cy+q.hh:V.barH)+b.r+3;if(b.y<c)b.y=c;}});}
+const ZF=R0+38;const HT=['TxODDS','Sports Data','Platform','Powering the','World’s Leading','Sportsbooks'];
 const M={};
 M.hero=ext(hero,{need:['basket_c','basket_n','tennis_c','tennis_n'],h:V=>Math.max(V.sH,680),
  metrics(S,V){const H=S.h;const B=V.barH;S.size=Math.min(fit(HT,CW),(H-B-18-94-188)/(5*.95+.7));S.pitch=S.size*.95;S.y0=B+22+S.size*.7;S.ty=S.y0+S.pitch*5+S.size*.2+16;S.lt=Math.max(S.ty+p17(3)+54,H-310);S.sg=3.7;S.sw=9;S.pk=Math.min(13.4,(H-S.lt)/20-1.1);S.gw=46;S.fw=196;S.rk=.55;
@@ -19,8 +21,11 @@ M.hero=ext(hero,{need:['basket_c','basket_n','tennis_c','tennis_n'],h:V=>Math.ma
   HT.forEach((t,i)=>{S.geo.push({id:i+1,c:textPath(t,{size:S.size,align:'left',x:L-2,y:S.y0+i*S.pitch,track:.2})});S.shapes[i+1]={h:36,bev:2.2,rough:.26,color:C.white};});
   S.shapes[7]={h:12,bev:.9,rough:.2,metal:1,color:C.steel};for(let i=-Q.n;i<=Q.n;i++)S.geo.push({id:7,c:rrPath(i*p+p/2-1.4,Q.top,2.8,H-Q.top+40,1.4)});
   S.pins=[];for(let r=0;r<2;r++)for(let i=-6;i<=6;i++)S.pins.push([i*48+(r%2?24:0),Q.top-42+r*22,3.4,26]);},
- setup(S,V){hero.setup.call(this,S,V);S.w.bigL=-190;S.w.bigR=192;},
- dom:(S,V)=>`<h1 class="sr">TxODDS Sports Data Platform Powering the World’s Leading Sportsbooks</h1><p class="t navy" ${at(L,S.ty,CW)}>25 years of verified sports data, ultra-low-latency odds, and mission-critical trading infrastructure.</p><a class="key" data-key href="#contact" ${at(38,S.y0-S.size*.7-3,148)}><span>Get Started</span></a>`});
+ setup(S,V){hero.setup.call(this,S,V);S.w.bigL=-190;S.w.bigR=192;solidKey(S,V);},
+ // one half of the stream runs over the face of the letters straight to the lanes, the other half goes between the letters and waits when they are full
+ tick(S,dt,V){const w=S.w;w.lay=1;hero.tick.call(this,S,dt,V);const y=S.ty-26;for(let i=0;i<w.n;i++)if(w.z[i]>R0&&w.y[i]>y)w.z[i]=Math.max(R0,w.z[i]-dt*190);},
+ feed(S,dt,rate){const w=S.w,T=S.L_.top-50;let up=0;for(let i=0;i<w.n;i++)if(w.y[i]<T&&w.z[i]<R0+1)up++;S.acc=(S.acc||0)+dt*rate;while(S.acc>1){S.acc--;if(Math.random()<.55){const i=w.add(clamp(gauss()*62,-190,190),-20-rnd(0,40),rnd(-50,50),rnd(60,200));if(i>=0)w.z[i]=ZF;continue;}if(up++>22)continue;const x=Math.random()<.45?gauss()*40-40:rnd(-192,46);w.add(Math.min(46,x),-14-rnd(0,30),rnd(-90,60),rnd(60,200));}},
+ dom:(S,V)=>`<h1 class="sr">TxODDS Sports Data Platform Powering the World’s Leading Sportsbooks</h1><p class="t navy" ${at(L,S.ty,CW)}>25 years of verified sports data, ultra-low-latency odds, and mission-critical trading infrastructure.</p><a class="key" data-key href="#contact" ${at(54,S.y0-S.size*.7-2,132)}><span>Get Started</span></a>`});
 // ---------------------------------------------------------------- 2 the fall along the numbers: the page itself moves, the board tips away
 const NM=[['8','ms','Avg. feed latency'],['99.9','%','Uptime SLA'],['5','M+','Historical fixtures'],['25','yrs','In the industry']];
 M.speed=ext(ms8,{exitX:0,pin:undefined,prog:1,
@@ -79,12 +84,12 @@ M.racing=ext(racing,{need:['m_sand_a','m_sand_s','race_c'],h:V=>Math.max(V.H,640
   const fx=S.fx=RL-104;S.shapes[8]={h:3,bev:.8,rough:.3,color:C.white};S.shapes[9]={h:3,bev:.8,rough:.3,color:C.navyP};S.shapes[7]={h:0,bev:2.4,rough:.24,color:C.coral};const q=LN/2;for(let a=0;a<3;a++)for(let b=0;b<12;b++)S.geo.push({id:(a+b)%2?8:9,c:rrPath(fx+a*q+.6,y0+b*q+.6,q-1.2,q-1.2,1.4)});seam(S);},
  dom:(S,V)=>`<h3 class="sr">Tx ALL SPORTED</h3><p class="sr">SIX PRODUCTS. ONE FEED. EVERY EDGE.</p><div class="slide"><p class="t navy" ${at(L,S.y1+42,CW)}>Horse and greyhound racing, fully integrated. Odds, pre-race content, and live updates in one unified feed so you’re not juggling three providers.</p><a class="key" data-key href="https://txodds.net/our-products/tx-all-sported/" ${at(cst.RL+L,S.y1+48)}><span>Find out more</span></a></div>${[0,1,2,3,4,5].map(()=>'<span class="od"></span>').join('')}`});
 // ---------------------------------------------------------------- 8
-M.line=ext(line,{grabZ:62,h:(V,S)=>S.H0||800,
- metrics(S,V){S.lay=[cst.ZC-24,cst.ZC,cst.ZC+22];S.s1=fit(['LINE'],376);S.top=96;S.by=S.top+34+S.s1*1.62;S.y2=S.by+58;S.H0=S.y2+p17(5)+16+58+62;},
+M.line=ext(line,{grabZ:78,h:(V,S)=>S.H0||800,
+ metrics(S,V){S.lth=46;S.lay=[58,78,98];S.s1=fit(['LINE'],376);S.top=96;S.by=S.top+34+S.s1*1.62;S.y2=S.by+58;S.H0=S.y2+p17(5)+16+58+62;},
  // three strands at three depths: they swing past each other and never tangle
  setup(S,V){line.setup.call(this,S,V);S.w.solo=1;S.st.forEach((s,k)=>{for(let i=0;i<s.n;i++)S.w.z[s.i0+i]=S.lay[k];});},
  build(S,V){wide(S,V);S.plate=[...C.navyP,.36];S.shapes=[null,{h:0,bev:3.4,rough:.22,color:C.coral},{h:0,bev:3.4,rough:.22,color:C.white},...S.lay.map(z=>({h:z+7,bev:3,rough:.18,metal:1,color:C.steel}))];S.geo.push({id:2,c:textPath('Tx',{size:S.s1,align:'left',x:-188,y:S.by-S.s1*.86})},{id:1,c:textPath('LINE',{size:S.s1,align:'left',x:-188,y:S.by})});
-  S.hk=[[184,S.by+26],[128,S.by-96],[70,S.by-206]];S.hk.forEach(([q],i)=>{for(const k of [-1,1])S.geo.push({id:3+i,c:circPath(k*q,S.top,8)});});seam(S);},
+  S.hk=[[177,S.by+26],[126,S.by-96],[70,S.by-206]];S.hk.forEach(([q],i)=>{for(const k of [-1,1])S.geo.push({id:3+i,c:circPath(k*q,S.top,8)});});seam(S);},
  dom:(S,V)=>`<h3 class="sr">Tx LINE</h3><p class="t w" ${at(L,S.y2,CW)}>Blockchain-ready betting data with immutable odds feeds and on-chain audit trails. For operators who need provably fair infrastructure.</p><a class="key" data-key href="https://txodds.net/our-products/tx-line/" ${at(L,S.y2+p17(5)+6)}><span>Find out more</span></a>`});
 // ---------------------------------------------------------------- 9 one plate at a time: from the left, from the right, from above
 const JM=74,XA=98; // XA: how far a plate reaches over the middle
@@ -130,6 +135,6 @@ M.contact=ext(contact,{h:()=>T.PY+T.PH+56,
 // ---------------------------------------------------------------- 14
 M.foot=ext(foot,{h:()=>1190,
  build(S,V){wide(S,V);S.plate=[...C.navyP,.36];S.shapes=[null,{h:48,bev:3.6,rough:.22,color:C.white}];S.bl=S.h-126;const z=S.sz=fit(['ODDS'],388);S.fr=46;S.fw=196;S.geo.push({id:1,c:textPath('Tx',{size:z,align:'left',x:-194,y:S.bl-z*.80})},{id:1,c:textPath('ODDS',{size:z,align:'left',x:-194,y:S.bl})});seam(S);},
- setup(S,V){const w=S.w=new World(S,420);w.fr=.05;w.wallL=-V.W/2;w.wallR=V.W/2;w.floor=()=>S.bl;S.acc=0;S.left=130;[['basket',90,46],['soccer',150,40],['tennis',60,19],['race',176,24,0],['race',120,24,4]].forEach(([t,x,r,k],i)=>w.big.push({type:t,k:k||0,x,y:-60-i*74,vx:0,vy:rnd(100,400),r,q:quat(),e:.5,hide:1}));},
+ setup(S,V){const w=S.w=new World(S,420);w.fr=.05;w.wallL=-V.W/2;w.wallR=V.W/2;w.bigL=-192;w.bigR=192;w.floor=()=>S.bl;S.acc=0;S.left=130;[['basket',90,46],['soccer',150,40],['tennis',60,19],['race',176,24,0],['race',120,24,4]].forEach(([t,x,r,k],i)=>w.big.push({type:t,k:k||0,x,y:-60-i*74,vx:0,vy:rnd(100,400),r,q:quat(),e:.5,hide:1}));},
  dom:()=>foot.dom().replace(/<div class="br" style="[^"]*"/,`<div class="br" ${at(L,62,CW)}`).replace(/<nav style="[^"]*"><h4>Our/,`<nav ${at(L,262,190)}><h4>Our`).replace(/<nav style="[^"]*"><h4>Useful/,`<nav ${at(34,262,152)}><h4>Useful`).replace(/<nav style="[^"]*"><h4>Legal/,`<nav ${at(L,540,CW)}><h4>Legal`)});
 export const MOB=M;
