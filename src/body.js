@@ -47,7 +47,7 @@ export class BodyStage extends Section{
     const by=-13*D2R+this.yaw,M=m4.trs([0,0,0],[0,by,0]),pos=[0,0,0];this.hy=13*D2R;const X=this.X={M,toL:m4.rot3inv(M),pos,eyeL:m4.pt(m4.inv(M),eye)};const op=ss(.12,k.a,s)*(1-ss(k.f+.1,k.f+.6,s));const L=lights({front:.42*op,ringP:[0,10.7,-14],ringR:9.7,key:1.16});
     const useH=s<k.f+.32,useL=this.L1&&s>k.f-.02;this.yaw=by;const Bs=[];if(!still){if(useH)this.heart(s);if(useL)this.lungs(s)}if(useH)Bs.push([this.H1,this.pr]);if(useL)Bs.push([this.L1,this.pl]);
     if(still<2)for(const[b]of Bs)b.light(L,X,still?1:env.scale<.72?4:2);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
-    if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24,uFall:.75},still?.4:.17);
+    if(!still||still===1)S.bg({...uni,uWall:hex('#5295d0'),uSweep:-24,uFall:.75},still?.4:.17);
     if(!this.pts||!still){const P=[];for(const x of[-9.2,9.2])for(const z of[-7,7])for(const y of[0,3.4])P.push(m4.pt(M,[x*BK,y*BK,z*BK]));P.push(m4.pt(M,[-5.6*BK,0,11*BK]));const r=useH&&s>k.r-.1||this.pull.size||useL?11.5:7.4;let top=0;for(const[b]of Bs)top=Math.max(top,b.T.yr[1]);top=Math.min(top,60);for(const x of[-r,r])for(const z of[-r*.8,r*.8])for(const y of[3,top])P.push([x,y,z]);if(s>k.r-.1&&s<k.f)P.push([17,3,4],[17,20,4]);this.pts=P}
     const pl=[{p:this.book,U:{...uni,uM:M,uObj:OBJ,uEye:X.eyeL,uCloth1:hex('#1b2743'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:0}}];if(still<2)S.plight(pl,still?1:2);
     S.obj(S.rect(this.pts),PV=>{for(const[b,p]of Bs)b.draw(L,{...X,PV},paperU(C,p));S.pdraw(pl,PV)},still,scale);
