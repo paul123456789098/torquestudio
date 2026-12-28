@@ -16,7 +16,7 @@ export function open(X) {
   let nudge = 0; const mtick = (dt, y) => {
     const { vh, vw } = L, p = phone(); let busy = false;
     // it gives a small turn once, so that the hand wants to try
-    if (nudge < 1.3 && main.s.tex) { nudge = T.drag || y > 60 ? 9 : nudge + dt; busy = true; if (nudge >= 1.3 && nudge < 9) T.v = -5.2; }
+    if (nudge < 1.3 && main.s.tex) { nudge = T.drag || y > 60 ? 9 : nudge + dt; busy = true; if (nudge >= 1.3 && nudge < 9) T.v = -2.6; }
     { const R = L.R1, cy = L.spot - y, on = L.near(cy - R * 2, cy + R * 2); main.s.visible = on; if (on) { const b = T.step(dt, false), q = clamp(y / (L.spot - R * .9)); if (main.set({ x: vw / 2, y: cy, R, yaw: lerp(-20, 197, smooth(q, .05, .86)) * deg + T.u }, dt) || b) busy = true; } }
     { const R = L.R2, cy = L.wkc - y, on = L.near(cy - R * 2, cy + R * 2), { c, t } = p.wk; c.s.visible = on; if (on) { const b = t.step(dt, false), m = day.step(dt); c.m.day = day.x; const q = clamp((vh * 1.05 - cy) / (vh * .52)); if (c.set({ x: vw / 2, y: cy, R, yaw: (194 - 76 * (1 - smooth(q))) * deg + t.u }, dt) || b || m) busy = true;
         // the week runs through once by itself, then it belongs to the finger

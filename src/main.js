@@ -26,6 +26,8 @@ async function start() {
   size(); rw = L.vw; fit(); await add(open); log('first'); document.documentElement.classList.add('first'); wake();
   for (const f of [year, lock, dash, porc, feat, comp, back, run, foot]) { await add(f); await new Promise(r => setTimeout(r, 0)); } layout(); log('built'); document.documentElement.classList.add('ready'); wake();
 }
+// whatever makes the page longer or shorter, the objects stay where they belong
+let tall = 0; new ResizeObserver(() => { const h = document.body.offsetHeight; if (h === tall) return; tall = h; if (secs.length) layout(); }).observe(document.body);
 window.__goto = y => { lenis.scrollTo(y, { immediate: true, force: true }); wake(); };
 // earned by our clients
 { const el = $('#earned'), v = 62343041, l = performance.now(); let p = 0; setInterval(() => { if (scrollY > innerHeight || document.hidden) return; const n = Math.floor(v + (performance.now() - l) / 1000 * 3.8); if (n !== p) { p = n; el.textContent = '$' + n.toLocaleString('en-US'); } }, 260); }
