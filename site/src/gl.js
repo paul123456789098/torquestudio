@@ -63,6 +63,8 @@ void main(){ vec2 uv=gl_FragCoord.xy*uT; vec2 p=vec2(uv.x*uRes.x,(1.-uv.y)*uRes.
   float amb=1.-lo.r*.30; if(uPg[k].x>1.5) amb*=mix(.62,.92,uOpen);
   o=vec4(gob(p,1.,k)*(1.-sh)/1.6,amb,0.,1.); }`;
 const GAUS_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT,uDir; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy*uT; vec2 s=vec2(0.); float w=0.; for(int i=-7;i<=7;i++){ float k=exp(-float(i*i)/22.); s+=texture(tM,uv+uDir*uT*float(i)).rg*k; w+=k; } o=vec4(s/w,0.,1.); }`;
+// first a true average of every 8 x 8 block, so a thread is never missed, wherever it hangs
+const BOX_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT; out vec4 o; void main(){ vec2 s=vec2(0.); for(int i=0;i<4;i++) for(int j=0;j<4;j++) s+=texture(tM,(gl_FragCoord.xy+(vec2(i,j)-1.5)*.25)*uT).rg; o=vec4(s/16.,0.,1.); }`;
 const COMP_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT; out vec4 o; void main(){ o=texture(tM,gl_FragCoord.xy*uT); }`;
 
 const SV = new T.Vector3(), SX = new T.Vector3(0, 1, 0).cross(SUN).normalize(), SY = SUN.clone().cross(SX).normalize();
@@ -76,6 +78,7 @@ export class Stage {
     this.mWall = raw(WALL, U);
     this.mBlur = raw(LIGHT_F, { ...U, tM: { value: null }, uT: { value: new T.Vector2() }, uZ: { value: 640 } });
     this.mGaus = raw(GAUS_F, { tM: { value: null }, uT: { value: new T.Vector2() }, uDir: { value: new T.Vector2() } });
+    this.mBox = raw(BOX_F, { tM: { value: null }, uT: { value: new T.Vector2() } });
     this.mAcc = raw(`precision highp float; uniform sampler2D tM; uniform vec2 uT; uniform float uK; out vec4 o; void main(){ vec4 c=texture(tM,gl_FragCoord.xy*uT); o=vec4(c.rgb,c.a); }`, { tM: { value: null }, uT: { value: new T.Vector2() }, uK: { value: 1 } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.ConstantAlphaFactor, blendDst: T.OneMinusConstantAlphaFactor, blendEquation: T.AddEquation });
     this.mComp = raw(COMP_F, { tM: { value: null }, uT: { value: new T.Vector2() } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation });
     const rt = (o) => new T.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, ...o });
@@ -99,7 +102,7 @@ export class Stage {
     const ms = []; root.traverse(o => { if (o.isMesh) ms.push(o); }); const P = []; for (const k of [0, 1, 2]) { const M = ms.map(m => m.material); ms.forEach(m => { if (k) m.material = this.casters.has(m) ? m.userData[k > 1 ? 'maskMat' : 'depthMat'] || this[(m.isInstancedMesh ? 'i' : '') + (k > 1 ? 'maskMat' : 'depthMat')] : m.material; }); const v = root.visible; root.visible = true; P.push(this.r.compileAsync(root, this.cam, this.scene)); ms.forEach((m, i) => { m.material = M[i]; }); root.visible = v; }
     return Promise.all(P).catch(() => 0);
   }
-  prepPage() { for (const t of [this.tSun, this.tObj, this.tMask, this.tSh, this.tA, this.tB]) { this.r.setRenderTarget(t); this.r.clear(); } this.r.setRenderTarget(null); const P = [this.mWall, this.mBlur, this.mGaus, this.mComp, this.mAcc].map(m => { this.fs.material = m; return this.r.compileAsync(this.fsS, this.fsC); }); if (this.textS.children.length) P.push(this.r.compileAsync(this.textS, this.fsC)); return Promise.all(P).catch(() => 0); }
+  prepPage() { for (const t of [this.tSun, this.tObj, this.tMask, this.tSh, this.tA, this.tB]) { this.r.setRenderTarget(t); this.r.clear(); } this.r.setRenderTarget(null); const P = [this.mWall, this.mBlur, this.mBox, this.mGaus, this.mComp, this.mAcc].map(m => { this.fs.material = m; return this.r.compileAsync(this.fsS, this.fsC); }); if (this.textS.children.length) P.push(this.r.compileAsync(this.textS, this.fsC)); return Promise.all(P).catch(() => 0); }
   async warm(root, rest) {
     const r = this.r, ms = [], tx = new Set(), tw = this.tW = this.tW || new T.WebGLRenderTarget(8, 8, { samples: 4, depthBuffer: true, resolveDepthBuffer: false }); root.traverse(o => { if (o.isMesh) { ms.push(o); for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture) tx.add(t); } for (const t of o.material.userData.tx || []) tx.add(t); } });
     const LG = window.__lg, T0 = () => performance.now(), nt = (k, t) => LG && LG.push([k, Math.round(performance.now() - t)]);
@@ -138,7 +141,8 @@ export class Stage {
     this.prof('sun'); r.setClearColor(0xffffff, 1); swap('depthMat'); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
     if (full) {
       veil(true); this.prof('mask'); r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back(); veil(false);
-      this.prof('gaus'); const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
+      this.prof('gaus'); const T8 = [1 / this.tA.width, 1 / this.tA.height], bx = this.mBox.uniforms, g = this.mGaus.uniforms; bx.uT.value.set(...T8); bx.tM.value = this.tMask.texture; this.pass(this.mBox, this.tA); g.uT.value.set(...T8);
+      for (const [x, y, a, b] of [[1, 0, this.tA, this.tB], [0, 1, this.tB, this.tA], [.9, .5, this.tA, this.tB], [-.5, .9, this.tB, this.tA]]) { g.tM.value = a.texture; g.uDir.value.set(x, y); this.pass(this.mGaus, b); }
       this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     }
     for (const o of hidden) o.visible = true; this.prof('obj'); const k = full ? [1, .8, .62][this.lv] : 1, t = this.tObj; this.kx = Math.round(t.width * k); this.ky = Math.round(t.height * k); t.viewport.set(0, 0, this.kx, this.ky); r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); veil(true); this.tri = r.info.render.triangles;
