@@ -87,10 +87,10 @@
   <h2 class="sr">Contact us</h2>
   <form novalidate>
     <label><span>Name</span><input name="name" autocomplete="name" required></label>
-    <label><span>Phone Number</span><input name="phone" type="tel" autocomplete="tel"></label>
-    <label><span>Company</span><input name="company" autocomplete="organization"></label>
+    <label><span>Phone Number</span><input name="phone" type="tel" autocomplete="tel" required></label>
+    <label><span>Company</span><input name="company" autocomplete="organization" required></label>
     <label><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
-    <label class="wide"><span>Message</span><textarea name="message" rows="3"></textarea></label>
+    <label class="wide"><span>Message</span><textarea name="message" rows="3" required></textarea></label>
     <label class="agree"><input type="checkbox" name="agree" required><span>I agree to the <a href="https://formulaspin.com/privacy-policy">terms of use and privacy policy</a></span></label>
     <button class="btn" type="submit">Send</button><p class="note" role="status" aria-live="polite"></p>
   </form>

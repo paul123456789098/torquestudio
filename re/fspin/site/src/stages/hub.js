@@ -1,7 +1,7 @@
 import * as THREE from 'three'; import {hub,FACERIG} from '../gl/hub.js'; import {boxOf,project} from '../gl/view.js'; import {U} from '../gl/mat.js'; import {cl,lerp,sm,s2,seg} from './pit.js';
 const TAU=2*Math.PI,D2=Math.PI/180;
 export class HubStage{
-  constructor(A,view,a,b,lenis){this.view=view;this.a=a;this.b=b;this.lenis=lenis;this.S=hub(A);this.cam=new THREE.PerspectiveCamera();this.rig=FACERIG();this.ready=false;this.par=[0,0];this.pw=[0,0];this.heat=.3;this.vel=0;this.rot=[0,0];this.rv=[0,0];this.pk={disc:0,bobbins:0,bell:0};this.want=null;this.kick=0;
+  constructor(A,view,a,b,lenis){this.view=view;this.a=a;this.b=b;this.lenis=lenis;this.S=hub(A);this.cam=new THREE.PerspectiveCamera();this.rig=FACERIG();this.ready=false;this.canKeep=true;this.par=[0,0];this.pw=[0,0];this.heat=.3;this.vel=0;this.rot=[0,0];this.rv=[0,0];this.pk={disc:0,bobbins:0,bell:0};this.want=null;this.kick=0;
     this.art=[...a.querySelectorAll('article')];this.btn=[...b.querySelectorAll('[data-c]')];this.h2=a.querySelector('h2');this.bind()}
   layout(W,H){this.W=W;this.H=H;this.top=this.a.offsetTop;this.ha=this.a.offsetHeight;this.hb=this.b.offsetHeight;this.h=this.ha+this.hb;const small=W<=820;this.small=small;
     const R=small?Math.min(W*.40,H*.24):Math.min(H*.405,W*.235);this.R=R;this.cx=small?W*.5:W*.665;this.cy=small?H*.68:H*.53;const g=small?18:R*.16,m=this.a.querySelector('h2').offsetLeft||48;
@@ -18,15 +18,15 @@ export class HubStage{
     for(let k=0;k<5;k++){const a=-(k-f)*72,e=this.art[k];const vis=Math.abs(a)<68;if(e._a!==a){e._a=a;e.style.transform=`rotate(${a.toFixed(3)}deg)`;e.style.visibility=vis?'visible':'hidden'}}
     if(i+Math.round(u)!==this.ln){this.ln=i+Math.round(u);this.kick=1}if(this.kick>.002){this.kick*=Math.exp(-dt*9);mv=true}else this.kick=0;
     // brake heat follows the speed of the page
-    const v=Math.abs(dy)/Math.max(dt,.004)/H,near=T>0;this.vel=lerp(this.vel,v,1-Math.exp(-dt*6));const goal=T<=.02?0:cl(.42+this.vel*.5+(this.want?0:0),0,1.18);const dh=goal-this.heat;if(near&&Math.abs(dh)>.004){this.heat+=dh*(1-Math.exp(-dt*(dh>0?3.2:.9)));mv=true}else if(!near&&this.heat)this.heat=0;S.heat.uHeat.value=this.heat;
+    const v=Math.abs(dy)/Math.max(dt,.004)/H,near=T>0;this.vel=lerp(this.vel,v,1-Math.exp(-dt*6));const goal=T<=.02?0:cl(.36+this.vel*.55+(this.want?0:0),0,1.18);const dh=goal-this.heat;if(near&&Math.abs(dh)>.004){this.cmv=true;this.heat+=dh*(1-Math.exp(-dt*(dh>0?3.2:.9)));mv=true}else if(!near&&this.heat)this.heat=0;S.heat.uHeat.value=this.heat;
     for(const k in this.pk){const d=(this.want===k?1:0)-this.pk[k];if(Math.abs(d)>.004){this.pk[k]+=d*(1-Math.exp(-dt*12));mv=true}S.pick[k].value=this.pk[k]}
-    for(let a=0;a<2;a++){const d=this.pw[a]-this.par[a];if(Math.abs(d)>.002){this.par[a]+=d*(1-Math.exp(-dt*5));mv=true}if(!this.drag&&Math.abs(this.rv[a])>.004){this.rot[a]+=this.rv[a]*dt;this.rv[a]*=Math.exp(-dt*2.1);mv=true}}if(!this.drag&&Math.abs(this.rv[0])<.05&&Math.abs(this.rot[0])>.002&&T>=1){}
+    for(let a=0;a<2;a++){const d=this.pw[a]-this.par[a];if(Math.abs(d)>.002){this.par[a]+=d*(1-Math.exp(-dt*5));mv=true;this.cmv=true}if(!this.drag&&Math.abs(this.rv[a])>.004){this.rot[a]+=this.rv[a]*dt;this.rv[a]*=Math.exp(-dt*2.1);mv=true;this.cmv=true}}if(mv)this.cmv=true;if(!this.drag&&Math.abs(this.rv[0])<.05&&Math.abs(this.rot[0])>.002&&T>=1){}
     this.rot[0]=cl(this.rot[0],-1.0,.55);
     // the wheel is pulled off along the axle and carried away, the brake stays and comes closer
     const E=sm(T),pull=sm(seg(T,0,.42)),go=s2(seg(T,.22,.92));S.wheel.position.set(pull*.42,go*2.6,-go*.10);S.wheel.rotation.z=go*-.5;S.wheel.visible=T<.97;const rot=-f*72*D2+this.phi()-this.kick*.02;S.wheel.rotation.x=0;S.P.rim.rotation.x=S.P.nut.rotation.x=rot+go*-3;S.tu.uTurn.value=(rot+go*-3)/TAU;S.tu.uLoc.value.setFromMatrix4(new THREE.Matrix4().makeRotationZ(S.wheel.rotation.z));
     S.core.rotation.set(this.rot[1]*E,0,0);for(const k of['rim','nut','disc','bell','bobbins','axle','caliper'])S.P[k].material.uniforms.uEx.value=cl(T*3);S.core.position.x=0;S.cap.visible=S.back.visible=T<.02?true:false;S.core.visible=true;S.P.caliper.rotation.x=0;
     const s0=this.R/.36,s1=(this.small?W*.62:Math.min(H*.70,W*.40))/.332;this.S0=lerp(s0,s1,E);this.px=lerp(this.cx,this.small?W*.5:W*.475,E);this.py=lerp(this.cy,this.small?H*.44:H*.53,E);this.al=lerp(9,31,E)*D2+this.par[0]*.05-this.rot[0]*E;this.el=lerp(3,9,E)*D2-this.par[1]*.04;return mv}
-  phi(){return this._phi??=(+new URLSearchParams(location.search).get('phi')||0)*D2}
+  phi(){return this._phi??=(+new URLSearchParams(location.search).get('phi')||18)*D2}
   aimCam(jit){const c=this.cam,D=2.5,S=this.S0,n=.3,f=9,ca=Math.cos(this.al),sa=Math.sin(this.al),ce=Math.cos(this.el),se=Math.sin(this.el);c.position.set(D*ca*ce,-D*sa*ce,D*se);c.up.set(0,0,1);c.lookAt(0,0,0);c.updateMatrixWorld(true);c.matrixWorldInverse.copy(c.matrixWorld).invert();const k=n/D/S,l=(-this.px+jit[0])*k,r=(this.W-this.px+jit[0])*k,t=(this.py-jit[1])*k,b=(this.py-this.H-jit[1])*k;c.projectionMatrix.makePerspective(l,r,t,b,n,f);c.projectionMatrixInverse.copy(c.projectionMatrix).invert()}
   box(){this.aimCam([0,0]);const L=[],w=this.S.wheel.position;if(this.S.wheel.visible)L.push([w.x-.25,w.y-.42,w.z-.36,w.x+.25,w.y+.42,w.z+.36]);L.push([-.08,-.2,-.2,.16,.2,.2]);return boxOf(this.cam,L,this.q,6)}
   draw(cx){const{R,view}=cx,S=this.S,q=this.q;this.aimCam(cx.jit.map(x=>x/view.pr));U.uCam.value.copy(this.cam.position);const k=U.uK.value,old=k.slice(),G=U.uG.value,og=G.clone();for(let i=0;i<6;i++)k[i]=this.rig[i];G.set(1,1,0);

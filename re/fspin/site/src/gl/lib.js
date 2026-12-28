@@ -24,7 +24,11 @@ struct Ltc{mat3 m;vec2 f;};
 Ltc ltc(mat3 B,float nv,float r){vec2 uv=vec2(r,sqrt(1.-nv))*(63./64.)+.5/64.;vec4 t=textureLod(tL1,uv,0.);Ltc o;o.m=mat3(t.x,0,t.y,0,1,0,t.z,0,t.w)*B;o.f=textureLod(tL2,uv,0.).xy;return o;}
 vec3 fres(Ltc l,vec3 f0){return f0*l.f.x+(1.-f0)*l.f.y;}
 vec2 eq(vec3 d){return vec2(atan(d.x,-d.y)/(2.*PI)+.5,asin(clamp(d.z,-1.,1.))/PI+.5);}      // seen from the wheel face, looking along +y at the centre
-vec3 env(vec3 d,float r){vec2 u=eq(d);float l=r*5.;return textureLod(tEnvW,u,l).rgb*uG.x+textureLod(tEnvR,u,l).rgb*uG.y+textureLod(tEnvL,u,l).rgb*uG.z;}
+vec3 env(vec3 d,float r){vec2 u=eq(d);float l=r*5.;vec3 c=textureLod(tEnvW,u,l).rgb*uG.x+textureLod(tEnvR,u,l).rgb*uG.y;
+#ifndef SELF
+ c+=textureLod(tEnvL,u,l).rgb*uG.z;
+#endif
+ return c;}
 vec2 dfg(float nv,float r){vec4 c0=vec4(-1,-.0275,-.572,.022),c1=vec4(1,.0425,1.04,-.04);vec4 q=r*c0+c1;float a=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;return vec2(-1.04,1.04)*a+q.zw;}
 `;
 export const OUT=/* glsl */`

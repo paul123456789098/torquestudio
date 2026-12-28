@@ -20,7 +20,7 @@ export function pit(A){
     const m=material(RUBV,RUBF,u,i==2?{BAKED:1,FREE:1}:{BAKED:1}),o=new THREE.Mesh(og,m);o.position.set((i-1)*PITCH,0,AX);o.frustumCulled=false;(i<2?rest:fg).add(o);
     const ml=material(RUBV,RUBF,u,{BAKED:1,LOW:1,HDR:1,MIRROR:1},{side:THREE.BackSide}),om=new THREE.Mesh(oS,ml);om.position.copy(o.position);om.frustumCulled=false;(i<2?restM:mr).add(om);
     const b=new THREE.Mesh(new THREE.CylinderGeometry(.226,.226,i<2?.36:.23,96,1,true).rotateZ(Math.PI/2).translate(i<2?0:-.065,0,0),A.dark);b.position.copy(o.position);b.frustumCulled=false;(i<2?rest:fg).add(b);wheels.push({o,om,u,b})}
-  const liner=new THREE.Mesh(ig,material(RUBV,RUBF,{...wheels[2].u,uAmb:{value:.22},uPrint:{value:0}},{}));liner.position.copy(wheels[2].o.position);liner.frustumCulled=false;liner.visible=false;fg.add(liner);
+  const liner=new THREE.Mesh(ig,material(RUBV,RUBF,{...wheels[2].u,uAmb:{value:.22},uPrint:{value:0}},{PLAIN:1}));liner.position.copy(wheels[2].o.position);liner.frustumCulled=false;liner.visible=false;fg.add(liner);
   // --- right wheel hardware
   const hub=new THREE.Group();hub.position.set(PITCH,0,AX);fg.add(hub);const P={};
   for(const[k,m]of[['rim','al'],['nut','red'],['axle','st'],['disc','cb'],['bell','ti'],['bobbins','st'],['caliper','red']]){P[k]=part(G,k,metal(k==='rim'?'al':m,{LAMPS:1},{uLit:lit}));hub.add(P[k])}
@@ -38,11 +38,12 @@ export function pit(A){
   for(let j=0;j<5;j++){const pos=V3((j-2)*LAMP.x,LAMP.y,LAMP.z),on={value:1},h=part(G,'lamp',metal('blk',{SELF:1},{uLit:lit}));h.position.copy(pos);h.rotation.x=LAMP.tilt;bg.add(h);h.material.uniforms.uSelf.value.copy(U.uLamp.value[j]);
     for(const[s,d]of[[bg,{}],[mr,{HDR:1,MIRROR:1}]]){const l=new THREE.Mesh(disc,material(LEDV,LEDF,{uOn:on},d,{side:THREE.DoubleSide}));l.position.set(0,.0065,0).applyAxisAngle(V3(1,0,0),LAMP.tilt).add(pos);l.rotation.x=LAMP.tilt;l.frustumCulled=false;s.add(l)}
     const hq=part(G,'lamp',metal('blk',{SELF:1,LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),1);hq.position.copy(pos);hq.rotation.x=LAMP.tilt;hq.material.uniforms.uSelf=h.material.uniforms.uSelf;hq.material.uniforms.uSelfOn=h.material.uniforms.uSelfOn;mr.add(hq);lamps.push({on,self:h.material.uniforms.uSelfOn})}
+  const fz={value:new THREE.Vector2(90,91)};
   // --- floor and scenery
   const fg0=new THREE.PlaneGeometry(9,7.2,96,72).translate(0,-.8,0);fg0.boundingSphere=new THREE.Sphere(V3(),1e9);
-  const floor=new THREE.Mesh(fg0,material(FLOV,FLOF,{tAs:{value:T.as},tAsC:{value:T.asc},tWord:{value:T.word},tF0:{value:T.f0},tF1:{value:T.f1},tRef:{value:null},uFm:{value:V4(e[7],e[8],e[9],e[10])},uFm2:{value:V3((e[11]+e[12]+e[13])/3,0,0)},uWord:{value:V4(-.4253,-1.4850,0,36*Math.PI/180)},uWordS:{value:V3(-.45,2.47,.95)},uBox:{value:V4(...L.e.box)},uRes:{value:new THREE.Vector2()},uRefl:{value:1},uLit:lit}));bg.add(floor);
-  for(const k of['shutter','kerb']){const o=k==='kerb'?3:0,g=sweep(L[k].prof,L[k].x),u={tMap:{value:T.b},uMx:{value:V3(L.b.m[o],L.b.m[o+1],L.b.m[o+2])}};for(let i=0;i<3;i++)u['uR'+i]={value:V4(...L.b.r[o+i])};
+  const floor=new THREE.Mesh(fg0,material(FLOV,FLOF,{tAs:{value:T.as},tAsC:{value:T.asc},tWord:{value:T.word},tF0:{value:T.f0},tF1:{value:T.f1},tRef:{value:null},uFm:{value:V4(e[7],e[8],e[9],e[10])},uFm2:{value:V3((e[11]+e[12]+e[13])/3,0,0)},uWord:{value:V4(-.4253,-1.4850,0,36*Math.PI/180)},uWordS:{value:V4(-.45,2.47,.95,1)},uBox:{value:V4(...L.e.box)},uRes:{value:new THREE.Vector2()},uRefl:{value:1},uFa:{value:V4(0,0,9,1)},uLit:lit}));bg.add(floor);
+  for(const k of['shutter','kerb']){const o=k==='kerb'?3:0,g=sweep(L[k].prof,L[k].x),u={uFz:fz,tMap:{value:T.b},uMx:{value:V3(L.b.m[o],L.b.m[o+1],L.b.m[o+2])}};for(let i=0;i<3;i++)u['uR'+i]={value:V4(...L.b.r[o+i])};
     for(const[s,d]of[[bg,{}],[mr,{HDR:1,MIRROR:1}]]){const m=new THREE.Mesh(g,material(BAKV,k==='kerb'?KERF:BAKF,k==='kerb'?{...u,tAs:{value:T.as}}:u,d,{side:THREE.DoubleSide}));m.frustumCulled=false;s.add(m)}}
   fg.add(rest);mr.add(restM);const mean=(e[4]+e[5]+e[6])/3;wheels.forEach(w=>w.u.uEm2.value.y=mean);
-  return{rest,restM,liner,free,bg,fg,mr,wheels,hub,P,lamps,floor,st,hm,
+  return{fz,rest,restM,liner,free,bg,fg,mr,wheels,hub,P,lamps,floor,st,hm,
     sync(){for(let i=0;i<3;i++){wheels[i].u.uTurn.value=st.turn[i];wheels[i].u.uBlur.value=st.blur[i]}hm.rotation.x=0;for(const k of['rim','nut','bell','disc','bobbins'])P[k].rotation.x=st.turn[2]*2*Math.PI;rm.rotation.x=P.rim.rotation.x;let s=0;for(let j=0;j<5;j++){lamps[j].on.value=st.lamps[j];lamps[j].self.value=st.lamps[j]*.9;s+=st.lamps[j]}U.uG.value.z=s/5}}}

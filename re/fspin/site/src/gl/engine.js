@@ -21,12 +21,12 @@ export async function load(R,need={}){
   U.tNoise.value=tex(nz);U.tMet={value:T.met};
   {const u=new Uint32Array(env.buffer),mips=[];let o=0;for(let g=0;g<3;g++){const m=[];for(let k=0;k<6;k++){const n=(512>>k)*(256>>k);m.push(u.subarray(o,o+n));o+=n}mips.push(m)}['tEnvW','tEnvR','tEnvL'].forEach((k,g)=>U[k].value=envTex(R,mips[g],512,256))}
   U.tLut={value:lutTex(R,new Uint32Array(lut.buffer),40)};
-  T.tiles=tileArray(R,640,768,27);
+  T.tiles=tileArray(R,640,768,30);
   return{G,J,L,T,dark:material('in vec3 position;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}','void main(){o=vec4(.012,.011,.012,1.);}',{},{},{side:THREE.DoubleSide})}}
 /* a camera described the way the Blender one is; the reference frame 1512x827 covers any window */
 export function aim(cam,v,W,H,jit=[0,0],ax=.5,ay=.5){
   const D=Math.PI/180,t=v.tgt,x=t[0]+v.dist*Math.sin(v.yaw*D),y=t[1]-v.dist*Math.cos(v.yaw*D);cam.position.set(x,y,v.h);cam.up.set(0,0,1);cam.lookAt(t[0],t[1],t[2]);cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-  const k=36/v.lens,rw=1512,rh=827,s=Math.max(W/rw,H/rh),vw=W/s,vh=H/s,x0=(rw-vw)*ax,y0=(rh-vh)*ay,sx=(v.shift?.[0]||0),sy=(v.shift?.[1]||0),n=.05,f=40;     // visible part of the frame
+  const k=36/v.lens,rw=1512,rh=827,s=Math.min(W/rw,H/rh)*(v.zoom||1),vw=W/s,vh=H/s,x0=(rw-vw)*ax,y0=(rh-vh)*ay,sx=(v.shift?.[0]||0),sy=(v.shift?.[1]||0),n=.05,f=40;     // visible part of the frame
   const l=((x0+jit[0]/s)/rw-.5+sx)*k*n,r=((x0+vw+jit[0]/s)/rw-.5+sx)*k*n,tp=((.5-(y0+jit[1]/s)/rh)*rh/rw+sy)*k*n,b=((.5-(y0+vh+jit[1]/s)/rh)*rh/rw+sy)*k*n;
   cam.projectionMatrix.makePerspective(l,r,tp,b,n,f);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();return cam}
 export {rt,Pass};

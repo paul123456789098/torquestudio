@@ -2,7 +2,7 @@
 @font-face{font-family:HubU;src:url({{FONTUK}}) format("woff2");unicode-range:U+0400-04FF;font-display:block}
 :root{--red:#e42525;--paint:#f3efe6;--dim:rgba(243,239,230,.78);--m:4.8rem}
 *{box-sizing:border-box;margin:0;padding:0}
-html{font-size:clamp(8.4px,calc(100vw/151.2),16px);background:#000;-webkit-text-size-adjust:100%}
+html{font-size:clamp(8.2px,min(calc(100vw/151.2),calc(100vh/76)),16px);background:#000;-webkit-text-size-adjust:100%}
 html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
 body{font:420 1.7rem/1.5 Hub,HubU,system-ui,sans-serif;font-stretch:100%;color:var(--paint);background:#000;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}ul{list-style:none}
@@ -46,7 +46,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 /* 3 promo */
 #promo{position:relative;height:135vh;min-height:92rem}
 #promo h2{position:absolute;left:var(--m);top:9rem;color:#fff}
-.pitems{position:absolute;left:var(--m);bottom:7rem;width:40rem;display:grid;gap:2.6rem}.pitems p{margin-top:.4rem;color:#fff}
+.pitems{position:absolute;left:var(--m);top:36rem;width:40rem;display:grid;gap:2.6rem}.pitems p{margin-top:.4rem;color:#fff}
 /* 4 partnership */
 #partners{position:relative;height:340vh}#partners h2{position:absolute;left:var(--m);top:11rem;z-index:1}
 .dial{position:absolute;left:0;top:0;width:0;height:0}
@@ -60,7 +60,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 #news{position:relative;height:125vh;min-height:90rem}#news h2{position:absolute;left:var(--m);top:8rem}#news>.btn{position:absolute;right:var(--m);top:10rem}
 .boards a{position:absolute;display:block}.boards time,.boards h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* 7 contact */
-#contacts{position:relative;height:135vh;min-height:104rem}
+#contacts{position:relative;height:130vh;min-height:102rem}
 form{position:absolute;right:var(--m);top:14vh;width:52rem;display:grid;grid-template-columns:1fr 1fr;gap:2rem 2rem}
 form label span{display:block;font-size:1.45rem;font-weight:540;margin-bottom:.6rem}
 form input:not([type=checkbox]),form textarea{width:100%;height:5.2rem;padding:0 1.4rem;font:inherit;font-size:1.7rem;color:#fff;background:#0c0c0d;border:2px solid #4b4a48;border-radius:3px;outline:none;transition:border-color .15s}
@@ -69,6 +69,6 @@ form textarea{height:auto;padding:1.2rem 1.4rem;resize:vertical;min-height:9rem}
 form .btn{justify-self:start}.note{align-self:center;font-weight:560}
 footer{position:absolute;left:0;right:0;bottom:0;padding:0 var(--m) 3.4rem;display:grid;grid-template-columns:auto 1fr auto;gap:2rem 5rem;align-items:center;font-size:1.55rem}
 footer .adr{max-width:36rem}footer nav{display:flex;gap:2.6rem;justify-content:flex-end}footer nav a:hover,footer .adr:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
-.legal{grid-column:1/-1;display:flex;align-items:center;gap:2.4rem;color:var(--dim)}.legal b{font-size:1.9rem;color:#fff}.legal span:last-child{margin-left:auto}.lab{width:9rem;height:4.4rem;background:center/contain no-repeat}
+.legal{grid-column:1/-1;display:flex;align-items:center;gap:2.4rem;color:var(--dim)}.legal b{font-size:1.9rem;color:#fff}.legal span:last-child{margin-left:auto}.lab{width:5.2rem;height:5.2rem;background:url({{LAB}}) center/contain no-repeat}
 @media (max-width:820px){html{font-size:10px}:root{--m:2rem}h2,.gain h2{font-size:4.6rem}#hdr nav a:not(.uk){display:none}.lead{width:auto;margin-right:4rem}.lead.two{display:none}.gain ul{grid-template-columns:1fr 1fr;gap:2rem}.gain li p{font-size:1.3rem}.names a{font-size:1.4rem;width:11rem;margin-left:-5.5rem;bottom:11rem}.slots .btn{height:4.6rem;padding:0 2rem;font-size:1.4rem}.pitems,.safe{width:auto;right:var(--m)}form{left:var(--m);width:auto;top:46vh;grid-template-columns:1fr}.count p{font-size:6rem}footer{grid-template-columns:1fr}footer nav{justify-content:flex-start}#contacts{height:190vh}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
