@@ -44,8 +44,8 @@ export function canMaterial(o){
       vec3 cw=vec3(.80,.755,.635)*df+vr*F*ao*.7+sCol*vis*spi*nl*.05;
       vec3 c=mix(mix(al,ic,ik),cw,cr); c+=(Lx*-.35+Ly*.5)*sCol*.05*nl*vis*step(dq.z,.001);
       #ifdef DEW
-      if(dq.z>0.){ float s=dq.z, sz=dr/max(px*.5,1e-4), fs=smoothstep(1.1,4.2,sz), rf=mix(.42,.02,smoothstep(1.,7.,sz)); /* sz: how many pixels the drop is wide */ vec3 dn=normalize(n*(s*1.05+.12)+(t*dq.x+b*dq.y)*1.0); vec2 ls=normalize(vec2(dot(sDir,t),dot(sDir,b))+1e-4); float ca=dot(dq.xy,-ls); float rim=1.-s;
-        c*=mix(1.,.50,smoothstep(.45,1.,rim)); c*=1.-.34*smoothstep(.0,.8,-ca); c+=(c*1.5+vec3(.020))*pow(max(0.,ca),2.2)*(1.-pow(rim,6.))*(1.1+1.6*vis*nl)*mix(.45,1.,fs); vec3 rr=reflect(V,dn); float fr=.025+.975*pow(1.-max(0.,dot(-V,dn)),5.); c+=ENV(rr,rf)*(fr*.75+.02)*mix(.6,1.,fs); float hs=pow(max(0.,dot(dn,h)),mix(60.,900.,fs)); c+=sCol*hs*mix(.35,9.,fs*fs)*vis*nl; }
+      if(dq.z>0.){ vec3 c0=c; float s=dq.z, sz=dr/max(px*.5,1e-4), fs=smoothstep(1.1,4.2,sz), rf=mix(.42,.02,smoothstep(1.,7.,sz)); /* sz: how many pixels the drop is wide */ vec3 dn=normalize(n*(s*1.05+.12)+(t*dq.x+b*dq.y)*1.0); vec2 ls=normalize(vec2(dot(sDir,t),dot(sDir,b))+1e-4); float ca=dot(dq.xy,-ls); float rim=1.-s;
+        c*=mix(1.,.50,smoothstep(.45,1.,rim)); c*=1.-.34*smoothstep(.0,.8,-ca); c+=(c*1.5+vec3(.020))*pow(max(0.,ca),2.2)*(1.-pow(rim,6.))*(1.1+1.6*vis*nl)*mix(.45,1.,fs); vec3 rr=reflect(V,dn); float fr=.025+.975*pow(1.-max(0.,dot(-V,dn)),5.); c+=ENV(rr,rf)*(fr*.75+.02)*mix(.6,1.,fs); float hs=pow(max(0.,dot(dn,h)),mix(60.,900.,fs)); c+=sCol*hs*mix(.35,9.,fs*fs)*vis*nl; float lo=mix(1.,.42,sQ); c=mix(c0,c,smoothstep(lo*.8,lo*2.4,sz)); /* a drop smaller than a pixel is only noise */ }
       else c*=1.-dq.w*.42;
       #endif
       c*=mix(vec3(1.),mix(vec3(.15,.135,.115),vec3(1.),smoothstep(46.,150.,W.y)),deep); /* deep in the tray it gets dark */ gl_FragColor=vec4(c,1.); }`});

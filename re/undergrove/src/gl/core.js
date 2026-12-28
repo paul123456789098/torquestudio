@@ -48,9 +48,11 @@ export function resize(w,h,dpr){ V.w=w;V.h=h;V.dpr=dpr;V.W=Math.round(w*dpr);V.H
 export function setSamples(n){ if(rt.samples===n)return; rt.dispose(); rt=mk(n); rt.setSize(V.W,V.H); }
 let n=0, was=false; export const accN=()=>n; export const resetAcc=()=>{n=0};
 /* moving: straight to the page. soft: the camera stands, only water, dew or leaves stir, so frames run into each other and edges stay clean. still: a plain average */
-export function present(moving,soft){
+const cpP=new Pass('uniform sampler2D a;void main(){o=texture(a,v);}',{a:{value:null}});
+/* over: what moves too fast to be blended with older frames, drawn on top of them. the depth of the scene is still in the buffer */
+export function present(moving,soft,dt=.016,over){
   outP.u.px.value.set(.5/V.W,.5/V.H); if(moving){ n=0; was=false; outP.u.sc.value=S.v; outP.u.a.value=rt.texture; outP.run(null); return; } outP.u.sc.value=1;
-  addP.u.a.value=acc[ai].texture; addP.u.b.value=rt.texture; if(was&&!soft) n=Math.min(n,5); was=!!soft; addP.u.k.value=soft?Math.max(1/(n+1),.13):1/(n+1); ai^=1; addP.run(acc[ai]); n++; outP.u.a.value=acc[ai].texture; outP.run(null);
+  addP.u.a.value=acc[ai].texture; addP.u.b.value=rt.texture; if(was&&!soft) n=Math.min(n,5); was=!!soft; addP.u.k.value=soft?Math.max(1/(n+1),clamp(dt*8.4,.13,.6)):1/(n+1); ai^=1; addP.run(acc[ai]); n++; let t=acc[ai].texture; if(over){ cpP.u.a.value=t; cpP.run(rt); over(); t=rt.texture; } outP.u.a.value=t; outP.run(null);
 }
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 export function jitter(cam,i,ap=0,F=100){ /* sub-pixel shift, plus a walk over the lens: the plane at distance F stays put */

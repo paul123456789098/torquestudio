@@ -16,8 +16,9 @@ export function edge(prof,deg){ /* the flat strip between outside and inside at 
   for(let i=0;i<N;i++){ for(const p of[prof[i],q[i]]){ pos.push(p[0]*sn,p[1],p[0]*cs); nor.push(0,0,1);} if(i<N-1){const a=i*2; ix.push(a,a+1,a+2,a+1,a+3,a+2);} }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(N*4),2)); g.setIndex(ix); return g;
 }
-export function bodyParts(seg=96){
-  const o=P.outer, i=inner(o); const wall=o.filter((p,j)=>j>=0);
+/* skip: take every n-th point of the profile, for cans that stand further away */
+export function bodyParts(seg=96,skip=1){
+  const o=P.outer.filter((p,j,a)=>j%skip===0||j===a.length-1), i=inner(o), wall=o;
   return { frontOut:sweep(wall,-90,90,seg), frontIn:sweep(i,-90,90,seg>>1,true), backOut:sweep(wall,90,270,seg), backIn:sweep(i,90,270,seg,true), edgeL:edge(o,-90), edgeR:edge(o,90),
     seam:sweep(P.seam,-180,180,seg*2), ring:sweep(P.ring,-180,180,seg*2) };
 }

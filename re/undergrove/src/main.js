@@ -15,7 +15,7 @@ function measure(){
   L.w=w;L.h=h;L.k=w<820?Math.max(w/58.3,h/46):w/58.3; document.documentElement.style.setProperty('--k',L.k+'px'); for(const id of['open','plants','fibre','water','days','close','five','case']) L[id]=top($('#'+id));
   L.foot=top($('.tq-end')); L.lock=L.plants-h;                                   /* the zoom has landed: from here one scrolled pixel is one pixel of the can */
   L.free=L.plants+(MAC.end-MAC.top)*L.k-h;             /* the can's bottom stands on the lower edge of the window */
-  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.215/L.k6; L.cy=w<820?62+h*.27/L.k6:62;
+  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.215/L.k6; L.cy=w<820?62+h*.27/L.k6:62+Math.max(0,119-(h/2-110*L.k6))/(L.k6*.489);  /* the top lids stay clear of the menu */
   L.shut=L.five-h*.62;
   L.kh=w<820?h*.355/235:Math.min(h*.882/235, w/440);                      /* pixels per millimetre on the paper sets */
 }
@@ -64,7 +64,7 @@ function frame(now,force){
   world.shadows(o,live); const moving=S!==s0||(live&&world.hard)||force; soft=!moving&&(live||world.more); if(moving){ still=0; resetAcc(); } else still++;
   if(!moving&&!soft&&accN()>=32) return false;
   const n=moving?0:accN(); jitter(cam,moving?0:soft?1+n%16:n,soft?0:world.aperture(o,D),D); R.info.reset(); vp(moving);
-  world.render(cam,o,n,moving); present(moving,soft); return moving||soft;
+  const over=world.render(cam,o,n,moving); present(moving,soft,dt,over); return moving||soft;
 }
 async function boot(){
   const mark=n=>{ if(typeof UG_DEBUG!=='undefined') (window.__marks=window.__marks||[]).push(n+' '+performance.now().toFixed(0)); }; mark('boot');
@@ -77,7 +77,7 @@ async function boot(){
   requestAnimationFrame(t=>{ frame(t,true); requestAnimationFrame(()=>{ $('#poster').remove(); if(location.hash) go(location.hash,true); setTimeout(rest,60); }); });
   lenis=new Lenis({autoRaf:false,lerp:.13,smoothWheel:!CALM,anchors:false});
   /* if frames come late while something moves, draw the moving ones smaller; stills are always full size */
-  let tp=0, hot=0; const pace=(t,drew)=>{ const d=t-tp; tp=t; if(!drew||d>200){ hot=0; return; } if(++hot<8) return; if(d>19.5) slow++; else if(d<12.5) fast++; if(slow>14){ Q0.v=Math.max(.5,Q0.v*.84); slow=fast=0; } else if(fast>420&&Q0.v<1){ Q0.v=Math.min(1,Q0.v*1.08); slow=fast=0; } if(slow+fast>700) slow=fast=0; };
+  let tp=0, hot=0; const pace=(t,drew)=>{ const d=t-tp; tp=t; if(!drew||d>200){ hot=0; return; } if(++hot<8) return; if(d>19.5) slow++; else if(d<12.5) fast++; if(slow>14){ Q0.v=Math.max(.6,Q0.v*.86); slow=fast=0; } else if(fast>420&&Q0.v<1){ Q0.v=Math.min(1,Q0.v*1.08); slow=fast=0; } if(slow+fast>700) slow=fast=0; };
   const loop=t=>{ lenis.raf(t); pace(t,frame(t)); const h=world.over?'grab':(world.row.hot>=0&&world.can&&S>L.shut&&S<L.unpin)||world.crate.hot>=0?'pointer':''; if(h!==loop.h){ loop.h=h; document.body.style.cursor=h; } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 let ends=[];

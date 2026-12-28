@@ -1,12 +1,12 @@
 import {THREE,tex,clamp,lerp,ss,ease} from './core.js';
-import {canMaterial} from './canmat.js'; import {lidMaterial} from './plant.js'; import {makeFill} from './fill.js'; import {RAD,H,profile,rimLite} from './can.js';
+import {canMaterial} from './canmat.js'; import {lidMaterial} from './plant.js'; import {makeFill} from './fill.js'; import {RAD,H,profile,rimLite,bodyParts} from './can.js';
 /* five cans in a row, left to right. the middle one is the can you have just been inside */
 export const ORDER=[1,4,0,2,3];
 export const TINT=[[.16,.46,.29],[.46,.62,.13],[.74,.10,.17],[.30,.17,.11],[.17,.28,.80]];
 export class Row{
   constructor(w){ this.w=w; this.c=ORDER.map((f,i)=>({f,i,o:0,h:0,vh:0,r:0,vr:0,g:null})); this.gap=107; this.wet={value:null}; }
   async init(){
-    const w=this.w, b=w.parts, rl=this.rim=rimLite(), env=w.env.studio, S=w.sh; const one=new THREE.DataTexture(new Uint8Array([255]),1,1,THREE.RedFormat); one.needsUpdate=true; const P={an:8,ws:THREE.RepeatWrapping,wt:THREE.ClampToEdgeWrapping}; const G=[.45,.30,.75,.40,.55];
+    const w=this.w, b=bodyParts(48,3), rl=this.rim=rimLite(), env=w.env.studio, S=w.sh; const one=new THREE.DataTexture(new Uint8Array([255]),1,1,THREE.RedFormat); one.needsUpdate=true; const P={an:8,ws:THREE.RepeatWrapping,wt:THREE.ClampToEdgeWrapping}; const G=[.45,.30,.75,.40,.55];
     const [labels,fills]=await Promise.all([Promise.all([2,3,4,5].map(i=>tex(`label${i}.webp`,P))),Promise.all([1,2,3,4,5].map(i=>makeFill(i,env,S,{gloss:G[i-1]})))]); this.g=new THREE.Group(); this.mats=[w.canM]; labels.forEach((l,i)=>{ this.mats[i+1]=canMaterial({label:l,env,sun:S,ink:w.inks[i+1],dew:{uWet:{value:one},uRun:w.dew.uRun0}}); this.mats[i+1].uniforms.dofs.value=(i+1)*37.7; this.mats[i+1].uniforms.fineD.value=0; this.mats[i+1].uniforms.seat.value=1; }); this.mats.wet1=one;
     this.lids=TINT.map(t=>lidMaterial({env,sun:S,nrm:w.lidN,tint:t}));
     for(const q of this.c){ const f=q.f, g=q.g=new THREE.Group(); q.fill=fills[f]; q.fill.visible=false; q.in=new THREE.Group(); q.in.add(q.fill); if(f===0){ g.add(q.in); q.front=w.front; q.back=w.back; q.casters=[]; this.g.add(g); continue; }
