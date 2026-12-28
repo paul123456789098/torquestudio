@@ -241,7 +241,7 @@ export class Homes extends Sec {
     for (const s of this.st) { s.a = (s.k < .5 ? -1 : 1) * (70 + 250 * rnd()); s.dl = clamp((s.X - cx + hw + ov) / 2 / (hw + ov)); }
     this.rv = $$('#homes .rev'); this.i = 0; const go = d => { this.rv[this.i].classList.remove('on'); this.i = (this.i + d + 4) % 4; this.rv[this.i].classList.add('on'); this.puff(d); }; this.c.$('#rN').addEventListener('click', () => go(1)); this.c.$('#rP').addEventListener('click', () => go(-1));
   }
-  puff(d) { for (const s of this.st) { s.vx += d * .34 * (1 - .6 * s.dl); s.vo += (s.k - .5) * 260; } this.live = 1; }
+  puff(d) { for (const s of this.st) { s.vx += d * .46 * (1 - .6 * s.dl); s.vo += (s.k - .5) * 260; } this.live = 1; }
   pick() { return null; } hover() { }
   breeze(px, py, vx, vy) { const sp = Math.hypot(vx, vy); if (sp < 30) return; const c = this.c; for (const s of this.st) { const k = c.D / (c.D - s.z * c.s), sx = c.W / 2 + s.x * c.s * k; if (Math.abs(sx - px) > 110) continue; const f = 1 - Math.abs(sx - px) / 110; s.vx += clamp(vx, -1500, 1500) * .00030 * f; s.vz += clamp(vy, -1500, 1500) * .00012 * f; this.live = 1; } for (const h of this.ho) { const s = this.st[h.s], k = c.D / (c.D - s.z * c.s), sx = c.W / 2 + s.x * c.s * k, Y = -this.top - (h.y + s.o) * c.s, sy = c.H / 2 - (Y + c.v + c.H / 2) * k; if (Math.abs(sx - px) < 90 && Math.abs(sy - py) < 90) h.vy += clamp(vx, -1500, 1500) * .010 * (1 - Math.hypot(sx - px, sy - py) / 128); } }
   gust(v) { if (Math.abs(v) < 40) return; const k = clamp(v / this.c.s, -2200, 2200), t = performance.now() * .001; this.live = 1; for (const s of this.st) { s.vx += k * .0000062 * Math.sin(s.x * .011 + t * 1.6); s.vz += k * .000005 * Math.cos(s.x * .017 + t); } }
