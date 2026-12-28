@@ -2,7 +2,7 @@
 export const R0=10;
 export class World{
  constructor(sec,cap=1400){this.sec=sec;this.cap=cap;this.n=0;const F=()=>new Float32Array(cap);this.x=F();this.y=F();this.vx=F();this.vy=F();this.px=F();this.py=F();this.ux=F();this.uy=F();this.z=F().fill(R0);this.sl=F();this.k=new Uint8Array(cap);this.tag=new Int16Array(cap);
-  this.big=[];this.g=1500;this.gx=0;this.damp=.18;this.e=.42;this.eb=.28;this.fr=.12;this.mag=null;this.fields=[];this.cell=21;this.cons=[];this.acc=0;this.time=0;this.rate=1;this.solidMin=6;this.floor=null;this.ceil=null;this.wallL=-1e9;this.wallR=1e9;this.onHit=null;this.awakeAbove=-1e9;this.vib=0;}
+  this.big=[];this.g=1500;this.gx=0;this.damp=.18;this.e=.42;this.eb=.28;this.fr=.12;this.mag=null;this.fields=[];this.cell=21;this.cons=[];this.acc=0;this.time=0;this.rate=1;this.solidMin=6;this.floor=null;this.ceil=null;this.fin=null;this.wallL=-1e9;this.wallR=1e9;this.onHit=null;this.awakeAbove=-1e9;this.vib=0;}
  add(x,y,vx=0,vy=0,tag=0){if(this.n>=this.cap)return -1;const i=this.n++;this.x[i]=x;this.y[i]=y;this.vx[i]=vx;this.vy[i]=vy;this.z[i]=R0;this.sl[i]=0;this.k[i]=0;this.tag[i]=tag;return i;}
  del(i){const j=--this.n;if(i!==j){for(const a of [this.x,this.y,this.vx,this.vy,this.px,this.py,this.ux,this.uy,this.z,this.sl,this.k,this.tag])a[i]=a[j];}}
  wake(){this.sl.fill(0,0,this.n);}
@@ -28,6 +28,7 @@ export class World{
    for(const b of this.big){const dm2=2*Math.sqrt(R0*b.r);const dq=dm2*dm2;for(let i=0;i<n;i++){const dx=x[i]-b.x,dy=y[i]-b.y;const d2=dx*dx+dy*dy;if(d2>=dq||d2<1e-6)continue;const d=Math.sqrt(d2),nxx=dx/d,nyy=dy/d,pen=dm2-d;if(first){const rv=(ux[i]-b.ux)*nxx+(uy[i]-b.uy)*nyy;if(rv<0){const jj=-(1+.35)*rv;ux[i]+=nxx*jj;uy[i]+=nyy*jj;}if(rv<-20||b.drag)sl[i]=0;}
      const wb=(b.fixed||b.drag)?0:.035;x[i]+=nxx*pen*(1-wb);y[i]+=nyy*pen*(1-wb);b.x-=nxx*pen*wb;b.y-=nyy*pen*wb;}}
    for(let a=0;a<this.big.length;a++)for(let c=a+1;c<this.big.length;c++){const p=this.big[a],q=this.big[c];const dm3=2*Math.sqrt(p.r*q.r);const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>=dm3||d<1e-4)continue;const pen=dm3-d,nxx=dx/d,nyy=dy/d;const wp=(p.fixed||p.drag)?0:1/(p.r*p.r),wq=(q.fixed||q.drag)?0:1/(q.r*q.r),w=wp+wq||1;p.x-=nxx*pen*wp/w;p.y-=nyy*pen*wp/w;q.x+=nxx*pen*wq/w;q.y+=nyy*pen*wq/w;if(first){const rv=(q.ux-p.ux)*nxx+(q.uy-p.uy)*nyy;if(rv<0){p._bx=(p._bx||0)+nxx*rv*.55*wp/w*2;p._by=(p._by||0)+nyy*rv*.55*wp/w*2;q._bx=(q._bx||0)-nxx*rv*.55*wq/w*2;q._by=(q._by||0)-nyy*rv*.55*wq/w*2;}}}
+   if(this.fin){const F=this.fin,rr=F.r+R0;for(let i=0;i<n;i++){const dx=x[i]-F.x,dy=y[i]-F.y,d2=dx*dx+dy*dy;if(d2>=rr*rr||d2<1e-6)continue;const d=Math.sqrt(d2),m=Math.min((rr-d)*.5,7);x[i]+=dx/d*m;y[i]+=dy/d*m;sl[i]=0;}}
    for(let i=0;i<n;i++){if(sl[i]>.45)continue;this.wall(i,first);}
    for(const b of this.big)if(!b.fixed)this.wallBig(b,first);
    for(const c of this.cons)c(this,dt,it);}
@@ -40,7 +41,7 @@ export class World{
    // roll on the plate
    const s=Math.hypot(b.vx,b.vy);if(!b.noRoll){if(s>3)rotQ(b.q,-b.vy/s*-1,b.vx/s,0,s*dt/b.r);}}
  }
- wall(i,first){const {x,y}=this;if(x[i]<this.wallL+R0)x[i]=this.wallL+R0;else if(x[i]>this.wallR-R0)x[i]=this.wallR-R0;if(this.floor){const f=this.floor(x[i],i);if(y[i]>f-R0){if(first&&this.uy[i]>0)this.hit(i,0,-1,-this.uy[i]);y[i]=f-R0;}}
+ wall(i,first){const {x,y}=this;if(x[i]<this.wallL+R0)x[i]=this.wallL+R0;else if(x[i]>this.wallR-R0)x[i]=this.wallR-R0;if(this.ceil!==null&&y[i]<this.ceil+R0)y[i]=this.ceil+R0;if(this.floor){const f=this.floor(x[i],i);if(y[i]>f-R0){if(first&&this.uy[i]>0)this.hit(i,0,-1,-this.uy[i]);y[i]=f-R0;}}
   const d=this.samp(x[i],y[i]);if(d<R0){const h=this.hAt();if(h<this.solidMin)return;const re=h>=R0?R0:Math.sqrt(Math.max(1,R0*R0-(R0-h)*(R0-h)));if(d>=re)return;let gx=this._gx,gy=this._gy;const l=Math.sqrt(gx*gx+gy*gy);if(l<.05){y[i]-=1;return;}gx/=l;gy/=l;const pen=Math.min(re-d,6);x[i]+=gx*pen;y[i]+=gy*pen;if(first){const rv=this.ux[i]*gx+this.uy[i]*gy;if(rv<0)this.hit(i,gx,gy,rv);}}}
  hit(i,nx,ny,rv){const w=this.wn||(this.wn=new Float32Array(this.cap*3));if(rv<w[i*3+2]){w[i*3]=nx;w[i*3+1]=ny;w[i*3+2]=rv;}}
  wallBig(b,first){const lim=b.r;if(b.x<this.wallL+lim){b.x=this.wallL+lim;if(first&&b.ux<0)b.wn=[1,0,b.ux];}else if(b.x>this.wallR-lim){b.x=this.wallR-lim;if(first&&b.ux>0)b.wn=[-1,0,-b.ux];}
