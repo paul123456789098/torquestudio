@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Causa Prima: end the chase. Agent-to-agent network for finance teams</title>
+<meta name="description" content="Causa Prima is the agent-to-agent network for finance teams.">
+<meta name="theme-color" content="#7fb1d6">
+<link rel="icon" href="%%ICON%%">
+<style>%%CSS%%</style>
+</head>
+<body>
+<a class="skip" href="#platform">Skip to content</a>
+<canvas id="film" aria-hidden="true"></canvas>
+<main id="main">
+<section id="top">
+<header class="nav"><nav aria-label="Main"><a href="https://causaprima.com/about">About</a><a href="https://causaprima.com/product">Product</a></nav><a class="nav__logo" href="#top" aria-label="Causa Prima">%%LOGO%%</a><nav class="r" aria-label="More"><a href="https://causaprima.com/news">News</a><a href="https://causaprima.com/careers">Careers</a></nav></header>
+<h1 class="sr">Stop managing your invoices, start controlling your cash.</h1>
+<div class="hero"><p>The Agent-to-Agent Platform<br>for Enterprise Finance.</p><div class="row"><a class="btn" href="https://causaprima.com/demo">Book a demo</a><a class="btn btn--g" href="#film-video">Watch video</a></div></div>
+<a class="news" href="https://causaprima.com/news">We raised $30 million funding <span aria-hidden="true">↗</span></a>
+</section>
+<section aria-label="Why">
+<div class="sr"><p>It’s 4:45 PM on a Friday. One company is chasing an approval. The other is chasing the payment. AI won’t make this simpler. It will multiply it. Tools for one side won’t end the chase. So we built agents for both.</p></div>
+<div id="mani" aria-hidden="true"></div>
+</section>
+<section><h2 class="sr">Backed by the world’s best</h2><ul class="sr"><li>Creandum</li><li>Base10 Partners</li><li>QED Investors</li><li>Borusan Ventures</li><li>K Fund</li></ul></section>
+<section>
+<h2 class="sr">One platform for your entire financial operations.</h2>
+<div class="ui p" id="ui" data-state="ask">
+<div class="ui__l">
+<p class="ui__from"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 0a12 12 0 1 1 0 24 12 12 0 0 1 0-24Zm0 5.4L5.4 12l6.6 6.6 6.6-6.6L12 5.4Z"/></svg><span>Message from Acme’s agent</span></p>
+<div class="ui__say"><p data-on="ask">Acme’s agent agreed 2% off if we pay today. That saves you 970 €.</p><p data-on="paid">Done. Acme’s agent confirmed the 2% and the payment is on its way. You saved 970 €.</p><p class="ui__next" data-on="ask">Approve and I’ll pay Acme 47.530 € today.</p><p class="ui__next" data-on="paid">Next, I’m agreeing a payment date with Brightline’s agent. I’ll let you know when it’s settled.</p></div>
+<div class="inv">
+<div class="inv__h"><b>Acme Corp.</b><span>INV-001</span><span>PO #A2A-01</span><em data-on="paid">Paid</em></div>
+<dl class="inv__r" id="lines"><div><dt>Freight: Madrid to Munich</dt><dd>31.040 €</dd></div><div><dt>Warehousing</dt><dd>9.700 €</dd></div><div><dt>Handling</dt><dd>7.760 €</dd></div></dl>
+<p class="inv__why" id="why" hidden>2% for paying 23 days early is worth about 32% a year. The lines match PO #A2A-01, it is within your 50.000 € limit and cash stays above your buffer.</p>
+<div class="inv__t"><span>2% off for paying on day 7</span><s>48.500 €</s><b>47.530 €</b></div>
+</div>
+<div class="ui__do"><button class="btn" id="approve" data-on="ask">Approve</button><button class="btn btn--g" id="undo" data-on="paid">Undo</button><button class="btn btn--g" id="explain" aria-expanded="false" aria-controls="why">Explain</button></div>
+</div>
+<div class="ui__r">
+<div class="cap30"><p>Discounts captured · 30 days</p><strong id="cap30">21.400 €</strong><p class="cap30__d" data-on="ask">+8.400 € vs prior 30 days · avg 2,3%</p><p class="cap30__d" data-on="paid">+970 € today · +9.370 € vs prior 30 days</p><div class="bars" id="bars" aria-hidden="true"></div><p class="bars__x"><span>21 Sep</span><span>Today</span></p></div>
+<p class="ui__h">Doing for you</p>
+<ul class="todo"><li><b>Acme Corp.</b><span>INV-001<em data-on="paid" class="add"> · Paid early</em></span><i>47.530 €</i><em data-on="ask">In talks</em><em data-on="paid" class="ok">Paid</em></li><li><b>Apex Office Co.</b><span>INV-8822 · Due today</span><i>4.200 €</i><em class="ok">Paid</em></li><li><b>Brightline Retail</b><span>Asking their agent for a date</span><i>42.800 €</i><em>In talks</em></li></ul>
+<p class="ui__h">Escalated to CFO</p>
+<ul class="todo"><li><b>TechFlow Systems</b><span>INV-8823 · Due 6 Nov</span><i>87.500 €</i><em class="no">Above your limit</em></li></ul>
+</div>
+</div>
+</section>
+<section>
+<div class="cap p" id="autoCap"><h3 class="sr">We automate</h3><p><b>The busywork, handled.</b> Invoices matched, disputes cleared, approvals done, on both sides.</p>
+<dl class="nums"><div><dt>Handled today</dt><dd id="handled">1.284</dd></div><div><dt>Exceptions resolved</dt><dd id="exc">36</dd></div><div><dt>Needs you</dt><dd>0</dd></div></dl></div>
+<p class="mis p" id="mis" data-state="0"><span><b>Mismatch</b> · resolving with their agent</span><span>Resolved</span></p>
+</section>
+<section>
+<div class="cap p" id="negCap"><h3 class="sr">We negotiate</h3><p><b>Cash on your terms.</b> Agents settle invoice terms directly with the other company, capturing millions in early payment discounts.</p>
+<dl class="deal"><div class="deal__a"><dt id="dealT">Early-payment discount</dt><dd id="dealP">0,0%</dd></div><div><dt>Total</dt><dd id="dealE">48.500 €</dd></div><div><dt>You save</dt><dd id="dealS">0 €</dd></div><div><dt>Pay by</dt><dd id="dealD">12 Nov</dd></div></dl></div>
+<p class="horn p" id="hornL">Your target 3%</p><p class="horn p" id="hornR">Acme offers 0%</p>
+<p class="say p" id="talkA"><span><b>Your agent</b>Day 7, for 2% off?</span></p><p class="say say--ok p" id="talkB"><span><b>Acme Corp.’s agent</b>Agreed. 2% off, paid on day 7.</span></p>
+</section>
+<section>
+<div class="cap cap--p p" id="foreCap"><h3 class="sr">We forecast</h3><p><b>Real-time visibility 24/7.</b> See cash before it moves. Know what suppliers will invoice and when customers will pay.</p>
+<dl class="nums"><div><dt>Expected in</dt><dd id="fIn">139.600 €</dd></div><div><dt>Due out</dt><dd id="fOut">91.460 €</dd></div><div><dt>Range</dt><dd id="fR">±38.000 €</dd></div></dl></div>
+<div class="cap cap--p p" id="steerCap"><h3 class="sr">You steer</h3><p><b>Your working capital, your call.</b> Capture the discount when there’s room, hold it when the business needs it more.</p>
+<div class="row"><button class="btn btn--s" data-day="17">Pay early</button><button class="btn btn--s btn--g" data-day="59">Hold to 6 Nov</button></div></div>
+</section>
+</main>
+<script>%%JS%%</script>
+</body></html>
