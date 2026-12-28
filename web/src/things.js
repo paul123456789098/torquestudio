@@ -19,7 +19,7 @@ void main(){ vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 alb;
   if(vF>.5){ vec2 g=vec2(mod(vI.x,uGrid.x),floor(vI.x/uGrid.x)); vec2 u=(g+vec2(vU.x,1.-vU.y))/uGrid; vec3 t=texture(tFace,u).rgb; alb=pow(t,vec3(2.2)); }
   else if(vF<-.5){ vec2 g=vec2(mod(vJ,uGridB.x),floor(vJ/uGridB.x)); alb=pow(texture(tBack2,(g+vec2(1.-vU.x,1.-vU.y))/uGridB).rgb,vec3(2.2)); } else alb=vec3(.70,.68,.64);
   // linen finish: tiny air pockets pressed into the stock
-  vec2 q=vU*uHalfG*2.; vec2 e=vec2(cos(q.x*7400.)*sin(q.y*7400.),sin(q.x*7400.)*cos(q.y*7400.)); float far=smoothstep(.9,.25,length(uCam-vP)); vec3 Tn=normalize(cross(vec3(0.,1.,0.01),N)),B=cross(N,Tn); vec3 Nn=abs(vF)>.5?normalize(N+(Tn*e.x+B*e.y)*.018*far):N;
+  vec2 q=vU*uHalfG*2.; vec2 e=vec2(cos(q.x*7400.)*sin(q.y*7400.),sin(q.x*7400.)*cos(q.y*7400.)); float far=smoothstep(1.9,.7,max(fwidth(q.x),fwidth(q.y))*7400.); vec3 Tn=normalize(cross(vec3(0.,1.,0.01),N)),B=cross(N,Tn); vec3 Nn=abs(vF)>.5?normalize(N+(Tn*e.x+B*e.y)*.018*far):N;
   float self=vI.y>=0.?vI.y:-9.; vec3 E=lit(vP,N,self)+ambient(N)*1.2; E*=nearDark(vP.xy,vP.z,self); if(uStep>0.){float k=vF>0.?vU.x:1.-vU.x;E*=mix(1.,1.-.62*smoothstep(uStep*.45,uStep,k)*(1.-smoothstep(uStep,uStep*1.02,k)),vI.z);}   // the next card in the fan keeps light from the edge it covers
   // stacked neighbours keep light from the covered edge
   vec3 c=alb*E*1.02; vec3 R=reflect(-V,Nn); float F=fresnel(.045,dot(Nn,V))*uGloss; c=c*(1.-F)+F*(studio(vP,R,.14)+max(lamps(vP,R,.055),ggx(vP,Nn,V,.24)*.9)*(R.z>0.?1.:0.)); c+=alb*vI.w; OUTPUT(c,alb,E); }`;

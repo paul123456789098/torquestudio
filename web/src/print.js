@@ -4,13 +4,13 @@ export function runs(el) {
   const R = el.getBoundingClientRect(), out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
   for (let n; (n = w.nextNode());) {
     const p = n.parentElement, ink = p.closest('.ink'); if (!ink || !n.data.trim() || p.closest('[data-noprint]')) continue; const cs = getComputedStyle(p), f = { font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, ls: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, cream: ink.classList.contains('cream') }; let cur = null;
-    for (const m of n.data.matchAll(/[^\s\u00a0]+/g)) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const q = rg.getClientRects()[0]; if (!q) continue; if (cur && Math.abs(cur.top - q.top) < 2) { cur.s += ' ' + m[0]; cur.r = q.right - R.left; } else { cur = { ...f, s: m[0], x: q.left - R.left, top: q.top, y: q.top - R.top, r: q.right - R.left, h: q.height }; out.push(cur); } }
+    for (const m of n.data.matchAll(/[^\s\u00a0-]*-|[^\s\u00a0-]+/g)) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const q = rg.getClientRects()[0]; if (!q) continue; if (cur && Math.abs(cur.top - q.top) < 2) { cur.s += (/[\s\u00a0]/.test(n.data[m.index - 1] || '') ? ' ' : '') + m[0]; cur.r = q.right - R.left; } else { cur = { ...f, s: m[0], x: q.left - R.left, top: q.top, y: q.top - R.top, r: q.right - R.left, h: q.height }; out.push(cur); } }
   }
   for (const s of el.querySelectorAll('svg.ink')) { const q = s.getBoundingClientRect(), b = s.viewBox.baseVal; for (const p of s.querySelectorAll('path')) out.push({ path: p.getAttribute('d'), m: [q.width / b.width, 0, 0, q.height / b.height, q.left - R.left - b.x * q.width / b.width, q.top - R.top - b.y * q.height / b.height], lw: p.getAttribute('stroke') ? +p.getAttribute('stroke-width') * q.width / b.width : 0, fill: p.getAttribute('fill') !== 'none', x: q.left - R.left, y: q.top - R.top, r: q.right - R.left, h: q.height, cream: s.classList.contains('cream') }); }
   return out;
 }
-export function drawRun(c, o) {
-  c.fillStyle = c.strokeStyle = '#fff';
+export function drawRun(c, o, col = '#fff') {
+  c.fillStyle = c.strokeStyle = col;
   if (o.path) { const p = new Path2D(); p.addPath(new Path2D(o.path), new DOMMatrix(o.m)); if (o.fill) c.fill(p); if (o.lw) { c.lineWidth = o.lw; c.lineJoin = 'round'; c.stroke(p); } return; }
   c.font = o.font; c.letterSpacing = o.ls; c.fontKerning = 'normal'; c.textBaseline = 'alphabetic'; const m = c.measureText(o.s), a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent; c.fillText(o.s, o.x, o.y + (o.h - a - d) / 2 + a);
 }
