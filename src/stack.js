@@ -18,7 +18,7 @@ export class Table{constructor(G,n,has,prof=LEVELS,lay=null,ex=null,gm=.10,dm=.2
   fill(f){const o=this.o,n=this.n,d=this.d;let top=-1e9;for(let i=0;i<n;i++){o[1]=o[2]=o[4]=o[5]=o[6]=0;o[3]=1;f(i,o);const j=this.jit[i],k=i*4,k1=(n+i)*4;d[k]=o[0];d[k+1]=j[0]+o[1];d[k+2]=j[1]+o[2];d[k+3]=this.has[i]?o[3]:0;d[k1]=j[2]+o[4];d[k1+3]=o[5];d[(3*n+i)*4]=o[6];top=Math.max(top,o[0]+this.prof[i].t)}
     for(let i=0;i<n;i++){const k=i*4;let op=0;if(d[k+3]>.5){if(i===n-1||d[k+7]<.5||this.ex&&this.ex[i])op=1;else{const g=d[k+4]-d[k]-this.prof[i].t,m=Math.abs(d[k+5]-d[k+1])+Math.abs(d[k+6]-d[k+2])+Math.abs(d[(n+i+1)*4]-d[(n+i)*4])*3;if(g>this.gm||m>this.dm)op=1}}d[(3*n+i)*4+1]=op}const y0=d[0],N=this.inv.length;this.yr=[y0,top];let l=0;for(let i=0;i<N;i++){const y=y0+(i+.5)/N*(top-y0);while(l<n-1&&d[(l+1)*4]<=y)l++;this.inv[i]=l}this.G.up(this.t,d);this.G.up(this.ti,this.inv);return this}
   /** open sheets whose light is drawn now: a sheet that has just opened never waits for its turn */
-  turn(parts,ph){const n=this.n,d=this.d,w=this.was||(this.was=new Uint8Array(n));let q=0;for(let i=0;i<n;i++){const o=d[(3*n+i)*4+1]>.5&&(!this.vis||i>=this.vis[0]&&i<=this.vis[1])?1:0;if(o&&(!w[i]||parts<2||i%parts===ph))this.list[q++]=i;w[i]=o}this.nl=q;if(q)this.G.up(this.tl,this.list);return q}
+  turn(parts,ph){const n=this.n,d=this.d,w=this.was||(this.was=new Uint8Array(n));let q=0;const a=this.vis?this.vis[0]:0,b=this.vis?this.vis[1]:n-1;for(let i=0;i<n;i++){const o=d[(3*n+i)*4+1]>.5?1:0;if(!o)w[i]=0;else if(i>=a&&i<=b){if(!w[i]||parts<2||i%parts===ph)this.list[q++]=i;w[i]=1}}this.nl=q;if(q)this.G.up(this.tl,this.list);return q}
   y(i){return this.d[i*4]}
   u(){return{uTab:this.t,uInv:this.ti,uYr:this.yr,uNL:this.n}}}
 let P=null;
@@ -35,7 +35,7 @@ export class Body{
   light(L,X,parts=1){if(this.fresh!==1){parts=1;this.fresh=1;this.lit=null}this.ph=((this.ph||0)+1)%parts;const g=this.G,gl=g.gl,o=this.lm,r0=this.cl?Math.floor(this.cl[4]/PW):0,r1=this.cl?Math.max(r0+1,Math.ceil(this.cl[5]/PW)):o.h,q=this.lit;gl.bindFramebuffer(gl.FRAMEBUFFER,o.fb);gl.viewport(0,0,o.w,o.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.SCISSOR_TEST);
     // rows that have just come into view are lit at once, the rest in turns
     const go=(a,b,n)=>{if(b<=a)return;gl.scissor(0,a,PW,b-a);g.use(P.light,{...L,...X.B,...this.T.u(),uSdf:this.sdf,uSR:this.sr,uToL:X.toL,uPos:X.pos,uPts:this.pts,uPA:[.80,.72,.60],uPh:[n,n>1?this.ph:0],uQ:1});g.full()};
-    if(parts<2||!q||q[1]<=r0||q[0]>=r1)go(r0,r1,1);else{go(r0,q[0],1);go(q[1],r1,1);go(Math.max(r0,q[0]),Math.min(r1,q[1]),parts)}this.lit=[r0,r1];gl.disable(gl.SCISSOR_TEST);
+    if(parts<2||!q||q[1]<=r0||q[0]>=r1)go(r0,r1,1);else{go(r0,q[0],1);go(q[1],r1,1);go(Math.max(r0,q[0]),Math.min(r1,q[1]),parts)}this.lit=q&&q[0]<=r1&&q[1]>=r0?[Math.min(q[0],r0),Math.max(q[1],r1)]:[r0,r1];gl.disable(gl.SCISSOR_TEST);
     if(this.T.turn(parts,this.ph)){g.bind(this.at);g.use(P.atlas,{...L,...X.B,...this.T.u(),uSdf:this.sdf,uSR:this.sr,uToL:X.toL,uPos:X.pos,uList:this.T.tl,uRows:this.rows,uQ:1});gl.bindVertexArray(g.tri);gl.drawArraysInstanced(gl.TRIANGLES,0,6,this.T.nl);gl.bindVertexArray(null)}}
   draw(L,X,U){if(!this.sh.ink&&U.uInkK)U={...U,uInkK:0};const g=this.G,gl=g.gl;gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);const B={...this.T.u(),uPV:X.PV,uM:X.M,uEye:X.eyeL,...U};
     g.use(P.side,{...B,uL0:this.lm.ts[0],uL1:this.lm.ts[1]});const c=this.cl||[0,this.ns,0,this.nc];g.draw(this.mesh,0,c[0],c[1]-c[0]);
