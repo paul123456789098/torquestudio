@@ -64,7 +64,7 @@ function merge(rs){ rs=rs.filter(r=>r&&r[2]>1&&r[3]>1&&r[0]<V.w&&r[1]<V.h&&r[0]+
 /* things first (they also fill the shadow map), then the paper under them, then things on top */
 export function render(rects,{clip=null}={}){
   if(V.quiet)return;
-  objs.updateMatrixWorld(true); flat.updateMatrixWorld(true); const W=Math.round(V.w*V.dpr),H=Math.round(V.h*V.dpr); const rs=merge(rects); const ar=rs.reduce((a,r)=>a+(r[2]-r[0])*(r[3]-r[1]),0)/(V.w*V.h); const p=(V.dpr>1.5&&ar>.72?V.dpr*.8:V.dpr)*V.q; if(!rs.length)rs.push([0,0,4,4]);
+  objs.updateMatrixWorld(true); flat.updateMatrixWorld(true); const W=Math.round(V.w*V.dpr),H=Math.round(V.h*V.dpr); const rs=merge(rects); const ar=rs.reduce((a,r)=>a+(r[2]-r[0])*(r[3]-r[1]),0)/(V.w*V.h); const p=(V.dpr>1.5&&ar>.72?V.dpr*.8:V.dpr)*(V.still?1:V.q); if(!rs.length)rs.push([0,0,4,4]);
   // pack the rectangles one above another in a single buffer
   let bw=0,bh=0; const pk=rs.map(r=>{ const x=Math.floor(r[0]),y=Math.floor(r[1]),w=Math.ceil(r[2])-x,h=Math.ceil(r[3])-y; const q={x,y,w,h,W:Math.round(w*p),H:Math.round(h*p),o:bh}; bw=Math.max(bw,q.W); bh+=q.H; return q; });
   if(rt.width<bw||rt.height<bh)rt.setSize(Math.max(rt.width,bw),Math.max(rt.height,bh)); R.shadowMap.needsUpdate=true;
