@@ -31,6 +31,17 @@ vec3 lamps(vec3 P,vec3 d,float w){
   for(int i=0;i<2;i++){float dn=dot(d,uSN[i]);if(dn<-.02){float t=dot(uSP[i]-P,uSN[i])/dn;if(t>0.){vec3 q=P+d*t-uSP[i];vec2 h=abs(vec2(dot(q,uSU[i]),dot(q,uSV[i])))-uSH[i];float e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,h.x)*smoothstep(e,-e,h.y);m*=min(1.,uSH[i].x/(e*.75));s+=uSC[i]*m;}}}
   return s*uPow;
 }
+// the long tail of a rough highlight: what makes metal glow next to a lamp and not only where it mirrors it
+vec3 ggx(vec3 P,vec3 N,vec3 V,float rough){
+  vec3 R=reflect(-V,N),s=vec3(0.); float a=max(rough*rough,.002),a2=a*a,nv=max(dot(N,V),.05);
+  for(int i=0;i<5;i++){ vec3 lp,ln,L; float A; vec3 q;
+    if(i<3){lp=uLP[i];ln=uLN[i];float r=uLR[i];A=3.3137*r*r;L=vec3(1.,.965,.92)*uLS[i]*.86;vec3 d=lp-P;vec3 c=dot(d,R)*R-d;q=d+c*min(1.,r/max(length(c),1e-4));}
+    else{int k=i-3;lp=uSP[k];ln=uSN[k];A=4.*uSH[k].x*uSH[k].y;L=uSC[k];vec3 d=lp-P;float dn=dot(R,ln);float t=dn<-.02?dot(d,ln)/dn:length(d);vec3 h=R*max(t,0.)-d;q=d+uSU[k]*clamp(dot(h,uSU[k]),-uSH[k].x,uSH[k].x)+uSV[k]*clamp(dot(h,uSV[k]),-uSH[k].y,uSH[k].y);}
+    // two looks at the lamp: its nearest edge and its middle
+    vec3 m=lp-P; for(int j=0;j<2;j++){ vec3 u=j==0?q:m; float d2=dot(u,u);vec3 l=u*inversesqrt(d2);float nl=dot(N,l),cl=-dot(l,ln);if(nl<=0.||cl<=0.)continue;
+    vec3 H=normalize(V+l);float nh=sat(dot(N,H)),D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)),vis=.5/(nl*(nv*(1.-a)+a)+nv*(nl*(1.-a)+a));s+=L*min(1.,A*cl/d2*D*vis*nl)*(j==0?.22:.78);} }
+  return s*uPow;
+}
 // diffuse light of the softboxes for things that move (value is radiance of a white surface)
 vec3 lampDiffuse(vec3 P,vec3 N,float wrap){
   vec3 s=vec3(0.);
@@ -101,12 +112,14 @@ vec3 AgX(vec3 c){
   vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
   c=OUT*c; c=pow(max(vec3(0.),c),vec3(2.2)); c=R2S*c; return clamp(c,0.,1.);
 }
+// a little more bite than the plain curve: whites come up, shadows settle
+vec3 grade(vec3 s){vec3 x=s/.90;vec3 y=mix(x,.86+.14*tanh((x-.86)/.14),step(.86,x));return pow(y,vec3(1.16));}
 vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(max(c,1e-6),vec3(1./2.4))-.055,step(.0031308,c));}
 #ifndef MODE
 #define MODE 0
 #endif
 #if MODE==0
-#define OUTPUT(c,a,e) fragColor=vec4(toS(AgX(c))+(hash12(gl_FragCoord.xy)-.5)/255.,1.)
+#define OUTPUT(c,a,e) fragColor=vec4(grade(toS(AgX(c)))+(hash12(gl_FragCoord.xy)-.5)/255.,1.)
 #elif MODE==1
 #define OUTPUT(c,a,e) fragColor=vec4(pow(sat3(a),vec3(1./2.2)),1.)
 #elif MODE==2
@@ -137,8 +150,16 @@ float ballShade(vec3 P,vec3 N){ if(uBall.w<=0.)return 1.; vec3 q=uBall.xyz-P;flo
   for(int i=0;i<2;i++){vec3 l=uLP[i]-P;float ld=length(l);l/=ld;float a=uLR[i]/ld;float c=acos(clamp(dot(l,b),-1.,1.));float v=smoothstep(abs(ang-a)*.9,ang+a,c);v=mix(1.-min(1.,ang*ang/(a*a)),1.,v);s+=v*(i==0?.40:.36);}
   float ao=1.-sat(dot(N,b)*.8+.2)*min(1.,uBall.w*uBall.w/(d*d))*.95; return s+.24*ao; }
 `;
+const METAL = /* glsl */`
+vec3 metal(vec3 P,vec3 N,vec3 V,float rg,float open){ vec3 R=reflect(-V,N); float foot=.0012; vec4 h=vec4(0.);
+#ifdef TRACE
+  h=traceWheel(P,R,rg,foot);
+#endif
+  vec3 c; if(h.a>.985)c=h.rgb; else { if(R.z<-.002&&P.z>-.01){float t=-P.z/R.z;vec2 g=P.xy+R.xy*t;vec2 uv=(g-uGround.xy)*uGround.zw;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.)c=pow(textureLod(tGround,uv,clamp(log2(max((1.35*rg*rg+foot)*t*1400.,1.)),0.,6.)).rgb,vec3(2.2))*4.;else c=studio(P,R,rg);}else c=studio(P,R,rg); c=mix(c,h.rgb,h.a);}
+  vec3 m=rg<.2?lamps(P,R,1.35*rg*rg+foot)*(1.-h.a):vec3(0.); return c+max(m,ggx(P,N,V,rg)*open); }
+`;
 // ---------------------------------------------------------------- parts of the wheel
-const WOOD = /* glsl */`
+const WOOD = METAL + /* glsl */`
 void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP); float NV=dot(N,V); vec2 p=vL.xy*1000.; float r=length(p),z=vL.z*1000.; float th=atan(p.y,p.x);
 #if PART==0            // cone: grain runs to the centre, book-matched
@@ -157,9 +178,10 @@ void main(){
   // lacquer
   float o1=vnoise(vP.xy*46.+vP.z*31.)-.5,o2=vnoise(vP.yx*46.+9.7-vP.z*27.)-.5; vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T); vec3 Nc=normalize(N+(T*o1+B*o2)*.0060);
   vec3 R=reflect(-V,Nc); float F=fresnel(.0426,dot(Nc,V)); vec3 L=world(vP+N*.0002,R,.018);
-  if(br>0.){vec3 g=vec3(.87,.60,.25);c=mix(c,g*(world(vP+N*.0002,R,.16)*.9+E*.10),br);alb=mix(alb,g*.45,br);}
+  if(br>0.){vec3 g=vec3(.87,.60,.25);c=mix(c,g*(metal(vP+N*.0002,N,V,.17,1.)+E*.06),br);alb=mix(alb,g*.45,br);}
   // grease and fine dust only read inside the highlight
   float sm=fbm(vP.xy*23.+3.1); L*=1.-.10*smoothstep(.45,.75,sm);
+  c+=.024*(studio(vP,R,.42)+ggx(vP,N,V,.42))*(1.-br);
   c=c*(1.-F)+L*F; OUTPUT(c,alb,E);
 }`;
 const LACQ = /* glsl */`
@@ -171,9 +193,9 @@ void main(){
 #if PART==3   // the ball polishes a dull band into the track
   float tr=smoothstep(.30,.36,vS)*smoothstep(.56,.48,vS); if(tr>.01)L=mix(L,world(vP+N*.0002,R,.19)*(.92+.16*sw),tr*.55);
 #endif
-  vec3 c=vec3(.0048,.0042,.0054)*(1.4*uPow)*sh*(1.-F)+L*F; OUTPUT(c,vec3(.0048,.0042,.0054),vec3(1.4));
+  vec3 c=vec3(.0048,.0042,.0054)*(1.4*uPow)*sh*(1.-F)+L*F+(.040+.25*pow(1.-sat(dot(N,V)),5.))*(studio(vP,R,.36)+ggx(vP,N,V,.35)); OUTPUT(c,vec3(.0048,.0042,.0054),vec3(1.4));
 }`;
-const BRASS = /* glsl */`
+const BRASS = METAL + /* glsl */`
 uniform float uRough,uBrush;
 void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP); vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T); vec2 lp=vL.xy;
@@ -182,18 +204,22 @@ void main(){
   float sh=ballShade(vP,N);
 #ifdef BRUSH       // turned metal: the highlight is drawn out across the circles
   float br=vnoise(vec2(length(lp)*5200.,3.))-.5; float b2=vnoise(vec2(length(lp)*1700.,9.))-.5; vec3 s=vec3(0.); float ws=0.;
-  for(int i=0;i<5;i++){float u=(float(i)-2.)*.5;float w=exp(-u*u*1.4);vec3 n=normalize(N+B*(u*uBrush+br*.05+b2*.03));s+=world(vP+N*.0002,reflect(-V,n),.12)*w;ws+=w;} c=col*s/ws*(.93+.18*br);
+  for(int i=0;i<5;i++){float u=(float(i)-2.)*.5;float w=exp(-u*u*1.4);vec3 n=normalize(N+B*(u*uBrush+br*.05+b2*.03));s+=(studio(vP,reflect(-V,n),.2)+ggx(vP,n,V,.20))*w;ws+=w;} s=s/ws; vec4 h=vec4(0.);
+#ifdef TRACE
+  h=traceWheel(vP+N*.0002,reflect(-V,N),.2,.0012);
+#endif
+  c=col*(s*(1.-.6*h.a)+h.rgb*h.a*.6)*(.93+.18*br);
 #else
-  vec3 Nn=normalize(N+(T*n2+B*n3)*.0045); vec3 R=reflect(-V,Nn); c=world(vP+N*.0003,R,rg);
+  vec3 Nn=normalize(N+(T*n2+B*n3)*.0045); vec3 R=reflect(-V,Nn); c=metal(vP+N*.0003,Nn,V,rg,1.);
 #ifdef FRET        // inside a pocket the metal sees enamel below and the next separator beside it
   if(R.z<.75){ vec3 o=(vP-uW)*1000.; float r=length(o.xy); float a=atan(o.y,o.x); vec3 tg=vec3(-sin(a),cos(a),0.); float dt=dot(R,tg); float zf=mix(51.6,55.,(r-181.)/37.6); float gap=r*TAU/37.-1.8; float tw=gap/max(abs(dt),.04); float tz=R.z<0.?(o.z-zf)/max(-R.z,.02):1e6; float tt=min(tw,tz); vec3 h=o+R*tt; vec3 E0=topLight(h.xy);
-    if(tz<tw){ c=rotorAlb(h.xy,1.5)*E0*1.05; } else { float up=smoothstep(52.,65.,h.z); vec3 k=vec3(.905,.640,.285)*(E0*mix(.16,.62,up)+rotorAlb(h.xy,3.)*E0*.35); c=mix(k,c,smoothstep(63.5,67.,h.z)); } }
+    if(tz<tw){ c=rotorAlb(h.xy,1.5)*E0*1.05; } else { float up=smoothstep(52.,65.,h.z); vec3 k=vec3(.905,.640,.285)*(E0*mix(.7,1.9,up)+rotorAlb(h.xy,3.)*E0*.35); c=mix(k,c,smoothstep(63.5,67.,h.z)); } c+=(ggx(vP,Nn,V,.24)*.8+topLight(o.xy)*vec3(.17,.12,.06))*smoothstep(48.,62.,o.z); }
 #endif
   float f=pow(1.-sat(dot(Nn,V)),5.); col=mix(col,vec3(1.,.93,.80),f*.7); c*=col;
 #endif
   c*=mix(.55,1.,sh); OUTPUT(c,col*.5,vec3(1.6));
 }`;
-const NUM = /* glsl */`
+const NUM = METAL + /* glsl */`
 uniform vec3 uRed,uBlack,uGreen;
 #ifdef HAS_U
 in float vU;
@@ -208,7 +234,7 @@ void main(){
 #else
   E=bakedE(sat((260.8-length(vL.xy)*1000.)/39.6))*uPow*ballShade(vP,N); 
 #ifdef LEAF         // gold leaf under the lacquer
-  vec3 g=vec3(.93,.66,.27),alb=g*.6; vec3 R0=reflect(-V,N); vec3 c=g*(world(vP+N*.0003,R0,.34)*.55+E*.52);
+  vec3 g=vec3(.93,.66,.27),alb=g*.6; vec3 R0=reflect(-V,N); vec3 c=g*(metal(vP+N*.0003,N,V,.34,1.)*.72+E*.05);
 #else
   vec3 alb=sector(th),c=alb*E;
 #endif
@@ -227,17 +253,60 @@ void main(){
   vec3 Nn=normalize(N+(vec3(vnoise(vL.xy*1500.),vnoise(vL.yz*1500.),vnoise(vL.zx*1500.))-.5)*.012); vec3 R=reflect(-V,Nn); float F=fresnel(.04,dot(Nn,V)); c=c*(1.-F)+world(vP+N*.0006,R,.10+.12*smoothstep(.45,.7,g))*F; OUTPUT(c,alb,dl);
 }`;
 // ---------------------------------------------------------------- the cloth
-const CLOTH = /* glsl */`
-uniform sampler2D tPrint,tEc,tWeave; uniform vec4 uPrint,uEcR; uniform vec3 uC0,uC1,uInk; uniform float uPx;
+const SHADE = /* glsl */`
+#define NC 24
+uniform vec4 uCA[NC],uCB[NC]; uniform int uCN;   // things over the table: centre xy, height, corner or -radius | half sizes, cos, sin
+float sdBox2(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+// how much of lamp i reaches P past everything above it
+float reach(vec3 P,int i,float self){ float s=1.; vec3 L=uLP[i];
+  for(int k=0;k<uCN;k++){ if(float(k)==self)continue; vec4 a=uCA[k],b=uCB[k]; float z=a.z-P.z; if(z<=.0002)continue; float t=z/(L.z-P.z-z); vec2 c=a.xy+(a.xy-L.xy)*t; float pen=uLR[i]*t*.85+.0005; vec2 q=P.xy-c; float d;
+    if(a.w<0.){ vec2 g=a.xy-c; float h=clamp(dot(q,g)/max(dot(g,g),1e-9),0.,1.); d=length(q-g*h)+a.w; pen*=mix(1.,.08,h); pen=max(pen,.0005); }
+    else { q=vec2(b.z*q.x+b.w*q.y,-b.w*q.x+b.z*q.y); d=sdBox2(q,b.xy*(1.+t),a.w); }
+    float m=smoothstep(pen,-pen,d); float sz=a.w<0.?-a.w:min(b.x,b.y); s*=1.-m*min(1.,sz*sz/(pen*pen)*1.1); }
+  return s; }
+float nearDark(vec2 p,float zr,float self){ float s=1.; for(int k=0;k<uCN;k++){ if(float(k)==self)continue; vec4 a=uCA[k],b=uCB[k]; float z=a.z-zr; if(z<=.0002)continue; vec2 q=p-a.xy; float d; if(a.w<0.)d=length(q)+a.w; else {q=vec2(b.z*q.x+b.w*q.y,-b.w*q.x+b.z*q.y);d=sdBox2(q,b.xy,a.w);} float h=a.w<0.?.010:z+.0008; s*=1.-.55*exp(-max(d,0.)/h)*exp(-z*(a.w<0.?0.:22.)); } return s; }
+vec3 lampOne(int i,vec3 P,vec3 N,float wrap){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];return vec3(1.,.965,.92)*(uLS[i]*.86*A*sat((dot(N,q)+wrap)/(1.+wrap))*sat(-dot(q,uLN[i]))/(PI*d2+A))*uPow;}
+vec3 lit(vec3 P,vec3 N,float self){ vec3 e=lampOne(0,P,N,.04)*reach(P,0,self)+lampOne(1,P,N,.04)*reach(P,1,self)+lampOne(2,P,N,.1); return e; }
+`;
+const CLOTH = SHADE + /* glsl */`
+uniform sampler2D tPrint,tEc,tWeave,tSheet,tInk; uniform vec4 uPrint,uEcR,uSheet; uniform vec3 uC0,uC1,uInk,uCream; uniform vec2 uOff; uniform float uSheetOn,uBaked;
+#ifdef SIM
+in vec2 vR; uniform float uFlat;
+#endif
+#ifdef MAT
+uniform sampler2D tMat; uniform vec4 uMat; uniform vec3 uM0,uM1; uniform float uMT;
+float matSd(vec2 q){ // straight side to the dealer, round side to the players
+  float a=uMat.z,h=uMat.w; vec2 p=vec2(abs(q.x),q.y); float r=.016; float R=(a*a+h*h*1.0)/(2.*h)*1.02; float arc=length(vec2(p.x,p.y+(h-R)*1.-h*.5+0.))-R; vec2 b=vec2(p.x-a,-(p.y+h*.5)); float top=p.y-h*.5; vec2 e=vec2(max(arc,p.x-a),top)+r; return length(max(e,0.))+min(max(e.x,e.y),0.)-r; }
+#endif
 void main(){
-  vec3 V=normalize(uCam-vP); vec2 p=vP.xy; float NV=sat(V.z);
-  float f=fbm(p*vec2(3.2,1.8)+3.7); vec3 col=mix(uC0,uC1,clamp((f-.28)/.47,0.,1.)*.57+.05);
-  vec4 wv=texture(tWeave,p*25.); col*=.78+.44*wv.r;
-  vec2 pu=(p-uPrint.xy)*uPrint.zw; float ink=0.; if(pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.)ink=texture(tPrint,pu).r;
-  float wear=mix(.62,1.,smoothstep(.22,.5,wv.g)); ink*=wear;
-  vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb; vec3 E=e*e*5.*uPow;
-  float g=1.-NV; vec3 c=col*E*(1.-.16*g); c+=vec3(.58,.35,.80)*E*(.030*pow(g,2.2)+.004)*(.7+.6*wv.b);          // nap catches light at a slant
-  if(ink>0.){vec3 R=reflect(-V,normalize(vec3((wv.rb-.5)*.22,1.))); vec3 s=studio(vP,R,.45)+lamps(vP,R,.42); vec3 k=uInk*(E*.80+s*.30); c=mix(c,k,ink);}
+  vec3 V=normalize(uCam-vP); vec2 p=vP.xy; vec3 N=vec3(0.,0.,1.);
+#ifdef SIM
+  vec2 t=vR; if(abs(t.x)>.6595||t.y>.6195)discard; vec2 cq=abs(vec2(t.x,t.y-.32))-vec2(.36,0.); if(cq.x>0.&&t.y>.32&&length(vec2(cq.x,t.y-.32))>.30)discard; if(uFlat>0.){fragColor=vec4(0.,0.,0.,uFlat);return;} N=normalize(vN); if(!gl_FrontFacing)N=-N; if(dot(N,V)<0.)N=-N;
+#else
+  vec2 t=p+uOff;
+#endif
+  float NV=sat(dot(N,V));
+  float f=fbm(t*vec2(3.2,1.8)+3.7); vec3 col=mix(uC0,uC1,clamp((f-.28)/.47,0.,1.)*.57+.05);
+  vec4 wv=texture(tWeave,t*25.); col*=.78+.44*wv.r;
+  vec2 pu=(t-uPrint.xy)*uPrint.zw; float ink=0.,cr=0.; if(uPrint.z>0.&&pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.)ink=texture(tPrint,vec2(pu.x,1.-pu.y)).r;
+  vec2 su=vec2((t.x-uSheet.x)*uSheet.z,(uSheet.y-t.y)*uSheet.w); if(uSheetOn>0.&&su.x>0.&&su.x<1.&&su.y>0.&&su.y<1.){float k=texture(tSheet,su).r;if(k>.003){cr=step(.5,texture(tInk,su).r);ink=max(ink,k);}}
+  float mx=1.; vec3 mN=vec3(0.);
+#ifdef MAT
+  { vec2 q=t-uMat.xy; float d=matSd(q); if(d<.012){ float aa=fwidth(d)+1e-5; float in_=smoothstep(aa,-aa,d); mx*=1.-.55*smoothstep(.010,0.,d+.001*0.)*(1.-in_);        // it casts a thin shadow
+      float rl=.0165-.007*uMT,fr=mix(-uMat.z-.03,uMat.z+.03,uMT); float w=(q.x-fr)/rl; vec3 mc=q.x<fr?uM1:uM0; if(uMT>=1.)mc=uM1; vec3 m2=mc*(.80+.40*wv.r); float st=smoothstep(.0007,.0003,abs(abs(d+.0052)-.0000))*step(.35,fract(atan(q.y,q.x)*uMat.z/.0042)); m2=mix(m2,vec3(.75,.50,.16),st*.9);
+      vec2 mu=vec2(q.x/(2.*uMat.z)+.5,.5-q.y/uMat.w); float k=(uMT>=1.||q.x<fr)?texture(tMat,mu).r:0.; col=mix(col,m2,in_); ink=mix(ink,k*in_,in_); cr*=1.-in_; float edge=smoothstep(0.,-.0016,d)*1.; mN.xy+=-normalize(q+1e-5)*(1.-edge)*in_*.5;
+      if(uMT>0.&&uMT<1.&&d<0.){ if(abs(w)<1.){ col=uM1*.62*(.80+.40*wv.r); ink=0.; mN.x+=w*1.6; mx*=1.-.55*w*w*w*w; } else mx*=1.-.60*exp(-(abs(w)-1.)*(w>0.?2.6:5.)); } } }
+#endif
+  ink*=mix(mix(.70,1.,smoothstep(.22,.5,wv.g)),1.,cr*.6);
+  // light: baked round the wheel, from the travelling lamps everywhere else
+  N=normalize(N+mN); float near=uBaked*smoothstep(1.02,.62,length(p*vec2(.86,1.))); vec3 E=vec3(0.); float ao=nearDark(p,0.,-1.);
+  if(near<1.)E+=(lit(vec3(p,vP.z),N,-1.)+ambient(N)*1.3)*ao*(1.-near);
+  if(near>0.){vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb;E+=e*e*5.*uPow*near*mix(1.,reach(vec3(p,0.),2,-1.),.5);}
+#ifdef SIM
+  { vec3 L=normalize(vec3(-.45,.55,.72)); float k=clamp(.30+.70*dot(N,L)/L.z,.12,1.7); E*=mix(k,1.,smoothstep(.0,1.,near)*.0+.12); E*=mix(.50,1.,smoothstep(.15,.9,N.z)); if(!gl_FrontFacing)col*=.72; }
+#endif
+  E*=mx; float g=1.-NV; vec3 c=col*E*(1.-.16*g); c+=vec3(.62,.47,.78)*E*(.040*g*g+.010)*(.7+.6*wv.b);          // nap catches light at a slant
+  if(ink>0.){vec3 R=reflect(-V,normalize(vec3((wv.rb-.5)*.22,1.))); vec3 s=studio(vP,R,.45)+ggx(vP,N,V,.45)*.6; vec3 k=mix(uInk*(E*.86+s*.35),uCream*E,cr); c=mix(c,k,ink);}
   OUTPUT(c,mix(col,uInk,ink),E);
 }`;
 const LEATHER = /* glsl */`
@@ -247,9 +316,9 @@ void main(){
   vec3 L=world(vP+N*.001,R,.30); vec3 c=vec3(.010,.0085,.011)*E*(1.-F)+L*F*.9; OUTPUT(c,vec3(.010),E);
 }`;
 const SKY = /* glsl */`
-uniform float uBlur;
-void main(){ vec3 d=normalize(vP-uCam); vec3 c=studio(uCam,d,uBlur); OUTPUT(c,c,vec3(1.)); }`;
-export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY };
+uniform sampler2D tBack; uniform vec3 uEye;
+void main(){ vec3 d=normalize(vP-uCam); vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); vec3 c=decEnv(textureLod(tBack,eqUV(e),0.).rgb); OUTPUT(c,c,vec3(1.)); }`;
+export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY, SHADE, METAL };
 export function mat(U, frag, def = {}, uni = {}, opt = {}) {
   const uniforms = { ...U }; for (const k in uni) uniforms[k] = { value: uni[k] };
   return new ShaderMaterial({ glslVersion: GLSL3, uniforms, defines: def, vertexShader: VERT, fragmentShader: CORE + (opt.head === false ? '' : HEAD) + frag, side: opt.side ?? FrontSide, ...(opt.mat || {}) });

@@ -7,3 +7,6 @@ blender/*_c.png
 blender/*_m.png
 blender/wall.png
 web/data/tex/weave.png
+bakes/*.png
+sim/a.bin
+sim/ya
