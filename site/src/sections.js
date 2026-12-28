@@ -278,12 +278,21 @@ export class Faq extends Sec {
 // ---------------------------------------------------------------- the cord by the window
 export class End extends Sec {
   constructor(c, el) { super(c, el, { cords: 6, arms: 0, cordCol: PAL[2], cordR: 1.5 }); }
-  async init() { const w = this.w; this.o_ = await make('handle'); this.o_.scale.setScalar(1.35); this.add(this.o_); w.hang({ load: 0, own: 1, m: 2, r: 0, cord: 214, off: 84 }, 392, -84, 160); this.pin(392, -84, 160); const L = this.L = w.loads[0]; L.pr = 120; this.cl = 298; L.cord.off = 0; L.cord.len = this.cl; L.cord.hide = true; this.open = 0; this.tar = 0; this.flip = 0; this.objs.set(L, this.o_); w.damp = 1.1; const b = this.c.$('#endCta'); b.addEventListener('pointerenter', () => { L.p.vy -= 260; L.yawV += 1.2; w.wake(); }); }
+  async init() { const w = this.w; this.o_ = await make('handle'); this.o_.scale.setScalar(1.35); this.add(this.o_); w.hang({ load: 0, own: 1, m: 2, r: 0, cord: 214, off: 84 }, 392, -84, 160); this.pin(392, -84, 160); const L = this.L = w.loads[0]; L.pr = 120; this.cl = 298; L.cord.off = 0; L.cord.len = this.cl; L.cord.hide = true; this.open = 0; this.tar = 0; this.flip = 0; this.objs.set(L, this.o_); w.damp = 1.1; const b = this.c.$('#endCta'); b.addEventListener('pointerenter', () => { L.p.vy -= 260; L.yawV += 1.2; w.wake(); });
+    // out of the picture the whole mobile hangs in the window: only its shadow comes in, over the footer
+    const g = this.gh = new Sec(this.c, this.el, { cords: 20, arms: 8, cordR: 1.5, armR: 4.2 }); g.lv = 1; const S = .92, sp = { arm: 330, cord: 90, h: 30, yaw: -.10, kids: [
+      { arm: 250, cord: 66, h: 24, yaw: .16, kids: [leaf('umbrella', .86, 2.1, 0, 30), { arm: 196, cord: 96, h: 20, yaw: -.2, kids: [leaf('acorn', 1.05, .9, 0, 50), leaf('bootie', 1.0, 1.0, 0, 86)] }] },
+      { arm: 262, cord: 44, h: 24, yaw: -.16, kids: [{ arm: 206, cord: 84, h: 20, yaw: .2, kids: [leaf('bobber', .95, .8, 0, 70), leaf('rings', 1.0, .7, 0, 40)] }, leaf('house', 1.1, 1.7, 0, 60)] }] };
+    const big = n => { if (n.kids) { n.arm *= S; n.h *= S; n.kids.forEach(big); } else n.s *= S; n.cord *= S; }; big(sp); await offs(sp); g.w.damp = .8; g.w.lev = 2; g.w.hang(sp, -560, -352, 250); await g.loads(); g.g.traverse(o => { if (o.isMesh) { o.userData.ghost = true; o.frustumCulled = false; } }); this.g.add(g.g); g.g.visible = true; }
+  pose() { super.pose(); this.gh.pose(); }
+  sync() { super.sync(); this.gh.sync(); }
+  gust(v) { super.gust(v); this.gh.gust(v * .8); }
+  breeze(x, y, vx, vy) { super.breeze(x, y, vx, vy); const w = this.gh.w; for (const L of w.loads) { const q = this.proj(L.p.x + .868 * L.p.z, L.p.y - .806 * L.p.z, 0), r = 130 * this.c.s, d = Math.hypot(q.x - x, q.y - y); if (d < r) { const f = (1 - d / r) * L.p.m; L.p.fx += clamp(vx, -900, 900) * f * 1.1; L.p.fy += clamp(vy, -900, 900) * f * .3; L.tw = (L.tw || 0) + clamp(vx, -900, 900) * .009 * (1 - d / r); w.wake(); } } }
   release(L) { super.release(L); if (this.pull > 46) this.flip = this.flip ? 0 : 1; this.pull = 0; }
   drag(L, pt, vx) { super.drag(L, pt, vx * .3); }
   update(dt) {
-    const L = this.L, w = this.w, c = this.c, a = clamp((c.v + c.H - this.top) / c.H), auto = ss(.42, 1.42, a) * .97 + .03; this.tar = this.flip ? 1 - auto : auto; const len = this.cl + 74 * this.open;
-    if (L.goal) { const d = -84 - L.p.y - len; this.pull = Math.max(this.pull || 0, d); L.cord.len = clamp(-84 - L.goal.y, len, len + 120); } else L.cord.len += (len - L.cord.len) * (1 - Math.exp(-dt * 9)); const o = this.tar - this.open; let mv = Math.abs(o) > .0008; if (mv) { this.open += o * (1 - Math.exp(-dt * (this.flip ? 3 : 7))); w.wake(); } if (U.uOpen.value !== this.open) { U.uOpen.value = this.open; mv = true; } return w.step(dt) || mv;
+    const L = this.L, w = this.w, c = this.c, a = clamp((c.v + c.H - this.top) / c.H, 0, 2), auto = ss(.42, 1.52, a) * .97 + .03; this.tar = this.flip ? 1 - auto : auto; const len = this.cl + 74 * this.open;
+    if (L.goal) { const d = -84 - L.p.y - len; this.pull = Math.max(this.pull || 0, d); L.cord.len = clamp(-84 - L.goal.y, len, len + 120); } else L.cord.len += (len - L.cord.len) * (1 - Math.exp(-dt * 9)); const o = this.tar - this.open; let mv = Math.abs(o) > .0008; if (mv) { this.open += o * (1 - Math.exp(-dt * (this.flip ? 3 : 7))); w.wake(); } if (U.uOpen.value !== this.open) { U.uOpen.value = this.open; mv = true; } const sh = this.gh.w.step(dt); return w.step(dt) || mv || sh;
   }
   extra() { const L = this.L, u = L.up, jx = L.p.x + u.x * 84, jy = L.p.y + u.y * 84, jz = L.p.z + u.z * 84; this.cords.add(L.from.x, L.from.y, L.from.z, jx, jy, jz, 0, this.cr, this.cc); const q = this.o_.quaternion; for (const k of [-1, 1]) { v1.set(k * 104, 14, 0).applyQuaternion(q); this.cords.add(jx, jy, jz, L.p.x + v1.x, L.p.y + v1.y, L.p.z + v1.z, 0, this.cr * .9, this.cc); } }
 }

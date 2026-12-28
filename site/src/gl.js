@@ -18,9 +18,9 @@ int band(float y){ int k=0; for(int i=1;i<${MAXP};i++){ if(y>=uPc[i].w) k=i; } r
 // daylight through a tall side window: slanted bands, two uprights, olive leaves outside
 // the last wall: a window with slats, uOpen turns them from shut to open
 float slats(vec2 p,float soft,int k){
-  float s=uS; vec2 q=vec2(p.x,p.y-uPc[k].w)/s; float t=q.y-q.x*.34+452.; float w=15.*soft; float win=smoothstep(-w,w,t-14.)*(1.-smoothstep(-w,w,t-846.)); float X=q.x+q.y*.10; float mu=min(abs(X-478.),abs(X-1004.)); win*=smoothstep(9.-w*.4,9.+w*.8,mu); win*=smoothstep(6.-w*.4,6.+w*.8,abs(t-430.));
+  float s=uS; vec2 q=vec2(p.x,p.y-uPc[k].w)/s; float t=q.y-q.x*.34+452.; t=t>873.?t-888.:t; float w=15.*soft; float win=smoothstep(-w,w,t-14.)*(1.-smoothstep(-w,w,t-846.)); float X=q.x+q.y*.10; float mu=min(abs(X-478.),abs(X-1004.)); win*=smoothstep(9.-w*.4,9.+w*.8,mu); win*=smoothstep(6.-w*.4,6.+w*.8,abs(t-430.));
   float P=37.; float f=fract(t/P); float d=mix(.0,1.10,uOpen); float e=4.2*soft/P; float c=.5; float h=d*.5; float lit=smoothstep(c-h-e,c-h+e,f)*(1.-smoothstep(c+h-e,c+h+e,f)); lit=mix(lit,1.,smoothstep(.86,1.,uOpen))*smoothstep(0.,.06,uOpen);
-  return win*lit*1.55; }
+  return win*lit*mix(1.55,2.35,smoothstep(.80,1.,uOpen)); }
 float gob(vec2 p,float soft,int k){
   vec4 g=uPg[k]; if(g.x>1.5) return slats(p,soft,k); float s=uS; vec2 q=vec2(p.x,p.y-uV*g.z)/s; float t=q.y-q.x*.56+g.w; float w=30.*soft;
   float P=840.; float a=mod(t,P); float b1=smoothstep(-w,w,a)*(1.-smoothstep(330.-w,330.+w,a)),b2=smoothstep(376.-w,376.+w,a)*(1.-smoothstep(706.-w,706.+w,a)),b3=smoothstep(P-w,P+w,a);
@@ -134,14 +134,14 @@ export class Stage {
     U.uSM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     const list = []; for (const m of this.casters) { let o = m, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } if (vis) list.push(m); }
     const swap = key => { for (const m of list) { const u = m.userData; u._m = m.material; u._g = m.geometry; if (u.lod) m.geometry = u.lod; m.material = u[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) { m.material = m.userData._m; m.geometry = m.userData._g; } };
-    const hidden = []; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } });
+    const hidden = [], gh = list.filter(m => m.userData.ghost), veil = v => { for (const m of gh) m.visible = v; }; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } }); veil(false);
     this.prof('sun'); r.setClearColor(0xffffff, 1); swap('depthMat'); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
     if (full) {
-      this.prof('mask'); r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back();
+      veil(true); this.prof('mask'); r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back(); veil(false);
       this.prof('gaus'); const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
       this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     }
-    for (const o of hidden) o.visible = true; this.prof('obj'); const k = full ? [1, .8, .62][this.lv] : 1, t = this.tObj; this.kx = Math.round(t.width * k); this.ky = Math.round(t.height * k); t.viewport.set(0, 0, this.kx, this.ky); r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); this.tri = r.info.render.triangles;
+    for (const o of hidden) o.visible = true; this.prof('obj'); const k = full ? [1, .8, .62][this.lv] : 1, t = this.tObj; this.kx = Math.round(t.width * k); this.ky = Math.round(t.height * k); t.viewport.set(0, 0, this.kx, this.ky); r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); veil(true); this.tri = r.info.render.triangles;
   }
   paint(acc) { // wall, painted letters, then the things
     const r = this.r; this.prof('wall'); this.pass(this.mWall, null); this.prof('text'); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
