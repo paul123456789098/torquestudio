@@ -16,7 +16,7 @@ def clean(p,cache=True):
     for k,v in c.items():
         if k.startswith('Combined_') or k=='Combined': o[k.replace('Combined_','') if '_' in k else 'all']=np.maximum(pyoidn.denoise(np.ascontiguousarray(v[...,:3]),al,nr,hdr=True,clean_aux=True),0).astype(np.float16)
     np.savez(npz,**o); return o
-A_,M_=.012,12.
+A_,M_=.002,12.
 def enc(x): return np.log2(1+np.clip(x,0,M_)/A_)/np.log2(1+M_/A_)
 def dec(e): return A_*(2**(e*np.log2(1+M_/A_))-1)
 def avif(x,p,crf=26,size=None,pix='yuv444p',spd=4):

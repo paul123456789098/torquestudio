@@ -1,18 +1,19 @@
 // every shader of the projector
 export const V0=`in vec2 p;out vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
-const DEC=`const float A=.012,M=12.;vec3 dec(vec3 e){return A*(exp2(e*log2(1.+M/A))-1.);}
+const DEC=`const float A=.002,M=12.;vec3 dec(vec3 e){return A*(exp2(e*log2(1.+M/A))-1.);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`;
 // the plate, lifted into space: one vertex per distance sample. Parts with a number can slide on their own rail
-export const VW=`uniform sampler2D uZ;uniform ivec2 G;uniform vec4 K;uniform mat4 KW,VP;uniform vec4 L;uniform vec2 crop;uniform vec3 rail;uniform float off[12];uniform float fill;out vec2 uv;out float ez,vz,zk,of;flat out float ofF,id;out vec3 wp;
+export const VW=`uniform sampler2D uZ;uniform ivec2 G;uniform vec4 K;uniform mat4 KW,VP;uniform vec4 L;uniform vec2 crop;uniform vec3 rail;uniform float off[12];uniform float fill;uniform vec3 bre;out vec2 uv;out float ez,vz,zk,of;flat out float ofF,id;out vec3 wp;
 void main(){int i=gl_VertexID/2,j=gl_InstanceID+(gl_VertexID&1);vec2 t=(vec2(i,j)+.5)/vec2(G);if(i==0)t.x=0.;if(i==G.x-1)t.x=1.;if(j==0)t.y=0.;if(j==G.y-1)t.y=1.;
  vec2 zz=texelFetch(uZ,ivec2(i,j),0).rg;float iz=max(zz.r,1e-5),z=1./iz;id=floor(zz.g+.001);ez=(zz.g-id)/.9;of=ofF=off[int(id)];uv=t;zk=z;
- vec3 q=vec3((t.x-.5+K.z)/K.x,((.5-t.y)*K.y+K.w)/K.x,-1.)*z;vec4 w=KW*vec4(q,1.);wp=w.xyz;w.xyz+=rail*of;vec4 e=VP*w;vz=-e.z;
+ vec3 q=vec3((t.x-.5+K.z)/K.x,((.5-t.y)*K.y+K.w)/K.x,-1.)*z;vec4 w=KW*vec4(q,1.);wp=w.xyz;w.xyz+=rail*of;
+ if(bre.z>.5&&w.z>.45&&w.z<1.3){vec2 c=vec2(-.05,12.02);float ph=0.;if(bre.z>1.5){vec2 g=clamp(floor((w.xy-vec2(-8.84,2.62))/vec2(3.35,2.9)+.5),vec2(0.),vec2(5.,15.));c=vec2(-8.84,2.62)+g*vec2(3.35,2.9);ph=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)*6.283;}vec2 r=(w.xy-c)/vec2(.66,.44);float b=.5+.5*sin(bre.y*1.38+ph);w.z+=bre.x*b*b*(3.-2.*b)*exp(-dot(r,r))*smoothstep(.45,.62,w.z);}vec4 e=VP*w;vz=-e.z;
  vec2 n=vec2(L.x*e.x/-e.z-L.z,(L.x*e.y/-e.z-L.w)/L.y)*2.*crop;float nr=NEAR;gl_Position=vec4(n*vz,fill>0.?vz*.99999:vz*(1.-2.*nr/max(vz,nr+1e-4)),vz);if(vz<nr)gl_Position=vec4(2.,2.,2.,1.);}`;
 const HEAD=DEC+`uniform sampler2D t0,t1,t2,t3,z0,z1,fog,st;uniform sampler2DArray pa;uniform vec4 W;uniform float zw[6];uniform vec3 zt;uniform vec4 wave,C,X0,X1;uniform float T,hasfog,fill;in vec2 uv;in float ez,vz,zk,of;flat in float ofF,id;in vec3 wp;layout(location=0)out vec4 o;layout(location=1)out vec2 oz;
 vec3 I(sampler2D s){return dec(texture(s,uv).rgb);}
 `;
 const TAIL=`
-void main(){bool tear=abs(of-ofF)>.0005;if(tear!=(fill>0.))discard;vec3 c=shade();float hz=vz;if(hasfog>0.){float f=min(texture(fog,uv).r,.9985);hz=max(vz-zk-log(1.-f)*14.,.1);}o=vec4(c,fill>0.?.004:1.-.985*smoothstep(0.,1.,ez));oz=vec2(vz,hz);}`;
+void main(){bool tear=abs(of-ofF)>.0005;if(tear!=(fill>0.))discard;vec3 c=shade();float hz=vz;if(hasfog>0.){float f=min(texture(fog,uv).r,.9985);hz=max(vz-zk-log(1.-f)*14.,.1);}o=vec4(c,fill>0.?.004:1.-.998*smoothstep(0.,1.,ez));oz=vec2(vz,hz);}`;
 export const SHADE={
 // night in the hall: the alarm rolls along the aisle, every rack catches it a little earlier or later, small lights blink
 hall:`vec3 shade(){vec3 c=I(t0)*W.x;if(W.y>0.)c+=I(t1)*W.y;float cell=floor(wp.y/.606),ny=wp.y+(h2(vec2(cell,wp.x>0.?1.:2.))-.5)*wave.y*1.6,w=smoothstep(wave.x-wave.y*.5,wave.x+wave.y*.5,ny)*wave.z;

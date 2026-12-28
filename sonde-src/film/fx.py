@@ -109,8 +109,11 @@ def expose(path,w,h,spp,dw=2880,bounces=8,thr=.01,depth=True,color=True,limit=0)
     """one film plate: noisy light of every group with clean guides, and a sharp distance map. No haze: the air is added live"""
     import time; s=bpy.context.scene; vl=bpy.context.view_layer; t=time.time(); shoot(None,w,h,spp,bounces=bounces,thr=thr,time_limit=limit,go=False); y=s.cycles; f=s.render.image_settings; cam=s.camera
     if color:
-        y.use_denoising=False; vl.cycles.denoising_store_passes=True; f.media_type='MULTI_LAYER_IMAGE'; f.color_depth='16'; f.exr_codec='DWAA'; comp(path,[l.name for l in vl.lightgroups]); bpy.ops.render.render(write_still=False); s.render.use_compositing=False; print('PLATE',os.path.basename(path),w,h,spp,round(time.time()-t,1),'s',flush=True)
-    if depth:
+        y.use_denoising=False; vl.cycles.denoising_store_passes=True; f.media_type='MULTI_LAYER_IMAGE'; f.color_depth='16'; f.exr_codec='DWAA'
+        if os.environ.get('RAW'): s.render.use_compositing=False; f.exr_codec='ZIP'; y.seed=int(os.environ['RAW']); s.render.filepath=path+'_raw%s.exr'%os.environ['RAW']; bpy.ops.render.render(write_still=True)
+        else: comp(path,[l.name for l in vl.lightgroups]); bpy.ops.render.render(write_still=False); s.render.use_compositing=False
+        print('PLATE',os.path.basename(path),w,h,spp,round(time.time()-t,1),'s',flush=True)
+    if depth and not(os.environ.get('RAW') and os.path.exists(path+'_z.exr')):
         t=time.time(); g=[l.name for l in vl.lightgroups]; k=(cam.data.dof.use_dof,s.render.film_transparent,y.pixel_filter_type,y.filter_width); cam.data.dof.use_dof=False; y.samples=1; y.time_limit=0; y.pixel_filter_type='BOX'; y.filter_width=.01; vl.cycles.denoising_store_passes=False; vl.use_pass_z=True; vl.use_pass_object_index=True; y.max_bounces=0; s.render.resolution_x=dw; s.render.resolution_y=round(dw*h/w); f.media_type='MULTI_LAYER_IMAGE'; f.color_depth='32'; f.exr_codec='ZIP'; comp_z(path+'_z'); bpy.ops.render.render(write_still=False); s.render.use_compositing=False; cam.data.dof.use_dof=k[0]; y.pixel_filter_type=k[2]; y.filter_width=k[3]; vl.use_pass_z=False; vl.use_pass_object_index=False
         print('DEPTH',round(time.time()-t,1),'s',flush=True)
     import json; M=cam.matrix_world; json.dump({'pos':list(cam.location),'mat':[list(r) for r in M],'lens':cam.data.lens,'sensor':cam.data.sensor_width,'shift':[cam.data.shift_x,cam.data.shift_y],'w':w,'h':h,'focus':cam.data.dof.focus_distance,'f':cam.data.dof.aperture_fstop},open(path+'.json','w'))

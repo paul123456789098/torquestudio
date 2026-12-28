@@ -17,13 +17,20 @@ def zparts(p):
             if m.startswith('Depth'): o['Depth']=np.nan_to_num(np.ascontiguousarray(c.pixels.astype(np.float32)),posinf=1e10)
             elif m.startswith(('Id','Object Index','IndexOB')): o['Id']=np.ascontiguousarray(c.pixels.astype(np.float32))
     return o
+def lines(z):
+    """only lone specks go, thin rods and cables keep their distance"""
+    iz=(1/np.maximum(z,1e-3)).astype(np.float32); p=np.pad(iz,1,mode='edge'); n=np.zeros(iz.shape,int); H,W=iz.shape
+    for y in(-1,0,1):
+        for x in(-1,0,1):
+            if x or y: n+=np.abs(p[1+y:H+1+y,1+x:W+1+x]-iz)<.06*iz
+    return 1/np.maximum(np.where(n>=2,iz,cv2.medianBlur(iz,3)),1e-12)
 add=lambda L,*n:sum(L[k] for k in n if k in L)
 CR=int(os.environ.get('CRF','24')); JOBS=[]; POOL=ThreadPoolExecutor(2)
 def gain(a,cap,top=11.6,pc=99.99): t=float(np.percentile(a.max(-1),pc)); return min(cap,max(.2,top/max(t,1e-4)))
 def put(name,a,g,crf,k=1.):
     h,w=a.shape[:2]; f=f'{name}.avif'; JOBS.append((name,POOL.submit(avif,a*np.float32(g),AS+f,crf,None if k==1. or w<1500 else (round(w*k/2)*2,round(h*k/2)*2)))); return f
 def base(n,src,fog=True,ids=False,mesh=960):
-    J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(calm(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
+    J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(lines(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
     if fog: q=1-np.exp(-np.minimum(z,1e5)/140.); w=min(1440,z.shape[1]); gray(cv2.resize(q.astype(np.float32),(w,round(w*J['h']/J['w'])),interpolation=cv2.INTER_AREA),AS+n+'_fog.avif'); J['fog']=n+'_fog.avif'
     return J
 def crop_of(b,s): return [b[0],1-b[3],b[1],1-b[2]]            # blender border (x0,x1,y0,y1 from below) -> u0,v0,u1,v1 from the top
@@ -42,9 +49,9 @@ def key(n,src,kind,**o):
         for i,f in enumerate(F): J['clip'].append(put(f'{n}_c{i:02d}',parts(f)['RGB'] if 'RGB' in parts(f) else add(parts(f),*parts(f).keys()),1/g,o.get('ccrf',CR+4)))
     elif kind=='fix': lay(add(L,'night','phone','led'),CR); lay(L['lamp'],CR+1,1.,64.); lay(add(L,'alarm','glow'),CR+3,.6667,64.)
     elif kind in('board','desk'):
-        g=lay(add(L,'sun','sky','led','glow') if kind=='desk' else add(L,'sun','sky','led'),CR); J['C']=crop_of(o['b'],0); J['pa']=[]
-        for i,f in enumerate(o['frames']): q=parts(f); a=add(q,'sun','sky','led','glow') if kind=='desk' else add(q,'sun','sky','led'); a=a if a.shape[1]%2==0 else a[:,:-1]; a=a if a.shape[0]%2==0 else a[:-1]; J['pa'].append(put(f'{n}_p{i}',a,g,CR+3,o.get('pk',1.)))
-    elif kind in('wall','units'): lay(add(L,'sun','sky','led'),CR); lay(L['glow'],CR+4,.6667,64.)
+        sk=o.get('sky',1.); mixl=lambda q:add(q,'sun','led','glow')+q['sky']*sk if kind=='desk' else add(q,'sun','led')+q['sky']*sk; g=lay(mixl(L),CR); J['C']=crop_of(o['b'],0); J['pa']=[]
+        for i,f in enumerate(o['frames']): q=parts(f); a=mixl(q); a=a if a.shape[1]%2==0 else a[:,:-1]; a=a if a.shape[0]%2==0 else a[:-1]; J['pa'].append(put(f'{n}_p{i}',a,g,CR+3,o.get('pk',1.)))
+    elif kind in('wall','units'): sk=o.get('sky',1.); lay(L['sun']+L['sky']*sk+L['led'],CR); lay(L['glow'],CR+4,.6667,64.)
     elif kind=='screen': lay(add(L,'sun','sky','led','glow'),CR)
     elif kind=='lamps': lay(add(L,'night','led'),CR); lay(L['lamp'],CR,1.,64.); J['lamps']=json.load(open(OUT+src+'_lamps.json'))
     return J
@@ -57,5 +64,12 @@ def run(M):
     json.dump(X,open(p,'w')); b=sum(os.path.getsize(AS+f) for f in os.listdir(AS)); print('assets',round(b/1e6,2),'MB')
 B_B=(.185,.815,.40,.78); B_D=(.10,.90,.0,.62); B_Z=(.56,.93,0,1)
 ph=lambda t:[t+f'{int(p*100):03d}' for p in(.17,.33,.5,.67,.83,1.)]
-PROBE={'h0':('f1_h0','hall',{}),'h1':('f1_h1','hall',{}),'h2':('f1_h2','hall',{}),'h3':('f1_h3','hall',{}),'h4':('f1_h4','hall',{}),'o4':('f1_o4','hall',{}),'zero':('f1_zero','clip',dict(b=B_Z,frames=[f'zc_{i:03d}' for i in range(4)])),'fix':('f1_fix','fix',{}),'morn':('mh','sheet',{}),'tray':('tr1','tray',{}),'board':('bb','board',dict(b=B_B,frames=ph('bq'))),'wall1':('wa','wall',{}),'wall2':('wb','wall',{}),'desk':('dq0','desk',dict(b=B_D,frames=['dq1','dq2','dq3'])),'cart':('cd','screen',{}),'price1':('pp1','units',{}),'price0':('pp0','units',{}),'final':('ff','lamps',{})}
-if __name__=='__main__': run({k:v for k,v in PROBE.items() if len(sys.argv)<2 or k in sys.argv[1:]})
+def first(*c):
+    """the best render that is already here"""
+    for t in c:
+        if os.path.exists(OUT+t+'.exr'): return t
+    return c[-1]
+def shots():
+    b=first('f1_board','bb'); bp='f1_boardp' if os.path.exists(OUT+'f1_boardp100.exr') and b=='f1_board' else 'bq'; d=first('f1_desk0','c_desk0','dq0')[:-1]; zc='f1_zc_' if os.path.exists(OUT+'f1_zc_060.exr') else 'zc_'; n=61 if zc=='f1_zc_' else 4
+    return {'h0':('f1_h0','hall',{}),'h1':('f1_h1','hall',{}),'h2':('f1_h2','hall',{}),'h3':('f1_h3','hall',{}),'h4':('f1_h4','hall',{}),'o4':('f1_o4','hall',{}),'zero':('f1_zero','clip',dict(b=B_Z,frames=[f'{zc}{i:03d}' for i in range(n)])),'fix':('f1_fix','fix',{}),'morn':(first('f3_morn','mh'),'sheet',{}),'tray':(first('f1_tray','tr1'),'tray',dict(crf=30)),'board':(b,'board',dict(sky=1.35,b=B_B,frames=ph(bp))),'wall1':(first('f1_wall1','wa'),'wall',dict(sky=2.2)),'wall2':(first('f1_wall2','wb'),'wall',dict(sky=2.2)),'desk':(d+'0','desk',dict(b=B_D,frames=[d+k for k in'123'])),'cart':(first('f1_cart','c_cart','cd'),'screen',{}),'price1':(first('f1_price1','c_price1','pp1'),'units',{}),'price0':(first('f1_price0','c_price0','pp0'),'units',{}),'final':(first('f1_final','c_final','ff'),'lamps',{})}
+if __name__=='__main__': run({k:v for k,v in shots().items() if len(sys.argv)<2 or k in sys.argv[1:]})
