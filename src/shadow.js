@@ -18,7 +18,7 @@ export class TableShadow {
     this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.casters = [];
     const g = new THREE.PlaneGeometry(2 * half, 2 * half); this.plane = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { t: { value: this.rt.texture }, uS: { value: strength }, uT: { value: new THREE.Vector3(...tint) }, uK: { value: new THREE.Vector2(1, 1) } }, premultipliedAlpha: true,
       vertexShader: 'out vec2 v; out vec2 q; void main(){ v=uv; q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'precision highp float; uniform sampler2D t; uniform float uS; uniform vec3 uT; uniform vec2 uK; in vec2 v; in vec2 q; out vec4 o; void main(){ float s=clamp(texture(t,v).r,0.,1.); vec2 e=gl_FragCoord.xy/uK; s*=smoothstep(0.,.15,e.x)*smoothstep(1.,.85,e.x)*smoothstep(0.,.10,e.y); float a=uS*s; o=vec4(uT*a,a); }' }));
+      fragmentShader: 'precision highp float; uniform sampler2D t; uniform float uS; uniform vec3 uT; uniform vec2 uK; in vec2 v; in vec2 q; out vec4 o; void main(){ float d=texture(t,v).r, k=mix(.030,.0025,smoothstep(.06,.50,d)), s=d; for(int i=0;i<18;i++){ float r=k*sqrt((float(i)+.5)/18.), g=float(i)*2.39996; s+=texture(t,v+r*vec2(cos(g),sin(g))).r; } s=clamp(s/19.,0.,1.); vec2 w=smoothstep(0.,.20,v)*smoothstep(1.,.80,v); s*=w.x*w.y; vec2 e=gl_FragCoord.xy/uK; s*=smoothstep(0.,.15,e.x)*smoothstep(1.,.85,e.x)*smoothstep(0.,.10,e.y); float a=uS*s; o=vec4(uT*a,a); }' }));
     this.plane.position.z = zp + .0005; this.plane.renderOrder = -1; this.plane.frustumCulled = false;
   }
   // geometry must be convex (or at least not overlap itself) so each light sees one layer
