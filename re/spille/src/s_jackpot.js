@@ -9,7 +9,7 @@ export default { id:'jackpot',h:96.2,fit:1,pin:0,heads:[{n:'jackpot',x:-80,y:12.
         const m=mat('jl',{def,u:uu}); const q=mesh(geo,m); g.add(q); if(isB){o.btn=q;o.bm=m} else if(isT) o.tm=m; else o.l[j]=m }
       c.g.add(g); roots.push({o:g,box:A.box}); o.ao=contact(wa,A.wall); c.co.push(o) });
     c.el.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',()=>{ const o=c.co[+b.dataset.i]; o.press=1; if(o.run===1){o.run=2} else {o.run=1;o.v=14;o.pos=Math.max(0,o.pos);o.dir=1;o.hit=-1;o.tr=0} c.ctx.kick(3) })) },
-  layout(c){ if(!c.co) return; c.co.forEach((o,i)=>{ const M=c.mp; o.g.position.set(M?M.x(i):XS[i],-(M?M.y:61.4)-c.oy,0); o.g.scale.setScalar(M?M.k:.965); o.bm.u.uDecalR.value.x=-(M?M.x(i):XS[i])*.0118; o.ao.position.set(o.g.position.x,o.g.position.y-c.y,0) }) },
+  layout(c){ if(!c.co) return; c.co.forEach((o,i)=>{ const M=c.mp; o.g.position.set(M?M.x(i):XS[i],-(M?M.y:61.4)-c.oy,0); o.g.scale.setScalar(M?M.k:.93); o.bm.u.uDecalR.value.x=-(M?M.x(i):XS[i])*.0118; o.ao.position.set(o.g.position.x,o.g.position.y-c.y,0) }) },
   tick(c,dt,force){ let busy=false; const e=1-c.top/G.vh; c.co.forEach((o,i)=>{ const fill=ss(.36+i*.075,.70+i*.075,e)*10.6*(c.top<0?1-ss(.35,.95,-c.top/G.vh):1); o.lv=force?fill:damp(o.lv,fill,9,dt); if(Math.abs(o.lv-fill)>.01) busy=true;
       if(o.run){ busy=true; o.tr+=dt; if(o.run===2){ o.v=damp(o.v,0,1.5,dt); if(o.v<.9){o.run=0;o.pos=Math.round(o.pos);o.hit=o.pos;o.fl=2.2} } else if(o.tr>4.5) o.run=2; if(o.run){ o.pos+=o.dir*o.v*dt; if(o.pos>9.4){o.pos=9.4;o.dir=-1} if(o.pos<-.4){o.pos=-.4;o.dir=1} } }
       if(o.fl>0){o.fl-=dt;busy=true} const blink=o.fl>0?(Math.sin(o.fl*22)>0?1:.25):1; o.press=damp(o.press,0,9,dt); if(o.press>.01) busy=true; o.btn.position.z=-1.5*o.press;

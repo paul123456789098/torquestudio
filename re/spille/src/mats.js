@@ -87,7 +87,7 @@ void main(){ S s; s.P=vP; s.N=normalize(vN); s.V=normalize(vec3(uCam.xy,uCam.z)-
   s.N=normalize(s.N+vec3(texture(tBrush,vU/9.).b-.5,texture(tBrush,vU.yx/9.).b-.5,0.)*.012);
   #endif
   #ifdef DECAL
-  vec2 du=(vU-uDecalR.xy)/uDecalR.zw; if(du.x>0.&&du.y>0.&&du.x<1.&&du.y<1.){ vec4 d=texture(tDecal,vec2(du.x,1.-du.y)); s.alb=mix(s.alb,d.rgb/max(d.a,.01)*d.rgb/max(d.a,.01),d.a); s.coat*=1.-.6*d.a; }
+  vec2 du=(vU-uDecalR.xy)/uDecalR.zw; if(du.x>0.&&du.y>0.&&du.x<1.&&du.y<1.){ vec4 d=texture(tDecal,vec2(du.x,1.-du.y)); s.alb=mix(s.alb,d.rgb/max(d.a,.01)*d.rgb/max(d.a,.01),d.a); s.coat*=1.-.75*d.a; s.f0*=1.-.85*d.a; }
   #endif
 #elif defined(LENS)
   // moulded lens: a hot lamp behind a prism grid
