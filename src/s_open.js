@@ -14,7 +14,7 @@ export function open(X) {
     layout() { const r = $('#week').getBoundingClientRect(), y = scrollY; L.week = { top: r.top + y, bottom: r.bottom + y }; const h = $('#hero').getBoundingClientRect(); L.heroB = h.bottom + y; const o = $('#spot').getBoundingClientRect(); L.spot = o.top + o.height / 2 + y; L.days = li.map(e => { const q = e.getBoundingClientRect(); return q.top + y + q.height / 2; }); L.rowH = li[0].getBoundingClientRect().height; L.slab = $('#slab').getBoundingClientRect().top + y + 14; const b = $('#ways').getBoundingClientRect(); L.ways = { top: b.top + y, bottom: b.bottom + y }; },
     tick(dt, t, y) {
       const { vh, vw } = L; if (y > L.ways.bottom + vh * .5) { for (const s of [main, ...side.map(q => q.c)]) if (s.s.visible) { s.s.visible = false; } return false; } main.s.visible = true;
-      const m = L.m, R0 = m ? Math.min(vh * .17, vw * .34) : Math.min(vh * .290, vw * .164), R1 = m ? vw * .205 : Math.min(vh * .43, vw * .232), R2 = Math.min(vw * (m ? .106 : .099), vh * .185);
+      const m = L.m, R0 = m ? Math.min(vh * .17, vw * .34) : Math.min(vh * .290, vw * .164), R1 = m ? vw * .182 : Math.min(vh * .43, vw * .232), R2 = Math.min(vw * (m ? .106 : .099), vh * .185);
       const a = clamp(y / (L.week.top + 240 - vh * .42)), k = ease(a, .02, .96); const heroY = m ? L.spot : L.heroB - R0 - 34, yPin = vh * .515; const x1 = m ? vw - L.g * .6 - R1 : vw * .735;
       let P = { x: lerp(vw / 2, x1, k), y: lerp(heroY - y, yPin, smooth(a, 0, .8)), R: lerp(R0, R1, k), yaw: lerp(-20, 194, ease(a, 0, .92)) * deg, roll: 0 };
       // from the week down to the shelf
