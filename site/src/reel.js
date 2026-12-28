@@ -1,0 +1,26 @@
+// a strip of film under the visitor's hand: any frame of it can be asked for at any moment
+import {mp4} from './mp4.js';import {G,tex,put,kill} from './gl.js';
+export const env={max:18,phone:false};
+export class Reel{
+ constructor(name,o){Object.assign(this,{name,o,frames:o.frames,tx:new Map(),free:[],next:-1,fly:new Set(),t:0,seen:0});}
+ load(){return this.p||=(async()=>{const r=await fetch(this.o.url);if(!r.ok)throw new Error(this.name+' '+r.status);this.v=mp4(await r.arrayBuffer());this.n=this.v.n;await this.open();this.on=true;})().catch(e=>{this.fail=e;this.p=null;this.tries=(this.tries||0)+1;});}
+ async open(){const v=this.v;if('VideoDecoder' in window&&!env.noVD){const c={codec:v.codec,codedWidth:v.w,codedHeight:v.h,description:v.desc,optimizeForLatency:true};const s=await VideoDecoder.isConfigSupported(c).catch(()=>null);if(s&&s.supported){this.cfg=c;this.mk();return;}}
+  const e=document.createElement('video');e.muted=true;e.playsInline=true;e.preload='auto';e.src=this.o.url;this.vid=e;await new Promise((ok,no)=>{e.onloadeddata=ok;e.onerror=()=>no(new Error('video'));e.load();setTimeout(ok,6000);});e.play().then(()=>e.pause()).catch(()=>{});}
+ mk(){this.next=-1;this.fly.clear();this.dec=new VideoDecoder({output:f=>this.got(f),error:e=>{this.err=(this.err||0)+1;this.last=e;if(this.err<4)setTimeout(()=>{try{this.mk();}catch(_){ }},50);}});this.dec.configure(this.cfg);}
+ got(f){const i=Math.round(f.timestamp/1000);this.fly.delete(i);this.seen=performance.now();if(!this.tx.has(i)&&this.near(i))this.keep(i,f);f.close();}
+ gap(i){const d=Math.abs(i-this.t);return this.loop?Math.min(d,this.n-d):d;}
+ near(i){return this.gap(i)<=env.max*.8;}
+ keep(i,src){if(G().isContextLost())return;let x=this.free.pop();if(!x&&this.tx.size>=env.max){let far=-1,d=-1;for(const k of this.tx.keys()){const e=this.gap(k);if(e>d){d=e;far=k;}}if(d<=this.gap(i))return;x=this.tx.get(far);this.tx.delete(far);}x||=tex(1,1,{src:1});put(x,src);this.tx.set(i,x);}
+ // index on the strip for a film frame
+ at(f){const a=this.frames;let lo=0,hi=a.length-1;if(f<=a[0])return 0;if(f>=a[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;a[m]<=f?lo=m:hi=m;}return lo+(f-a[lo])/(a[hi]-a[lo]);}
+ key(i){while(i>0&&!this.v.key(i))i--;return i;}
+ want(t,dir=1,loop=false){if(!this.on)return;this.t=t;this.loop=loop;const a=Math.floor(t),n=this.n,L=[a,loop?(a+1)%n:Math.min(n-1,a+1)],P=env.phone?4:7;for(let k=1;k<=P;k++){let q=dir>=0?a+1+k:a-k;if(loop)q=(q+n)%n;if(q>=0&&q<n)L.push(q);}
+  if(this.vid)return this.seek(L);const d=this.dec;if(!d||d.state!=='configured')return;let guard=0;
+  while(d.decodeQueueSize<5&&guard++<12){const m=L.find(i=>!this.tx.has(i)&&!this.fly.has(i));if(m===undefined)break;const k=this.key(m);let s=this.next>=0&&k<=this.next&&m>=this.next?this.next:k;for(;s<=m;s++){this.fly.add(s);d.decode(new EncodedVideoChunk({type:this.v.key(s)?'key':'delta',timestamp:s*1000,duration:1000,data:this.v.data(s)}));}this.next=m+1;this.fed=performance.now();}
+  if(this.fly.size&&!d.decodeQueueSize&&performance.now()-Math.max(this.fed||0,this.seen)>120){this.fly.clear();this.next=-1;d.flush().catch(()=>{});this.fed=performance.now();}}
+ seek(L){const v=this.vid;if(this.busy&&performance.now()-this.busy<700)return;const m=L.slice(0,4).find(i=>!this.tx.has(i));if(m===undefined)return;this.busy=performance.now();const done=()=>{v.onseeked=null;if(v.requestVideoFrameCallback){let k=0;const go=()=>{if(k++)return;this.keep(m,v);this.busy=0;};v.requestVideoFrameCallback(go);setTimeout(go,60);}else{this.keep(m,v);this.busy=0;}};v.onseeked=done;v.currentTime=(m+.5)/24;}
+ has(i){return this.tx.get(i);}
+ best(t){let b=null,d=1e9;for(const [k,x] of this.tx){const e=this.loop?Math.min(Math.abs(k-t),this.n-Math.abs(k-t)):Math.abs(k-t);if(e<d){d=e;b=[k,x];}}return b;}
+ drop(){for(const x of this.tx.values())kill(x);for(const x of this.free)kill(x);this.tx.clear();this.free=[];}
+ rest(){if(this.tx.size>2){const k=[...this.tx.keys()].sort((a,b)=>Math.abs(a-this.t)-Math.abs(b-this.t));for(const i of k.slice(2)){kill(this.tx.get(i));this.tx.delete(i);}}for(const x of this.free)kill(x);this.free=[];}
+}
