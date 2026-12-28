@@ -51,7 +51,7 @@ export const KIND = {
   alu: { b: [.775, .78, .787], m: 1, r: .235, a: .85, t: 'brush', ts: 1 / 24, n: .17, rk: .10, s: .05, w: 1 },
   aluraw: { b: [.70, .705, .71], m: 1, r: .30, a: .45, t: 'brush', ts: 1 / 13, n: .36, rk: .12, s: .22, w: 1 },
   polished: { b: [.86, .863, .868], m: 1, r: .07, a: .12, t: 'brush', ts: 1 / 34, n: .016, rk: .03, s: .035, w: .5 },
-  blasted: { b: [.445, .462, .42], m: 1, r: .40, a: 0, t: 'blast', ts: 1 / 26, n: .40, rk: .06, s: .06, w: 1 },
+  blasted: { b: [.415, .432, .395], m: 1, r: .42, a: 0, t: 'blast', ts: 1 / 30, n: .62, rk: .10, s: .06, w: 1 },
   blackened: { b: [.070, .072, .079], m: 1, r: .30, a: .35, t: 'brush', ts: 1 / 20, n: .20, rk: .08, s: .07, w: 2.4 },
   steel: { b: [.60, .595, .585], m: 1, r: .17, a: 0, t: 'blast', ts: 1 / 30, n: .06, rk: .05, s: .08, w: 1 },
   steelp: { b: [.755, .75, .74], m: 1, r: .075, a: 0, t: 'blast', ts: 1 / 34, n: .02, rk: .03, s: .05, w: 1 },
@@ -66,7 +66,7 @@ export const GLASS = {
 };
 
 /* x-ray: organic, light inorganic, metal. how much of each a millimetre of the part counts for */
-export const XK = { alu: [0, 1, 0], aluraw: [0, 1, 0], polished: [0, 1, 0], blasted: [0, 1, 0], blackened: [0, 1.1, 0], steel: [0, 0, 1], steelp: [0, 0, 1], nylon: [.62, 0, 0], rubber: [.8, 0, 0], black: [.7, 0, 0], silicone: [.75, 0, 0], pp: [.12, 0, 0], lens: [0, .50, 0], lensdark: [0, .55, 0], lensbrown: [.12, .5, 0], mirror: [0, .5, .10], leather: [.13, 0, 0], plastic: [.20, 0, 0], board: [.06, .22, 0], cell: [.17, .035, .01], copper: [0, .05, .42], glassy: [0, .16, 0], water: [.016, 0, 0], aluminium: [0, .20, 0] };
+export const XK = { alu: [0, 1, 0], aluraw: [0, 1, 0], polished: [0, 1, 0], blasted: [0, 1, 0], blackened: [0, 1.1, 0], steel: [0, 0, 1], steelp: [0, 0, 1], nylon: [.62, 0, 0], rubber: [.8, 0, 0], black: [.7, 0, 0], silicone: [.75, 0, 0], pp: [.075, 0, 0], lens: [0, .50, 0], lensdark: [0, .55, 0], lensbrown: [.12, .5, 0], mirror: [0, .5, .10], leather: [.13, 0, 0], plastic: [.20, 0, 0], board: [.06, .22, 0], cell: [.17, .035, .01], copper: [0, .05, .42], glassy: [0, .16, 0], water: [.016, 0, 0], aluminium: [0, .20, 0] };
 export const ORT = { value: 0 };
 const XSH = { alu: .10, polished: .10, blasted: .10, blackened: .10, steel: .03, steelp: .05, nylon: .12, pp: .20, lens: .06, lensdark: .06, lensbrown: .06, mirror: .05, leather: .12, plastic: .10, steel2: .03 };
 export const xmat = (kind, p, zc) => new THREE.ShaderMaterial({ vertexShader: XVS, fragmentShader: XFS, uniforms: { uLo: { value: new THREE.Vector3(...p.lo) }, uSc: { value: p.s }, uZc: zc, uOrt: ORT, uK: { value: new THREE.Vector4(...XK[kind], 0) }, uShell: { value: XSH[kind] || 0 } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });

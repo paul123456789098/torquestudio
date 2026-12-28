@@ -8,7 +8,7 @@ def sv(a,n,q):
     rng=np.random.default_rng(3); a=np.clip(a*255+(rng.random(a.shape[:2])-.5)[...,None]*(.8 if a.ndim==3 else 0) if a.ndim==3 else a*255+(rng.random(a.shape)-.5)*.8,0,255).round().astype('uint8'); Image.fromarray(a).save(O+n+'.webp',quality=q,method=6); s=os.path.getsize(O+n+'.webp'); tot+=s; print(n,a.shape,s)
 for k in ('nulla','kastel','vitrine','grava','parapet','subject','empty'):
     p=f'{B}/tray_{k}.exr'
-    if os.path.exists(p): e=rd(p).mean(2)/.28; e=cv2.resize(e,(1536,1180),interpolation=cv2.INTER_AREA) if e.shape[1]>1536 else e; sv(np.sqrt(np.clip(e/3,0,1)),'tray_'+k,88)
+    if os.path.exists(p): e=rd(p)/.28; e=cv2.resize(e,(1536,1180),interpolation=cv2.INTER_AREA) if e.shape[1]>1536 else e; sv(np.sqrt(np.clip(e/3,0,1)),'tray_'+k,88)
 p=f'{B}/belt.exr'
 if os.path.exists(p): e=rd(p).mean(2)/.0135; e=cv2.resize(e,(768,768),interpolation=cv2.INTER_AREA); sv(np.sqrt(np.clip(e/3,0,1)),'belt',86)
 def clean(a, m, s):

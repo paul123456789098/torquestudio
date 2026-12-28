@@ -14,7 +14,7 @@ def tray():
     inner = np.vstack([fl([(7., 52.), (11.2, 52.), (17.6, 2.4), (27., 2.4)], 6.5, 8)]);
     ps.append(strip(inner, 'inner', 'pp'))
     rim = fl([(0., 43.), (0., 52.), (7., 52.)], 2.3, 7); ps.append(strip(rim, 'rim', 'pp'))
-    under = fl([(0., 43.), (2.4, 43.), (2.4, 49.5), (13.4, 49.5), (19.8, 0.), (29., 0.)], 2.0, 4); ps.append(strip(under, 'under', 'pp'))
+    under = fl([(0., 43.), (2.4, 43.), (2.4, 49.5), (8.8, 49.5), (15.2, 0.), (29., 0.)], 2.0, 4); ps.append(strip(under, 'under', 'pp'))
     # floor and bottom
     L = rr_loop(27., 2.4); q = L[:, [0, 2]]*[1, -1]; V, F, D, N, _ = region_mesh([q], np.array([0., .5]), 9.)
     ps.append(Part('floor', 'pp', np.stack([V[:, 0], np.full(len(V), 2.4), -V[:, 1]], 1), F, V.copy(), np.repeat([[0, 1., 0]], len(V), 0), 'tray'))
@@ -38,7 +38,7 @@ def tray_low(per=5, mid=(3, 2)):
     """a whole tray for the ones in the air"""
     def loop(d, y): hw, hh, q = A-d, Bh-d, max(R-d, 3.); o = rrect(hw, hh, q, per, mid); return np.stack([o[:, 0], np.full(len(o), y), -o[:, 1]], 1)
     ps = []
-    for nm, prof, sg in (('in', fl([(27., 2.4), (17.6, 2.4), (11.2, 52.), (0., 52.), (0., 43.), (2.6, 43.)], 2.2, 2), 1), ('out', fl([(2.6, 43.), (12.6, 43.), (19.8, 0.), (29., 0.)], 1.6, 2), -1)):
+    for nm, prof, sg in (('in', fl([(27., 2.4), (17.6, 2.4), (11.2, 52.), (0., 52.), (0., 43.), (2.6, 43.)], 2.2, 2), 1), ('out', fl([(2.6, 43.), (9.6, 43.), (15.2, 0.), (29., 0.)], 1.6, 2), -1)):
         p = strip(np.asarray(prof), nm, 'pp', loop=loop); a, b, c = p.v[p.f[:, 0]], p.v[p.f[:, 1]], p.v[p.f[:, 2]]; n = np.cross(b-a, c-a)
         if n[:, 1].sum()*sg < 0: p.f = p.f[:, ::-1]
         a, b, c = p.v[p.f[:, 0]], p.v[p.f[:, 1]], p.v[p.f[:, 2]]; n = np.cross(b-a, c-a)

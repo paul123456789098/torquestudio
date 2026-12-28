@@ -12,7 +12,7 @@
 <a class="skip" href="#frames">Skip to the frames</a>
 <div class="tqc-bar"><p><b>Concept by Torque Studio</b> – a fictional brand created to show our work.</p><a href="/#urban-sunglasses" target="_top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2.5 8 7 13M3 8h11"/></svg>Back to Torque</a></div>
 <header id="hd"><a class="logo" href="#top" aria-label="Obskura, to the top">Obskura</a><nav aria-label="Main"><a href="#frames">Frames</a><a href="#face">Campaign</a><a href="#batch">Batch</a><a href="#list">The list</a></nav><button id="bagb" type="button">Bag <span>0</span></button></header>
-<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="pre" aria-hidden="true"></canvas><canvas id="gl" aria-hidden="true"></canvas>
 <main>
 <section id="gate"><div class="pin" id="top">
   <h1 class="sr">Obskura</h1>
@@ -22,12 +22,12 @@
 </div></section>
 <section id="hand"><h2 class="gh" data-lines="Declare|all metal|objects.">Declare all metal objects.</h2>
   <div class="hl"><ul id="parts" aria-label="What Nulla is made of"></ul></div>
-  <div class="hr"><p><b>Nulla</b> is one piece of 7075, milled from a billet the size of a brick. Brow 4.5 mm, cheek 3 mm. Every screw can be undone with a T4 key.</p><p class="buy"><button type="button" class="btn" data-add="nulla">Add to bag, €340</button></p></div>
+  <div class="hr"><p><b>Nulla</b> is one piece of 7075, milled from a billet the size of a brick. Brow 4.5 mm, cheek 3 mm.</p><p class="buy"><button type="button" class="btn" data-add="nulla">Add to bag, €340</button></p></div>
 </section>
 <section id="face"><h2 class="gh wh" data-lines="Look|into the|camera.">Look into the camera.</h2><p class="fp">A frame is a decision about how much of a face you are willing to give away.</p></section>
 <section id="twin"><div class="pin"><h2 class="gh wh" data-lines="Do not|leave yourself|unattended.">Do not leave yourself unattended.</h2></div></section>
 <section id="walk"><h2 class="cmd">Keep moving.</h2><div class="row" id="row"></div></section>
-<section id="batch"><div class="pin"><h2 class="gh" data-lines="Then|never|again.">Then never again.</h2><div class="cnt"><p class="num" id="num">640</p><p>pairs in the batch. We make them until the trays run out. Then never again.</p></div><ul id="stk" aria-label="Pairs per frame"></ul></div></section>
+<section id="batch"><div class="pin"><h2 class="gh" data-lines="Then never|again.">Then never again.</h2><div class="cnt"><p class="num" id="num">640</p><p>pairs, one tray each. Made until the batch runs out.</p></div><ul id="stk" aria-label="Pairs per frame"></ul></div></section>
 <section id="list"><h2 class="gh" data-lines="Wait behind the line.">Wait behind the line.</h2>
   <form id="tape" novalidate><label class="sr" for="em">Email</label><input id="em" type="email" autocomplete="email" spellcheck="false" placeholder="your@email.com"><button class="btn" type="submit">Let me through</button></form><p class="lt" id="lt" role="status">The list gets in one hour before everyone else.</p></section>
 <footer id="end"><h2 class="sr">Collect your belongings.</h2>
@@ -36,6 +36,8 @@
 </main>
 <div id="item" role="dialog" aria-modal="true" aria-label="Frame" hidden></div>
 <div id="bag" role="dialog" aria-modal="true" aria-label="Bag" hidden></div>
+<!--EYES-->
+<script>/*BOOT*/</script>
 <!--ASSETS-->
 <script>/*JS*/</script>
 </body></html>

@@ -12,25 +12,31 @@ vec3 xcol(vec3 t){ t = max(t, vec3(0.)); return exp(-(t.x*kO+t.y*kG+t.z*kB)); }
 vec3 xsee(sampler2D m, vec2 uv, vec2 px){ vec3 c = texture2D(m, uv).rgb; vec3 b = (texture2D(m, uv+px*vec2(2.2,0.)).rgb+texture2D(m, uv-px*vec2(2.2,0.)).rgb+texture2D(m, uv+px*vec2(0.,2.2)).rgb+texture2D(m, uv-px*vec2(0.,2.2)).rgb)*.25; return max(c+(c-b)*.85, c*.55); }`;
 export const BG = [.957, .965, .969];
 
+const LEVELS = [[1, 1], [.82, 1], [.82, 0], [.66, 0], [.5, 0]];
 export class Stage {
   constructor(canvas, man, bin) {
-    this.gl = new GL(canvas, man, bin); this.r = this.gl.r; this.cv = canvas; this.views = []; this.still = 0; this.need = 3; this.S = { W: 1, H: 1, D: 1, y: 0, mx: -1, my: -1, over: false, t: 0, dt: .016 };
+    this.gl = new GL(canvas, man, bin); this.r = this.gl.r; this.cv = canvas; this.views = []; this.still = 0; this.need = 3; this.q = 1; this.lv = 0; this.ema = 8; this.best = 16.7; this.run = 0; this.calm = 0; this.slow = 0; this.S = { W: 1, H: 1, D: 1, y: 0, mx: -1, my: -1, over: false, t: 0, dt: .016 };
     this.r.info.autoReset = true;
   }
   resize() {
     const S = this.S, W = document.documentElement.clientWidth, H = innerHeight; const D = Math.min(devicePixelRatio || 1, 2, Math.sqrt(6.4e6 / (W * H))); if (W === S.W && H === S.H && D === S.D) return false;
     S.W = W; S.H = H; S.D = D; const w = Math.round(W * D), h = Math.round(H * D); this.w = w; this.h = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
-    for (const k of ['rt', 'xr', 'acc']) this[k]?.dispose();
-    this.rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+    for (const k of ['rt4', 'rt0', 'xr', 'acc']) this[k]?.dispose();
+    this.rt4 = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+    this.rt0 = new THREE.WebGLRenderTarget(w, h, { samples: 0, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.rt = this.rt4;
     this.xr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     this.acc = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this.need = 3; this.still = 0; return true;
   }
   /* visible part of a page rectangle, in pixels of the canvas (y up) */
   clip(R) { const { W, H, D, y } = this.S; const x0 = Math.max(0, R.x), x1 = Math.min(W, R.x + R.w), y0 = Math.max(0, R.y - y), y1 = Math.min(H, R.y - y + R.h); if (x1 - x0 < 1 || y1 - y0 < 1) return null; const X0 = Math.round(x0 * D), X1 = Math.round(x1 * D), Y0 = Math.round(y0 * D), Y1 = Math.round(y1 * D); return { x: X0, y: this.h - Y1, w: X1 - X0, h: Y1 - Y0, ox: X0 / D - R.x, oy: Y0 / D - (R.y - y) } }
   /* camera sees the whole rectangle, draws only the visible part of it. jx, jy: part of a pixel, for smoothing at rest */
-  look(cam, R, c) { const D = this.S.D; cam.setViewOffset(Math.round(R.w * D), Math.round(R.h * D), Math.round(c.ox * D) + this.jx, Math.round(c.oy * D) + this.jy, c.w, c.h) }
-  into(rt, c, clear) { const r = this.r; rt.viewport.set(c.x, c.y, c.w, c.h); rt.scissor.set(c.x, c.y, c.w, c.h); rt.scissorTest = true; r.setRenderTarget(rt); if (clear) { r.setClearColor(0, clear === 1 ? 0 : 1); r.clear(true, true, false) } }
-  sub(rt, c, x0, x1) { const a = Math.max(c.x, Math.round(x0)), b = Math.min(c.x + c.w, Math.round(x1)); rt.scissor.set(a, c.y, Math.max(b - a, 0), c.h); this.r.setRenderTarget(rt); return b > a }
+  look(cam, R, c, dx = 0, dy = 0) { const q = this.q, k = this.S.D * q; cam.setViewOffset(Math.round(R.w * k), Math.round(R.h * k), (c.ox + dx) * k + this.jx, (c.oy + dy) * k + this.jy, Math.round(c.w * q), Math.round(c.h * q)) }
+  into(rt, c, clear) { const r = this.r, q = this.q, x = Math.round(c.x * q), y = Math.round(c.y * q), w = Math.round(c.w * q), h = Math.round(c.h * q); rt.viewport.set(x, y, w, h); rt.scissor.set(x, y, w, h); rt.scissorTest = true; r.setRenderTarget(rt); if (clear) { r.setClearColor(0, clear === 1 ? 0 : 1); r.clear(true, true, false) } }
+  sub(rt, c, x0, x1) { const q = this.q, a = Math.max(c.x * q, x0 * q), b = Math.min((c.x + c.w) * q, x1 * q); rt.scissor.set(Math.floor(a), Math.round(c.y * q), Math.max(Math.ceil(b) - Math.floor(a), 0), Math.round(c.h * q)); this.r.setRenderTarget(rt); return b > a }
+  /* quality steps: fewer pixels first, then fewer samples. only while things move */
+  pace(ms) {
+    if (ms > 60) return; this.run++; if (this.run < 6) return; this.best = Math.min(this.best, Math.max(ms, 6.5)); this.ema += (ms - this.ema) * .08; const goal = Math.max(8.4, Math.min(this.best, 16.8)); if (this.ema > goal * 1.32 && this.lv < LEVELS.length - 1 && ++this.slow > 10) { this.lv++; this.slow = 0; this.ema = goal; this.calm = 0; this.hold = (this.hold || 0) + 1 } else if (this.ema < goal * 1.1) { this.slow = 0; if (++this.calm > 260 * (1 + (this.hold || 0)) && this.lv > 0) { this.lv--; this.calm = 0 } }
+  }
   /* close-ups share the buffers with the page below, so the page is finished first */
   pass(jx, jy, blend, w) {
     this.jx = jx; this.jy = jy; const r = this.r, T = blend ? this.acc : null; r.setRenderTarget(T); if (!T || w === 1) { if (T) { T.scissorTest = false; T.viewport.set(0, 0, this.w, this.h); r.setRenderTarget(T) } else { r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h) } r.setClearColor(0, 0); r.clear(true, false, false) }
@@ -44,9 +50,9 @@ export class Stage {
   frame(dt, moved) {
     const S = this.S; S.dt = dt; S.t += dt; let dirty = moved || this.need > 0; if (this.need > 0) this.need--; this.on = [];
     for (const v of this.views) { v.R = v.rect(S); const c = v.R && this.clip(v.R); const was = v.c; v.c = c; if (v.update?.(S, !!c)) { if (c) dirty = true } if (c) this.on.push(v); else if (was) dirty = true } if (this.solo) this.on = this.on.filter(v => v === this.solo);
-    if (dirty) { this.still = 0; this.pass(0, 0, false); return true }
+    if (dirty) { this.still = 0; const L = LEVELS[this.lv]; this.q = L[0]; this.rt = L[1] ? this.rt4 : this.rt0; this.pass(0, 0, false); return true }
     if (!this.on.length || this.on.some(v => v.live)) return false;
-    this.still++; const n = this.still - 5, N = 20; if (n < 1 || n > N) return false;
+    this.still++; const n = this.still - 5, N = 20; if (n < 1 || n > N) return false; this.q = 1; this.rt = this.rt0; this.run = 0;
     this.pass(halton(n, 2) - .5, halton(n, 3) - .5, true, 1 / n); if (n >= 3) { const r = this.r; r.setRenderTarget(null); r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.setClearColor(0, 0); r.clear(true, false, false); const q = this.blit ??= fsq('varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, vUv); }', { t: { value: null } }); q.u.t.value = this.acc.texture; r.render(q.scene, q.cam) } return true;
   }
 }

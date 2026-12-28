@@ -20,7 +20,7 @@ void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/u
   float sh = 0.; for(int i=0;i<6;i++){ float h = max(uRem[i],0.)*${GAP}.*uPpm+step(.01,uRem[i])*40.*uPpm; float dx = abs(p.x-uXs[i]-14.)-118.*uPpm; float top = uFl-h; float dy = max(top+20.-p.y, 0.); float a = min(h/60., 1.); sh += a*.20*exp(-max(dx,0.)/(34.*uPpm+8.))*exp(-dy/60.)*step(p.y, uFl);
     float ex = max(abs(p.x-uXs[i])-116.*uPpm, 0.), ey = max(abs(p.y-uFl)-3., 0.); sh += a*.62*exp(-ex/13.)*exp(-ey/(p.y>uFl?9.:2.5)); sh += a*.16*exp(-ex/60.)*exp(-ey/(p.y>uFl?46.:1.)); }
   c = mix(c, vec3(.039,.043,.047), t); c *= 1.-min(sh,.85)*vec3(1.,.98,.955); if(p.y>uFl) c *= .985; c = mix(vec3(.0196,.0196,.0235), c, uLit); gl_FragColor = vec4(c+(h21(f)-.5)/255.*uLit, 1.); }`;
-const COMP = `precision highp float; uniform sampler2D tR; uniform vec2 uCv; void main(){ gl_FragColor = vec4(texture2D(tR, gl_FragCoord.xy/uCv).rgb, 1.); }`;
+const COMP = `precision highp float; uniform sampler2D tR; uniform vec2 uCv; uniform float uQ; void main(){ gl_FragColor = vec4(texture2D(tR, gl_FragCoord.xy/uCv*uQ).rgb, 1.); }`;
 export class Towers {
   constructor(st, mats, A, data) {
     this.st = st; this.data = data; this.el = document.querySelector('#batch'); this.h2 = this.el.querySelector('.gh'); const gl = st.gl, L = this.L = mats.light('hall'); L.uExp.value = 1.0; L.uPose.value = 1; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(20, 1, 100, 9000); const p = gl.man.lod.parts[0], g0 = gl.geometry('lod', p), g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
@@ -30,7 +30,7 @@ export class Towers {
     // those in the air, the top and the bottom one are whole trays
     const p2 = gl.man.low.parts[0], q0 = gl.geometry('low', p2), q = this.air = new THREE.InstancedBufferGeometry(); q.index = q0.index; for (const k in q0.attributes) q.setAttribute(k, q0.attributes[k]); this.all = I; this.ai = new THREE.InstancedBufferAttribute(new Float32Array(6 * (FLY + 4) * 4), 4); this.ai.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aI', this.ai); const mf = new THREE.Mesh(q, mk(p2, '-2e4', FLY + '.', '1.')); mf.frustumCulled = false; this.scene.add(mf); this.at = []; { let k = 0; data.forEach(d => { this.at.push(k); k += d.n }) }
     this.tops = data.map((d, i) => { const G = new THREE.Group(), f = new Frame(gl, mats, d.id, L, A['map_' + d.id]); f.fold(1); const R = f.m.rest, M = new THREE.Matrix4().set(...R[0], 0, ...R[1], 0, ...R[2], 0, 0, 0, 0, 1), Y = new THREE.Matrix4().makeRotationY(YAW[d.id] * Math.PI / 180); f.root.quaternion.setFromRotationMatrix(Y.multiply(M)); f.root.position.y = 2.6 - f.m.lo; G.add(f.root); this.scene.add(G); return { G, f } });
-    this.room = fsq(ROOM, { ...U, tT: { value: null }, uBox: { value: new THREE.Vector4() }, uO: { value: new THREE.Vector4() }, uD: { value: 1 }, uFl: { value: 0 }, uPpm: { value: 1 }, uXs: { value: this.xs } }); this.c2 = comp(COMP, { tR: { value: null }, uCv: { value: new THREE.Vector2() } }); this.lit = 0;
+    this.room = fsq(ROOM, { ...U, tT: { value: null }, uBox: { value: new THREE.Vector4() }, uO: { value: new THREE.Vector4() }, uD: { value: 1 }, uFl: { value: 0 }, uPpm: { value: 1 }, uXs: { value: this.xs } }); this.c2 = comp(COMP, { tR: { value: null }, uCv: { value: new THREE.Vector2() }, uQ: { value: 1 } }); this.lit = 0;
     this.lab = document.querySelector('#stk'); this.lab.innerHTML = data.map(d => `<li><button type="button" data-open="${d.id}"><b>${d.name}</b><span>${d.n}</span></button></li>`).join(''); this.li = [...this.lab.children]; this.nu = [...this.lab.querySelectorAll('span')]; this.num = document.querySelector('#num');
   }
   layout(S) {
@@ -49,6 +49,6 @@ export class Towers {
     if (this.U.uLit.value !== this.lit) { this.U.uLit.value = this.lit; dirty = true }
     this.tops.forEach((t, i) => { const r = this.rem[i], n = Math.ceil(r - 1e-6) - 1; t.G.visible = n >= 0 && n * GAP < this.eye + 40; t.G.position.set(this.x[i] + this.sway[i] * Math.pow(Math.max(n, 0) / 150, 2) * 150, n * GAP, 0) }); return dirty;
   }
-  real(st, c) { const D = st.S.D, oy = c.oy - this.E; this.room.u.uO.value.set(c.x, c.y + c.h, c.ox, oy); this.cam.setViewOffset(Math.round(this.R.w * D), Math.round(st.S.H * D), Math.round(c.ox * D) + st.jx, Math.round((oy + this.shift) * D) + st.jy, c.w, c.h); st.into(st.rt, c, 2); st.r.render(this.room.scene, this.room.cam); this.cam.layers.set(0); if (this.lit > .02) st.r.render(this.scene, this.cam) }
-  comp(st, c, w) { this.c2.u.tR.value = st.rt.texture; this.c2.draw(st.r, w) }
+  real(st, c) { const q = st.q, oy = c.oy - this.E; this.room.u.uO.value.set(Math.round(c.x * q), Math.round(c.y * q) + Math.round(c.h * q), c.ox, oy); this.room.u.uD.value = st.S.D * q; st.look(this.cam, { w: this.R.w, h: st.S.H }, c, 0, this.shift - this.E); st.into(st.rt, c, 2); st.r.render(this.room.scene, this.room.cam); this.cam.layers.set(0); if (this.lit > .02) st.r.render(this.scene, this.cam) }
+  comp(st, c, w) { this.c2.u.uQ.value = st.q; this.c2.u.tR.value = st.rt.texture; this.c2.draw(st.r, w) }
 }

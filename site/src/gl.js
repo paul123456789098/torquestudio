@@ -20,7 +20,7 @@ float vn(vec2 u, vec2 c, float s){ vec2 p = u*c, i = floor(p), f = fract(p); f =
 float H(vec2 u){ float h = 0.;
 ${{
     brush: 'h += vn(u, vec2(3.,350.), .11)*1.; h += vn(u, vec2(5.,505.), .37)*1.1; h += vn(u, vec2(2.,240.), .71)*.55; h += vn(u, vec2(11.,480.), .53)*.45; float s = vn(u, vec2(3.,130.), .91); h += smoothstep(.90,.985,s)*.7;',
-    blast: 'h += vn(u, vec2(255.), .13)*1.; h += vn(u, vec2(380.), .41)*.8; h += vn(u, vec2(170.), .77)*.6; h += vn(u, vec2(60.), .29)*.35;',
+    blast: 'h += vn(u, vec2(255.), .13)*1.; h += vn(u, vec2(380.), .41)*.8; h += vn(u, vec2(150.), .77)*.9; h += vn(u, vec2(74.), .29)*.75;',
     grain: 'float a = vn(u, vec2(150.), .17); float b = vn(u, vec2(210.), .47); h += (1.-abs(a*2.-1.))*1.1; h += b*.6; h += vn(u, vec2(330.), .67)*.35;',
     rubber: 'vec2 q = u*vec2(96.,96.); float w = sin(q.x*6.28318)*sin(q.y*6.28318); h += smoothstep(-.4,.6,w)*.9; h += vn(u, vec2(240.), .31)*.55; h += vn(u, vec2(40.), .61)*.5; h += vn(u, vec2(400.), .87)*.4;',
     scratch: 'for(int k=0;k<54;k++){ float f=float(k); vec2 a=vec2(h1(vec2(f,1.3)),h1(vec2(f,2.7))); float an=(h1(vec2(f,4.1))-.5)*(h1(vec2(f,9.))<.7?.9:3.1); float L=.05+.35*h1(vec2(f,5.9))*h1(vec2(f,7.)); vec2 d=vec2(cos(an),sin(an)); vec2 q=u-a; q-=floor(q+.5); float t=clamp(dot(q,d),-L,L); float e=length(q-d*t); float wd=.00055+.0012*h1(vec2(f,8.8)); h=max(h,smoothstep(wd,wd*.2,e)*(.35+.65*h1(vec2(f,3.3)))*smoothstep(L,L*.6,abs(t))); }'

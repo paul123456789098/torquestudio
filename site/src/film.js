@@ -12,7 +12,7 @@ export class Reel {
 const F = /* glsl */`precision highp float; uniform sampler2D tV, tT, tT2; uniform vec4 uO, uBox, uBox2, uF; uniform float uD, uHas, uGl; 
 float al(sampler2D t, vec4 b, vec2 p){ vec2 q = (p-b.xy)/b.zw; return q.x>0.&&q.x<1.&&q.y>0.&&q.y<1. ? texture2D(t, q).a : 0.; }
 void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w); vec3 bg = vec3(.0196,.0196,.0235); float t = al(tT, uBox, p); vec2 q = (p-uF.xy)/uF.zw; vec3 c = vec3(0.); float a = 0.;
-  if(uHas>.5 && q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ c = texture2D(tV, vec2(q.x, min(q.y*(2./3.), .6661))).rgb; a = texture2D(tV, vec2(q.x*.5, max(2./3.+q.y/3., .6672))).g; a = clamp((a-.04)/.92, 0., 1.); vec2 e = min(q, 1.-q); c *= smoothstep(0., .02, min(e.x, e.y)); c = max(c-vec3(.012,.014,.016), 0.)*1.014; }
+  if(uHas>.5 && q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ c = texture2D(tV, vec2(q.x, min(q.y*(2./3.), .6661))).rgb; a = texture2D(tV, vec2(q.x*.5, max(2./3.+q.y/3., .6672))).g; a = clamp((a-.04)/.92, 0., 1.); vec2 e = min(q, 1.-q); c *= smoothstep(0., .02, min(e.x, q.y))*smoothstep(0., .16, 1.-q.y); a *= smoothstep(0., .05, 1.-q.y); c = max(c-vec3(.012,.014,.016), 0.)*1.014; }
   vec3 ink = vec3(.957,.965,.969); vec3 o = mix(bg, ink, t*(1.-a)); o += c*(1.-t*(1.-a)); gl_FragColor = vec4(o, 1.); }`;
 export class Film {
   /* face: she turns away from the pointer. twin: she leaves, twice */
