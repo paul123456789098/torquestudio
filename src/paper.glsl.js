@@ -27,7 +27,7 @@ float sdL(int l,vec2 q){ if(l<0||l>=int(uNL))return uSR.y; vec4 a=texelFetch(uTa
 float levAt(float y){return texture(uInv,vec2((y-uYr.x)/(uYr.y-uYr.x),.5)).r;}
 // how much of a soft cone (tangent of half angle ta) leaving p along d gets through
 float cone(vec3 p,vec3 d,float ta,int lev,float t0,float gr,int N){float v=1.,t=t0,pt=0.; int NL=int(uNL);
-  for(int i=0;i<N;i++){ vec3 q=p+d*t; float w=t*ta+.028;
+  for(int i=0;i<N;i++){ if(t>90.)break; vec3 q=p+d*t; float w=t*ta+.028;
     if(q.y>uYr.y+w&&d.y>0.||q.y<uYr.x-w&&d.y<0.)break;
     if(q.y<uYr.x-w||q.y>uYr.y+w){pt=t;t*=gr;continue;}
     int l=int(floor(levAt(clamp(q.y,uYr.x,uYr.y)))); int k=l-lev;

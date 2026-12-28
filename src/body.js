@@ -24,8 +24,8 @@ export class BodyStage extends Section{
     if(s>.75)for(const p of this.pull.values())p.t=0;
     if(this.beat){this.bt=(now-this.beat)/1000;if(this.bt>3.2)this.beat=null;else if(this.bt>.5)busy=true}
     return busy}
-  heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s))),gm=2.35*open;
-    const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.06*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.62*Math.exp(-e*e*2.6)}
+  heart(s){const k=this.k,ux=Math.cos(this.yaw),uz=Math.sin(this.yaw);const open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s))),gm=1.75*open;
+    const gp=new Float32Array(NG+1);let acc=0;const hv=this.hov.x*.62;for(let g=0;g<NG;g++){gp[g]=acc;const d=(g-fo)/2.3;acc+=gm*Math.exp(-d*d)+.05*open;const e=(GC[g]-this.hc.x)/26;acc+=hv*.62*Math.exp(-e*e*2.6)}
     let bw=()=>0;if(this.beat&&this.bt>.5){const t=this.bt-.5,p=(t0,a)=>i=>{const x=(t-t0)*1.55-i/N*.42;return x>0&&x<1?a*Math.sin(Math.PI*x)*(1-x)*1.5:0},A=p(0,.055),B=p(.34,.036),C=p(1.12,.05),D=p(1.46,.032);bw=i=>A(i)+B(i)+C(i)+D(i)}
     const up=lin(k.f-.34,k.f+.30,s),found=lin(k.r-.02,k.r+.52,s),pri=ss(k.r+.62,k.r+.92,s),low=ss(k.g+.36,k.g+.62,s),gone=ss(k.f-.52,k.f-.30,s),y0=BT+.86;let lift=0;
     this.H1.T.fill((i,o)=>{const L=LEVELS[i];lift+=bw(i)*(L.bd?0:1)*.16;let y=y0+L.y+gp[GR[i]]+lift;if(up>0){const a=clamp((up-.42*(1-i/N))/.58);y+=70*a*a}o[0]=y;let dx=0,dz=0;const b=this.band[L.b].x;if(b>.001&&!L.bd){dx+=b*(1.15+.35*Math.sin(L.i*.7));dz+=b*.5}
@@ -33,13 +33,18 @@ export class BodyStage extends Section{
       const p=this.pull.get(i);if(p){const e=p.x;dz+=e*8.8;dx+=e*2.2}
       o[1]=dx*ux-dz*uz;o[2]=dx*uz+dz*ux;o[4]=this.hy})}
   lungs(s){const k=this.k,v=lin(k.f+.02,k.f+.90,s),n=N,A=2.1;this.L1.T.fill((i,o)=>{const L=LEVELS[i],x=clamp(i/n*A+1-v*(1+A),0,1.2),d=x*x*(1.3-.2*x)*46,c=Math.min(1,d/9);o[0]=BT+.06+L.y+d;o[1]=(hash(i+11)-.5)*5*c;o[2]=(hash(i+23)-.5)*4*c;o[4]=(hash(i+37)-.5)*2.2*c})}
-  cam(s){const k=this.k,a=ss(.03,k.a+.1,s),b=ss(k.r-.35,k.r+.25,s),c=ss(k.f-.3,k.f+.55,s),z=ss(k.f+.45,k.f+1.05,s);let el=lerp(7.5,33,a);el=lerp(el,25,b);el=lerp(el,9,c);let D=lerp(57,60,a);D=lerp(D,59,b);D=lerp(D,57,c);
-    const fy=lerp(11.7,15.5,a);let ty=lerp(this.ty0,fy-3.0*io(lin(.3,k.r-.3,s)),a);ty=lerp(ty,10.5,b);ty=lerp(ty,9.6,c);let sx=lerp(-.02*1512/env.vw,.27,a);sx=lerp(sx,.13,b);sx=lerp(sx,.25,c);if(env.small)sx=0;let pl=0;for(const p of this.pull.values())pl=Math.max(pl,Math.min(1,p.x));pl*=1-ss(.3,.8,s);el=lerp(el,29,pl);D=lerp(D,60,pl);ty=lerp(ty,10.1,pl);return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
+  /** the camera always holds the whole object: height of the target and distance for a given tilt */
+  fit(el,yt,zt,zb,m){const c=Math.cos(el),s=Math.sin(el),k=m*Math.tan(12.5*D2R),ty=(yt*c-zt*s+k*yt*s+k*zt*c-zb*s-k*zb*c)/(2*c);return[ty,(zb*s+k*zb*c+ty*(c-k*s))/k]}
+  cam(s){const k=this.k,a=ss(.03,k.a+.1,s),b=ss(k.r-.35,k.r+.25,s),c=ss(k.f-.3,k.f+.55,s);let el=lerp(7.5,31,a);el=lerp(el,25,b);el=lerp(el,9,c);
+    const f=ss(.0,.42,s);let D=57,ty=this.ty0;if(f>0&&c<1){const q1=this.fit(el*D2R,this.htop(s),-4,9.8,.93),q2=this.fit(el*D2R,20.65,-14,9.8,.94),[y,d]=q1[1]>q2[1]?q1:q2;D=lerp(57,Math.max(57,d),f);ty=lerp(ty,y,f)}D=lerp(D,68,b);ty=lerp(ty,10.1,b);D=lerp(D,57,c);ty=lerp(ty,9.6,c);
+    let sx=lerp(-.02*1512/env.vw,.27,a);sx=lerp(sx,.14,b);sx=lerp(sx,.25,c);if(env.small)sx=0;let pl=0;for(const p of this.pull.values())pl=Math.max(pl,Math.min(1,p.x));pl*=1-ss(.3,.8,s);el=lerp(el,25,pl);D=lerp(D,66,pl);ty=lerp(ty,10.3,pl);return{el:el*D2R+this.turn.t,D,ty,sx:-sx}}
+  /** height of the opened heart */
+  htop(s){const k=this.k,open=ss(.015,k.a-.05,s)*(1-ss(k.r-.42,k.r-.02,s)),fo=lerp(41,3,io(lin(.06,k.r-.25,s)));let h=0;for(let g=0;g<NG;g++){const d=(g-fo)/2.3;h+=1.75*open*Math.exp(-d*d)+.05*open}return BT+.86+LEVELS.H+h}
   draw(still,scale){const S=this.S,s=this.sy,k=this.k,C=this.c;this.ty0=9.0;this.yaw=this.turn.a;this.hy=0;const m=this.cam(s),tg=[0,m.ty,0],eye=[0,m.ty+Math.sin(m.el)*m.D,Math.cos(m.el)*m.D];const fov=25*(env.small?1.5:1);S.camera(eye,tg,fov,4,700,[m.sx,0]);
     const by=-13*D2R+this.yaw,M=m4.trs([0,0,0],[0,by,0]),pos=[0,0,0];this.hy=13*D2R;const X=this.X={M,toL:m4.rot3inv(M),pos,eyeL:m4.pt(m4.inv(M),eye)};const op=ss(.12,k.a,s)*(1-ss(k.f+.1,k.f+.6,s));const L=lights({front:.42*op,ringP:[0,10.7,-14],ringR:9.7,key:1.16});
     const useH=s<k.f+.32,useL=this.L1&&s>k.f-.02;this.yaw=by;const Bs=[];if(!still){if(useH)this.heart(s);if(useL)this.lungs(s)}if(useH)Bs.push([this.H1,this.pr]);if(useL)Bs.push([this.L1,this.pl]);
-    if(!still)for(const[b]of Bs)b.light(L,X,still?1:1);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
-    if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24},still?.4:.17);
+    if(still<2)for(const[b]of Bs)b.light(L,X,still?1:2);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
+    if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24,uFall:.75},still?.4:.17);
     if(!this.pts||!still){const P=[];for(const x of[-9.2,9.2])for(const z of[-7,7])for(const y of[0,3.4])P.push(m4.pt(M,[x*BK,y*BK,z*BK]));P.push(m4.pt(M,[-5.6*BK,0,11*BK]));const r=useH&&s>k.r-.1||this.pull.size||useL?11.5:7.4;let top=0;for(const[b]of Bs)top=Math.max(top,b.T.yr[1]);top=Math.min(top,60);for(const x of[-r,r])for(const z of[-r*.8,r*.8])for(const y of[3,top])P.push([x,y,z]);if(s>k.r-.1&&s<k.f)P.push([17,3,4],[17,20,4]);this.pts=P}
     const pl=[{p:this.book,U:{...uni,uM:M,uObj:OBJ,uEye:X.eyeL,uCloth1:hex('#1b2743'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:0}}];if(!still)S.plight(pl);
     S.obj(S.rect(this.pts),PV=>{for(const[b,p]of Bs)b.draw(L,{...X,PV},paperU(C,p));S.pdraw(pl,PV)},still,scale);
@@ -48,6 +53,6 @@ export class BodyStage extends Section{
   labels(s){const k=this.k,g=this.tg,T=this.H1.T,M=this.X.M,at=(l,ex=0)=>{const n=T.n,o=l*4,p=m4.pt(M,[T.d[o+1],T.d[o],T.d[o+2]]);return[p[0]+this.half(l)+ex,p[1],p[2]]};const pri=ss(k.r+.62,k.r+.92,s),out=1-ss(k.f-.5,k.f-.34,s),f=ss(k.r+.18,k.r+.4,s);
     const cp=[10.2,20.6,3];this.put(g.found,cp,f*(1-ss(k.r+.6,k.r+.74,s)),0,-.5);this.put(g.prio,cp,ss(k.r+.76,k.r+.92,s)*(1-ss(k.g-.05,k.g+.12,s)),0,-.5);const n=Math.round(12*clamp(lin(k.r+.02,k.r+.5,s)));if(n!==this.nn){this.nn=n;g.found.querySelector('em').textContent=n}
     const gr=i=>ss(k.g+.02+i*.1,k.g+.2+i*.1,s)*out;this.put(g.rct,at(205,-1.5),gr(0),0);this.put(g.meta,at(152,-1.2),gr(1),0);this.put(g.kase,at(CASE,-1.2),gr(2)*(1-ss(k.g+.5,k.g+.6,s)),0);
-    g.lay.forEach((e,b)=>{const y=BT+.1+LEVELS[b*54].y+LEVELS.H/10;this.put(e,[7.7,y,0],this.L1?ss(k.f+.30+b*.13,k.f+.44+b*.13,s):0,0)})}
+    g.lay.forEach((e,b)=>{const y=BT+.1+LEVELS[b*54].y+LEVELS.H/10;this.put(e,[8.5,y,0],this.L1?ss(k.f+.30+b*.13,k.f+.44+b*.13,s):0,0)})}
   half(l){const p=this.H1.hw||(this.H1.hw=new Map());if(p.has(l))return p.get(l);let m=4.2;if(l<70)m=2.6;else if(l<110)m=3.6;p.set(l,m);return m}
 }

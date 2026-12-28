@@ -1,6 +1,6 @@
 // the package leaflet: folded paper that opens sideways over the studio, every fold is a working document
 import {env} from './section.js';import {clamp,ss,lin,lerp,io} from './engine/math.js';
-const W=[.62,.88,.66,.80,.72,1.02];
+const W=[.67,.88,.66,.80,.72,1.02];
 export class Leaflet{
   constructor(el,app){this.el=el;this.app=app;this.p=[...el.querySelectorAll('.pan')];this.sh=this.p.map(()=>-1);this.ready=true;this.on=null}
   layout(Y){const r=document.getElementById('run').getBoundingClientRect();this.top=r.top+Y;this.H=r.height;const s=env.small?1.9:Math.max(1,900/env.vw);this.w=W.map((w,i)=>Math.round(i===5?env.vw*1.02:w*env.vw*(i===5?1:s)));this.p.forEach((e,i)=>{e.style.width=this.w[i]+1+'px'});this.sum=this.w.reduce((a,b)=>a+b,0);this.k='';
