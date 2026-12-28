@@ -46481,8 +46481,8 @@ void main(){
 #endif
   put(c*uDim);}`
   );
-  var HEAT = METF.replace("uniform float uEx,uDim;", "uniform float uEx,uDim,uHeat,uPick; uniform vec3 uRing;").replace("put(c*uDim);}", `float rr=length(vO.yz),w=ss(uRing.x-.012,uRing.x+.010,rr)*(1.-ss(uRing.y-.006,uRing.y+.004,rr)),ang=atan(vO.y,vO.z),nn=texture(tNoise,vec2(ang*1.6,rr*9.)).r,T=uHeat*w*mix(.70,1.10,nn)*(.80+.34*ss(.112,.140,rr))+uHeat*w*(1.-ao)*.75; T=clamp(T,0.,1.45);
-  vec3 em=vec3(1.,.105+.30*T*T,.006+.05*T*T*T)*pow(T,2.9)*5.4; c=c*(1.-.80*min(T*1.2,1.))+em; c+=vec3(1.,.045,.03)*uPick*uRing.z*(.55+.6*(1.-ao)); put(c*uDim);}`);
+  var HEAT = METF.replace("uniform float uEx,uDim;", "uniform float uEx,uDim,uHeat,uPick,uMute; uniform vec3 uRing;").replace("put(c*uDim);}", `float rr=length(vO.yz),w=ss(uRing.x-.012,uRing.x+.010,rr)*(1.-ss(uRing.y-.006,uRing.y+.004,rr)),ang=atan(vO.y,vO.z),nn=texture(tNoise,vec2(ang*1.6,rr*9.)).r,T=uHeat*w*mix(.70,1.10,nn)*(.80+.34*ss(.112,.140,rr))+uHeat*w*(1.-ao)*.75; T=clamp(T,0.,1.45);
+  vec3 em=vec3(1.,.105+.30*T*T,.006+.05*T*T*T)*pow(T,2.9)*5.4; c=c*(1.-.80*min(T*1.2,1.))+em; if(uRing.x<.15){float hl=ss(.42,.80,1.-ao)*w;c=c*(1.-.66*uMute)+vec3(1.,.30,.10)*uPick*hl*5.;}else c+=vec3(1.,.26,.075)*uPick*uRing.z*(.25+.75*nv*nv)*(.45+.55*ao); put(c*uDim);}`);
   var FLOV = (
     /* glsl */
     `${VL}
@@ -46497,7 +46497,7 @@ ${SPEC}
 in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa,uSeg; uniform vec2 uWt;
 void main(){
   vec3 V=normalize(uCam-vP); vec2 uv=vP.xy*2.; float a;vec4 A=slab(tAs,tAsC,uv,a); a=pow(a,2.2); vec3 c0=vec3(1.012,1.,.99)*a; float h=A.b,rg=mix(.46,.66,h);
-  vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=(w.x>0.&&w.x<1.&&w.y>0.&&w.y<uWordS.w)?texture(tWord,vec2(w.x,1.-w.y)).r:0.;
+  vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=texture(tWord,vec2(w.x,1.-w.y)).r*step(0.,w.x)*step(w.x,1.)*step(0.,w.y)*step(w.y,uWordS.w);
   float n1=texture(tNoise,vP.xy*.31).r,n2=texture(tNoise,vP.xy*1.9+.3).r,n3=texture(tNoise,vP.yx*.085+uWt).r;
   float worn=ss(.80,1.02,h*.55+n1*.55+n2*.45),p=wd*(1.-worn),lvl=ss(.30,.72,n3*.86+n1*.14)*1.05-.20,wet=ss(-.34,.30,lvl-h)*(1.-.55*p);
   vec3 col=mix(c0,vec3(.74,.73,.70),p); col=mix(col,vec3(.006),wet*.45); float r=mix(mix(rg,.42,p),.10,wet);
@@ -47091,7 +47091,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
     {
       const m = P.disc.material;
       m.fragmentShader = m.fragmentShader.replace(METF, HEAT);
-      Object.assign(m.uniforms, { uHeat: heat, uPick: { value: 0 }, uRing: { value: V32(0.1, 0.166, 1) } });
+      Object.assign(m.uniforms, { uHeat: heat, uPick: { value: 0 }, uMute: { value: 0 }, uRing: { value: V32(0.1, 0.166, 1) } });
     }
     const mm = metal("al", { LOW: 1, HDR: 1, MIRROR: 1 }, { uLit: lit }, { side: BackSide }), rm = part(G, "rim", mm, 1);
     const hm = new Group();
@@ -47542,8 +47542,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
   var HERO = [[0, 3, 5, 1, 2, 4], [0, 6, 2, 5, 7, 1], [0, 4, 1, 3, 8, 2]];
   var TAU = 2 * Math.PI;
   var H3 = [36, 3.42, 0.92, -0.27, 0, 0.47, 40, 0, -0.022];
-  var KEY = { hero: H3, front: [0, 2.5, 0.6, 0, 0, 0.455, 40, 0, 0], gain: [40, 5, 1.02, 3.94, 0, 0.43, 70, 0, -0.014] };
-  var KEYP = { hero: [33, 4.2, 1.05, 0.02, 0, 0.42, 86, 0, -0.085], front: [0, 2.9, 0.6, 0, 0, 0.455, 63, 0, -0.05], gain: [40, 5, 1.02, 3.94, 0, 0.43, 70, 0, -0.2] };
+  var KEY = { hero: H3, front: [0, 2.5, 0.6, 0, 0, 0.455, 40, 0, 0], gain: [40, 5, 1.02, 4.19, 0, 0.43, 70, 0, -0.014] };
+  var KEYP = { hero: [33, 4.2, 1.05, 0.02, 0, 0.42, 86, 0, -0.085], front: [0, 2.9, 0.6, 0, 0, 0.455, 63, 0, -0.05], gain: [40, 5, 1.02, 4.19, 0, 0.43, 70, 0, -0.2] };
   var BND = { rim: [0.054, 0.19, 0.246], nut: [0.108, 0.155, 0.058], axle: [-0.064, 0.146, 0.094], disc: [6e-3, 0.038, 0.166], bell: [0.015, 0.054, 0.096], bobbins: [0.01, 0.034, 0.096], caliper: [-0.032, 0.075, 0.196] };
   var BRK = 1.32;
   var NUT = 2.1;
@@ -47932,6 +47932,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
         if (Math.abs(this.yaw) < 0.05) this.yaw = 0;
       }
       K2[0] += this.yaw * B;
+      K2[1] *= 1 + Math.max(0, -this.yaw * B) / 30 * 0.36;
       this.K = K2;
       const key = K2.map((x) => x.toFixed(5)).join() + this.q.y;
       if (key !== this.lk) {
@@ -47939,7 +47940,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
         this.cmv = true;
         mv = true;
       }
-      const out = B * 3.05, ex = X;
+      const out = B * 3.3, ex = X;
       this.ex = ex;
       const F = this.focus >= 0 ? this.focus : -1, auto = X >= 1 ? -1 : Math.min(3, Math.floor(seg(X, 0.42, 1) * 4.2));
       for (let i = 0; i < 4; i++) {
@@ -48061,7 +48062,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
         if (k in px2 && k !== "rim" && k !== "nut" && k !== "disc") u.uDim.value = 1 + 0.55 * b2;
       }
       S.rest.position.x = S.restM.position.x = -1.1 * out;
-      S.rest.visible = S.restM.visible = out < 3;
+      S.rest.visible = S.restM.visible = out < 3.25;
       this.c = c;
     }
     box(cx) {
@@ -48667,13 +48668,13 @@ void main(){float z=vP.z-uZ; vec2 u=vec2(vP.y/16.+.5+.03,1.-z/4.18); if(z<0.){pu
       P[k] = part(G, k, metal(m, {}, { uLit: lit }));
       wheel.add(P[k]);
     }
-    const heat = { uHeat: { value: 0 }, uPick: { value: 0 } }, pick = {};
-    for (const [k, m, ring] of [["disc", "cb", [0.1, 0.166, 1]], ["bell", "ti", [0.2, 0.2, 1]], ["bobbins", "st", [0.2, 0.2, 1]], ["axle", "st", null], ["caliper", "red", null]]) {
+    const heat = { uHeat: { value: 0 }, uPick: { value: 0 } }, pick = {}, mute = { value: 0 };
+    for (const [k, m, ring] of [["disc", "cb", [0.1, 0.166, 1]], ["bell", "ti", [0.2, 0.2, 2.6]], ["bobbins", "st", [0.2, 0.2, 5]], ["axle", "st", null], ["caliper", "red", null]]) {
       const mt = metal(m, {}, { uLit: lit });
       if (ring) {
         mt.fragmentShader = mt.fragmentShader.replace(METF, HEAT);
         pick[k] = { value: 0 };
-        Object.assign(mt.uniforms, { uHeat: heat.uHeat, uPick: pick[k], uRing: { value: V35(...ring) } });
+        Object.assign(mt.uniforms, { uHeat: heat.uHeat, uPick: pick[k], uMute: mute, uRing: { value: V35(...ring) } });
       }
       P[k] = part(G, k, mt);
       core.add(P[k]);
@@ -48687,7 +48688,7 @@ void main(){float z=vP.z-uZ; vec2 u=vec2(vP.y/16.+.5+.03,1.-z/4.18); if(z<0.){pu
     wall.position.set(-0.95, 0, 1.2);
     wall.frustumCulled = false;
     bg.add(wall);
-    return { fg, bg, wheel, core, P, tu, heat, pick, cap, back, wu };
+    return { fg, bg, wheel, core, P, tu, heat, pick, mute, cap, back, wu };
   }
 
   // src/stages/hub.js
@@ -48883,6 +48884,7 @@ void main(){float z=vP.z-uZ; vec2 u=vec2(vP.y/16.+.5+.03,1.-z/4.18); if(z<0.){pu
         }
         S.pick[k].value = this.pk[k];
       }
+      S.mute.value = Math.max(this.pk.disc, this.pk.bobbins, this.pk.bell);
       for (let a = 0; a < 2; a++) {
         const d = this.pw[a] - this.par[a];
         if (Math.abs(d) > 2e-3) {

@@ -19,7 +19,7 @@ export class HubStage{
     if(i+Math.round(u)!==this.ln){this.ln=i+Math.round(u);this.kick=1}if(this.kick>.002){this.kick*=Math.exp(-dt*9);mv=true}else this.kick=0;
     // brake heat follows the speed of the page
     const v=Math.abs(dy)/Math.max(dt,.004)/H,near=T>0;this.vel=lerp(this.vel,v,1-Math.exp(-dt*6));const goal=T<=.02?0:cl(.36+this.vel*.55+(this.want?0:0),0,1.18);const dh=goal-this.heat;if(near&&Math.abs(dh)>.004){this.cmv=true;this.heat+=dh*(1-Math.exp(-dt*(dh>0?3.2:.9)));mv=true}else if(!near&&this.heat)this.heat=0;S.heat.uHeat.value=this.heat;
-    for(const k in this.pk){const d=(this.want===k?1:0)-this.pk[k];if(Math.abs(d)>.004){this.pk[k]+=d*(1-Math.exp(-dt*12));mv=true}S.pick[k].value=this.pk[k]}
+    for(const k in this.pk){const d=(this.want===k?1:0)-this.pk[k];if(Math.abs(d)>.004){this.pk[k]+=d*(1-Math.exp(-dt*12));mv=true}S.pick[k].value=this.pk[k]}S.mute.value=Math.max(this.pk.disc,this.pk.bobbins,this.pk.bell);
     for(let a=0;a<2;a++){const d=this.pw[a]-this.par[a];if(Math.abs(d)>.002){this.par[a]+=d*(1-Math.exp(-dt*5));mv=true;this.cmv=true}if(!this.drag&&Math.abs(this.rv[a])>.004){this.rot[a]+=this.rv[a]*dt;this.rv[a]*=Math.exp(-dt*2.1);mv=true;this.cmv=true}}if(mv)this.cmv=true;if(!this.drag&&Math.abs(this.rv[0])<.05&&Math.abs(this.rot[0])>.002&&T>=1){}
     this.rot[0]=cl(this.rot[0],-1.0,.55);
     // the wheel is pulled off along the axle and carried away, the brake stays and comes closer

@@ -119,8 +119,8 @@ void main(){
 #endif
   put(c*uDim);}`;
 // a brake that has worked: colour runs from dull red to orange with heat
-export const HEAT=METF.replace('uniform float uEx,uDim;','uniform float uEx,uDim,uHeat,uPick; uniform vec3 uRing;').replace('put(c*uDim);}',`float rr=length(vO.yz),w=ss(uRing.x-.012,uRing.x+.010,rr)*(1.-ss(uRing.y-.006,uRing.y+.004,rr)),ang=atan(vO.y,vO.z),nn=texture(tNoise,vec2(ang*1.6,rr*9.)).r,T=uHeat*w*mix(.70,1.10,nn)*(.80+.34*ss(.112,.140,rr))+uHeat*w*(1.-ao)*.75; T=clamp(T,0.,1.45);
-  vec3 em=vec3(1.,.105+.30*T*T,.006+.05*T*T*T)*pow(T,2.9)*5.4; c=c*(1.-.80*min(T*1.2,1.))+em; c+=vec3(1.,.045,.03)*uPick*uRing.z*(.55+.6*(1.-ao)); put(c*uDim);}`);
+export const HEAT=METF.replace('uniform float uEx,uDim;','uniform float uEx,uDim,uHeat,uPick,uMute; uniform vec3 uRing;').replace('put(c*uDim);}',`float rr=length(vO.yz),w=ss(uRing.x-.012,uRing.x+.010,rr)*(1.-ss(uRing.y-.006,uRing.y+.004,rr)),ang=atan(vO.y,vO.z),nn=texture(tNoise,vec2(ang*1.6,rr*9.)).r,T=uHeat*w*mix(.70,1.10,nn)*(.80+.34*ss(.112,.140,rr))+uHeat*w*(1.-ao)*.75; T=clamp(T,0.,1.45);
+  vec3 em=vec3(1.,.105+.30*T*T,.006+.05*T*T*T)*pow(T,2.9)*5.4; c=c*(1.-.80*min(T*1.2,1.))+em; if(uRing.x<.15){float hl=ss(.42,.80,1.-ao)*w;c=c*(1.-.66*uMute)+vec3(1.,.30,.10)*uPick*hl*5.;}else c+=vec3(1.,.26,.075)*uPick*uRing.z*(.25+.75*nv*nv)*(.45+.55*ao); put(c*uDim);}`);
 /* ---------------------------------------------------------------- wet asphalt */
 export const FLOV=/* glsl */`${VL}
 in vec3 position; uniform mat4 modelMatrix,viewMatrix,projectionMatrix; out vec3 vP; out vec2 vOa; out vec4 vOb; out float vOc;
@@ -131,7 +131,7 @@ ${SPEC}
 in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa,uSeg; uniform vec2 uWt;
 void main(){
   vec3 V=normalize(uCam-vP); vec2 uv=vP.xy*2.; float a;vec4 A=slab(tAs,tAsC,uv,a); a=pow(a,2.2); vec3 c0=vec3(1.012,1.,.99)*a; float h=A.b,rg=mix(.46,.66,h);
-  vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=(w.x>0.&&w.x<1.&&w.y>0.&&w.y<uWordS.w)?texture(tWord,vec2(w.x,1.-w.y)).r:0.;
+  vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=texture(tWord,vec2(w.x,1.-w.y)).r*step(0.,w.x)*step(w.x,1.)*step(0.,w.y)*step(w.y,uWordS.w);
   float n1=texture(tNoise,vP.xy*.31).r,n2=texture(tNoise,vP.xy*1.9+.3).r,n3=texture(tNoise,vP.yx*.085+uWt).r;
   float worn=ss(.80,1.02,h*.55+n1*.55+n2*.45),p=wd*(1.-worn),lvl=ss(.30,.72,n3*.86+n1*.14)*1.05-.20,wet=ss(-.34,.30,lvl-h)*(1.-.55*p);
   vec3 col=mix(c0,vec3(.74,.73,.70),p); col=mix(col,vec3(.006),wet*.45); float r=mix(mix(rg,.42,p),.10,wet);

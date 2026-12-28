@@ -24,7 +24,7 @@ export function pit(A){
   // --- right wheel hardware
   const hub=new THREE.Group();hub.position.set(PITCH,0,AX);fg.add(hub);const P={};
   for(const[k,m]of[['rim','al'],['nut','red'],['axle','st'],['disc','cb'],['bell','ti'],['bobbins','st'],['caliper','red']]){P[k]=part(G,k,metal(k==='rim'?'al':m,{LAMPS:1},{uLit:lit}));hub.add(P[k])}
-  const heat={value:0};{const m=P.disc.material;m.fragmentShader=m.fragmentShader.replace(METF,HEAT);Object.assign(m.uniforms,{uHeat:heat,uPick:{value:0},uRing:{value:V3(.100,.166,1)}})}
+  const heat={value:0};{const m=P.disc.material;m.fragmentShader=m.fragmentShader.replace(METF,HEAT);Object.assign(m.uniforms,{uHeat:heat,uPick:{value:0},uMute:{value:0},uRing:{value:V3(.100,.166,1)}})}
   const mm=metal('al',{LOW:1,HDR:1,MIRROR:1},{uLit:lit},{side:THREE.BackSide}),rm=part(G,'rim',mm,1);const hm=new THREE.Group();hm.position.copy(hub.position);hm.add(rm);mr.add(hm);
   // --- rims on the sides that look at each other, and a full hub on the far left for the last scene
   const rims=[],gap=metal('al',{LAMPS:1},{uLit:lit,uDim:{value:.34}}),plug=new THREE.CircleGeometry(.236,72).rotateY(Math.PI/2);for(const[w,d]of[[0,1],[1,-1],[1,1],[2,-1]]){const o=part(G,'rim',gap,1);o.position.set((w-1)*PITCH,0,AX);o.rotation.z=d<0?Math.PI:0;(w<2?rest:fg).add(o);rims.push(o)}

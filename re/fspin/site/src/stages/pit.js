@@ -2,9 +2,9 @@ import * as THREE from 'three'; import {pit,AX,PITCH,RIG,LAMP} from '../gl/pit.j
 export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)},s2=t=>{t=cl(t);return t*t*(3-2*t)},seg=(x,a,b)=>cl((x-a)/(b-a));
 export const SYM=['seven','bar','cherry','bell','star','coin','gem','bolt','fs'];
 const HERO=[[0,3,5,1,2,4],[0,6,2,5,7,1],[0,4,1,3,8,2]],TAU=2*Math.PI,H3=[36,3.42,.92,-.27,0,.47,40,0,-.022];
-export const KEY={hero:H3,front:[0,2.5,.60,0,0,.455,40,0,0],gain:[40,5.0,1.02,3.94,0,.43,70,0,-.014]};
+export const KEY={hero:H3,front:[0,2.5,.60,0,0,.455,40,0,0],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.014]};
 // phones get longer lenses, so that the reels fill the width
-const KEYP={hero:[33,4.2,1.05,.02,0,.42,86,0,-.085],front:[0,2.9,.60,0,0,.455,63,0,-.05],gain:[40,5.0,1.02,3.94,0,.43,70,0,-.20]};
+const KEYP={hero:[33,4.2,1.05,.02,0,.42,86,0,-.085],front:[0,2.9,.60,0,0,.455,63,0,-.05],gain:[40,5.0,1.02,4.19,0,.43,70,0,-.20]};
 // parts of the opened wheel: from, to along the axle, radius
 const BND={rim:[.054,.19,.246],nut:[.108,.155,.058],axle:[-.064,.146,.094],disc:[.006,.038,.166],bell:[.015,.054,.096],bobbins:[.01,.034,.096],caliper:[-.032,.075,.196]},BRK=1.32,NUT=2.1;
 const mixK=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),Z=+new URLSearchParams(location.search).get('zoom')||1,toV=k=>({zoom:Z,yaw:k[0],dist:k[1],h:k[2],tgt:[k[3],k[4],k[5]],lens:k[6],shift:[k[7],k[8]]});
@@ -59,9 +59,9 @@ export class PitStage{
         else if(this.show[i][k]&&back&&w8(this,i,k)){}}}
     // --- camera and pointer
     const pk=.09;for(let a=0;a<2;a++){const d=this.pw[a]-this.par[a];if(Math.abs(d)>.0015){this.par[a]+=d*(1-Math.exp(-dt*5.5));this.cmv=true;mv=true}}
-    const KY=this.KEY;let K=mixK(KY.hero,KY.front,A);if(B>0)K=mixK(K,KY.gain,B);const calm=1-.35*A;K=K.slice();K[0]+=this.par[0]*-2.6*calm;K[2]+=this.par[1]*.055*calm;if(A>0&&A<1)K[1]+=Math.sin(A*Math.PI)*.12;if(!this.drag&&Math.abs(this.yv)>.4){this.yaw=cl(this.yaw+this.yv*dt,-30,44);this.yv*=Math.exp(-dt*3);mv=true}if(B<1&&this.yaw){this.yaw*=Math.exp(-dt*6);if(Math.abs(this.yaw)<.05)this.yaw=0}K[0]+=this.yaw*B;this.K=K;const key=K.map(x=>x.toFixed(5)).join()+this.q.y;if(key!==this.lk){this.lk=key;this.cmv=true;mv=true}
+    const KY=this.KEY;let K=mixK(KY.hero,KY.front,A);if(B>0)K=mixK(K,KY.gain,B);const calm=1-.35*A;K=K.slice();K[0]+=this.par[0]*-2.6*calm;K[2]+=this.par[1]*.055*calm;if(A>0&&A<1)K[1]+=Math.sin(A*Math.PI)*.12;if(!this.drag&&Math.abs(this.yv)>.4){this.yaw=cl(this.yaw+this.yv*dt,-30,44);this.yv*=Math.exp(-dt*3);mv=true}if(B<1&&this.yaw){this.yaw*=Math.exp(-dt*6);if(Math.abs(this.yaw)<.05)this.yaw=0}K[0]+=this.yaw*B;K[1]*=1+Math.max(0,-this.yaw*B)/30*.36;this.K=K;const key=K.map(x=>x.toFixed(5)).join()+this.q.y;if(key!==this.lk){this.lk=key;this.cmv=true;mv=true}
     // --- the right wheel comes off and opens along its axle
-    const out=B*3.05,ex=X;this.ex=ex;const F=this.focus>=0?this.focus:-1,auto=X>=1?-1:Math.min(3,Math.floor(seg(X,.42,1)*4.2));for(let i=0;i<4;i++){const g=F>=0?(F===i?1:0):(X<1&&X>.42?(auto===i?1:0):0),d=g-this.foc[i];if(Math.abs(d)>.002){this.foc[i]+=d*(1-Math.exp(-dt*9));mv=true}const k=this.li[i];const kk=Math.max(s2(seg(X,.30+i*.12,.52+i*.12))*(F<0?1:F===i?1:.0),this.foc[i]);if(k._k!==kk){k._k=kk;k.style.setProperty('--k',kk.toFixed(3))}}
+    const out=B*3.30,ex=X;this.ex=ex;const F=this.focus>=0?this.focus:-1,auto=X>=1?-1:Math.min(3,Math.floor(seg(X,.42,1)*4.2));for(let i=0;i<4;i++){const g=F>=0?(F===i?1:0):(X<1&&X>.42?(auto===i?1:0):0),d=g-this.foc[i];if(Math.abs(d)>.002){this.foc[i]+=d*(1-Math.exp(-dt*9));mv=true}const k=this.li[i];const kk=Math.max(s2(seg(X,.30+i*.12,.52+i*.12))*(F<0?1:F===i?1:.0),this.foc[i]);if(k._k!==kk){k._k=kk;k.style.setProperty('--k',kk.toFixed(3))}}
     if(ex!==this.lex||out!==this.lout){this.lex=ex;this.lout=out;mv=true}this.place(ex,out);
     // --- hover: the reel under the pointer leans a little towards it
     for(let i=0;i<3;i++){const g=this.hover===i&&!this.drag&&!spin[i].run&&this.mode===''?this.pw[1]*-.010:0,d=g-this.nudge[i];if(Math.abs(d)>1e-5){this.nudge[i]+=d*(1-Math.exp(-dt*10));mv=true}}
@@ -75,7 +75,7 @@ export class PitStage{
     const px={rim:.686*r+.05*f[2],nut:(1.471-.131*NUT)*n+.05*f[3]};for(const k of['disc','bell','bobbins','axle','caliper'])px[k]=-1.035*b-.05*f[0];
     this.pb=[];for(const k in px){const q=k==='rim'?1:k==='nut'?sn:sb,B=BND[k];P[k].position.x=px[k];P[k].scale.setScalar(q);this.pb.push([c+px[k]+B[0]*q,c+px[k]+B[1]*q,B[2]*q])}P.axle.visible=true;
     S.wheels[2].o.position.x=c;S.wheels[2].b.visible=S.plugs[2].visible=out<.002;S.rims[3].visible=this.K[0]<14&&out<.4;S.rims[3].position.x=c;S.hubL.forEach(o=>o.visible=false);S.desk.show(false);S.floor.material.uniforms.uSeg.value.set(0,0,0,0);S.floor.material.uniforms.uWt.value.set(.17,.17);S.liner&&(S.liner.position.x=c,S.liner.visible=out>.002);S.free&&(S.free.value=sm(seg(out,.02,.6)));for(const k in P){const u=P[k].material.uniforms;u.uEx&&(u.uEx.value=k==='shaft'?0:Math.max(E(.05,.5),0));if(k in px&&k!=='rim'&&k!=='nut'&&k!=='disc')u.uDim.value=1+.55*b}
-    S.rest.position.x=S.restM.position.x=-1.1*out;S.rest.visible=S.restM.visible=out<3.0;this.c=c}
+    S.rest.position.x=S.restM.position.x=-1.1*out;S.rest.visible=S.restM.visible=out<3.25;this.c=c}
   box(cx){aim(this.cam,toV(this.K),this.q.w,this.q.h,[0,0]);const L=[];const w=this.S.wheels;for(let i=0;i<3;i++){const x=w[i].o.position.x+(i<2?this.S.rest.position.x:0);if(i<2&&!this.S.rest.visible)continue;L.push([x-.21,-.362,.03,x+.21,.362,.76])}if(this.S.rest.visible){const x=this.S.rest.position.x;L.push([x-.75,-.25,0,x+.43,.25,.45])}for(const b of this.pb)L.push([b[0]-.01,-b[2]-.01,AX-b[2]-.01,b[1]+.01,b[2]+.01,AX+b[2]+.01]);return this.lastBox=boxOf(this.cam,L,this.q,4)}
   draw(cx){const{R,view}=cx,S=this.S,q=this.q;aim(this.cam,toV(this.K),q.w,q.h,cx.jit.map(x=>x/view.pr));U.uCam.value.copy(this.cam.position);S.floor.material.uniforms.uRes.value.set(view.w,view.h);S.floor.material.uniforms.tRef.value=view.rf.texture;
     const dim=1-this.B_,G=U.uG.value,gz=G.z;for(let i=0;i<6;i++)U.uK.value[i]=this.rig0[i];
