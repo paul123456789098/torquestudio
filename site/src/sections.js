@@ -95,6 +95,8 @@ export class Services extends Sec {
   async init() {
     const sp = await draw({ x: 104, y: 250, yaw: -.10, r: { x: 392, load: 'plate', s: 2.0, y: 480, yaw: -.14 }, l: { x: 34, y: 780, h: 34, yaw: .10, l: { x: -366, load: 'acorn', s: 3.0, y: 1050, r: 100 }, r: { x: 124, y: 1190, yaw: -.12, r: { x: 392, load: 'taxes', s: 2.05, y: 1530, yaw: -.22, r: 130 }, l: { x: -6, y: 1740, h: 34, yaw: .12, l: { x: -374, load: 'bobber', s: 3.1, y: 2010, r: 100 }, r: { x: 110, y: 2170, h: 40, yaw: -.08, r: { x: 392, load: 'will', s: 2.25, y: 2480, yaw: -.2, r: 130 }, l: { x: -352, load: 'badge', s: 2.0, y: 2900, yaw: .24, r: 110 } } } } } }, 104, -68);
     this.w.hang(sp, 104, 68, 150); this.w.minZ = 60; await this.loads();
+    const pl = this.objs.get(this.w.loads.find(L => L.name === 'plate')), km = dress(new T.MeshPhysicalMaterial({ color: '#0b3b47', roughness: .78 }), { key: 'std' }); // the thread is tied round both eyes of the name plate
+    for (const k of [-1, 1]) { const g = new T.TorusGeometry(2.15, .95, 10, 26); g.applyQuaternion(qa.setFromUnitVectors(V(0, 0, 1), V(k * .845, .535, 0).normalize())); g.translate(k * 56, 30.8, 0); const m = new T.Mesh(g, km); pl.add(m); this.c.st.cast(m); }
   }
 }
 
@@ -107,7 +109,7 @@ export class More extends Sec {
     const g = card(W, Hh, { r: 7, clip: 20, holes: [[0, Hh / 2 - 15, 5.4]], d: 2.4 }); iatt(g, 'aCell', names.flatMap((_, i) => [i % 4, i / 4 | 0]), 2); iatt(g, 'aTint', names.flatMap(() => [1, 1, 1]), 3);
     const m = stock({ map: at, atlas: new T.Vector2(4, 5), key: 'tag', backMap: `if(vSd<-.4){ vec2 a2=(vec2(0.,4.)+vec2(vUv0.x,1.-vUv0.y))/uAn; a2.y=1.-a2.y; diffuseColor.rgb=texture(uAt,a2).rgb; }` }); this.im = this.add(inst(g, m, N)); this.ey = this.add(inst(ring(8.2, 1.9, 0, Hh / 2 - 15, 0), metal('#e3b061', .26), N));
     // two lines strung wall to wall, a knot wherever a tag hangs
-    const line = (y, sag, k0, xs) => { const X = 940, q = [-X, ...xs.flatMap((x, i) => [i ? (x + xs[i - 1]) / 2 : (x - X) / 2, x]), (X + xs.at(-1)) / 2, X], ps = q.map((x, i) => w.part(x, y - sag * (1 - (x / X) ** 2), 92, i === 0 || i === q.length - 1 ? 0 : .5)); for (let i = 1; i < ps.length; i++) { const a = ps[i - 1], b = ps[i], c = w.link(a, b, Math.hypot(b.x - a.x, b.y - a.y)); w.cords.push(Object.assign(c, { thick: 1.5, col: PAL[2] })); }
+    const line = (y, sag, k0, xs) => { const X = 940, q = [-X, ...xs.flatMap((x, i) => [i ? (x + xs[i - 1]) / 2 : (x - X) / 2, x]), (X + xs.at(-1)) / 2, X], ps = q.map((x, i) => w.part(x, y - sag * (1 - (x / X) ** 2), 92, i === 0 || i === q.length - 1 ? 0 : .5)); for (let i = 1; i < ps.length; i++) { const a = ps[i - 1], b = ps[i], c = w.link(a, b, Math.hypot(b.x - a.x, b.y - a.y)); w.cords.push(Object.assign(c, { thick: 1.5, col: PAL[2], plain: 1 })); }
       xs.forEach((x, j) => { const n = ps[q.indexOf(x)], s = { load: 0, own: 1, m: .42, r: 0, cord: [34, 74, 52, 26, 66, 40, 80, 46][(j + k0 / 4) % 8], off: Hh / 2 - 14, kYaw: 1.2, cYaw: .42, drag: 1.4, thick: 1.1 }; w._weigh(s); w._place(s, n, n.x, n.y, 92 + (j % 2) * 14, 0); const L = w.loads.at(-1); L.pr = 78; L.i = k0 + j; this.tags.push(L); }); };
     const X8 = [-655, -468, -281, -94, 93, 280, 467, 654]; line(-352, 24, 0, X8); line(-606, 20, 8, X8);
     this.o = new T.Object3D();
