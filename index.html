@@ -826,7 +826,7 @@ try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){e.int
 function sample(){if(window.__tqFlat)return;if(document.hidden||document.body.classList.contains("loading"))return void setTimeout(sample,1500);var ts=[],l=0;requestAnimationFrame(function f(t){l&&ts.push(t-l);l=t;ts.length<60&&!document.hidden?requestAnimationFrame(f):ts.length>=30&&(ts.sort(function(a,b){return a-b}),ts[ts.length>>1]>30?++hot>=2&&flat("frames "+Math.round(ts[ts.length>>1])+"ms"):hot=0)})}
 setTimeout(sample,2500),setTimeout(sample,1e4),setTimeout(sample,25e3)}();</script>
 <script>!function(){var f=document.getElementById("contactForm");if(!f||f.__bf)return;f.__bf=1;
-var EP="https://formsubmit.co/ajax/hello@torquestudio.es",tg=f.querySelector(".bk-mode"),kn=tg&&tg.querySelector(".pr-knob"),bs=tg?[].slice.call(tg.querySelectorAll("button")):[];
+var EP="https://script.google.com/macros/s/AKfycbw6UgMMlJV6FmLCZDK-DVmwDoHXkI8v9szDqUuP3aoneIgD9h4awvxmR9Z5toG2kwBMJw/exec",tg=f.querySelector(".bk-mode"),kn=tg&&tg.querySelector(".pr-knob"),bs=tg?[].slice.call(tg.querySelectorAll("button")):[];
 function knob(){var b=tg&&tg.querySelector("button.on");if(b&&kn&&b.offsetWidth){kn.style.width=b.offsetWidth+"px";kn.style.transform="translateX("+(b.offsetLeft-5)+"px)"}}
 function ev(n){try{window.clarity&&window.clarity("event",n)}catch(e){}try{window.gtag&&window.gtag("event",n)}catch(e){}}
 function mode(m){f.classList.toggle("mode-brief",m==="brief");bs.forEach(function(b){var on=b.getAttribute("data-m")===m;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false")});knob();ev(m==="brief"?"brief_tab":"call_tab")}
@@ -843,11 +843,11 @@ fm.addEventListener("submit",function(e){e.preventDefault();if(btn.disabled)retu
 var em=fm.elements.email.value.trim(),site=fm.elements.site.value.trim(),task=fm.elements.task.value.trim();
 if(fm.elements._honey.value){fin(em);return}
 btn.disabled=true;btn.classList.add("busy");note.hidden=true;
-var ac=window.AbortController?new AbortController:null;ac&&setTimeout(function(){ac.abort()},15e3);fetch(EP,{method:"POST",signal:ac?ac.signal:void 0,headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({email:em,website:site,task:task,page:location.href.split("?")[0],_subject:"Brief from "+site,_template:"table",_captcha:"false"})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok||String(d.success)!=="true")throw 0})}).then(function(){ev("brief_sent");fin(em)}).catch(function(){note.innerHTML='Couldn’t send it from here. <a href="mailto:hello@torquestudio.es?subject='+encodeURIComponent("Brief from "+site)+'&body='+encodeURIComponent(task+"\n\n"+site)+'">Send the same brief by email</a> to hello@torquestudio.es.';note.hidden=false}).then(function(){btn.disabled=false;btn.classList.remove("busy")})});
+var ac=window.AbortController?new AbortController:null;ac&&setTimeout(function(){ac.abort()},25e3);fetch(EP,{method:"POST",signal:ac?ac.signal:void 0,body:JSON.stringify({kind:"brief",email:em,link:site,task:task,page:location.href.split("?")[0]})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok||String(d.success)!=="true")throw 0})}).then(function(){ev("brief_sent");fin(em)}).catch(function(){note.innerHTML='Couldn’t send it from here. <a href="mailto:hello@torquestudio.es?subject='+encodeURIComponent("Brief from "+site)+'&body='+encodeURIComponent(task+"\n\n"+site)+'">Send the same brief by email</a> to hello@torquestudio.es.';note.hidden=false}).then(function(){btn.disabled=false;btn.classList.remove("busy")})});
 }();</script>
 <script>/* tap hold + slow-tap report (INP), 16 Dec 2026 */!function(){if(!/[?&]nohold\b/.test(location.search)){var h=function(e){var t=e.target;if(t&&t.closest&&t.closest("#heroGrab,#heroLogo3d,canvas#gl"))return;window.__tapHold=performance.now()+100};addEventListener("pointerdown",h,{capture:!0,passive:!0});addEventListener("keydown",h,{capture:!0,passive:!0})}try{var S={};new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(!e.interactionId||e.duration<300)return;var t=e.target,n=t&&t.tagName?(t.id?"#"+t.id:t.tagName.toLowerCase()+(t.classList&&t.classList[0]?"."+t.classList[0]:"")):"?";if(S[n])return;S[n]=1;var c=window.clarity;if(c){c("event","slow_tap");c("set","slow_tap",(window.__tqGlass||"?")+" | "+n+" "+Math.round(e.duration)+"ms wait"+Math.round(e.processingStart-e.startTime)+" js"+Math.round(e.processingEnd-e.processingStart))}})}).observe({type:"event",durationThreshold:104,buffered:!0})}catch(e){}}();</script><script id="frv-js">/* review request: checks, sending, the done state. No library; nothing runs until someone uses the form. */
 !function(){
-var ENDPOINT='https://formsubmit.co/ajax/hello@torquestudio.es';/* the same address the brief in the contact block uses */
+var ENDPOINT='https://script.google.com/macros/s/AKfycbw6UgMMlJV6FmLCZDK-DVmwDoHXkI8v9szDqUuP3aoneIgD9h4awvxmR9Z5toG2kwBMJw/exec';/* the same address the brief in the contact block uses */
 var forms=[].slice.call(document.querySelectorAll('form.frv-form'));
 if(!forms.length)return;
 var T0=Date.now();
@@ -881,12 +881,11 @@ forms.forEach(function(form){
    if(document.activeElement&&form.contains(document.activeElement))document.activeElement.blur();
    /* the only analytics calls: Clarity and Google Analytics, which load after "Accept all"; never for the bot path */
    if(real){try{window.clarity&&clarity('event','review_form_submit')}catch(e){}try{window.gtag&&gtag('event','review_form_submit')}catch(e){}}}
-  function bad(){btn.disabled=false;btn.classList.remove('busy');if(note)note.hidden=false}
+  function bad(){btn.disabled=false;btn.classList.remove('busy');if(note){var a=note.querySelector('a');if(a)a.href='mailto:hello@torquestudio.es?subject='+encodeURIComponent('Review request: '+host(data.link))+'&body='+encodeURIComponent(data.link);note.hidden=false}}
   /* bots: a filled trap field, or a form sent within two seconds of opening the page, gets the same "Sent." and goes nowhere */
   if(data.company_site||data.ms<2000){setTimeout(function(){ok(false)},700);return}
-  var ac=window.AbortController?new AbortController:null;ac&&setTimeout(function(){ac.abort()},15e3);
-  fetch(ENDPOINT,{method:'POST',signal:ac?ac.signal:void 0,headers:{'Content-Type':'application/json',Accept:'application/json'},
-   body:JSON.stringify({email:data.email,link:data.link,page:data.page,_subject:'Review request: '+host(data.link),_template:'table',_captcha:'false'})})
+  var ac=window.AbortController?new AbortController:null;ac&&setTimeout(function(){ac.abort()},25e3);
+  fetch(ENDPOINT,{method:'POST',signal:ac?ac.signal:void 0,body:JSON.stringify({kind:'review',email:data.email,link:data.link,page:data.page})})
   .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok||String(d.success)!=='true')throw 0})})
   .then(function(){ok(true)}).catch(bad)});
 });
