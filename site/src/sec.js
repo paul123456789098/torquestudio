@@ -16,7 +16,7 @@ export class Sec {
   }
   async init() { }
   add(o, cast = true) { this.g.add(o); if (cast) this.c.st.cast(o); return o; }
-  async load(L) { const o = await make(L.spec.load), s = L.spec.s || 1; o.scale.setScalar(s); this.objs.set(L, o); this.add(o); return o; }
+  async load(L) { const o = await make(L.spec.load, this.lv || 0), s = L.spec.s || 1; o.scale.setScalar(s); this.objs.set(L, o); this.add(o); return o; }
   async loads() { await Promise.all(this.w.loads.filter(L => L.spec.load && !L.spec.own).map(L => this.load(L))); }
   pin(x, y, z) { const m = new T.Mesh(peg(z), BR = BR || metal('#e2ad68', .22, 'pg')); m.position.set(x, y, 0); this.add(m); return m; }
   static off(h, s) { return (h.top || 0) * s; }

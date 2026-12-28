@@ -21,13 +21,13 @@ const board = A => BOARD = BOARD || (async () => {
 
 // ---------------------------------------------------------------- hero: a table full of life, lifted by one handle
 export class Hero extends Sec {
-  constructor(c, el) { super(c, el, { cords: 30, arms: 10, cordR: .95 }); }
+  constructor(c, el) { super(c, el, { cords: 30, arms: 10, cordR: .95 }); this.lv = 1; }
   async init() {
     const w = this.w, sp = this.spec = { arm: 330, cord: 30, h: 30, yaw: -.12, kids: [
       { arm: 236, cord: 66, h: 24, yaw: .30, kids: [leaf('umbrella', .86, 2.1, 78, 30, { yaw: -.3 }), { arm: 196, cord: 96, h: 20, yaw: -.36, kids: [leaf('acorn', 1.0, .9, 44, 60), leaf('taxes', .86, 1.2, 66, 40, { yaw: -.16 })] }] },
       { arm: 250, cord: 44, h: 24, yaw: -.26, kids: [{ arm: 210, cord: 84, h: 20, yaw: .30, kids: [leaf('will', .84, 1.0, 60, 44, { yaw: .2 }), { arm: 150, cord: 62, h: 16, yaw: -.42, kids: [leaf('bobber', .84, .7, 34, 46), leaf('bootie', .98, .95, 46, 34, { yaw: -.35 })] }] }, leaf('house', 1.04, 1.7, 66, 74, { yaw: -.46 })] }] };
     await offs(sp); this.rx = 332; const { root } = w.hang(sp, this.rx, -178, 176); this.root = root; root.fixed = true; w.minZ = 40; w.soft = .72;
-    this.handle = await make('handle'); this.handle.scale.setScalar(.98); this.add(this.handle); this.hp = { x: this.rx, y: -100, v: 0, ox: 0, oy: 0, vx: 0, vy: 0, tilt: 0 };
+    this.handle = await make('handle', 1); this.handle.scale.setScalar(.98); this.add(this.handle); this.hp = { x: this.rx, y: -100, v: 0, ox: 0, oy: 0, vx: 0, vy: 0, tilt: 0 };
     await this.loads(); await this.table();
     this.grip = { p: { x: 0, y: 0, z: 176, r: 62, m: 1, fx: 0, fy: 0 }, grip: true, pr: 74 };
     // everything starts where a real drop left it on the table
@@ -174,11 +174,11 @@ export class Pricing extends Sec {
 
 // ---------------------------------------------------------------- how it works: move the hanger and the arm comes level
 export class How extends Sec {
-  constructor(c, el) { super(c, el, { cords: 26, arms: 8, armCol: PAL[0], armR: 3.2 }); }
+  constructor(c, el) { super(c, el, { cords: 26, arms: 8, armCol: PAL[0], armR: 3.2 }); this.lv = 1; }
   async init() {
     const kY = 2.4, sp = { arm: 430, cord: 40, h: 62, yaw: 0, kY, kids: [{ arm: 262, cord: 54, h: 58, yaw: .16, kY, kids: [leaf('acorn', 1.12, 1.1, 50, 40), leaf('taxes', .98, 1.5, 76, 36, { yaw: -.15 })] }, { arm: 276, cord: 26, h: 58, yaw: -.16, kY, kids: [leaf('house', 1.12, 1.9, 72, 34, { yaw: -.42 }), { arm: 216, cord: 122, h: 52, yaw: .2, kY, kids: [leaf('will', .86, 1.2, 62, 34, { yaw: .15 }), leaf('bobber', 1.06, .95, 42, 40)] }] }] };
     await offs(sp); this.X = 234; this.w.damp = 1.7; this.w.hang(sp, this.X, -66, 170); this.sp = sp; this.pin(this.X, -66, 170); const w = this.w; w.minZ = 50; for (const a of w.arms) { a.arch = 0; a.off = [-.042, .066, -.055, .07][w.arms.indexOf(a)]; }
-    const s = await thing('slider'), n = w.arms.length; this.sl = this.add(inst(s.g, s.m, n)); this.slR = s.h.R; const sg = new T.CylinderGeometry(1, 1, 1, 18); sg.translate(0, .5, 0); this.stem = this.add(inst(sg, metal('#dca55e', .22, 'r'), n)); this.top_ = this.add(inst(ring(5.2, 1.6), metal('#dca55e', .22, 'r'), n));
+    const s = await thing('slider'), n = w.arms.length; this.sl = this.add(inst(s.gs[1], s.m, n)); this.slR = s.h.R; const sg = new T.CylinderGeometry(1, 1, 1, 18); sg.translate(0, .5, 0); this.stem = this.add(inst(sg, metal('#dca55e', .22, 'r'), n)); this.top_ = this.add(inst(ring(5.2, 1.6), metal('#dca55e', .22, 'r'), n));
     this.ev = {}; const A = w.arms, add = async (name, end, s, m, cord, yaw) => { const h = await thing(name), off = (h.h.top || 0) * s, sp = { load: name, s, m: .001, r: 40, cord, off, yaw, thick: 1 }; w._place(sp, end, end.x, end.y, end.z, 0); const L = w.loads.at(-1); this.ev[name] = { L, m, on: 0, len: cord + off }; await this.load(L); L.cord.hide = true; L.nopick = true; this.objs.get(L).visible = false; L.p.r = 0; };
     const [a, b, c, d] = A; await add('bootie', b.A, 1.12, .42, 210, -.35); await add('badge', c.A, .92, .5, 196, .2); await add('rings', d.B, .95, .3, 140, .3); await add('pennant', d.A, .84, .4, 176, -.1); await add('umbrella', b.B, .84, .6, 262, 0); void c;
     await this.loads(); this.o = new T.Object3D(); this.li = $$('#how .steps li'); this.box = this.c.$('#ev'); $$('#ev button').forEach(x => x.addEventListener('click', () => { const e = this.ev[x.dataset.ev]; this.user = true; this.set(x.dataset.ev, !e.on); })); this.bt = {}; $$('#ev button').forEach(x => this.bt[x.dataset.ev] = x); this.weigh(); w.arms.forEach(a => { a.cur = clamp(a.tar + a.off, .1, .9); w.setPivot(a, a.cur); });

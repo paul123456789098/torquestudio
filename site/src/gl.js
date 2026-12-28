@@ -30,7 +30,6 @@ float gob(vec2 p,float soft,int k){
   vec2 uv=vec2(q.x+q.y*.12,q.y)/1500.+vec2(g.w*.0011,0.); vec2 l=texture(uLv,uv).rg; float lf=clamp(l.x*.85,0.,1.)+clamp(texture(uLv,uv*.71+.37).g*.62,0.,1.)*.8; band*=1.-min(lf,1.)*g.y;
   return mix(1.,band,g.x);
 }
-float gobo(vec2 p,float soft){ return gob(p,soft,band(p.y)); }
 vec3 toOut(vec3 c){ // Khronos PBR Neutral, so brand colours stay themselves
   float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); const float s=.76,d=.24;
   if(p>=s){ float n=1.-d*d/(p+d-s); c*=n/p; float g=1.-1./(.15*(p-n)+1.); c=mix(c,vec3(n),g); }
@@ -39,15 +38,12 @@ vec3 toOut(vec3 c){ // Khronos PBR Neutral, so brand colours stay themselves
 const FSV = `void main(){ gl_Position=vec4(position.xy,0.,1.); }`;
 const wallMain = /* glsl */`
 vec3 shadeWall(vec2 p,vec3 alb,float thick){
-  int k=band(p.y); vec2 u=p/512.; vec3 n1=texture(uPl,u).rgb,n2=texture(uPl,vec2(u.y,-u.x)*.193+.31).rgb; float rough=uPg[k].x*0.+1.;
-  vec2 g=(n1.xy-.5)*.26+(n2.xy-.5)*.40; float hgt=(n1.z-.5)*.6+(n2.z-.5);
-  vec2 sc=gl_FragCoord.xy/uRes; vec4 sh=texture(uSh,sc); float ao=texture(uAo,sc).r;
-  vec3 n=normalize(vec3(g+vec2(0.,thick),1.)); float nl=max(dot(n,uSun),0.)/uSun.z;
-  float sun=gob(p,1.,k)*(1.-sh.r)*nl; float amb=(1.-ao*.34)*(1.+.18*dot(g,vec2(-.4,.9))); if(uPg[k].x>1.5) amb*=mix(.62,.92,uOpen);
-  float lu=dot(alb,vec3(.3,.6,.1)); alb*=1.+hgt*.05;
+  vec2 u=p/512.; vec3 n1=texture(uPl,u).rgb,n2=texture(uPl,vec2(u.y,-u.x)*.193+.31).rgb; vec2 g=(n1.xy-.5)*.26+(n2.xy-.5)*.40; float hgt=(n1.z-.5)*.6+(n2.z-.5);
+  vec2 L=texture(uSh,gl_FragCoord.xy/uRes).rg; vec3 n=normalize(vec3(g+vec2(0.,thick),1.)); float nl=max(dot(n,uSun),0.)/uSun.z;
+  float sun=L.r*1.6*nl; float amb=L.g*(1.+.18*dot(g,vec2(-.4,.9))); float lu=dot(alb,vec3(.3,.6,.1)); alb*=1.+hgt*.05;
   vec3 c=alb*(uSunC*sun+uAmb*amb); c+=.012*sun*pow(max(nl-.62,0.),2.)*(1.-lu); return c; }
 `;
-const WALL = COMMON + `uniform sampler2D uSh,uAo; layout(location=0) out highp vec4 o;` + wallMain + /* glsl */`
+const WALL = COMMON + `uniform sampler2D uSh; layout(location=0) out highp vec4 o;` + wallMain + /* glsl */`
 void main(){ vec2 f=gl_FragCoord.xy/uDpr; vec2 p=vec2(f.x,uRes.y/uDpr-f.y+uV);
   int k=band(p.y); float e=1e9; vec3 a=uPc[k].rgb; float d0=p.y-uPc[k].w; float wob=(texture(uPl,vec2(p.x/900.,.37)).z-.5)*2.4+(texture(uPl,vec2(p.x/170.,.71)).z-.5)*.7;
   float aa=.55; if(k>0){ float t=clamp((d0+wob*.5)/aa+.5,0.,1.); a=mix(uPc[k-1].rgb,a,t); e=d0+wob*.5; }
@@ -55,14 +51,18 @@ void main(){ vec2 f=gl_FragCoord.xy/uDpr; vec2 p=vec2(f.x,uRes.y/uDpr-f.y+uV);
   float lip=exp(-e*e/1.6)*.22; o=vec4(toOut(shadeWall(p,a,lip)),1.); }`;
 // painted lettering uses the very same wall shading, so light and shadow run across it
 const TEXT_V = `out vec2 vP; out vec2 vT; uniform vec4 uBox; uniform float uV; uniform vec2 uRes; uniform float uDpr; void main(){ vT=uv; vP=vec2(uBox.x+uv.x*uBox.z,uBox.y+(1.-uv.y)*uBox.w); vec2 s=uRes/uDpr; gl_Position=vec4(vP.x/s.x*2.-1.,1.-(vP.y-uV)/s.y*2.,0.,1.); }`;
-const TEXT_F = COMMON + `uniform sampler2D uSh,uAo,uMask; uniform vec3 uInk,uInk2; uniform float uAl; in vec2 vP; in vec2 vT; layout(location=0) out highp vec4 o;` + wallMain + /* glsl */`
+const TEXT_F = COMMON + `uniform sampler2D uSh,uMask; uniform vec3 uInk,uInk2; uniform float uAl; in vec2 vP; in vec2 vT; layout(location=0) out highp vec4 o;` + wallMain + /* glsl */`
 void main(){ vec2 m=texture(uMask,vT).rg; float a=m.r; if(a<.004) discard; vec3 ink=mix(uInk,uInk2,m.g/max(m.r,.001)); vec3 c=toOut(shadeWall(vP,ink,0.)); o=vec4(c*a*uAl,a*uAl); }`;
 
-const BLUR_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT; uniform float uZ; out vec4 o; const int N=30;
-void main(){ vec2 uv=gl_FragCoord.xy*uT; float s=0.; const float R=9.; float ar=3.14159*R*R/float(N);
-  for(int i=0;i<N;i++){ float fi=float(i)+.5; float r=R*sqrt(fi/float(N)); float a=fi*2.399963; vec2 q=texture(tM,uv+vec2(cos(a),sin(a))*r*uT).rg; if(q.r<.003) continue; float z=q.g/q.r*uZ; float pr=clamp(z*.019,1.9,R); float w=smoothstep(pr+1.1,pr-1.1,r)/(3.14159*pr*pr); s+=q.r*w; }
-  o=vec4(min(s*ar,1.),0.,0.,1.); }`;
-const GAUS_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT,uDir; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy*uT; float s=0.,w=0.; for(int i=-7;i<=7;i++){ float k=exp(-float(i*i)/22.); s+=texture(tM,uv+uDir*uT*float(i)).r*k; w+=k; } o=vec4(s/w); }`;
+// how much window light and how much room light reaches every point of the wall: pattern x soft shadows
+const LIGHT_F = COMMON + /* glsl */`uniform sampler2D tM,uAo; uniform vec2 uT; uniform float uZ; out vec4 o; const int N=26;
+void main(){ vec2 uv=gl_FragCoord.xy*uT; vec2 p=vec2(uv.x*uRes.x,(1.-uv.y)*uRes.y)/uDpr; p.y+=uV; int k=band(p.y); vec2 lo=texture(uAo,uv).rg; float sh=0.;
+  if(lo.r>.0015){ float s=0.; const float R=9.; float ar=3.14159*R*R/float(N);
+    for(int i=0;i<N;i++){ float fi=float(i)+.5; float r=R*sqrt(fi/float(N)); float a=fi*2.399963; vec2 q=texture(tM,uv+vec2(cos(a),sin(a))*r*uT).rg; if(q.r<.003) continue; float z=q.g/q.r*uZ; float pr=clamp(z*.019,1.9,R); float w=smoothstep(pr+1.1,pr-1.1,r)/(3.14159*pr*pr); s+=q.r*w; }
+    sh=min(s*ar,1.); float zf=smoothstep(200.,330.,lo.g/max(lo.r,.02)*uZ); sh=mix(sh,smoothstep(0.,1.,lo.r),zf); }
+  float amb=1.-lo.r*.30; if(uPg[k].x>1.5) amb*=mix(.62,.92,uOpen);
+  o=vec4(gob(p,1.,k)*(1.-sh)/1.6,amb,0.,1.); }`;
+const GAUS_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT,uDir; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy*uT; vec2 s=vec2(0.); float w=0.; for(int i=-7;i<=7;i++){ float k=exp(-float(i*i)/22.); s+=texture(tM,uv+uDir*uT*float(i)).rg*k; w+=k; } o=vec4(s/w,0.,1.); }`;
 const COMP_F = /* glsl */`precision highp float; uniform sampler2D tM; uniform vec2 uT; out vec4 o; void main(){ o=texture(tM,gl_FragCoord.xy*uT); }`;
 
 export class Stage {
@@ -73,11 +73,11 @@ export class Stage {
     this.casters = new Set(); this.fs = new T.Mesh(new T.PlaneGeometry(2, 2), null); this.fs.frustumCulled = false; this.fsS = new T.Scene(); this.fsS.add(this.fs); this.fsC = new T.Camera();
     const raw = (f, u, o = {}) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FSV, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...o });
     this.mWall = raw(WALL, U);
-    this.mBlur = raw(BLUR_F, { tM: { value: null }, uT: { value: new T.Vector2() }, uZ: { value: 640 } });
+    this.mBlur = raw(LIGHT_F, { ...U, tM: { value: null }, uT: { value: new T.Vector2() }, uZ: { value: 640 } });
     this.mGaus = raw(GAUS_F, { tM: { value: null }, uT: { value: new T.Vector2() }, uDir: { value: new T.Vector2() } });
     this.mComp = raw(COMP_F, { tM: { value: null }, uT: { value: new T.Vector2() } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation });
     const rt = (o) => new T.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, ...o });
-    this.tMask = rt({ samples: 4, format: T.RGBAFormat }); this.tSh = rt({ format: T.RGBAFormat }); this.tA = rt({}); this.tB = rt({}); this.tObj = rt({ samples: 4, depthBuffer: true });
+    this.tMask = rt({ samples: 4, format: T.RGBAFormat, resolveDepthBuffer: false }); this.tSh = rt({ format: T.RGBAFormat }); this.tA = rt({}); this.tB = rt({}); this.tObj = rt({ samples: 4, depthBuffer: true, resolveDepthBuffer: false });
     const N = this.SN = 2048, dt = new T.DepthTexture(N, N, T.UnsignedIntType); dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; this.tSun = new T.WebGLRenderTarget(N, N, { depthTexture: dt, depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); U.uSMap.value = dt; U.uSTx.value = 1 / N;
     U.uSh.value = this.tSh.texture; U.uAo.value = this.tA.texture;
     this.sunLight = new T.DirectionalLight(0xffffff, 1); this.sunLight.position.copy(SUN).multiplyScalar(1000); this.scene.add(this.sunLight); this.scene.add(this.sunLight.target);
@@ -98,12 +98,12 @@ export class Stage {
     const sc = this.sunCam, R = Math.hypot(this.w, this.h) * .56; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 3600; const cx = 0, cy = c.position.y; sc.position.set(cx + SUN.x * 1800, cy + SUN.y * 1800, 90 + SUN.z * 1800); sc.lookAt(cx, cy, 90); sc.updateProjectionMatrix(); sc.updateMatrixWorld();
     U.uSM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     const list = []; for (const m of this.casters) { let o = m, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } if (vis) list.push(m); }
-    const swap = key => { for (const m of list) { m.userData._m = m.material; m.material = m.userData[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) m.material = m.userData._m; };
+    const swap = key => { for (const m of list) { const u = m.userData; u._m = m.material; u._g = m.geometry; if (u.lod) m.geometry = u.lod; m.material = u[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) { m.material = m.userData._m; m.geometry = m.userData._g; } };
     const hidden = []; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } });
     this.prof('sun'); r.setClearColor(0xffffff, 1); swap('depthMat'); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
     this.prof('mask'); r.setClearColor(0x000000, 0); swap('maskMat'); r.setRenderTarget(this.tMask); r.clear(); r.render(this.scene, c); back(); for (const o of hidden) o.visible = true;
-    this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     this.prof('gaus'); const g = this.mGaus.uniforms; g.uT.value.set(1 / this.tA.width, 1 / this.tA.height); g.tM.value = this.tMask.texture; g.uDir.value.set(1, 0); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(0, 1); this.pass(this.mGaus, this.tA); g.tM.value = this.tA.texture; g.uDir.value.set(.9, .5); this.pass(this.mGaus, this.tB); g.tM.value = this.tB.texture; g.uDir.value.set(-.5, .9); this.pass(this.mGaus, this.tA);
+    this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     this.prof('obj'); r.setClearColor(0x000000, 0); r.setRenderTarget(this.tObj); r.clear(); r.render(this.scene, c); this.tri = r.info.render.triangles;
     this.prof('wall'); this.pass(this.mWall, null); this.prof('text'); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
     this.prof('comp'); const p = this.mComp.uniforms; p.tM.value = this.tObj.texture; p.uT.value.set(1 / this.tObj.width, 1 / this.tObj.height); this.pass(this.mComp, null); this.prof(null);
@@ -112,17 +112,16 @@ export class Stage {
 }
 
 // ---- materials of things ----
-const VH = `out vec3 vWP;\n`, VB = `{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vWP=(modelMatrix*wp4).xyz; }`;
-const FH = COMMON + /* glsl */`in vec3 vWP; uniform mat4 uSM; uniform highp sampler2DShadow uSMap; uniform float uSTx; uniform float uEnvK;
-vec2 toPage(vec2 w){ return vec2(w.x+uRes.x/uDpr*.5,-w.y); }
-float sunSee(vec3 w,vec3 n){ vec3 q=w+n*1.6; vec4 s=uSM*vec4(q,1.); vec3 c=s.xyz*.5+.5; float v=0.; float a=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))*0.; for(int i=0;i<12;i++){ float f=float(i)+.5; float r=sqrt(f/12.)*2.3*uSTx; float t=f*2.399963+a; v+=texture(uSMap,vec3(c.xy+vec2(cos(t),sin(t))*r,c.z-.00045)); } v/=12.;
-  vec2 h=w.xy-uSun.xy/uSun.z*w.z; return v*gobo(toPage(h),1.); }
-vec3 wallGlow(vec2 w,float b){ vec2 p=toPage(w); vec3 a=paintAt(p); return a*(uSunC*mix(gobo(p,1.6),.62,b)+uAmb*.86); }
+const VH = `out vec3 vWP; flat out int vK; flat out vec3 vPc;\nuniform vec4 uPc[${MAXP}]; uniform vec2 uRes; uniform float uDpr;\n`, VB = `{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vWP=(modelMatrix*wp4).xyz; vK=0; for(int i=1;i<${MAXP};i++) if(-vWP.y>=uPc[i].w) vK=i; vPc=uPc[vK].rgb; }`;
+const FH = COMMON + /* glsl */`in vec3 vWP; flat in int vK; flat in vec3 vPc; uniform mat4 uSM; uniform highp sampler2DShadow uSMap; uniform float uSTx; uniform float uEnvK;
+const vec2 PT[6]=vec2[6](vec2(.0,.42),vec2(-.72,-.18),vec2(.70,-.30),vec2(-.42,.80),vec2(.62,.66),vec2(-.10,-.92));
+float sunSee(vec3 w,vec3 n){ vec3 q=w+n*1.6; vec3 c=(uSM*vec4(q,1.)).xyz*.5+.5; float v=0.; for(int i=0;i<6;i++) v+=texture(uSMap,vec3(c.xy+PT[i]*2.2*uSTx,c.z-.00045)); v/=6.; if(v<.004) return 0.; vec2 h=w.xy-uSun.xy/uSun.z*w.z; return v*gob(vec2(h.x+uRes.x/uDpr*.5,-h.y),1.,vK); }
+vec3 wallGlow(){ return vPc*(uSunC*.60+uAmb*.86); }
 `;
 const LB = T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight ); { vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); directLight.color=uSunC/uSun.z*3.14159*sunSee(vWP,nW)*.98; }`);
 const LM = T.ShaderChunk.lights_fragment_maps + /* glsl */`
-{ vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); float k=smoothstep(.45,-.9,nW.z); vec3 wg=wallGlow(vWP.xy,.85); irradiance=mix(irradiance*uEnvK,wg*3.14159*.86,k);
-  vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); vec2 hit=vWP.xy+rW.xy*(vWP.z/max(-rW.z,.05)); float f=smoothstep(.04,-.10,rW.z); vec3 wr=wallGlow(hit,clamp(material.roughness*1.4,0.,1.)); radiance=mix(radiance*uEnvK,wr,f*(1.-.35*material.roughness));
+{ vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix); float k=smoothstep(.45,-.9,nW.z); vec3 wg=wallGlow(); irradiance=mix(irradiance*uEnvK,wg*3.14159*.86,k);
+  vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix); float f=smoothstep(.04,-.10,rW.z); vec3 wr=wg; radiance=mix(radiance*uEnvK,wr,f*(1.-.35*material.roughness));
 #ifdef USE_CLEARCOAT
   clearcoatRadiance=mix(clearcoatRadiance*uEnvK,wr,f);
 #endif
