@@ -46,7 +46,7 @@ def cap(m,loops,z,area=None,up=1.):
             for q in constrained_delaunay_triangles(g).geoms: v=np.array(q.exterior.coords)[:3]; m.add(np.concatenate([v,np.full((3,1),z)],1),[[0,1,2]],np.tile([0,0,up],(3,1)))
         return
     v=np.concatenate([t['vertices'],np.full((len(t['vertices']),1),z)],1); m.add(v,t['triangles'],np.tile([0,0,up],(len(v),1)))
-def plate(poly,z0,z1,ch,top,chm,side,step=.012,area=4e-4,floor=False,groove=None):
+def plate(poly,z0,z1,ch,top,chm,side,step=.015,area=4e-4,floor=False,groove=None):
     """solid with polished 45 degree chamfer: top/chamfer/side go to separate meshes"""
     for g,R in rings(poly):
         L=[]
@@ -91,6 +91,6 @@ def ringprof(m,c,prof,rad=0.,seg=72,n=4):
     q=geo.Mesh(); geo.revolve(q,prof,rad,seg,n); v,f,nn=q.get(); m.add(v+np.array([c[0],c[1],0]),f,nn)
 def jewel(M,c,r,z,chaton=True):
     """ruby in a polished gold-less chaton: ring, sink, dome, hole"""
-    if chaton: ringprof(M['pol'],c,[(r*1.62,z-.004),(r*1.62,z+.0035),(r*1.10,z+.0035),(r*1.02,z-.004)],[0,.0018,.0018,0],64)
-    ringprof(M['ruby'],c,[(r*1.02,z-.004),(r*.93,z+.0055),(r*.42,z+.0060),(r*.17,z-.0020),(r*.17,z-.010)],[0,.004,.004,.001,0],64,5)
+    if chaton: ringprof(M['pol'],c,[(r*1.62,z-.004),(r*1.62,z+.0035),(r*1.10,z+.0035),(r*1.02,z-.004)],[0,.0018,.0018,0],48,3)
+    ringprof(M['ruby'],c,[(r*1.02,z-.004),(r*.93,z+.0055),(r*.42,z+.0060),(r*.17,z-.0020),(r*.17,z-.010)],[0,.004,.004,.001,0],44,4)
     q=geo.Mesh(); geo.dome(q,(c[0],c[1],z-.0085),r*.17,.0045,4,20); v,f,n=q.get(); M['pol'].add(v,f,n)

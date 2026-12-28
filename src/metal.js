@@ -1,6 +1,6 @@
 // One physically based shader for everything struck, blued, brushed or enamelled.
 // Finishes are written in object space, so they stay sharp at any distance and need no UVs.
-import { ShaderMaterial, GLSL3, Vector3, Vector4, Color, Matrix3, FrontSide, DoubleSide } from 'three';
+import { DataTexture, RedFormat, RepeatWrapping, LinearMipmapLinearFilter, LinearFilter, ShaderMaterial, GLSL3, Vector3, Vector4, Color, Matrix3, FrontSide, DoubleSide } from 'three';
 
 const TONE = /* glsl */`
 vec3 agxFit(vec3 x){ vec3 x2=x*x; vec3 x4=x2*x2; return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232; }
@@ -57,10 +57,9 @@ in vec4 vInst;
 #endif
 layout(location=0) out vec4 outColor;
 ${TONE}
-float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
-float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h11(i),h11(i+1.),f); }
-// band-limited 1D grain: octaves disappear when they fall under a pixel
-float grain(float x,float f0){ float w=fwidth(x); float s=0.,a=1.,t=0.; for(int i=0;i<4;i++){ float f=f0*exp2(float(i)); float k=1.-smoothstep(.25,.7,w*f); s+=a*k*(n1(x*f+float(i)*17.3)-.5); t+=a; a*=.72; } return s/t*2.; }
+// 1D brushing line baked with its mips: octaves disappear by themselves when they fall under a pixel
+uniform sampler2D tGrain;
+float grain(float x,float f0){ return (texture(tGrain,vec2(x*f0*(1./128.),.5)).r-.5)*2.; }
 vec3 env(vec3 d,float r){ r=clamp(r,0.,1.); return textureLod(uEnv,uEnvRot*d,uEnvLod*r*(2.-r)).rgb; }
 mat3 frame(){ return mat3(vTx,vTy,vTz); }
 void main(){
@@ -159,11 +158,13 @@ void main(){
   outColor=vec4(srgb(agx(col*uExpo)),1.);
 }`;
 
+// fractal value noise, 128 cells per repeat, 4 octaves; every mip is a true average
+function grainTex() { const N = 4096, a = new Float32Array(N); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; let tot = 0; for (let o = 0, amp = 1; o < 4; o++, amp *= .72) { const c = 128 << o, v = Float32Array.from({ length: c }, rnd); for (let i = 0; i < N; i++) { const x = i / N * c, k = Math.floor(x), f = x - k, u = f * f * (3 - 2 * f); a[i] += amp * (v[k % c] * (1 - u) + v[(k + 1) % c] * u - .5); } tot += amp; } const d = new Uint8Array(N); for (let i = 0; i < N; i++) d[i] = Math.max(0, Math.min(255, Math.round((a[i] / tot + .5) * 255))); const t = new DataTexture(d, N, 1, RedFormat); t.wrapS = RepeatWrapping; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true; return t; }
 let shared = null;
 export function initMetal(env, lod, micro) {
   shared = {
     uEnv: { value: env }, uEnvLod: { value: lod }, uEnvRot: { value: new Matrix3() }, uExpo: { value: 1.0 }, uPunch: { value: [1.22, 1.14] }, uEyeK: { value: 1 }, uSpot: { value: new Vector4(0, 0, 0, 0) }, uSpotC: { value: new Vector3(1, .97, .93) }, uGem: { value: Array.from({ length: 8 }, () => new Vector4(9, 9, 0, 0)) },
-    tMicro: { value: micro }, uFade: { value: .5 }
+    tMicro: { value: micro }, tGrain: { value: grainTex() }, uFade: { value: .5 }
   };
   return shared;
 }

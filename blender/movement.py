@@ -47,10 +47,10 @@ def line_text(m,font,s,size,c,ang,z,track=0.):
 
 def build(font):
     S=Part('mv'); M=S.M; P=[S]; mats=lambda D,top='geneva',side='sideb':(D[top],D['pol_b'],D[side])
-    disc=circle((0,0),RM,360)
+    disc=circle((0,0),RM,280)
     # ---------- main plate with turned recesses ----------
     rec=[(A,.262,-.030),(R,.262,-.022),(E,.112,-.016),(C,.225,-.014),(TT,.168,-.010),(FO,.152,-.012),(PA,.09,-.016)]
-    hol=unary_union([circle(c,r) for c,r,_ in rec]); plate(disc.difference(hol),-.02,.0,.003,M['perl'],M['pol_b'],M['sideb'],area=1.6e-4)
+    hol=unary_union([circle(c,r) for c,r,_ in rec]); plate(disc.difference(hol),-.02,.0,.003,M['perl'],M['pol_b'],M['sideb'],step=.018,area=2.6e-4)
     done=Point(9,9).buffer(.1)
     for c,r,z in rec:
         d=circle(c,r-.0002).difference(done.buffer(.0002)); done=done.union(circle(c,r)); 
@@ -113,7 +113,7 @@ def build(font):
     p=Part('balance',(A[0],A[1],0)); P.append(p); D=p.M; z=.034
     bal=circle((0,0),.226,200).difference(circle((0,0),.200,200)).union(affinity.rotate(LineString([(-.21,0),(.21,0)]).buffer(.0095,8).union(circle((0,0),.030)),18,origin=(0,0))); plate(bal,z,z+.022,.004,D['turn'],D['pol_b'],D['sideb'],step=.007,area=3e-4)
     for k in range(16):
-        a=2*np.pi*(k+.5)/16+math.radians(18); q=geo.Mesh(); geo.revolve(q,[(.0002,.0),(.0085,.0),(.0085,.016),(.0060,.0195),(.0002,.0195)][::1],[0,.001,.002,.002,0],20); v,f,n=q.get(); 
+        a=2*np.pi*(k+.5)/16+math.radians(18); q=geo.Mesh(); geo.revolve(q,[(.0002,.0),(.0085,.0),(.0085,.016),(.0060,.0195),(.0002,.0195)][::1],[0,.001,.002,.002,0],12,2); v,f,n=q.get(); 
         A3=np.array([[0,0,-1],[0,1,0],[1,0,0]]).T; c,s=math.cos(a),math.sin(a); Rz=np.array([[c,-s,0],[s,c,0],[0,0,1]]); Q=Rz@A3; D['gold'].add(v@Q.T+np.array([c*.224,s*.224,z+.011]),f,n@Q.T)
     ringprof(D['pol'],(0,0),[(.030,z+.021),(.030,z+.030),(.012,z+.032),(.0075,z+.034),(.0075,TOP+.026),(.003,TOP+.031),(.0002,TOP+.0315)],[0,.003,.002,.002,.002,.001,0],32); plate(circle((0,0),.028),.018,.026,.002,D['pol_b'],D['pol_b'],D['sideb'],step=.004,area=None); plate(affinity.translate(circle((0,0),.0062),.020*math.cos(math.radians(200)),.020*math.sin(math.radians(200))),.012,.027,.001,D['ruby'],D['ruby'],D['ruby'],step=.003,area=None)
     # ---------- winding: ratchet and crown ----------
@@ -131,13 +131,13 @@ def build(font):
     jewel(D,(0,-.070),.0165,z+.0145)
     for a in (-60,60): screw(D,(.112*math.sin(math.radians(a)),-.112*math.cos(math.radians(a))),.011,z+.013,h=.007)
     # ---------- hairspring: blued ribbon, twelve turns; the browser breathes it by radius ----------
-    p=Part('spring',(A[0],A[1],0)); P.append(p); n=1500; t=np.linspace(0,1,n); th=t*2*np.pi*11.6+.6; r=.036+(.150-.036)*t; w=.00115; z0,z1=.0600,.0705
+    p=Part('spring',(A[0],A[1],0)); P.append(p); n=1150; t=np.linspace(0,1,n); th=t*2*np.pi*11.6+.6; r=.036+(.150-.036)*t; w=.00115; z0,z1=.0600,.0705
     cs=np.stack([np.cos(th),np.sin(th)],1); q=geo.Mesh(); up=np.tile([0,0,1.],(n,1)); er=np.concatenate([cs,np.zeros((n,1))],1)
     pt=lambda k,zz: np.concatenate([cs*(r+k*w)[:,None],np.full((n,1),zz)],1)
     geo.strip(q,pt(1,z0),pt(1,z1),er,er,False); geo.strip(q,pt(1,z1),pt(-1,z1),up,up,False); geo.strip(q,pt(-1,z1),pt(-1,z0),-er,-er,False); v,f,nn=q.get(); p.M['spring'].add(v,f,nn)
     ringprof(M['pol'],(A[0]+.150*math.cos(th[-1]),A[1]+.150*math.sin(th[-1])),[(.0085,.056),(.0085,.080),(.0002,.080)],[0,.0015,0],24)
     # ---------- day ring ----------
-    p=Part('days',(0,0,0)); P.append(p); D=p.M; zi,zo=.080,.094; q=geo.Mesh(); geo.revolve(q,[(.872,.070),(.872,zo),(.768,zi),(.768,.060)],[0,.003,.004,0],720); v,f,n=q.get(); D['dayb'].add(v,f,n)
+    p=Part('days',(0,0,0)); P.append(p); D=p.M; zi,zo=.080,.094; q=geo.Mesh(); geo.revolve(q,[(.872,.070),(.872,zo),(.768,zi),(.768,.060)],[0,.003,.004,0],400,4); v,f,n=q.get(); D['dayb'].add(v,f,n)
     slope=lambda r: zi+(zo-zi)*(r-.768)/(.872-.768)+.0006
     T=geo.Mesh()
     for k,d in enumerate(('MON','TUE','WED','THU','FRI','SAT','SUN')): arc_text(T,font,d,.0400,.800,math.pi/2-k*2*math.pi/7,0,.0080)
@@ -147,7 +147,7 @@ def build(font):
     # fixed index over the ring, twelve o'clock
     ix=Polygon([(-.0165,.884),(.0165,.884),(0,.846)]).buffer(.002,4); plate(ix,.096,.104,.002,M['ruby'],M['ruby'],M['ruby'],step=.006,area=None)
     # floor under the day ring, so nothing shows through the gap
-    q=geo.Mesh(); geo.revolve(q,[(.8975,.112),(.8860,.104),(.8860,.066),(.8600,.066)],[0,.002,.003,0],720); v,f,n=q.get(); M['pol_b'].add(v,f,n)
+    q=geo.Mesh(); geo.revolve(q,[(.8975,.112),(.8860,.104),(.8860,.066),(.8600,.066)],[0,.002,.003,0],360,3); v,f,n=q.get(); M['pol_b'].add(v,f,n)
     # inner wall between ring and movement
-    ringprof(M['pol'],(0,0),[(.768,.058),(.756,.058),(.7535,.050),(.7535,-.01)],[0,.002,.001,0],480)
+    ringprof(M['pol'],(0,0),[(.768,.058),(.756,.058),(.7535,.050),(.7535,-.01)],[0,.002,.001,0],320)
     return P
