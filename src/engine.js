@@ -32,7 +32,7 @@ export class Engine {
       const hw = s.half * s.ax, hh = s.half * s.ay; const on = s.visible && s.x + hw > 0 && s.x - hw < this.w && s.y + hh > 0 && s.y - hh < this.h && !(s.clip !== undefined && s.y - hh > s.clip);
       if (on !== s.on) { s.on = on; redraw = true; if (on) s.need = true; }
       if (!on) { if (s.ms && !s.keep && (s.y > this.h * 2.6 || s.y < -this.h * 1.6 || !s.visible)) s.free(); continue; }
-      vis.push(s); const px = Math.round((s.x - hw) * k), py = Math.round((s.y - hh) * k), cl = s.clip === undefined ? 1e9 : Math.round(s.clip * k); if (px !== s.dx || py !== s.dy || cl !== s.dc) { s.dx = px; s.dy = py; s.dc = cl; redraw = true; }
+      vis.push(s); s.measure(k); const px = Math.round(s.x * k - s.mw / 2), py = Math.round(s.y * k - s.mh / 2), cl = s.clip === undefined ? 1e9 : Math.round(s.clip * k); if (px !== s.dx || py !== s.dy || cl !== s.dc) { s.dx = px; s.dy = py; s.dc = cl; redraw = true; }
       // refinement is spread out: one resting object per frame, moving ones always
       if (s.need || s.live) { if (s.draw()) redraw = true; } else if (s.n < s.maxAcc && !cost) { cost = 1; if (s.draw()) redraw = true; }
       if (s.need || (s.n < s.maxAcc && !s.live)) busy = true;
@@ -50,6 +50,8 @@ export class Sprite {
   }
   get half() { return this.R * this.margin; }
   touch() { this.need = true; }
+  // whole even pixels, in steps, so that a growing object does not reallocate every frame and never shifts
+  measure(k) { const st = this.sizeStep || 2; this.vh = 2 * this.half * this.ay * k; this.mw = Math.ceil(2 * this.half * this.ax * k / st) * st; this.mh = Math.ceil(this.vh / st) * st; }
   // the layer underneath: same eye, wider and coarser picture
   drawUnder(r, k) { const u = this.under, c = this.cam; u.pw = 2 * this.R * u.mx * k; u.ph = 2 * this.R * u.my * k; u.oy = 0; const w = Math.max(8, Math.ceil(u.pw * u.res / 16) * 16), h = Math.max(8, Math.ceil(u.ph * u.res / 16) * 16); if (!u.rt || u.rt.width !== w || u.rt.height !== h) { u.rt?.dispose(); u.rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); } u.size?.(w, h); const f = c.fov, a = c.aspect; c.clearViewOffset(); c.fov = 2 * Math.atan(u.my / this.dist) / deg; c.aspect = u.mx / u.my; c.updateProjectionMatrix(); r.setRenderTarget(u.rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(u.scene, c); c.fov = f; c.aspect = a; c.updateProjectionMatrix(); }
   free() { this.under?.rt?.dispose(); if (this.under) { this.under.rt = null; this.under.key = null; } this.ms?.dispose(); this.acc?.dispose(); this.out?.dispose(); this.ms = this.acc = this.out = this.tex = null; this.tw = this.th = 0; this.n = 0; this.need = true; }
@@ -58,12 +60,10 @@ export class Sprite {
     this.ms = new THREE.WebGLRenderTarget(tw, th, { samples: this.samples, depthBuffer: true, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.acc = null; this.out = null; this.n = 0;
   }
   draw() {
-    const e = this.e, r = e.r, k = e.dpr; let tw = 2 * Math.ceil(this.half * this.ax * k), th = 2 * Math.ceil(this.half * this.ay * k);
+    const e = this.e, r = e.r, k = e.dpr; if (!this.mw) this.measure(k); const tw = this.mw, th = this.mh;
     if (this.need) { this.need = false; this.n = 0; } else if (this.live) { this.n = 0; }
     else if (this.n >= this.maxAcc) return false;
-    // sizes move in steps so a growing object does not reallocate every frame; the margin only ever grows
-    const st = this.sizeStep || 1; const vh = th; tw = Math.ceil(tw / st) * st; th = Math.ceil(th / st) * st; this.targets(tw, th);
-    const c = this.cam, m = this.half * this.ay * (th / vh) / this.R; c.fov = 2 * Math.atan(m / this.dist) / deg; c.aspect = tw / th; c.near = Math.max(.05, this.dist - this.depth); c.far = this.dist + this.depth + 2;
+    this.targets(tw, th); const c = this.cam, m = th / 2 / k / this.R; c.fov = 2 * Math.atan(m / this.dist) / deg; c.aspect = tw / th; c.near = Math.max(.05, this.dist - this.depth); c.far = this.dist + this.depth + 2;
     c.position.set(this.look.x, this.look.y - this.dist * Math.cos(this.lift), this.look.z + this.dist * Math.sin(this.lift)); c.lookAt(this.look); c.updateProjectionMatrix();
     const first = this.n === 0; if (this.under && first && this.under.key !== this.pose) { c.clearViewOffset(); c.updateMatrixWorld(); } if (!first) { const i = this.n, jx = (i * .7548776662 + .5) % 1 - .5, jy = (i * .5698402909 + .5) % 1 - .5; c.setViewOffset(tw, th, jx, jy, tw, th); } else c.clearViewOffset();
     this.pre?.(r, this.n); if (this.under && first && this.under.key !== this.pose) { this.under.key = this.pose; this.under.update(r); this.drawUnder(r, k); } e.light(this); r.setRenderTarget(this.ms); r.setClearColor(0, 0); r.clear(true, true, false); r.render(this.scene, c); this.tex = this.ms.texture; this.n++; e.draws++;
