@@ -13,7 +13,7 @@ export function foot(X) {
   const { S, F, L, hands } = X, A = 560 / 1512, N = 35, H = new Head(0, 6); let P = null, on = false; const C = [0, .006, .035];
   return {
     layout() { const y = scrollY, r = $('#mark').getBoundingClientRect(), k = $('#foot').getBoundingClientRect(); L.foot = { top: k.top + y, bottom: k.bottom + y }; const w = L.vw * (L.m ? 1.16 : 1), h = w * A; P = { x: (L.vw - w) / 2, y: r.top + y, w, h }; },
-    tick(dt, t, y) { const K = L.foot, vh = L.vh; on = this.on = K.top - y < vh && K.bottom - y > 0; if (!on) return false; const near = hands.x > -1e3 && hands.y > K.top - y; H.t = N * (near ? clamp(hands.x / L.vw, .02, .98) : clamp((vh - (K.top - y)) / (vh * 1.1), .06, .94)); return H.step(dt); },
+    tick(dt, t, y) { const K = L.foot, vh = L.vh; on = this.on = K.top - y < vh && K.bottom - y > 0; if (!on) return false; const near = hands.x > -1e3 && hands.y > K.top - y; H.t = N * (near ? clamp(hands.x / L.vw, .02, .98) : lerp(.05, .52, smooth((vh - (K.top - y)) / Math.min(vh * 1.05, K.bottom - K.top)))); return H.step(dt); },
     draw(y) { const K = L.foot, p = { ...P, y: P.y - y }; S.clip(); S.fill({ x: 0, y: K.top - y, w: L.vw, h: L.vh + 2 * (L.pad || 0) + 400 }, C); S.clip(K.top - y, 1e5); const R = F.reel('word'), f = R && (R.hold(H.x), R.at(H.x)); if (f) S.drawFilm(f, p, { fe: [0, 0, 0, .16], grain: .02 }); else S.drawStill(F.still('word'), p, { fe: [0, 0, 0, .16] }); }
   };
 }
