@@ -12,7 +12,7 @@ export class PulseStage extends Section{
   update(now,dt,Y){const v=Math.abs(Y-(this.ly??Y))/env.vh/Math.max(dt,.008);this.ly=Y;this.amp.t=lerp(.8,1.12,clamp(v*.8));let b=false;for(const s of[this.amp,this.h,this.hx])if(!s.rest){s.step(dt);b=true}else s.v=0;return b}
   draw(still,scale){const S=this.S,C=this.c,B=this.B,m=env.small,asp=this.ow/this.oh,el=.24,fov=20,wv=m?30:58,D=wv/asp/2/Math.tan(fov/2*Math.PI/180);this.hw=wv/2;const ty=4.0+(m?-1:0),eye=[0,ty+Math.sin(el)*D,Math.cos(el)*D];S.camera(eye,[0,ty,0],fov,D*.4,D*3,[0,0]);
     const M=new Float32Array([0,1,0,0,CB,0,-SB,0,-SB,0,-CB,0,0,5.3,0,1]),X=this.X={M,toL:m4.rot3inv(M),pos:[0,5.3,0],eyeL:m4.pt(m4.inv(M),eye)};const L=lights({ring:0,key:1.45,keyD:[-26,40,34],keyT:.19,fill:.28,sky:.98,floor:[.30,.42,.54],hor:[.24,.28,.33]});
-    const ph=(this.sy||0)*1.05,a=this.amp.x;if(!still){B.T.fill((i,o)=>{const x=(i-N/2)*SP,e=ecg(x/27-ph+.42)*a,h=this.h.x*2.3*Math.exp(-Math.pow((x-this.hx.x)/1.7,2));o[0]=PROF[i].y;o[1]=e+h+(hash(i)-.5)*.16;o[2]=-x*SB+(hash(i+9)-.5)*.12;o[5]=Math.abs(e)>2.2?1:0});B.light(L,X)}
+    const ph=(this.sy||0)*1.05,a=this.amp.x;if(!still){B.T.fill((i,o)=>{const x=(i-N/2)*SP,e=ecg(x/27-ph+.42)*a,h=this.h.x*2.3*Math.exp(-Math.pow((x-this.hx.x)/1.7,2));o[0]=PROF[i].y;o[1]=e+h+(hash(i)-.5)*.16;o[2]=-x*SB+(hash(i+9)-.5)*.12;o[5]=Math.abs(e)>2.2?1:0});B.light(L,X,still?1:1)}
     
     // the drawer lives in world space; shadows of the cards come from their own space
     const bxl={uBxN:0,uBxC:new Array(24).fill(0),uBxH:new Array(24).fill(0)},uni={...L,...B.T.u(),uSdf:B.sdf,uSR:B.sr,uToL:X.toL,uPos:X.pos};

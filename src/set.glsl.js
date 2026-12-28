@@ -37,7 +37,7 @@ const LU=LIGHT.slice(0,LIGHT.indexOf('float sdL('));
 export const PFRAG=HEAD+TOOLS+LU+DOME+ENV+/*glsl*/`
 in vec3 vL,vN; in vec2 vU; flat in int vM; in vec4 vE; out vec4 o; uniform vec3 uEye,uCloth1,uFoilC; uniform sampler2D uCloth,uFoil; uniform float uExp; uniform vec4 uFoilM; uniform int uSelf,uHide;
 void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),V=normalize(uEye-vL),alb=vec3(.5); float sp=.0,rg=.6,foil=0.; vec3 dx=dFdx(vL),dy=dFdy(vL); vec2 ux=dFdx(vU),uy=dFdy(vU); float det=ux.x*uy.y-ux.y*uy.x; vec3 T=normalize((dx*uy.y-dy*ux.y)*sign(det)+1e-6),B=normalize((dy*ux.x-dx*uy.x)*sign(det)+1e-6);
-  if(vM==0){ vec4 w=texture(uCloth,vU*.25); vec4 f=texture(uFoil,vU*uFoilM.xy+uFoilM.zw); foil=f.r; vec2 n=(w.rg-.5)*(1.-.65*foil); N=normalize(N+(T*n.x+B*n.y)*1.05); alb=uCloth1*(.42+.95*w.a)+vec3(.030,.032,.034)*(.5+w.b); alb*=mix(1.,.93+.14*fbm(vU*.7),1.); sp=.035; rg=.55; }
+  if(vM==0){ vec4 w=texture(uCloth,vU*.25); vec4 f=texture(uFoil,vU*uFoilM.xy+uFoilM.zw); foil=f.r; vec2 n=(w.rg-.5)*(1.-.65*foil); N=normalize(N+(T*n.x+B*n.y)*1.05); alb=uCloth1*(.42+.95*w.a)+vec3(.030,.032,.034)*(.5+w.b); alb*=.93+.14*n2(vU*.8); sp=.0; rg=.55; }
   else if(vM==1){ float u=vU.x,v=vU.y; float s=n2(vec2(u*.22,v*34.))*.45+n2(vec2(u*.5+7.,v*92.))*.33+n2(vec2(u*1.3+3.,v*210.))*.22; float c=smoothstep(.16,.5,s); alb=mix(vec3(.60,.52,.39),vec3(.86,.80,.68),c)*(.93+.12*n2(vec2(u*.7,v*3.))); N=normalize(N+B*(s-.5)*.5); }
   else if(vM==2){ alb=vec3(0.); sp=.62; rg=.10; }
   else if(vM==3){ alb=mix(vec3(.80,.76,.66),vec3(.04,.36,.62),step(.5,fract(vU.y*7.))); }
@@ -50,7 +50,7 @@ void main(){ if(uHide>0&&(vM==uHide||vM==uHide+2))discard; vec3 N=normalize(vN),
   else if(vM==11){ alb=lin(texture(uFoil,vU).rgb)*(vU.x<.3334?.60:.86); sp=.03; rg=.34; }
   else if(vM==5){ vec4 f=texture(uFoil,vU); alb=pow(lin(f.rgb),vec3(1.25))*1.2; }
   alb=mix(alb,uFoilC*.42,foil); float ao=vE.a; vec3 E=vE.rgb*clamp(1.+1.15*dot(N-normalize(vN),uToL*uKeyD),.3,1.8); vec3 c=alb*E; mat3 bk=transpose(uToL); vec3 R=reflect(-V,N); float fr=pow(1.-clamp(dot(N,V),0.,1.),5.); float vis=clamp(ao*1.5,0.,1.);
-  vec3 F=vec3(sp+(1.-sp)*fr*(vM==2?.6:.10)); if(foil>.0){F=mix(F,uFoilC*(.75+.25*fr),foil); rg=mix(rg,.22,foil);} c+=F*env(bk*vL+uPos,bk*R,rg)*vis; if(vM>6&&vM<12&&vM!=8){float l=dot(c,vec3(.27,.67,.06));c=max(mix(vec3(l),c,vM==11?1.22:1.4),0.);} o=vec4(srgb(agx(c*uExp)),1.); }`;
+  vec3 F=vec3(sp+(1.-sp)*fr*(vM==2?.6:.10)); if(foil>.0){F=mix(F,uFoilC*(.75+.25*fr),foil); rg=mix(rg,.22,foil);} if(sp>.001||foil>.01)c+=F*env(bk*vL+uPos,bk*R,rg)*vis; else c+=E*(.012+.05*fr); if(vM>6&&vM<12&&vM!=8){float l=dot(c,vec3(.27,.67,.06));c=max(mix(vec3(l),c,vM==11?1.22:1.4),0.);} o=vec4(srgb(agx(c*uExp)),1.); }`;
 /** last pass: studio, ring, object, light spilling over edges, dither */
 export const COMP=HEAD+TOOLS+/*glsl*/`
 in vec2 vUv; out vec4 o; uniform sampler2D uBg,uObjT; uniform vec4 uRect; uniform mat4 uIPV; uniform vec3 uEyeW,uRingP,uRingC; uniform float uRingR,uExp,uRingOn,uRaw; uniform vec2 uRes,uObjK;

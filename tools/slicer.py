@@ -52,7 +52,7 @@ def build(which):
     L,H=levels(); out='/home/claude/vera/data'
     conf={'heart':(lambda:heart(True),.932,-7.02,np.radians(-8),.0042),
           'lungs':(lambda:lungs(),.92,-7.15,0,.0048),
-          'brain':(lambda:Brain(),1.05,-7.6,0,.0085),
+          'brain':(lambda:Brain(),1.05,-7.6,0,.014),
           'kidneys':(lambda:kidneys(),1.05,-6.75,0,.0048),
           'gut':(lambda:Gut(),1.03,-7.62,0,.0052)}
     for n in which:

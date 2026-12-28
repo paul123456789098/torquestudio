@@ -52,8 +52,8 @@ vec3 irr(vec3 p,vec3 N,int lev,vec3 alb,float thin,float t0,out float ao){
 `;
 /** light pass: one texel per outline point */
 export const LFRAG=HEAD+TABLE+LIGHT+/*glsl*/`
-uniform sampler2D uPts; uniform vec3 uPA; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
-void main(){ vec4 s=texelFetch(uPts,ivec2(gl_FragCoord.xy),0); o0=vec4(0.);o1=vec4(0.);o2=vec4(0.); if(s.w<0.)return; int lev=int(s.w+.5);
+uniform sampler2D uPts; uniform vec3 uPA; uniform ivec2 uPh; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+void main(){ if(uPh.x>1&&(int(gl_FragCoord.y)+uPh.y)%uPh.x!=0)discard; vec4 s=texelFetch(uPts,ivec2(gl_FragCoord.xy),0); o0=vec4(0.);o1=vec4(0.);o2=vec4(0.); if(s.w<0.)return; int lev=int(s.w+.5);
   vec4 a=texelFetch(uTab,ivec2(lev,0),0),b=texelFetch(uTab,ivec2(lev,1),0),c=texelFetch(uTab,ivec2(lev,2),0); if(a.w<.002)return; float cs=cos(b.x),sn=sin(b.x); vec2 q=vec2(s.x*cs+s.y*sn,-s.x*sn+s.y*cs)+a.yz; float an=s.z-b.x;
   vec3 N=vec3(cos(an),0.,sin(an)),P=vec3(q.x,a.x+c.x*.5,q.y); float ao; vec3 alb=c.y>.5?vec3(.05):uPA; vec3 E=irr(P+N*.075,N,lev,alb,c.y>.5?0.:1.,.07,ao);
   float ao2; vec3 Et=irr(vec3(q.x,a.x+c.x,q.y)+N*.05+vec3(0.,.07,0.),normalize(vec3(N.x*.35,1.,N.z*.35)),lev,alb,0.,.07,ao2); o2=vec4(Et,ao2);

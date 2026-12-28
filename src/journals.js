@@ -23,7 +23,7 @@ export class JournalStage extends Section{
   draw(still,scale){const S=this.S,C=this.c,m=env.small,el=.92,fov=20,asp=this.ow/this.oh,wv=m?25:49.5,D=wv/asp/2/Math.tan(fov/2*Math.PI/180),ty=m?0:-1.5,tz=m?6:3.4,eye=[0,Math.sin(el)*D,tz+Math.cos(el)*D];S.camera(eye,[0,0,tz],fov,D*.4,D*3);
     const L=lights({ring:0,key:1.5,keyD:[-26,44,14],keyT:.22,fill:.24,sky:1.0,floor:[.42,.46,.52],hor:[.26,.29,.33]});const dr=clamp((this.sy+.75)/.6);
     this.pos=P.map((_,k)=>m?[(k%2-.5)*GAP,0,(k>>1)*17-4]:[(k-1.5)*GAP,0,(k%2?.35:-.25)+(1-ss(k*.12,.62+k*.12,dr))*9]);const Xs=this.pos.map((p,k)=>{const o=this.op[k].x,pos=[p[0],0,p[2]],M=m4.trs(pos,[0,ROT[k]*(1+2*(1-dr))-o*.03,0]);return{M,toL:m4.rot3inv(M),pos,eyeL:m4.pt(m4.inv(M),eye)}});
-    if(!still)this.B.forEach((b,k)=>{b.T.fill((i,o)=>{o[0]=i*T});b.light(L,Xs[k]);this.bend(k,Math.max(0,this.op[k].x))});
+    if(!still)this.B.forEach((b,k)=>{b.T.fill((i,o)=>{o[0]=i*T});b.light(L,Xs[k],still?1:1);this.bend(k,Math.max(0,this.op[k].x))});
     const bx=k=>({uBxN:4,uBxC:flat(this.pos.map((p,j)=>{const a=m4.pt(k<0?m4.id():m4.inv(Xs[k].M),[p[0],TH/2,p[2]]);return[...a,.04]}).concat([[0,0,0,0],[0,0,0,0]])),uBxH:flat(P.map(()=>[W/2,TH/2+.01,H/2,0]).concat([[0,0,0,0],[0,0,0,0]]))});const nil=this.nil||(this.nil=(()=>{const b=this.B[0].twin();b.T.fill((i,o)=>{o[0]=1e4+i;o[3]=0});return b})());
     if(!still||still===1)S.bg({...L,...bx(-1),...nil.T.u(),uSdf:nil.sdf,uSR:nil.sr,uToL:m4.rot3inv(m4.id()),uPos:[0,0,0],uFlat:1,uSplit:-999,uGroundC:hex('#dfe8f0')},still?.4:.17);
     const pts=[];for(const p of this.pos)for(const x of[-W/2-6,W/2+.6])for(const z of[-H/2-.6,H/2+.6])pts.push([p[0]+x,0,p[2]+z],[p[0]+x,this.op.some(s=>s.x>.02)?9.6:1.2,p[2]+z]);
