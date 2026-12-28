@@ -39,7 +39,7 @@ export class Engine {
   light(s) { const u = this.shared, L = s.light || {}; u.uEnv.value = this.envs[L.env || 'main']; u.uEyeK.value = L.eye || 1; u.uExpo.value = L.expo || (L.env === 'front' ? 1.22 : L.env ? 1 : 1.12); const p = L.spot; if (p) u.uSpot.value.copy(p); else u.uSpot.value.w = 0; const g = L.gems; for (let i = 0; i < 8; i++) if (g) u.uGem.value[i].copy(g[i]); else u.uGem.value[i].set(9, 9, 0, 0); }
   // returns true while something still moves or refines
   frame() {
-    let busy = false, redraw = this.dirty; const vis = [], k = this.dpr; let cost = 0;
+    if (this.lost) return false; let busy = false, redraw = this.dirty; const vis = [], k = this.dpr; let cost = 0;
     for (const s of this.sprites) {
       const hw = s.half * s.ax, hh = s.half * s.ay, sy = Math.round((s.y + this.oy) * 64) / 64; const on = s.visible && s.x + hw > 0 && s.x - hw < this.w && sy + hh > 0 && sy - hh < this.h && !(s.clip !== undefined && s.y - hh > s.clip);
       if (on !== s.on) { s.on = on; redraw = true; if (on) s.need = true; }
