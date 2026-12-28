@@ -44,7 +44,7 @@ export function makeTable(S){
           vec3 base=rad*tr*.55+irr*tint*.10;
           vec3 Es=uSparkE/(d2+.05)*shS;base+=Es*(ggxPoint(N,V,Ls,max(r,.34))*tr*2.1+tint*sat(Ls.y+.12)*.30)*mix(occ,1.,.5);
           float cr=.33+(sm-.46)*.12;vec2 ac=dfg(cr,nv);float Fc=.04*ac.x+ac.y;
-          vec3 coat=(room(Rc,cr)+rectSpecW(p,Rc,cr,uLo<.5)*.42)*Fc*occ+Es*ggxPoint(Nc,V,Ls,.13)*.045;
+          vec3 coat=(room(Rc,cr)+rectSpecW(p,Rc,cr,uLo<.5)*.42)*Fc*occ+Es*ggxPoint(Nc,V,Ls,.13)*.045*exp(-max(uSparkP.y-.24,0.)*9.);
           fl=mix(plain,base*(1.-Fc)+coat,uPat);
           // cord: contact shadow, burnt trace, embers that are cooling down
           vec2 cu=(p.xz-uCordR.xy)/uCordR.zw;if(uBurn>-.5&&cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.){vec2 ct=texture(uCordT,cu).rg;float ds=ct.x,sl2=ct.y;float dd=clamp(sl2-uBurn,-30.,30.);
@@ -63,7 +63,7 @@ export function makeTable(S){
 export function cordMap(curve,L,rect,w=2048,h=384,R=.34){
   const D=new Float32Array(w*h*2);for(let i=0;i<w*h;i++){D[i*2]=9;D[i*2+1]=1e3;}
   const N=Math.ceil(L/.006),px=rect[2]/w,pz=rect[3]/h,p=new THREE.Vector3(),rx=Math.ceil(R/px),rz=Math.ceil(R/pz);
-  for(let n=0;n<=N;n++){const s=n/N;curve.getPointAt(s,p);const cx=(p.x-rect[0])/px,cz=(p.z-rect[1])/pz;const step=n%14===0?1:0; // full disc now and then, a thin one otherwise
+  for(let n=0;n<=N;n++){const s=n/N;curve.getPointAt(s,p);const cx=(p.x-rect[0])/px,cz=(p.z-rect[1])/pz,up=Math.max(0,p.y-.07)*1.2;/* off the table it leaves no trace */const step=n%14===0?1:0; // full disc now and then, a thin one otherwise
     const ax=step?rx:Math.ceil(.09/px),az=step?rz:Math.ceil(.09/pz);
-    for(let j=Math.max(0,Math.floor(cz-az));j<=Math.min(h-1,cz+az);j++)for(let i=Math.max(0,Math.floor(cx-ax));i<=Math.min(w-1,cx+ax);i++){const dx=(i+.5-cx)*px,dz=(j+.5-cz)*pz,d=Math.hypot(dx,dz),o=(j*w+i)*2;if(d<D[o]){D[o]=d;D[o+1]=s*L;}}}
+    for(let j=Math.max(0,Math.floor(cz-az));j<=Math.min(h-1,cz+az);j++)for(let i=Math.max(0,Math.floor(cx-ax));i<=Math.min(w-1,cx+ax);i++){const dx=(i+.5-cx)*px,dz=(j+.5-cz)*pz,d=Math.hypot(dx,dz,up),o=(j*w+i)*2;if(d<D[o]){D[o]=d;D[o+1]=s*L;}}}
   const t=new THREE.DataTexture(D,w,h,THREE.RGFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}
