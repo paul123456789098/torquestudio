@@ -4,7 +4,7 @@ body{font-family:Barlow,system-ui,sans-serif;color:#001E50;overflow-x:hidden;-we
 #gl{position:fixed;inset:0;display:block}#still{position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;object-position:50% 0;pointer-events:none}
 #view{position:fixed;inset:0;overflow:hidden;clip-path:inset(calc(58*var(--u)) 0 0 0)}
 #page{position:absolute;left:0;top:0;width:100%;will-change:transform}
-.sec{position:absolute;left:0;width:100%}
+.sec{position:absolute;left:0;width:100%}.sec:focus{outline:0;box-shadow:none}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .t{position:absolute;font-weight:500;font-size:calc(19*var(--u));line-height:1.42}
 .navy{color:#001E50}.w{color:#fff}
