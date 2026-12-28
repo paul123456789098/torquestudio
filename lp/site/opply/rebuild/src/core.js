@@ -5,6 +5,7 @@ export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, inv=(a,b
 export const damp=(a,b,l,dt)=>lerp(a,b,1-Math.exp(-l*dt));
 export const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 export const mobile=matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1100px)').matches;
+if(mobile)document.documentElement.classList.add('mob');
 export const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- embedded files: base64 blocks in the page, plain files while developing */
 const U={};
@@ -22,14 +23,19 @@ export async function tex(n,{srgb=false,rep=false,aniso=8,mips=true,flip=true,pr
 uniform samplerCube envMapB;uniform float envK;
 vec4 opEnv(vec3 d,float l){ if(envK<=0.)return textureLod(envMap,d,l); vec4 b=textureLod(envMapB,d,l); return envK>=1.?b:mix(textureLod(envMap,d,l),b,envK); }
 #else
+#ifdef OP_NEAR
+varying vec3 vNear;
+vec4 opEnv(vec3 d,float l){ return textureLod(envMap,normalize(d+vNear*OP_NEAR),l); }
+#else
 vec4 opEnv(vec3 d,float l){ return textureLod(envMap,d,l); }
 #endif
 #endif
-vec3 getIBLIrradiance(`).replace('textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD )','opEnv( envMapRotation * worldNormal, ENVMAP_MAX_LOD )').replace('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )','opEnv( envMapRotation * reflectVec, roughnessToMip( roughness ) )'); if(a.length<n+300)throw Error('env chunk'); c[k]=a; c.envmap_physical_pars_vertex='#ifdef OP_NEAR\nvarying vec3 vNear;uniform float uVH;\n#endif'; }
+#endif
+vec3 getIBLIrradiance(`).replace('textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD )','opEnv( envMapRotation * worldNormal, ENVMAP_MAX_LOD )').replace('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )','opEnv( envMapRotation * reflectVec, roughnessToMip( roughness ) )'); if(a.length<n+300)throw Error('env chunk'); c[k]=a;  }
 /* gives a material the near field: k is how fast the reflection travels over the page */
 export const near=(m,k)=>{ m.defines.OP_NEAR=k.toFixed(3); const o=m.onBeforeCompile; m.onBeforeCompile=(s,r)=>{ o&&o.call(m,s,r); s.uniforms.uVH=near.h; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vNear;uniform float uVH;').replace('#include <project_vertex>','#include <project_vertex>\n{ vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvNear=vec3((modelMatrix*q).xy/uVH,0.); }'); }; const c=m.customProgramCacheKey; m.customProgramCacheKey=()=>'near'+k+(c?c.call(m):''); return m; }; near.h={value:827};
 /* ---------- renderer */
-export const V={w:innerWidth,h:innerHeight,dpr:1,t:0,dt:.016,y:0,vy:0,mx:0,my:0,px:-1e4,py:-1e4,frame:0};
+export const V={q:1,w:innerWidth,h:innerHeight,dpr:1,t:0,dt:.016,y:0,vy:0,mx:0,my:0,px:-1e4,py:-1e4,frame:0};
 export let R=null;
 export function initRenderer(cv){
   R=new THREE.WebGLRenderer({canvas:cv,antialias:false,depth:false,stencil:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
@@ -56,8 +62,8 @@ export class Cam extends THREE.PerspectiveCamera{
   sub(x,y,w,h){ const [l,r,t,b]=this.f,n=this.near,L=lerp(l,r,x/V.w),Q=lerp(l,r,(x+w)/V.w),T=lerp(t,b,y/V.h),B=lerp(t,b,(y+h)/V.h); this.projectionMatrix.makePerspective(L*n,Q*n,T*n,B*n,n,this.far,this.coordinateSystem); this.projectionMatrixInverse.copy(this.projectionMatrix).invert(); return this; }
   updateProjectionMatrix(){ }
 }
-const BLIT=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec2 s;void main(){gl_FragColor=vec4(texture2D(t,vUv*s).rgb,1.);}',{t:{value:null},s:{value:new THREE.Vector2(1,1)}});
-const BLITA=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec2 s;void main(){gl_FragColor=texture2D(t,vUv*s);}',{t:{value:null},s:{value:new THREE.Vector2(1,1)}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+const BLIT=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec2 s;void main(){gl_FragColor=vec4(texture2D(t,min(vUv*s,s-.5/vec2(textureSize(t,0)))).rgb,1.);}',{t:{value:null},s:{value:new THREE.Vector2(1,1)}});
+const BLITA=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec2 s;void main(){gl_FragColor=texture2D(t,min(vUv*s,s-.5/vec2(textureSize(t,0))));}',{t:{value:null},s:{value:new THREE.Vector2(1,1)}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 /* draw a scene into an MSAA buffer the size of its rectangle, then copy it to `out` */
 export function region(rt,scene,cam,rect,out=null,alpha=false){
   let [x,y,w,h]=rect; const p=V.dpr; x=Math.max(0,Math.floor(x)); y=Math.max(0,Math.floor(y)); w=Math.min(V.w-x,Math.ceil(rect[0]+rect[2])-x); h=Math.min(V.h-y,Math.ceil(rect[1]+rect[3])-y); if(w<2||h<2)return;
@@ -66,7 +72,7 @@ export function region(rt,scene,cam,rect,out=null,alpha=false){
   const m=alpha?BLITA:BLIT; m.uniforms.t.value=rt.texture; m.uniforms.s.value.set(W/rt.width,H/rt.height);
   if(out){ pass(m,out,[x*p,out.height-(y+h)*p,W,H]); out.viewport.set(0,0,out.width,out.height); out.scissor.set(0,0,out.width,out.height); out.scissorTest=false; } else pass(m,null,[x,y,w,h]); }
 /* same as region, but the finished picture is put down dy css px lower (a pinned stage on its way in or out) */
-export function regionAt(rt,scene,cam,rect,dy){ let x=Math.max(0,Math.floor(rect[0])),y=Math.max(0,Math.floor(rect[1])); const w=Math.min(V.w-x,Math.ceil(rect[0]+rect[2])-x),h=Math.min(V.h-y,Math.ceil(rect[1]+rect[3])-y),p=V.dpr; if(w<2||h<2||y+h+dy<=0||y+dy>=V.h)return; const W=Math.round(w*p),H=Math.round(h*p); if(rt.width<W||rt.height<H)rt.setSize(Math.max(rt.width,W),Math.max(rt.height,H)); rt.viewport.set(0,0,W,H); rt.scissor.set(0,0,W,H); rt.scissorTest=true; cam.sub(x,y,w,h); R.setRenderTarget(rt); R.clear(true,true,false); R.render(scene,cam); cam.full(); BLITA.uniforms.t.value=rt.texture; BLITA.uniforms.s.value.set(W/rt.width,H/rt.height); fsPass(BLITA,[x,y+dy,w,h]); }
+export function regionAt(rt,scene,cam,rect,dy){ let x=Math.max(0,Math.floor(rect[0])),y=Math.max(0,Math.floor(Math.max(rect[1],-dy))); const w=Math.min(V.w-x,Math.ceil(rect[0]+rect[2])-x),h=Math.min(V.h-y,Math.ceil(rect[1]+rect[3])-y),p=V.dpr; if(w<2||h<2||y+h+dy<=0||y+dy>=V.h)return; const W=Math.round(w*p),H=Math.round(h*p); if(rt.width<W||rt.height<H)rt.setSize(Math.max(rt.width,W),Math.max(rt.height,H)); rt.viewport.set(0,0,W,H); rt.scissor.set(0,0,W,H); rt.scissorTest=true; cam.sub(x,y,w,h); R.setRenderTarget(rt); R.clear(true,true,false); R.render(scene,cam); cam.full(); BLITA.uniforms.t.value=rt.texture; BLITA.uniforms.s.value.set(W/rt.width,H/rt.height); fsPass(BLITA,[x,y+dy,w,h]); }
 /* css rectangle covering a set of world points */
 const _p=new THREE.Vector3(); export function rectOf(points,cam,pad=8){ let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const q of points){ _p.copy(q).project(cam); const X=(_p.x*.5+.5)*V.w,Y=(.5-_p.y*.5)*V.h; a=Math.min(a,X);c=Math.max(c,X);b=Math.min(b,Y);d=Math.max(d,Y);} return [a-pad,b-pad,c-a+2*pad,d-b+2*pad]; }
 /* smooth defocus from the mip chain, cubic filtered so no blocks show */

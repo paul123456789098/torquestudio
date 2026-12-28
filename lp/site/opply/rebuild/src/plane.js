@@ -46,7 +46,7 @@ export async function init(){
 const VS='varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 const common={msk:{value:null},res:{value:new THREE.Vector4()},pn:{value:null},off:{value:new THREE.Vector3(0,0,1/460)},amb:S.amb,lit:S.lit,spot:S.spot};
 export const paperOff=common.off;
-export function sheetMat({map=null,color='#ffffff',relief=.30,gloss=0,frag='',u={},alpha=false}={}){
+export function sheetMat({map=null,color='#ffffff',relief=.30,gloss=0,frag='',post='',u={},alpha=false}={}){
   const m=new THREE.ShaderMaterial({vertexShader:VS,transparent:alpha,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{...common,map:{value:map},col:{value:new THREE.Color(color)},rel:{value:relief},gls:{value:gloss},...u},defines:map?{MAP:1}:{},fragmentShader:NEUTRAL+`
    varying vec2 vUv;varying vec3 vW;uniform sampler2D map,msk,pn;uniform vec3 col,amb,off;uniform vec4 res,spot;uniform float rel,gls,lit;${Object.keys(u).map(k=>u[k].decl||'').join('')}
    void main(){ vec2 s=gl_FragCoord.xy/res.zw; vec2 k=texture2D(msk,s).rg; k.y=mix(1.,k.y,lit); vec3 c=col;float al=1.;
@@ -56,7 +56,7 @@ export function sheetMat({map=null,color='#ffffff',relief=.30,gloss=0,frag='',u=
     ${frag}
     vec3 n=texture2D(pn,(vW.xy+off.xy)*off.z).xyz*2.-1.; float r=1.+dot(n.xy,vec2(-.62,.78))*rel;
     vec2 p=(s-.5)*vec2(res.z/res.w,1.)-spot.xy; float fall=1.-spot.z*dot(p,p); 
-    vec3 L=amb*(.55+.45*k.y)+(1.-amb)*mix(1.,k.x,lit)*r; c*=L*fall*(.80+.20*k.y); gl_FragColor=vec4(l2s(c),al); }`}); return m; }
+    vec3 L=amb*(.55+.45*k.y)+(1.-amb)*mix(1.,k.x,lit)*r; c*=L*fall*(.80+.20*k.y); ${post} gl_FragColor=vec4(l2s(c)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,al); }`}); return m; }
 export function sheet(o={},geo=null){ const m=new THREE.Mesh(geo||new THREE.PlaneGeometry(1,1),sheetMat(o)); m.frustumCulled=false; flat.add(m); return m; }
 export const put=(m,x,y,w,h)=>{ m.scale.set(w,h,1); m.position.set(x+w/2-V.w/2,V.h/2-y-h/2,0); }; // css rectangle from the top left of the window
 /* rectangles that need the four sample buffer; overlapping ones are merged */
@@ -64,7 +64,7 @@ function merge(rs){ rs=rs.filter(r=>r&&r[2]>1&&r[3]>1&&r[0]<V.w&&r[1]<V.h&&r[0]+
 /* things first (they also fill the shadow map), then the paper under them, then things on top */
 export function render(rects,{clip=null}={}){
   if(V.quiet)return;
-  objs.updateMatrixWorld(true); flat.updateMatrixWorld(true); const W=Math.round(V.w*V.dpr),H=Math.round(V.h*V.dpr); const rs=merge(rects); const ar=rs.reduce((a,r)=>a+(r[2]-r[0])*(r[3]-r[1]),0)/(V.w*V.h); const p=V.dpr>1.5&&ar>.72?V.dpr*.8:V.dpr; if(!rs.length)rs.push([0,0,4,4]);
+  objs.updateMatrixWorld(true); flat.updateMatrixWorld(true); const W=Math.round(V.w*V.dpr),H=Math.round(V.h*V.dpr); const rs=merge(rects); const ar=rs.reduce((a,r)=>a+(r[2]-r[0])*(r[3]-r[1]),0)/(V.w*V.h); const p=(V.dpr>1.5&&ar>.72?V.dpr*.8:V.dpr)*V.q; if(!rs.length)rs.push([0,0,4,4]);
   // pack the rectangles one above another in a single buffer
   let bw=0,bh=0; const pk=rs.map(r=>{ const x=Math.floor(r[0]),y=Math.floor(r[1]),w=Math.ceil(r[2])-x,h=Math.ceil(r[3])-y; const q={x,y,w,h,W:Math.round(w*p),H:Math.round(h*p),o:bh}; bw=Math.max(bw,q.W); bh+=q.H; return q; });
   if(rt.width<bw||rt.height<bh)rt.setSize(Math.max(rt.width,bw),Math.max(rt.height,bh)); R.shadowMap.needsUpdate=true;
@@ -76,6 +76,6 @@ export function render(rects,{clip=null}={}){
   R.setRenderTarget(null); if(clip){ R.setScissorTest(true); R.setScissor(clip[0],V.h-clip[1]-clip[3],clip[2],clip[3]); } R.setViewport(0,0,V.w,V.h); R.render(flat,cam);
   for(const q of pk)BLITR(q); if(clip)R.setScissorTest(false); R.setViewport(0,0,V.w,V.h); }
 function BLITR(q){ OUT.uniforms.t.value=rt.texture; OUT.uniforms.r.value.set(0,q.o/rt.height,q.W/rt.width,q.H/rt.height); pass(OUT,null,[q.x,q.y,q.w,q.h]); }
-const OUT=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec4 r;void main(){gl_FragColor=texture2D(t,r.xy+vUv*r.zw);}',{t:{value:null},r:{value:new THREE.Vector4()}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+const OUT=rawMat('varying vec2 vUv;uniform sampler2D t;uniform vec4 r;void main(){ vec2 e=.5/vec2(textureSize(t,0)); gl_FragColor=texture2D(t,clamp(r.xy+vUv*r.zw,r.xy+e,r.xy+r.zw-e)); }',{t:{value:null},r:{value:new THREE.Vector4()}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
 /* window rectangle of a ball at a world point: enough for every object here */
 export function ball(x,y,z,r){ const f=1/(1-Math.min(.85,(z+r)/D)); const X=x*f+V.w/2,Y=V.h/2-y*f,q=r*f+10; return [X-q,Y-q,2*q,2*q]; }

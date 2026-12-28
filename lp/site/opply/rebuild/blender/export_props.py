@@ -43,9 +43,9 @@ def strip(w,pts,name,n=8):
     for i in range(len(pts)-1):
         for j in range(n): a=i*(n+1)+j; f.append((a,a+n+1,a+n+2,a+1)); uv+=[(L[i]/L[-1],j/n),(L[i+1]/L[-1],j/n),(L[i+1]/L[-1],(j+1)/n),(L[i]/L[-1],(j+1)/n)]
     return mesh_obj(name,v,f,uv)
-z=Hh+T+.0085; e=W/2+.003; tp=[(-e,0,.62),(-e,0,z-.02),(-e+.006,0,z-.006),(-e+.02,0,z)]+[(-e+.02+(2*e-.04)*i/24,0,z+.0015*math.sin(i*1.7)) for i in range(1,24)]+[(e-.02,0,z),(e-.006,0,z-.006),(e,0,z-.02),(e,0,.62)]
+z=Hh+T+.0165; e=W/2+.004; tp=[(-e,0,.62),(-e,0,z-.02),(-e+.006,0,z-.006),(-e+.02,0,z)]+[(-e+.02+(2*e-.04)*i/24,0,z-.0035*max(0,1-abs(i-12)/2.0)) for i in range(1,24)]+[(e-.02,0,z),(e-.006,0,z-.006),(e,0,z-.02),(e,0,.62)]
 keep(strip(.24,tp,'tape'),'tape')
-bpy.ops.mesh.primitive_plane_add(size=1,location=(.40,-.36,Hh+T+.013)); s=bpy.context.object; s.scale=(.66,.42,1); s.rotation_euler=(math.radians(.7),0,0); bpy.ops.object.transform_apply(location=False,rotation=True,scale=True); bpy.ops.object.transform_apply(location=True); keep(s,'sticker')
+bpy.ops.mesh.primitive_plane_add(size=1,location=(.40,-.36,Hh+T+.016)); s=bpy.context.object; s.scale=(.66,.42,1); s.rotation_euler=(math.radians(.7),0,0); bpy.ops.object.transform_apply(location=False,rotation=True,scale=True); bpy.ops.object.transform_apply(location=True); keep(s,'sticker')
 for o in out: print('N',o.name,len(o.data.polygons))
 for x in bpy.context.selected_objects: x.select_set(False)
 for o in out: o.select_set(True)

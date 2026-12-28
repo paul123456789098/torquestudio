@@ -17,7 +17,7 @@ const LW=4096,LH=916; let cv,cx;
 export function redraw(){ const r=jarLabel(cx,brand.name,LW,LH); brand.caret=r; brand.version++; P.print.needsUpdate=true; }
 export async function loadJar(){
   const [a,b,pn,pr,mk,sn]=await Promise.all([glb('jar0.glb'),glb('jar1.glb'),tex('paper_n.webp',{rep:true,aniso:8}),tex('paper_r.webp',{rep:true}),tex('marks.webp',{rep:true}),tex('spread_n.webp',{rep:true})]);
-  P.g=[a,b]; cv=document.createElement('canvas'); cv.width=LW; cv.height=LH; cx=cv.getContext('2d',{alpha:false}); P.print=new THREE.CanvasTexture(cv); P.print.colorSpace=THREE.SRGBColorSpace; P.print.anisotropy=R.capabilities.getMaxAnisotropy(); P.pn=pn; P.pr=pr; P.mk=mk; P.sn=sn; redraw();
+  P.g=[a,b]; for(const g of P.g){ const l=g.label,p=l.attributes.position,n=l.attributes.normal; for(let i=0;i<p.count;i++){ const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z)||1; n.setXYZ(i,x/r,0,z/r); } } cv=document.createElement('canvas'); cv.width=LW; cv.height=LH; cx=cv.getContext('2d',{alpha:false}); P.print=new THREE.CanvasTexture(cv); P.print.colorSpace=THREE.SRGBColorSpace; P.print.anisotropy=R.capabilities.getMaxAnisotropy(); P.pn=pn; P.pr=pr; P.mk=mk; P.sn=sn; redraw();
   const T=(t,x,y)=>{ const q=t.clone(); q.repeat.set(x,y); q.needsUpdate=true; q.source=t.source; return q; };
   P.pnL=T(pn,9,2.05); P.prL=T(pr,9,2.05); P.mkLid=T(mk,3,1.4); P.mkG=T(mk,3,2); P.snS=T(sn,3,1.2);
 }
@@ -31,7 +31,8 @@ export function jarMats(env,dim=1,lidEnv=env,envB=null){
   const lid=mk({envMap:lidEnv,color:new THREE.Color('#5A22E8'),roughnessMap:P.mkLid,roughness:1,clearcoat:.55,clearcoatRoughness:.17,clearcoatRoughnessMap:P.mkLid},{rr:[.20,.38],frag:'diffuseColor.rgb*=mix(.55,1.,smoothstep(.812,.85,vY));'});
   const spread=mk({color:new THREE.Color().setRGB(.058,.0185,.0068),roughness:.40,normalMap:P.snS,normalScale:new THREE.Vector2(.35,.35),specularIntensity:.55,clearcoat:.14,clearcoatRoughness:.12},{frag:'diffuseColor.rgb*=mix(.35,1.,smoothstep(.80,.70,vY));',spec:'outgoingLight*=mix(.25,1.,smoothstep(.80,.725,vY));'});
   const glass=mk({color:0x000000,roughness:1,roughnessMap:P.mkG,ior:1.52,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthWrite:false},{rr:[.02,.12],end:`
-   { float nv=saturate(dot(normal,normalize(vViewPosition))); float f=.04+.96*pow(1.-nv,5.); float rim=smoothstep(.30,.02,nv); gl_FragColor.a=clamp(f+rim*.55,0.,1.); }`});
+   { float nv=saturate(dot(normal,normalize(vViewPosition))); float f=.04+.96*pow(1.-nv,5.); float rim=smoothstep(.30,.02,nv); gl_FragColor.a=clamp(f+rim*.55,0.,1.);
+     float base=smoothstep(.115,.045,vY)*(1.-.5*rim); if(base>.01){ vec3 q=refract(-normalize(vViewPosition),normal,.62); q=transformDirectionByInverseViewMatrix(q,viewMatrix); vec3 e=opEnv(envMapRotation*normalize(q*vec3(1.6,-.55,1.)),1.2).rgb+opEnv(envMapRotation*normalize(vec3(q.x*2.2,abs(q.y)+.35,-q.z)),1.).rgb*.35; gl_FragColor.rgb+=min(e,vec3(1.5))*base*.24*uDim; gl_FragColor.a=max(gl_FragColor.a,base*.30); } }`});
   return {label,lid,spread,glass,u}; }
 export function jar(m,lod=0){ const g=P.g[lod],o=new THREE.Group(),s=new THREE.Group(); o.add(s); o.spin=s; o.m=m; const add=(k,mt,y=0,ord=0)=>{ if(!g[k])return; const e=new THREE.Mesh(g[k],mt); e.position.y=y; e.renderOrder=ord; s.add(e); o[k]=e; return e; };
   add('spread_side',m.spread); add('spread_top',m.spread); add('label',m.label,0,1); add('glass',m.glass,0,2); add('lugs',m.glass,0,2); o.lidG=new THREE.Group(); o.lidG.position.y=.815; s.add(o.lidG); for(const k of['lid','lid_in'])if(g[k]){ const e=new THREE.Mesh(g[k],m.lid); o.lidG.add(e); o[k]=e; } return o; }
