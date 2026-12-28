@@ -18,8 +18,11 @@ function core(){
     return R}}
 const src='const solve=('+core.toString()+')();onmessage=e=>{const{id,g,W,H}=e.data;const r=solve(g,W,H);postMessage({id,r,W,H},[r.buffer])}';
 export function makeLight(K){const gl=K.gl;let w=null,n=0;const cb=new Map();let local=null;
-  try{w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));w.onmessage=e=>{const f=cb.get(e.data.id);cb.delete(e.data.id);f&&f(e.data)};w.onerror=()=>{w=null;local=core()}}catch(e){local=core()}
-  const solve=(g,W,H)=>new Promise(r=>{if(w){const id=++n;cb.set(id,r);w.postMessage({id,g,W,H},[g.buffer])}else setTimeout(()=>r({r:(local=local||core())(g,W,H),W,H}),0)});
+  const here=(g,W,H)=>({r:(local=local||core())(g,W,H),W,H});
+  // no worker allowed (strict preview): everything that was waiting is solved here
+  const drop=()=>{if(!w)return;w=null;for(const [,q] of cb)setTimeout(()=>q.f(here(q.g,q.W,q.H)),0);cb.clear()};
+  try{w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));w.onmessage=e=>{const q=cb.get(e.data.id);cb.delete(e.data.id);q&&q.f(e.data)};w.onerror=e=>{e.preventDefault&&e.preventDefault();drop()}}catch(e){w=null}
+  const solve=(g,W,H)=>new Promise(f=>{if(w){const id=++n;cb.set(id,{f,g,W,H});w.postMessage({id,g,W,H})}else setTimeout(()=>f(here(g,W,H)),0)});
   const ADV=`precision highp float;precision highp sampler2D;uniform sampler2D uF;uniform vec2 uN;uniform int uSt;uniform vec4 uM;out vec4 o;
   vec2 v(vec2 p,float t){vec3 f=texture(uF,p).rgb;return -f.yz/(1.+t*(f.x-1.));}
   void main(){vec2 p=gl_FragCoord.xy/uN;float n=float(uSt),a=0.;for(int i=1;i<=uSt;i++){float s=1.-float(i)/n,b=1.-s*s,h=b-a;vec2 k1=v(p,a),k2=v(p+h*.5*k1,a+h*.5),k3=v(p+h*.5*k2,a+h*.5),k4=v(p+h*k3,b);p=clamp(p+h/6.*(k1+2.*k2+2.*k3+k4),0.,1.);a=b;}o=vec4((p+uM.xy)*uM.zw,0.,1.);}`;
@@ -27,7 +30,7 @@ export function makeLight(K){const gl=K.gl;let w=null,n=0;const cb=new Map();let
   async function map(g,W,H,rts,M,steps=64){const f=await solve(g,W,H);const t=K.tex(W,H,'RGBA16F','RGBA','FLOAT',f.r);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);for(const rt of [].concat(rts)){K.to(rt);K.use(prog,{uF:t,uN:[rt.w,rt.h],uSt:steps,uM:M});K.tri()}gl.deleteTexture(t.t);return rts}
   const blur=(a,W,H,s)=>{const r=Math.ceil(s*3),k=[];let m=0;for(let i=-r;i<=r;i++){const e=Math.exp(-i*i/(2*s*s));k.push(e);m+=e}const b=new Float32Array(W*H),c=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let i=-r;i<=r;i++)v+=k[i+r]*a[y*W+Math.min(W-1,Math.max(0,x+i))];b[y*W+x]=v/m}for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let i=-r;i<=r;i++)v+=k[i+r]*b[Math.min(H-1,Math.max(0,y+i))*W+x];c[y*W+x]=v/m}return c};
   let oc=null;
-  return{map,blur,
+  return{map,blur,stop(){if(w)w.terminate();w=null;cb.clear()},
     // text -> rt ; coordinates: x in -.5...5 , y in -.5/asp ... ; returns ink box width
     async text(s,rt,{asp=2.4,fill=.93,hfill=.66,floor=.045,font='700',track=-.035}={}){const W=1024,H=Math.round(W/asp);oc=oc||document.createElement('canvas');oc.width=W;oc.height=H;const c=oc.getContext('2d',{willReadFrequently:true});c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textBaseline='alphabetic';
       c.font=font+' 400px HG';c.letterSpacing=(track*400)+'px';let m=c.measureText(s),z=c.measureText('0');const hh=z.actualBoundingBoxAscent;const w=m.width-track*400;const k=Math.min(W*fill/w,H*hfill/hh),fs=400*k;c.font=font+' '+fs+'px HG';c.letterSpacing=(track*fs)+'px';c.fillText(s,(W-w*k)/2,H/2+hh*k/2);

@@ -18,3 +18,10 @@ Notes
 - The traced logo is smoothed along its contour (`tools/logo_smooth.py`), corners are kept.
 - Moving frames can be drawn smaller on a machine that cannot keep up; the resting picture is always full size and averaged over 24 frames.
 - `python3 tools/build.py --release OUT.html` makes the finished file, `tools/final.py` opens it from disk and goes through the page.
+
+Phone (window up to 1000 px wide)
+- Own column layout and own choreography (`sceneM` in `site/src/main.js`): every glass object has an empty place in the column and crosses text only on the way to the next one.
+- The canvas is a little taller than the window and lies in the page inside a sticky holder, so the browser itself carries it along with the finger; the scene only corrects what moves on top of that.
+- A vertical swipe scrolls, a sideways drag that starts on glass, stone or a portrait takes that object.
+- Graphics lost in the background are rebuilt from kept data, the text stays readable meanwhile. A phone on its side gets the calm page without the live scene.
+- `tools/pm.py` phone screens, `tools/touch.py` gestures, `tools/lose.py` lost graphics and turning, `tools/wk.py` the same page in WebKit, `tools/film.py` a frame-by-frame screen recording.

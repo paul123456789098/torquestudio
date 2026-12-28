@@ -11,7 +11,7 @@ export function makeInk(K,TH=320){const gl=K.gl;let items=[],W=0,dpr=1,cv=docume
     for(const i of items){i.y=i.t+sy;i.b=i.y+(i.h-i.m.a-i.m.d)/2+i.m.a}items.sort((a,b)=>a.y-b.y);maxY=Math.ceil(document.documentElement.scrollHeight/TH);
     cv.width=Math.round(W*dpr);cv.height=TH*dpr;for(const t of pool)gl.deleteTexture(t.tex.t);pool.length=0;map.clear()}
   function draw(k){const y0=k*TH;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,cv.width,cv.height);c.setTransform(dpr,0,0,dpr,0,-y0*dpr);c.globalCompositeOperation='lighter';c.textBaseline='alphabetic';c.fontKerning='normal';let any=false;
-    for(const i of items){if(i.y+i.h*1.4<y0)continue;if(i.y-i.h*.4>y0+TH)break;any=true;c.font=i.font;c.letterSpacing=i.ls;c.fillStyle=i.ch===0?'#f00':i.ch===1?'#0f0':'#00f';if(LS||i.ls==='0px'){c.fillText(i.s,i.x,i.b)}else{const l=parseFloat(i.ls);for(let k=0;k<i.s.length;k++)c.fillText(i.s[k],i.x+c.measureText(i.s.slice(0,k)).width+l*k,i.b)}}return any}
+    for(const i of items){if(i.y+i.h*1.4<y0)continue;if(i.y-i.h*.4>y0+TH)break;any=true;c.font=i.font;c.letterSpacing=i.ls;c.fillStyle=i.ch===0?'#f00':i.ch===1?'#0f0':'#00f';if(LS||i.ls==='0px'){c.fillText(i.s,i.x,i.b)}else{const l=parseFloat(i.ls);for(let k=0;k<i.s.length;k++)c.fillText(i.s[k],i.x+c.measureText(i.s.slice(0,k+1)).width-c.measureText(i.s[k]).width+l*k,i.b)}}return any}
   const empty=K.tex(4,4,'RGBA8','RGBA','UNSIGNED_BYTE',new Uint8Array(64),{near:1});
   function get(k,now=true){let t=map.get(k);if(t){t.u=performance.now();return t}if(!now)return null;if(k<0||k>=maxY)return{tex:empty};
     const any=draw(k);if(!any){t={tex:empty,k,u:1e15};map.set(k,t);return t}

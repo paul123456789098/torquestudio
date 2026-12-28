@@ -2,8 +2,8 @@
 export function makeGL(canvas){
   const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
   if(!gl)return null;
-  gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');gl.getExtension('EXT_float_blend');
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  if(!gl.getExtension('EXT_color_buffer_float'))return null;gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');gl.getExtension('EXT_float_blend');
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.disable(gl.DITHER);
   const par=gl.getExtension('KHR_parallel_shader_compile');
   const FS='#version 300 es\n';const VS=FS+'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';

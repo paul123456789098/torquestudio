@@ -12,22 +12,23 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--LOGO--></svg>
-<canvas id="gl" aria-hidden="true"></canvas>
+<div id="cw"><i></i><div><div><canvas id="gl" aria-hidden="true"></canvas></div></div></div>
 <header id="hd"><a class="lg" href="#top" aria-label="CloverStone, home"><svg viewBox="0 0 1672 630"><use href="#lg"/></svg></a>
-<nav aria-label="Main"><a href="#about">About</a><a href="#process">Process</a><a href="#industries">Industries</a><a href="#services">Services</a><a href="#cases">Case Studies</a><a href="#team">Team</a><a href="#blog">Blog</a></nav>
-<a class="hc" href="#contact">Book a Consultation</a></header>
+<nav id="nv" aria-label="Main"><a href="#about">About</a><a href="#process">Process</a><a href="#industries">Industries</a><a href="#services">Services</a><a href="#cases">Case Studies</a><a href="#team">Team</a><a href="#blog">Blog</a><a class="bt mc" href="#contact">Book a Consultation</a></nav>
+<a class="hc" href="#contact">Book a Consultation</a><button id="mb" type="button" aria-expanded="false" aria-controls="nv">Menu</button></header>
 <main id="top">
 
 <section id="hero">
   <h1 class="k">Transforming<br>Businesses with<br>AI, Data &amp; Digital<br>Innovation</h1>
   <div class="hb"><p class="k lead">We help enterprises accelerate growth using AI, automation, data intelligence, and customer-centric digital transformation.</p>
   <div class="cta"><a class="bt" href="#contact">Book a Consultation</a><a class="tl" href="#services">Explore Services</a></div></div>
-  <img class="hs" src="/*HERO*/" width="900" height="931" alt="Four-leaf clover made of clear glass resting on a raw stone">
-  <i class="an" data-a="hero"></i><i class="an" data-a="stone0"></i>
+  <i class="an" data-a="hero"><img class="hs" src="/*HERO*/" width="1000" height="1010" alt="Four-leaf clover made of clear glass resting on a raw stone"></i><i class="an" data-a="stone0"></i>
+  <script>/* the still picture sits exactly where the live clover will be */(function(){var h=document.querySelector('[data-a=hero]'),i=h.firstElementChild,f=function(){if(innerWidth>1000)return;var w=h.clientWidth,t=h.clientHeight,m=document.documentElement.clientWidth/390,r=Math.max(92*m,Math.min(w*.425,(t+2*m)/2.12,178*m));i.style.setProperty('--r',r+'px');i.style.setProperty('--y',Math.max(1.03*r,.47*t)-1.15*r+'px')};f();if(window.ResizeObserver)new ResizeObserver(f).observe(h)})()</script>
 </section>
 
 <section id="about">
-  <h2 class="k man">CloverStone was founded on a single conviction: that AI should be a business accelerator, not a science experiment. We bridge the gap between cutting-edge AI research and real-world enterprise outcomes, delivering transformation that sticks.</h2>
+  <h2 class="k man">CloverStone was founded on a single conviction: that AI should be a business accelerator, not a science experiment. We bridge the gap between <span class="nb">cutting-edge</span> AI research and <span class="nb">real-world</span> enterprise outcomes, delivering transformation that sticks.</h2>
+  <i class="an sl" data-a="m1"></i>
   <div class="mv">
     <div><h3 class="k b">Accelerate enterprise growth through responsible, scalable AI.</h3><p class="k">We exist to make enterprise Data &amp; AI transformation accessible, practical, and impactful. Every engagement is designed to deliver measurable ROI, not just technical capability, while ensuring AI is deployed responsibly and securely at every layer.</p></div>
     <div><h3 class="k b">A world where every enterprise operates at AI-native speed.</h3><p class="k">We envision a future where AI is not a competitive advantage for the few, but a foundational capability for every enterprise, enabling faster decisions, better customer experiences, and more resilient operations across every industry.</p></div>
@@ -35,6 +36,7 @@
 </section>
 
 <section id="value">
+  <i class="an sl" data-a="m2"></i>
   <div class="big an" data-a="value" role="text"><span class="sr">$750M+</span></div>
   <p class="k vl">Business value delivered</p>
   <dl class="st"><div><dt class="k">35+</dt><dd class="k">Projects Delivered</dd></div><div><dt class="k">100%</dt><dd class="k">Client Retention</dd></div><div><dt class="k">10+</dt><dd class="k">Enterprise Clients</dd></div><div><dt class="k">4+</dt><dd class="k">Industries Served</dd></div></dl>
@@ -48,6 +50,7 @@
 </div></section>
 
 <section id="industries">
+  <i class="an sl" data-a="m3"></i>
   <div class="ih"><h2 class="k">Built for Your Industry</h2><p class="k lead">Deep domain expertise across the sectors that matter most.</p></div>
   <article class="in i1"><i class="an" data-a="s0"></i><div><h3 class="k">Financial Services</h3><p class="k">Risk modeling, fraud detection, algorithmic trading</p><ul><li><b class="k b">99.5%</b><span class="k">fraud detection accuracy</span></li><li><b class="k b">60%</b><span class="k">reduction in false positives</span></li><li><b class="k b">5x</b><span class="k">faster loan processing</span></li></ul></div></article>
   <article class="in i2"><i class="an" data-a="s1"></i><div><h3 class="k">Retail &amp; E-commerce</h3><p class="k">Personalization engines, demand forecasting, CX AI</p><ul><li><b class="k b">4x</b><span class="k">conversion rate improvement</span></li><li><b class="k b">30%</b><span class="k">reduction in overstock</span></li><li><b class="k b">25%</b><span class="k">increase in average order value</span></li></ul></div></article>
@@ -78,6 +81,7 @@
 </section>
 
 <section id="contact">
+  <i class="an sl" data-a="m4"></i>
   <h2 class="k">Ready to Build the Future with AI?</h2>
   <div class="cg">
     <div class="cw"><div class="nm an" data-a="name" aria-hidden="true"></div>

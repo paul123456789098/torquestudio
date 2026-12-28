@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 F='file:///mnt/user-data/outputs/cloverstone.html'
 async def m(w,h,d,out,pts):
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']); c=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=d); pg=await c.new_page(); req=[]; con=[]
+        b=await p.chromium.launch(args=['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']); c=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=d,**(dict(is_mobile=True,has_touch=True) if w<=1000 else {})); pg=await c.new_page(); req=[]; con=[]
         pg.on('request',lambda r:req.append(r.url[:90]) if not r.url.startswith(('data:','blob:')) else None); pg.on('console',lambda x:con.append(x.type+' '+x.text[:200]) if 'GPU stall' not in x.text and 'GL Driver' not in x.text else None); pg.on('pageerror',lambda e:con.append('ERR '+str(e)[:300]))
         await pg.goto(F); await pg.wait_for_function("document.documentElement.classList.contains('gl')",timeout=120000); await pg.wait_for_timeout(16000)
         H=await pg.evaluate('document.documentElement.scrollHeight-innerHeight'); print('height',H)

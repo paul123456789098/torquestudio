@@ -19,7 +19,7 @@ vec3 env(vec3 d,float l){float a=atan(d.x,-d.y);vec3 c=textureLod(uEnv,vec2(a*.1
 vec3 tab(vec2 P){return textureLod(uG,P/uPage.xy+.5,0.).rgb;}
 float fr(float c,float a,float b){float s=(a*a)/(b*b)*(1.-c*c);if(s>=1.)return 1.;float t=sqrt(1.-s);float x=(a*c-b*t)/(a*c+b*t),y=(a*t-b*c)/(a*t+b*c);return .5*(x*x+y*y);}
 // half cylinder with bevelled ends: |x|<hl - k*(r-dist)
-void main(){vec2 F=(gl_FragCoord.xy+uJ)/uVp;vec3 T=vec3((F-.5)*uPage.xy,0.);vec3 rd=normalize(T-uCam);float r=uRod.w,hl=uRod.z;vec3 ro=uCam-vec3(uRod.xy,0.);
+void main(){vec2 F=(gl_FragCoord.xy+uJ)/uVp;vec3 T=vec3((F-.5)*uPage.xy+vec2(.0131,.0177),0.);vec3 rd=normalize(T-uCam);float r=uRod.w,hl=uRod.z;vec3 ro=uCam-vec3(uRod.xy,0.);
   vec2 oc=ro.yz,dd=rd.yz;float A=dot(dd,dd),B=dot(oc,dd),C=dot(oc,oc)-r*r,D=B*B-A*C;if(D<0.)discard;float t=(-B-sqrt(D))/A;vec3 p=ro+rd*t;vec3 n=vec3(0.,p.yz/r);
   float bv=7.;float ex=abs(p.x)-(hl-bv);if(ex>0.){// bevel ring at the ends
     vec3 bn=normalize(vec3(sign(p.x)*.75,p.yz/r));float q=ex/bv;if(q>1.)discard;n=normalize(mix(n,bn,smoothstep(0.,.35,q)));p.yz*=1.-q*bv*.55/r;}
