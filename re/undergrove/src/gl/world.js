@@ -41,7 +41,7 @@ export class World{
   hit(c){ const m=c.mouse, cam=c.cam; const v=this._v||(this._v=new THREE.Vector3()); v.set(m.nx,m.ny,.5).unproject(cam).sub(cam.position).normalize(); const p=cam.position, A=v.x*v.x+v.z*v.z, B=p.x*v.x+p.z*v.z, C=p.x*p.x+p.z*p.z-RAD*RAD, D=B*B-A*C; if(D<0) return null; const t=(-B-Math.sqrt(D))/A, y=p.y+v.y*t; if(y<4||y>150) return null; return [Math.atan2(p.x+v.x*t,p.z+v.z*t)*RAD,y]; }
   hero(o,c){ /* the closed can on paper: turns under the hand, sheds its dew, leaves answer the pointer */
     const m=c.mouse, act=o.open<.02&&o.phase==='open'; let live=false; const h=act&&m.in?this.hit(c):null; this.over=!!h;
-    if(m.grab){ this.spinV=(m.dx||0)/c.L.kh/RAD/Math.max(c.dt,.004); this.spin+=(m.dx||0)/c.L.kh/RAD; live=true; } else { this.spinV*=Math.exp(-c.dt*2.2); this.spin+=this.spinV*c.dt; if(!act){ const T=Math.round(this.spin/6.28319)*6.28319; this.spinV*=.8; this.spin+=(T-this.spin)*Math.min(1,c.dt*9); if(Math.abs(T-this.spin)<.0004) this.spin=T; else live=true; } if(Math.abs(this.spinV)>.004) live=true; else this.spinV=0; } m.dx=0;
+    if(m.grab){ this.spinV=(m.dx||0)/c.L.kh/RAD/Math.max(c.dt,.004); this.spin+=(m.dx||0)/c.L.kh/RAD; live=this.hard=true; } else { this.spinV*=Math.exp(-c.dt*2.2); this.spin+=this.spinV*c.dt; if(!act){ const T=Math.round(this.spin/6.28319)*6.28319; this.spinV*=.8; this.spin+=(T-this.spin)*Math.min(1,c.dt*9); if(Math.abs(T-this.spin)<.0004) this.spin=T; else live=this.hard=true; } if(Math.abs(this.spinV)>.004){ live=true; if(Math.abs(this.spinV)>.05) this.hard=true; } else this.spinV=0; } m.dx=0;
     let w=null; if(h&&!m.grab){ const q=[h[0]-this.spin*RAD,h[1]]; if(this.lh&&(Math.abs(q[0]-this.lh[0])+Math.abs(q[1]-this.lh[1])>.05)) w={x0:this.lh[0],y0:this.lh[1],x1:q[0],y1:q[1]}; if(w&&Math.abs(w.x1-w.x0)>60) w=null; this.lh=q; } else this.lh=null;
     if(o.open<.5&&o.phase!=='in'){ if(this.dew.step(c.dt,w,act)) live=true; }
     /* leaves: a spring for the whole plant, a softer push near the pointer */
@@ -49,7 +49,7 @@ export class World{
     const P=this.poke; const y=H-o.d; const wx=m.nx*c.L.w/2/o.k, wy=y+m.ny*c.L.h/2/o.k; const on=near&&wy>H-6?1:0; P[2]+=(on*3.2-P[2])*Math.min(1,c.dt*7); P[3]+=(on*4.-P[3])*Math.min(1,c.dt*7); if(on){ P[0]+=(wx-P[0])*Math.min(1,c.dt*14); P[1]+=(wy-P[1])*Math.min(1,c.dt*14); } if(Math.abs(on*3.2-P[2])>.01) live=true;
     this.top.rotation.y=this.spin; this.canM.uniforms.spin.value=this.spin; const u=this.plantM.uniforms; const cs=Math.cos(this.spin),sn=Math.sin(this.spin); u.sway.value.set(k[0]*9*cs,k[0]*9*sn,0,0); u.poke.value.set(P[0]*cs,P[1],P[2],P[3]); return live; }
   update(o,c){
-    this.t+=c.dt; const L=c.L; let live=false; const a=o.open*Math.PI; this.front.rotation.y=a; const k=1+.012*(o.open>0?Math.min(1,o.open*12):0); this.front.scale.set(k,1,k);
+    this.t+=c.dt; this.hard=false; const L=c.L; let live=false; const a=o.open*Math.PI; this.front.rotation.y=a; const k=1+.012*(o.open>0?Math.min(1,o.open*12):0); this.front.scale.set(k,1,k);
     const paper=o.phase==='close'||o.phase==='five', gr=paper?(o.phase==='five'?0:1-ss(.30,.80,o.p)):this.born; this.plantM.uniforms.grow.value=Math.max(.0001,gr); this.near.value=this.plantM.uniforms.near.value=ss(5,12,o.k); this.panel.geometry=gr<.03?this.geo.panel_closed:this.geo.panel_open;
     const mac=o.macro, U=this.soil.u, half=L.h/2/o.k; const dc=o.d; const outside=o.phase!=='in'; if(outside) live=this.hero(o,c)||live;
     const inner=o.open>.015&&o.phase!=='five'; this.soil.visible=this.rootG.visible=inner; this.stage.group.visible=!mac; this.top.visible=dc-half<40||!mac; this.panel.visible=this.tab.visible=dc-half<3||!mac; this.clods.visible=inner&&dc-half<14; this.drops.m.visible=o.k>8&&o.phase!=='five'&&o.phase!=='close'; this.drops.u.near.value=ss(8,16,o.k); this.under.visible=inner&&dc+half>(mac?MAC.soilEnd:TRU.soilEnd)-8; this.under.position.y=H-(mac?MAC.soilEnd:TRU.soilEnd); this.plant.visible=(mac?dc-half<40:true)&&gr>.01; this.seam.visible=this.ring.visible=this.panel.visible; this.canM.uniforms.seat.value=mac?0:1; this.canM.uniforms.dewA.value=1-ss(.02,.35,o.open);
@@ -58,7 +58,7 @@ export class World{
     this.root.drums.forEach((g,i)=>{ const q=SL[i], z=this.off[i]; const dd=ROOT0+q.c+(GAP*sp*i); const near=mac?ss(half*1.75,half*.80,dd-dc)*sp:0; const sgn=i%2?-1:1; const lim=Math.min(10.6,27.0-q.a); const x=mac?lerp(X0-.62*i,sgn*lim,near):X0-.62*i; g.visible=inner&&Math.abs(dd-dc)<half+q.h+16;
       /* a slice answers the hand: it leans to show its cut, slides away and keeps turning */
       let ht=0; if(mac&&g.visible&&m.in){ const dx=wx-(x+z.x), dy=wy-(H-dd); if(Math.abs(dx)<q.a&&Math.abs(dy)<q.h/2+3){ ht=1; this.hot=i; const v=clamp((m.vx||0)*.0009,-2.4,2.4); z.va+=(v*2.2-z.va*.4)*c.dt*6; z.vx+=v*c.dt*14; } } if(m.tap&&ht){ z.va+=5.5*(sgn); z.vt+=1.6; m.tap=false; }
-      if(mac){ z.vx+=(-z.x*38-z.vx*6.2)*c.dt; z.x+=z.vx*c.dt; z.va*=Math.exp(-c.dt*1.15); z.a+=z.va*c.dt; z.vt+=((ht*.16-z.t)*46-z.vt*7)*c.dt; z.t+=z.vt*c.dt; if(Math.abs(z.vx)+Math.abs(z.x)*4+Math.abs(z.va)+Math.abs(z.vt)*4>.03) live=true; else { z.vx=z.va=z.vt=0; } } else { z.x=z.a=z.t=0; }
+      if(mac){ z.vx+=(-z.x*38-z.vx*6.2)*c.dt; z.x+=z.vx*c.dt; z.va*=Math.exp(-c.dt*1.15); z.a+=z.va*c.dt; z.vt+=((ht*.16-z.t)*46-z.vt*7)*c.dt; z.t+=z.vt*c.dt; if(Math.abs(z.vx)+Math.abs(z.x)*4+Math.abs(z.va)+Math.abs(z.vt)*4>.03) live=this.hard=true; else { z.vx=z.va=z.vt=0; } } else { z.x=z.a=z.t=0; }
       const X=clamp(x+z.x,-27.6+q.a*.96,27.6-q.a*.96); g.position.set(X,H-dd,mac?-1.5+1.2*near:0); g.rotation.set(mac?.25*near+z.t:0,mac?(i*.9+.5*near+z.a):0,mac?-sgn*.035*near-z.x*.012:0,'XYZ'); dl[i].set(X,H-dd,q.a+.3,q.h/2); });
     U.nd.value=10; dl[9].set(9.6,H-18.5,6.4,8.5); this.crown.position.x=X0; const tx=mac?TAILX:X0-.62*9; this.tail.position.set(tx,H-(mac?GAP*9:0),mac?.5:0); this.tail.scale.y=1; if(!mac){ const q=.50; this.tail.scale.y=q; this.tail.position.y=H-(ROOT0+SL.len)*(1-q); }
     U.mac.value=mac; U.dEnd.value=mac?MAC.soilEnd:TRU.soilEnd; U.cave.value.w=sp; U.fall.value=mac?.0035:0;
@@ -76,7 +76,7 @@ export class World{
     live=Lq.update(c.dt,p,{cam:[c.cam.position.y,c.cam.position.z],touch:[wx,wy],mac,cm,vis,near:mac&&dc+half>lv-16,y,half,days,stir,shake:0,calm:c.calm,root:this.tips,leak:this.leak||0})||live;
     live=this.crumbs.update(c.dt,c.vel,y,half,mac&&dc<MAC.soilEnd+20&&dc>14,H-MAC.level)||live;
     for(const q of u.drop.value) if(q.z>0&&q.z<4) q.z+=c.dt;
-    this.stage.wide(paper,ss(.05,.8,o.t||0)); if(this.ready){ live=this.row.update(c,o,paper&&(o.t||0)<.98,o.wave||0)||live; this.crate.reach=(o.t||0)>.8; live=this.crate.update(c,o.phase==='five'&&(o.t||0)>0)||live; live=this.ground.update(c,o.gy)||live; } else if(paper) live=true;
+    this.stage.wide(paper,ss(.05,.8,o.t||0)); if(this.ready){ if(this.row.update(c,o,paper&&(o.t||0)<.98,o.wave||0)) live=this.hard=true; this.crate.reach=(o.t||0)>.8; if(this.crate.update(c,o.phase==='five'&&(o.t||0)>0)) live=this.hard=true; live=this.ground.update(c,o.gy)||live; } else if(paper) live=true;
     return live;
   }
   shadows(o,live,n){ /* only the paper sets need them, and only when something in them has moved */

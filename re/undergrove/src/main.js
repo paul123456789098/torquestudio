@@ -46,23 +46,25 @@ function dom(o,D){
   else heroEl.style.visibility='hidden';
   /* the captions of the five lie on the paper at the feet of the cans: they leave with them */
   if(o.phase==='five'){ const D5=dist(L.k5), run=Math.max(0,S-L.unpin), [,y0]=foot(0,L.y5+D5*Math.sin(E5),D5*Math.cos(E5),E5), [x,y]=foot(cam.position.x,cam.position.y,cam.position.z,o.e||0), ty=y-y0, top=.795*L.h+ty; feet=run>0&&ty<-.115*L.h&&top>-120; fiveEl.style.transform=run?`translate3d(${x.toFixed(1)}px,${(ty+run).toFixed(1)}px,0)`:''; fiveEl.style.visibility=top<-180?'hidden':''; } else feet=false;
-  const lt=(S>L.plants+8.5*L.k&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60; nav.classList.toggle('lt',lt); nav.classList.toggle('solid',S>60&&(feet||(S>L.lock*.42&&S<L.free+.16*(L.shut-L.free))||lines.some(q=>q[0]<S+118&&q[1]>S+44))); if(S<60) nav.classList.remove('up'); else if(vel>90) nav.classList.add('up'); else if(vel<-90) nav.classList.remove('up');
+  const lt=(S>L.plants+8.5*L.k&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60; nav.classList.toggle('lt',lt); nav.classList.toggle('solid',S>60&&(feet||(S>L.lock*.42&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60||lines.some(q=>q[0]<S+118&&q[1]>S+44))); if(S<60) nav.classList.remove('up'); else if(vel>90) nav.classList.add('up'); else if(vel<-90) nav.classList.remove('up');
   /* the 21 days */
   const S0=L.days-L.h*.1, S1=L.days+MAC.days*L.k-L.h*1.35; { const d0=MAC.top+(S0-L.plants+L.h/2)/L.k, d1=MAC.top+(S1-L.plants+L.h/2)/L.k; world.dayStep=(d1-d0)/21*5; world.dayTop=d0-MAC.level+(L.h*.175)/L.k/.8-8+1; }
   const p=clamp((S-S0)/(S1-S0)), d=Math.min(21,1+Math.floor(p*20.999)); world.day=p; world.days=S>L.days-L.h*.9?d:0; world.leak=ss(L.days-1.15*L.h,L.days-.5*L.h,S);
   if(d!==dom.d){ dom.d=d; $('#dN').textContent=d; const t=(d-1)/20, q=1-Math.exp(-3.1*t), g=6-3*q/(1-Math.exp(-3.1)); $('#dS').textContent=g.toFixed(1)+' g'; $('#dP').textContent=(6.1-2.6*(1-Math.exp(-4*t))/(1-Math.exp(-4))).toFixed(1)+' pH'; $('#dA').textContent=(.27*(6-g)/3).toFixed(2)+' %'; }
 }
+let soft=false;
 function frame(now,force){
+  if(soft&&!force&&!TEST&&now-last<12.5&&scrollY===S) return true;            /* quiet scenes draw sixty times a second, that is enough */
   const dt=Math.min(.05,(now-last)/1000); last=now;
   const s0=S; S=scrollY; vel=lerp(vel,(S-s0)/Math.max(dt,.001),.3); if(Math.abs(vel)<.5) vel=0;
   const o=shot(S), D=applyCam(o); dom(o,D);
   if(o.macro){ const hf=L.h/2/o.k; world.damps=boxes.filter(b=>b[3]>o.d-hf-6&&b[2]<o.d+hf+6).slice(0,4); }
   if(world.ground) world.ground.boxes=ends;
   if(S!==s0||mouse.t>now-120) awake=now; calm=TEST?1:CALM?0:clamp(1-(now-awake-7000)/2500); const live=world.update(o,{S,L,dt,now,mouse,cam,D,vel,TF,calm});
-  world.shadows(o,live); const moving=S!==s0||live||force||world.more; if(moving){ still=0; resetAcc(); } else still++;
-  if(!moving&&accN()>=32) return false; const mv=moving;
-  const n=moving?0:accN(); jitter(cam,n,world.aperture(o,D),D); R.info.reset(); vp(moving);
-  world.render(cam,o,n,moving); present(moving); return mv;
+  world.shadows(o,live); const moving=S!==s0||(live&&world.hard)||force; soft=!moving&&(live||world.more); if(moving){ still=0; resetAcc(); } else still++;
+  if(!moving&&!soft&&accN()>=32) return false;
+  const n=moving?0:accN(); jitter(cam,moving?0:soft?1+n%16:n,soft?0:world.aperture(o,D),D); R.info.reset(); vp(moving);
+  world.render(cam,o,n,moving); present(moving,soft); return moving||soft;
 }
 async function boot(){
   const mark=n=>{ if(typeof UG_DEBUG!=='undefined') (window.__marks=window.__marks||[]).push(n+' '+performance.now().toFixed(0)); }; mark('boot');

@@ -46,10 +46,11 @@ export const exposure=outP.u.ex;
 export const vp=moving=>{ const k=moving?S.v:1; rt.viewport.set(0,0,Math.round(V.W*k),Math.round(V.H*k)); rt.scissor.copy(rt.viewport); rt.scissorTest=k<1; };
 export function resize(w,h,dpr){ V.w=w;V.h=h;V.dpr=dpr;V.W=Math.round(w*dpr);V.H=Math.round(h*dpr); R.setPixelRatio(1); R.setSize(V.W,V.H,false); rt.setSize(V.W,V.H); acc.forEach(a=>a.setSize(V.W,V.H)); }
 export function setSamples(n){ if(rt.samples===n)return; rt.dispose(); rt=mk(n); rt.setSize(V.W,V.H); }
-let n=0; export const accN=()=>n; export const resetAcc=()=>{n=0};
-export function present(moving){
-  outP.u.px.value.set(.5/V.W,.5/V.H); if(moving){ n=0; outP.u.sc.value=S.v; outP.u.a.value=rt.texture; outP.run(null); return; } outP.u.sc.value=1;
-  addP.u.a.value=acc[ai].texture; addP.u.b.value=rt.texture; addP.u.k.value=1/(n+1); ai^=1; addP.run(acc[ai]); n++; outP.u.a.value=acc[ai].texture; outP.run(null);
+let n=0, was=false; export const accN=()=>n; export const resetAcc=()=>{n=0};
+/* moving: straight to the page. soft: the camera stands, only water, dew or leaves stir, so frames run into each other and edges stay clean. still: a plain average */
+export function present(moving,soft){
+  outP.u.px.value.set(.5/V.W,.5/V.H); if(moving){ n=0; was=false; outP.u.sc.value=S.v; outP.u.a.value=rt.texture; outP.run(null); return; } outP.u.sc.value=1;
+  addP.u.a.value=acc[ai].texture; addP.u.b.value=rt.texture; if(was&&!soft) n=Math.min(n,5); was=!!soft; addP.u.k.value=soft?Math.max(1/(n+1),.13):1/(n+1); ai^=1; addP.run(acc[ai]); n++; outP.u.a.value=acc[ai].texture; outP.run(null);
 }
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 export function jitter(cam,i,ap=0,F=100){ /* sub-pixel shift, plus a walk over the lens: the plane at distance F stays put */
