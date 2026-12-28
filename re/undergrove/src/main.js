@@ -15,7 +15,7 @@ function measure(){
   L.w=w;L.h=h;L.k=w<820?Math.max(w/58.3,h/46):w/58.3; document.documentElement.style.setProperty('--k',L.k+'px'); for(const id of['open','plants','fibre','water','days','close','five','case']) L[id]=top($('#'+id));
   L.foot=top($('.tq-end')); L.lock=L.plants-h;                                   /* the zoom has landed: from here one scrolled pixel is one pixel of the can */
   L.free=L.plants+(MAC.end-MAC.top)*L.k-h;             /* the can's bottom stands on the lower edge of the window */
-  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.215/L.k6; L.cy=w<820?62+h*.27/L.k6:62+Math.max(0,119-(h/2-110*L.k6))/(L.k6*.489);  /* the top lids stay clear of the menu */
+  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.201/L.k6; L.cy=w<820?62+h*.27/L.k6:62+Math.max(0,119-(h/2-110*L.k6))/(L.k6*.489);  /* the top lids stay clear of the menu */
   L.shut=L.five-h*.62;
   L.kh=w<820?h*.355/235:Math.min(h*.882/235, w/440);                      /* pixels per millimetre on the paper sets */
 }
@@ -50,7 +50,7 @@ function dom(o,D){
   /* the 21 days */
   const S0=L.days-L.h*.1, S1=L.days+MAC.days*L.k-L.h*1.35; { const d0=MAC.top+(S0-L.plants+L.h/2)/L.k, d1=MAC.top+(S1-L.plants+L.h/2)/L.k; world.dayStep=(d1-d0)/21*5; world.dayTop=d0-MAC.level+(L.h*.175)/L.k/.8-8+1; }
   const p=clamp((S-S0)/(S1-S0)), d=Math.min(21,1+Math.floor(p*20.999)); world.day=p; world.days=S>L.days-L.h*.9?d:0; world.leak=ss(L.days-1.15*L.h,L.days-.5*L.h,S);
-  if(d!==dom.d){ dom.d=d; $('#dN').textContent=d; const t=(d-1)/20, q=1-Math.exp(-3.1*t), g=6-3*q/(1-Math.exp(-3.1)); $('#dS').textContent=g.toFixed(1)+' g'; $('#dP').textContent=(6.1-2.6*(1-Math.exp(-4*t))/(1-Math.exp(-4))).toFixed(1)+' pH'; $('#dA').textContent=(.27*(6-g)/3).toFixed(2)+' %'; }
+  if(d!==dom.d){ dom.d=d; $('#dN').textContent=d; const t=(d-1)/20, q=1-Math.exp(-3.1*t), g=6-3*q/(1-Math.exp(-3.1)); $('#dS').textContent=g.toFixed(1)+' g'; $('#dP').textContent=(3.12+1.78*Math.exp(-1.15*(6-g))).toFixed(1)+' pH'; $('#dA').textContent=(.27*(6-g)/3).toFixed(2)+' %'; }
 }
 let soft=false;
 function frame(now,force){
@@ -73,11 +73,12 @@ async function boot(){
   addEventListener('pointerdown',e=>{ if(world.over&&e.button===0&&!e.target.closest('a,button,input')){ mouse.grab=true; mouse.lx=e.clientX; mouse.dx=0; document.body.classList.add('grab'); e.preventDefault(); } }); addEventListener('click',()=>{ mouse.tap=true; setTimeout(()=>mouse.tap=false,60); }); addEventListener('pointerup',()=>{ mouse.grab=false; document.body.classList.remove('grab'); }); document.documentElement.addEventListener('pointerleave',()=>{ mouse.in=false; mouse.grab=false; });
   addEventListener('pointermove',e=>{ const n=performance.now(), q=Math.max(8,n-(mouse.t||n)); mouse.vx=(e.clientX-mouse.x)/q*1000; mouse.t=n; mouse.in=true; if(mouse.grab){ mouse.dx=(mouse.dx||0)+e.clientX-mouse.lx; mouse.lx=e.clientX; } mouse.x=e.clientX; mouse.y=e.clientY; mouse.nx=e.clientX/L.w*2-1; mouse.ny=1-e.clientY/L.h*2; },{passive:true});
   slices(); row(); const rest=()=>world.rest().then(async()=>{ UI.ready(); resetAcc(); if(!TEST) await warm(); }); const later=TEST?rest():0; const UI=ui(world,()=>lenis,L); measure(); slices(); row();
-  if(TEST){ $('#poster').remove(); window.__go=async(y,n=1)=>{ scrollTo(0,y); S=y; for(let i=0;i<n;i++){ last=performance.now()-16; frame(performance.now(),i===0); } return JSON.stringify({y,H:document.documentElement.scrollHeight,L,shot:shot(S),tris:R.info.render.triangles,calls:R.info.render.calls}); }; window.__L=L; window.__poster=async()=>{ scrollTo(0,0); S=0; for(let i=0;i<40;i++){ last=performance.now()-16; frame(performance.now(),i<3); } const k=L.kh*V.dpr, c=document.createElement('canvas'); c.width=Math.round(490*k); c.height=Math.round(266.6*k); c.getContext('2d').drawImage(canvas,-(V.W/2-150*k),-(V.H/2-133.3*k)); return c.toDataURL('image/webp',.9); }; window.__world=world; await later; window.__ready=true; return; }
+  if(TEST){ $('#poster').remove(); window.__go=async(y,n=1)=>{ scrollTo(0,y); S=y; for(let i=0;i<n;i++){ last=performance.now()-16; frame(performance.now(),i===0); } return JSON.stringify({y,H:document.documentElement.scrollHeight,L,shot:shot(S),tris:R.info.render.triangles,calls:R.info.render.calls}); }; window.__L=L; window.__Q=Q0; window.__poster=async()=>{ scrollTo(0,0); S=0; for(let i=0;i<40;i++){ last=performance.now()-16; frame(performance.now(),i<3); } const k=L.kh*V.dpr, c=document.createElement('canvas'); c.width=Math.round(490*k); c.height=Math.round(266.6*k); c.getContext('2d').drawImage(canvas,-(V.W/2-150*k),-(V.H/2-133.3*k)); return c.toDataURL('image/webp',.9); }; window.__world=world; await later; window.__ready=true; return; }
   requestAnimationFrame(t=>{ frame(t,true); requestAnimationFrame(()=>{ $('#poster').remove(); if(location.hash) go(location.hash,true); setTimeout(rest,60); }); });
   lenis=new Lenis({autoRaf:false,lerp:.13,smoothWheel:!CALM,anchors:false});
   /* if frames come late while something moves, draw the moving ones smaller; stills are always full size */
-  let tp=0, hot=0; const pace=(t,drew)=>{ const d=t-tp; tp=t; if(!drew||d>200){ hot=0; return; } if(++hot<8) return; if(d>19.5) slow++; else if(d<12.5) fast++; if(slow>14){ Q0.v=Math.max(.6,Q0.v*.86); slow=fast=0; } else if(fast>420&&Q0.v<1){ Q0.v=Math.min(1,Q0.v*1.08); slow=fast=0; } if(slow+fast>700) slow=fast=0; };
+  let tp=0, hot=0, hz=12, mid=0; const pace=(t,drew)=>{ const d=t-tp; tp=t; if(!drew||soft||d>200){ if(!drew&&d<40) hz+=(d-hz)*.08; hot=0; return; } if(++hot<6) return; if(d>19.5) slow++; else if(d<12.5) fast++; else if(hz<10) mid++;   /* a screen of 120 pictures a second should get them */
+    const v=slow>12?Math.max(.6,Q0.v*.86):mid>36&&Q0.v>.74?Math.max(.74,Q0.v*.93):fast>420&&Q0.v<1?Math.min(1,Q0.v*1.06):0; if(v) Q0.v=v; if(v||slow+fast+mid>700) slow=fast=mid=0; };
   const loop=t=>{ lenis.raf(t); pace(t,frame(t)); const h=world.over?'grab':(world.row.hot>=0&&world.can&&S>L.shut&&S<L.unpin)||world.crate.hot>=0?'pointer':''; if(h!==loop.h){ loop.h=h; document.body.style.cursor=h; } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 let ends=[];

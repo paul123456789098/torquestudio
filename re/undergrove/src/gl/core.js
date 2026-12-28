@@ -37,10 +37,13 @@ vec3 agx(vec3 c){
  const mat3 O=mat3(vec3(1.1271005818144368,-.1413297634984383,-.14132976349843826),vec3(-.11060664309660323,1.157823702216272,-.11060664309660294),vec3(-.016493938717834573,-.016493938717834257,1.2519364065950405));
  c=I*(A*c);c=clamp((log2(max(c,1e-10))+12.47393)/(4.026069+12.47393),0.,1.);c=O*agxC(c);c=max(vec3(0.),c);c=pow(c,vec3(1.13));c=max(vec3(0.),mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.17));c=pow(c,vec3(2.2));return clamp(B*c,0.,1.);}
 vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(max(c,1e-6),vec3(1./2.4))-.055,step(.0031308,c));}`;
-export const S={v:1}; /* render scale while something moves */
+export const S={v:.86}; /* render scale while something moves */
 const addP=new Pass('uniform sampler2D a,b;uniform float k;void main(){vec4 c=texture(b,v);c.rgb=min(c.rgb,vec3(24.)*max(c.a,.001));o=mix(texture(a,v),c,k);}',{a:{value:null},b:{value:null},k:{value:1}});
 const outP=new Pass(AGX+`uniform sampler2D a;uniform float ex,sc;uniform vec2 px;
-void main(){vec4 c=texture(a,min(v*sc,vec2(sc)-px));if(c.a<.0005){o=vec4(0.);return;}vec3 r=c.rgb/c.a;r=toS(agx(r*ex));
+vec4 tk(vec2 u){vec4 c=texture(a,clamp(u,px,vec2(sc)-px));c.rgb/=1.+max(c.r,max(c.g,c.b));return c;}
+vec4 up(vec2 uv){vec2 z=.5/px,p=uv*z,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,m=(c+w2/w)/z,l=(c-1.)/z,h=(c+2.)/z;
+ float a0=w.x*w0.y,a1=w0.x*w.y,a2=w.x*w.y,a3=w3.x*w.y,a4=w.x*w3.y;vec4 r=(tk(vec2(m.x,l.y))*a0+tk(vec2(l.x,m.y))*a1+tk(m)*a2+tk(vec2(h.x,m.y))*a3+tk(vec2(m.x,h.y))*a4)/(a0+a1+a2+a3+a4);r=clamp(r,vec4(0.),vec4(.97,.97,.97,1.));r.rgb/=1.-max(r.r,max(r.g,r.b));return r;}
+void main(){vec4 c=sc<.999?up(v*sc):texture(a,min(v*sc,vec2(sc)-px));if(c.a<.0005){o=vec4(0.);return;}vec3 r=c.rgb/c.a;r=toS(agx(r*ex));
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));r+=(n-.5)/255.;float A=c.a<.998?clamp(c.a+(n-.5)*1.4/255.,0.,1.):1.;o=vec4(clamp(r,0.,1.)*A,A);}`,{a:{value:null},ex:{value:1},sc:{value:1},px:{value:new THREE.Vector2()}});
 export const exposure=outP.u.ex;
 export const vp=moving=>{ const k=moving?S.v:1; rt.viewport.set(0,0,Math.round(V.W*k),Math.round(V.H*k)); rt.scissor.copy(rt.viewport); rt.scissorTest=k<1; };
