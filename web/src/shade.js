@@ -5,7 +5,7 @@ precision highp float; precision highp sampler2D;
 #define PI 3.14159265359
 #define TAU 6.28318530718
 uniform vec3 uCam; uniform float uExp; uniform float uPow;
-uniform vec3 uLP[3],uLU[3],uLV[3],uLN[3]; uniform float uLR[3],uLS[3];
+uniform vec3 uLP[3],uLU[3],uLV[3],uLN[3],uLC[3]; uniform float uLR[3],uLS[3];
 uniform vec3 uSP[2],uSU[2],uSV[2],uSN[2],uSC[2]; uniform vec2 uSH[2];
 uniform sampler2D tEnv,tEnvB; uniform float uEnvK;
 uniform vec3 uW; uniform float uRot; uniform vec4 uBall;            // wheel centre, rotor angle, ball (xyz metres, w radius)
@@ -29,16 +29,16 @@ vec3 studio(vec3 P,vec3 d,float rough){
 float sdOct(vec2 p,float r){const vec3 k=vec3(-.9238795325,.3826834323,.4142135623);p=abs(p);p-=2.*min(dot(vec2(k.x,k.y),p),0.)*vec2(k.x,k.y);p-=2.*min(dot(vec2(-k.x,k.y),p),0.)*vec2(-k.x,k.y);p-=vec2(clamp(p.x,-k.z*r,k.z*r),r);return length(p)*sign(p.y);}
 vec3 lamps(vec3 P,vec3 d,float w){
   vec3 s=vec3(0.);
-  for(int i=0;i<3;i++){float dn=dot(d,uLN[i]);if(dn<-.02){float t=dot(uLP[i]-P,uLN[i])/dn;if(t>0.){vec3 q=P+d*t-uLP[i];vec2 h=vec2(dot(q,uLU[i]),dot(q,uLV[i]));float R=uLR[i],e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,sdOct(h,R));m*=min(1.,R*R/(e*e*.6+1e-6)+.0);float rr=min(length(h)/(R*1.0824),1.);rr=rr*rr*(3.-2.*rr);s+=vec3(1.,.965,.92)*(uLS[i]*mix(1.35,.62,rr)*m);}}}
+  for(int i=0;i<3;i++){float dn=dot(d,uLN[i]);if(dn<-.02){float t=dot(uLP[i]-P,uLN[i])/dn;if(t>0.){vec3 q=P+d*t-uLP[i];vec2 h=vec2(dot(q,uLU[i]),dot(q,uLV[i]));float R=uLR[i],e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,sdOct(h,R));m*=min(1.,R*R/(e*e*.6+1e-6)+.0);float rr=min(length(h)/(R*1.0824),1.);rr=rr*rr*(3.-2.*rr);s+=uLC[i]*(uLS[i]*mix(1.55,.16,rr)*m);}}}
   for(int i=0;i<2;i++){float dn=dot(d,uSN[i]);if(dn<-.02){float t=dot(uSP[i]-P,uSN[i])/dn;if(t>0.){vec3 q=P+d*t-uSP[i];vec2 h=abs(vec2(dot(q,uSU[i]),dot(q,uSV[i])))-uSH[i];float e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,h.x)*smoothstep(e,-e,h.y);m*=min(1.,uSH[i].x/(e*.75));s+=uSC[i]*m;}}}
   return s*uPow;
 }
 // the long tail of a rough highlight: what makes metal glow next to a lamp and not only where it mirrors it
-vec3 soft(vec3 P,vec3 N,vec3 V,float rough){ vec3 s=vec3(0.); float a=rough*rough,a2=a*a,nv=max(dot(N,V),.05); for(int i=0;i<3;i++){vec3 u=uLP[i]-P;float d2=dot(u,u);vec3 l=u*inversesqrt(d2);float nl=dot(N,l),cl=-dot(l,uLN[i]);if(nl<=0.||cl<=0.)continue;vec3 H=normalize(V+l);float nh=sat(dot(N,H)),D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)),vis=.5/(nl*(nv*(1.-a)+a)+nv*(nl*(1.-a)+a)),A=3.3137*uLR[i]*uLR[i];s+=vec3(1.,.965,.92)*(uLS[i]*.86*min(1.,A*cl/d2*D*vis*nl));} return s*uPow; }
+vec3 soft(vec3 P,vec3 N,vec3 V,float rough){ vec3 s=vec3(0.); float a=rough*rough,a2=a*a,nv=max(dot(N,V),.05); for(int i=0;i<3;i++){vec3 u=uLP[i]-P;float d2=dot(u,u);vec3 l=u*inversesqrt(d2);float nl=dot(N,l),cl=-dot(l,uLN[i]);if(nl<=0.||cl<=0.)continue;vec3 H=normalize(V+l);float nh=sat(dot(N,H)),D=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)),vis=.5/(nl*(nv*(1.-a)+a)+nv*(nl*(1.-a)+a)),A=3.3137*uLR[i]*uLR[i];s+=uLC[i]*(uLS[i]*.86*min(1.,A*cl/d2*D*vis*nl));} return s*uPow; }
 vec3 ggx(vec3 P,vec3 N,vec3 V,float rough){
   vec3 R=reflect(-V,N),s=vec3(0.); float a=max(rough*rough,.002),a2=a*a,nv=max(dot(N,V),.05);
   for(int i=0;i<5;i++){ vec3 lp,ln,L; float A; vec3 q;
-    if(i<3){lp=uLP[i];ln=uLN[i];float r=uLR[i];A=3.3137*r*r;L=vec3(1.,.965,.92)*uLS[i]*.86;vec3 d=lp-P;vec3 c=dot(d,R)*R-d;q=d+c*min(1.,r/max(length(c),1e-4));}
+    if(i<3){lp=uLP[i];ln=uLN[i];float r=uLR[i];A=3.3137*r*r;L=uLC[i]*uLS[i]*.86;vec3 d=lp-P;vec3 c=dot(d,R)*R-d;q=d+c*min(1.,r/max(length(c),1e-4));}
     else{int k=i-3;lp=uSP[k];ln=uSN[k];A=4.*uSH[k].x*uSH[k].y;L=uSC[k];vec3 d=lp-P;float dn=dot(R,ln);float t=dn<-.02?dot(d,ln)/dn:length(d);vec3 h=R*max(t,0.)-d;q=d+uSU[k]*clamp(dot(h,uSU[k]),-uSH[k].x,uSH[k].x)+uSV[k]*clamp(dot(h,uSV[k]),-uSH[k].y,uSH[k].y);}
     // two looks at the lamp: its nearest edge and its middle
     vec3 m=lp-P; for(int j=0;j<2;j++){ vec3 u=j==0?q:m; float d2=dot(u,u);vec3 l=u*inversesqrt(d2);float nl=dot(N,l),cl=-dot(l,ln);if(nl<=0.||cl<=0.)continue;
@@ -48,7 +48,7 @@ vec3 ggx(vec3 P,vec3 N,vec3 V,float rough){
 // diffuse light of the softboxes for things that move (value is radiance of a white surface)
 vec3 lampDiffuse(vec3 P,vec3 N,float wrap){
   vec3 s=vec3(0.);
-  for(int i=0;i<3;i++){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];float c=sat((dot(N,q)+wrap)/(1.+wrap));s+=vec3(1.,.965,.92)*(uLS[i]*.86*A*c*sat(-dot(q,uLN[i]))/(PI*d2+A));}
+  for(int i=0;i<3;i++){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];float c=sat((dot(N,q)+wrap)/(1.+wrap));s+=uLC[i]*(uLS[i]*.86*A*c*sat(-dot(q,uLN[i]))/(PI*d2+A));}
   for(int i=0;i<2;i++){vec3 q=uSP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=4.*uSH[i].x*uSH[i].y;float c=sat((dot(N,q)+wrap)/(1.+wrap));s+=uSC[i]*(A*c*sat(-dot(q,uSN[i]))/(PI*d2+A));}
   return s*uPow;
 }
@@ -275,11 +275,11 @@ float reach(vec3 P,int i,float self){ float s=1.; vec3 L=uLP[i];
     float m=smoothstep(pen,-pen,d); float sz=a.w<0.?-a.w:min(b.x,b.y); s*=1.-m*min(1.,sz*sz/(pen*pen)*1.1); }
   return s; }
 float nearDark(vec2 p,float zr,float self){ float s=1.; EACH if(float(k)==self)continue; vec4 a=uCA[k],b=uCB[k]; float z=a.z-zr; if(z<=.0002)continue; vec2 q=p-a.xy; float d; if(a.w<0.)d=length(q)+a.w; else {q=vec2(b.z*q.x+b.w*q.y,-b.w*q.x+b.z*q.y);d=sdBox2(q,b.xy,a.w);} float h=a.w<0.?.010:z+.0008; s*=1.-.55*exp(-max(d,0.)/h)*exp(-z*(a.w<0.?0.:22.)); } return s; }
-vec3 lampOne(int i,vec3 P,vec3 N,float wrap){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];return vec3(1.,.965,.92)*(uLS[i]*.86*A*sat((dot(N,q)+wrap)/(1.+wrap))*sat(-dot(q,uLN[i]))/(PI*d2+A))*uPow;}
+vec3 lampOne(int i,vec3 P,vec3 N,float wrap){vec3 q=uLP[i]-P;float d2=dot(q,q);q*=inversesqrt(d2);float A=3.3137*uLR[i]*uLR[i];return uLC[i]*(uLS[i]*.86*A*sat((dot(N,q)+wrap)/(1.+wrap))*sat(-dot(q,uLN[i]))/(PI*d2+A))*uPow;}
 vec3 lit(vec3 P,vec3 N,float self){ vec3 e=lampOne(0,P,N,.04)*reach(P,0,self)+lampOne(1,P,N,.04)*reach(P,1,self)+lampOne(2,P,N,.1); return e; }
 `;
 const CLOTH = SHADE + /* glsl */`
-uniform sampler2D tPrint,tEc,tWeave,tSheet,tInk; uniform vec4 uPrint,uEcR,uSheet; uniform vec3 uC0,uC1,uInk,uCream; uniform vec2 uOff; uniform float uSheetOn,uBaked;
+uniform sampler2D tPrint,tEc,tWeave,tSheet,tInk; uniform vec4 uPrint,uEcR,uSheet; uniform vec3 uC0,uC1,uInk,uCream; uniform vec2 uOff; uniform float uSheetOn,uBaked,uOpen;
 #ifdef SIM
 in vec2 vR; uniform float uFlat;
 #endif
@@ -317,7 +317,7 @@ void main(){
 #endif
   ink*=mix(mix(.70,1.,smoothstep(.22,.5,wv.g)),1.,cr*.6);
   // light: baked round the wheel, from the travelling lamps everywhere else
-  N=normalize(N+mN); float near=uBaked*smoothstep(1.02,.62,length(p*vec2(.86,1.))); vec3 E=vec3(0.); float ao=nearDark(p,0.,-1.);
+  N=normalize(N+mN); float near=uBaked*smoothstep(1.02,.62,length(p*vec2(.86,1.)))*mix(1.,smoothstep(.62,.40,p.y),uOpen); vec3 E=vec3(0.); float ao=nearDark(p,0.,-1.);
   if(near<1.)E+=(lit(vec3(p,vP.z),N,-1.)+ambient(N)*1.3)*ao*(1.-near);
   if(near>0.){vec3 e=texture(tEc,(p-uEcR.xy)*uEcR.zw).rgb;E+=e*e*5.*uPow*near*mix(1.,reach(vec3(p,0.),2,-1.),.5);}
 #ifdef SIM
@@ -334,8 +334,8 @@ void main(){
   vec3 L=world(vP+N*.001,R,.30); vec3 c=vec3(.010,.0085,.011)*E*(1.-F)+L*F*.9; OUTPUT(c,vec3(.010),E);
 }`;
 const SKY = /* glsl */`
-uniform sampler2D tBack; uniform vec3 uEye; uniform float uDim;
-void main(){ vec3 d=normalize(vP-uCam); vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); vec3 c=decEnv(textureLod(tBack,eqUV(e),0.).rgb)*uDim; OUTPUT(c,c,vec3(1.)); }`;
+uniform sampler2D tBack; uniform vec3 uEye; uniform float uDim; uniform int uBl;
+void main(){ vec3 d=normalize(vP-uCam); vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); float B=float(uBl); vec2 S=vec2(textureSize(tBack,uBl)),x=eqUV(e)*S+(vec2(hash12(gl_FragCoord.xy),hash12(gl_FragCoord.yx+7.))-.5)*(uBl>0?.10:.55)-.5,f=fract(x); x-=f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/S,h1=(x+1.5+w3/g1)/S; vec3 k=(textureLod(tBack,h0,B).rgb*g0.x+textureLod(tBack,vec2(h1.x,h0.y),B).rgb*g1.x)*g0.y+(textureLod(tBack,vec2(h0.x,h1.y),B).rgb*g0.x+textureLod(tBack,h1,B).rgb*g1.x)*g1.y; vec3 c=decEnv(k)*uDim; OUTPUT(c,c,vec3(1.)); }`;
 export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY, SHADE, METAL };
 export function mat(U, frag, def = {}, uni = {}, opt = {}) {
   const uniforms = { ...U }; for (const k in uni) uniforms[k] = { value: uni[k] };

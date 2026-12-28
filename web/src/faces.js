@@ -14,7 +14,7 @@ export function backArt(x, W, H, o = {}) {
   const m = o.m ?? 30; x.fillStyle = '#f4efe6'; x.fillRect(0, 0, W, H); x.save(); rr(x, m, m, W - 2 * m, H - 2 * m, 16); x.clip(); x.fillStyle = o.bg || '#2a0c3a'; x.fillRect(0, 0, W, H); const s = (W - 2 * m) / 4, hh = s * 1.06; x.lineJoin = 'miter'; x.miterLimit = 6; x.strokeStyle = o.fg || '#d3a23f';
   const pent = (cx, cy, q, up) => { const f = up ? -1 : 1; x.beginPath(); x.moveTo(cx - q * .5, cy - f * q * .46); x.lineTo(cx + q * .5, cy - f * q * .46); x.lineTo(cx + q * .5, cy + f * q * .16); x.lineTo(cx, cy + f * q * .62); x.lineTo(cx - q * .5, cy + f * q * .16); x.closePath(); };
   for (let j = -1; j * hh < H + hh; j++) for (let i = -1; i < 6; i++) { const cx = m + (i + (j & 1 ? .5 : 0)) * s + s / 2, cy = m + j * hh * .94 + hh / 2; for (const [k, w] of [[.90, .050], [.62, .046], [.34, .042]]) { x.lineWidth = s * w * 1.5; pent(cx, cy, s * k, false); x.stroke(); } }
-  x.restore(); x.lineWidth = 5; x.strokeStyle = o.fg || '#d3a23f'; rr(x, m, m, W - 2 * m, H - 2 * m, 16); x.stroke();
+  x.restore(); if (!m) return; x.lineWidth = 5; x.strokeStyle = o.fg || '#d3a23f'; rr(x, m, m, W - 2 * m, H - 2 * m, 16); x.stroke();
 }
 export const GAMES = [
   { r: 'J', s: 's', c: BLK, n: 'Blackjack', t: ['The world’s most popular casino game, dealt by hand', 'Professional dealers, live chat', 'Built for mobile first'] },
