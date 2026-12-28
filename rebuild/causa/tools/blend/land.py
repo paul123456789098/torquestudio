@@ -68,7 +68,7 @@ def figure(kind,sx,dist,k,rz=0.):
 clear=[]
 if MODE in('hero','final'):
     build_land()
-    FG=CFG.get('figs',{'hero':[('bow',168,80,.70),('ball',330,82,.70),('dia',462,104,.98),('horse',1078,121,1.26),('two',1236,132,1.26),('disks',1388,146,1.60)],'final':[('horse',146,118,1.22),('two',322,108,1.05),('disks',470,98,1.0),('dia',1082,90,.80),('ball',1222,90,.86),('bow',1376,86,.86)]}[MODE])
+    FG=CFG.get('figs',{'hero':[('bow',168,80,.70),('ball',330,82,.70),('dia',462,104,.98),('horse',1078,121,1.26),('two',1236,132,1.26),('disks',1388,146,1.60)],'final':[('horse',146,118,1.22),('two',322,108,1.05),('disks',470,98,1.0),('dia',1082,90,.80),('ball',1222,88,.70),('bow',1376,84,.70)]}[MODE])
     for f in FG: clear.append(figure(f[0],f[1],f[2],f[3],f[4] if len(f)>4 else 0.))
     scatter(clear)
     # boulders along the water
@@ -85,3 +85,11 @@ if MODE in('hero','final'):
     for i in range(len(xs)-1):
         for j in range(2): a=i*3+j; F.append((a,a+3,a+4,a+1))
     me=bpy.data.meshes.new('head'); me.from_pydata(V,[],F); M=Mt('head'); p=M.n('ShaderNodeBsdfDiffuse'); p.inputs[0].default_value=lin('#8a8465')+[1]; M.l(p.outputs[0],M.o.inputs[0]); me.materials.append(M.m); o=bpy.data.objects.new('head',me); sc.collection.objects.link(o)
+if MODE=='ref': # the hero bodies exactly where the page puts them, for a side by side check
+    def simple(name,img_,tile,metal,rough,off=(0,0,0),bump=.5,norm=None):
+        M=Mt(name); t=M.n('ShaderNodeTexCoord'); m=M.n('ShaderNodeMapping'); M.l(t.outputs['Object'],m.inputs[0]); m.inputs[3].default_value=(1/tile,)*3; m.inputs[1].default_value=off; x=M.n('ShaderNodeTexImage',image=img(img_),projection='BOX',projection_blend=.1); M.l(m.outputs[0],x.inputs[0]); p=M.n('ShaderNodeBsdfPrincipled'); M.l(x.outputs[0],p.inputs['Base Color']); p.inputs['Metallic'].default_value=metal; p.inputs['Roughness'].default_value=rough
+        b=M.n('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.01; w=M.n('ShaderNodeRGBToBW'); M.l(x.outputs[0],w.inputs[0]); M.l(w.outputs[0],b.inputs['Height']); M.l(b.outputs[0],p.inputs['Normal']); M.l(p.outputs[0],M.o.inputs[0]); return M.m
+    hz=529.; Yp=lambda sy:2.4+(hz-sy)*.01; by=hz-86; st=stone('s',4.,True)
+    put('plinth',0,Yp(by+170),0,st); put('ful',0,Yp(by),0,simple('g','gilt_c.jpg',2.,.9,.38)); put('beam',0,Yp(by-44),0,simple('w','wood_c.jpg',4.,0,.45)); put('disc',0,Yp(by-44-130),0,simple('d','azul_c.jpg',2.8,0,.42,(.5,.5,.5),.3))
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(0,400,0)); o=bpy.context.object; o.scale=(3000,900,1); M=Mt('sea'); p=M.n('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value=lin('#4d6c74')+[1]; p.inputs['Roughness'].default_value=.03; p.inputs['IOR'].default_value=1.33; t=M.n('ShaderNodeTexCoord'); mp=M.n('ShaderNodeMapping'); M.l(t.outputs['Object'],mp.inputs[0]); gg=M.n('ShaderNodeNewGeometry'); nz=M.noise(gg.outputs['Position'],1.1,5,.55); b=M.n('ShaderNodeBump'); b.inputs['Strength'].default_value=.10; b.inputs['Distance'].default_value=.12; M.l(nz,b.inputs['Height']); M.l(b.outputs[0],p.inputs['Normal']); M.l(p.outputs[0],M.o.inputs[0]); o.data.materials.append(M.m)
+    sc.render.film_transparent=False

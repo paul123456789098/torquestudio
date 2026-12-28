@@ -1,6 +1,6 @@
 import {build} from 'esbuild'; import fs from 'fs'; import path from 'path';
 const entry=process.argv[2]||'src/main.js', out=process.argv[3]||'dist/causa-prima.html';
-const r=await build({entryPoints:[entry],bundle:true,minify:!process.env.DEV,format:'iife',write:false,target:'es2022',legalComments:'none',loader:{'.glsl':'text'}});
+const r=await build({entryPoints:[entry],bundle:true,minify:!process.env.DEV,format:'iife',write:false,target:'es2022',legalComments:'none',define:{'process.env.DEV':process.env.DEV?'true':'false'},loader:{'.glsl':'text'}});
 const b64=f=>fs.readFileSync(f).toString('base64'); const mime={webp:'image/webp',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2',bin:'application/octet-stream',svg:'image/svg+xml',avif:'image/avif'};
 const uri=f=>`data:${mime[f.split('.').pop()]};base64,${b64(f)}`;
 let css=fs.readFileSync('src/style.css','utf8'); for(const w of [300,400,500,600])css=css.replace(`%%F${w}%%`,uri(`assets/fonts/culture-${w}.woff2`));
@@ -10,5 +10,5 @@ const js=r.outputFiles[0].text.replace(/<\/script/g,'<\\/script');
 // binary payload: assets.json lists name->file; embedded as non-executed script tags
 let pay=''; if(fs.existsSync('assets/list.json'))for(const [n,f] of Object.entries(JSON.parse(fs.readFileSync('assets/list.json')))){pay+=`<script type="application/octet-stream" id="a-${n}" data-t="${mime[f.split('.').pop()]}">${b64(f)}</script>\n`}
 html=html.replaceAll('%%LOGO%%',()=>logo).replace('%%ICON%%',icon).replace('%%CSS%%',()=>css).replace('<script>%%JS%%</script>',()=>pay+'<script>'+js+'</script>');
-html=html.replace(/%%IMG:([^%]+)%%/g,(_,f)=>uri('assets/'+f));
+html=html.replace(/%%IMG:([^%]+)%%/g,(_,f)=>fs.existsSync('assets/'+f)?uri('assets/'+f):'data:,');
 fs.mkdirSync(path.dirname(out),{recursive:true}); fs.writeFileSync(out,html); console.log(out,(html.length/1048576).toFixed(2)+' MB');

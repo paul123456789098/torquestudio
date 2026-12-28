@@ -22,8 +22,9 @@ export const DOM={n:15,x0:356,pitch:60,w:26,h:206,stuck:8};
 export const CASH=[.18,.2,.19,.23,.27,.25,.3,.36,.34,.31,.35,.41,.46,.44,.4,.43,.5,.56,.6,.57,.55,.6,.68,.74,.72,.7,.76,.83,.88,.92];
 export const ARC={R:430,x:886,r:300};                // the bowl; angle of a discount: 3% left, 2% at the bottom, 0% right
 export const phOf=p=>(2-p)*35*RAD, pOf=ph=>clamp(2-ph/RAD/35,0,3);
-export const LEV={x:1108,L:330};
-export const WALL={x0:84,w:1344,h:728,row:56};
+export const LEV={x:1058,L:330};
+export const WALL={x0:84,w:1344,h:784,row:56,rows:14,from:y=>y===0?520:y===1?240:y>8?206:0}; // steps at the top, a gate at the bottom left
+export const wallWay=c=>{ if(c<380){const u=c/380;return[lerp(420,1250,smooth(u)),lerp(140,290,u)]} const u=(c-380)/436; return[lerp(1250,227,smooth(u)),lerp(290,WALL.h-R,smooth(seg(0,.8,u)))]}; // the way of the disc behind it
 export const FLEET={n:5,pitch:476,x0:1290,v:1.9};
 export const STE=[286,756,1226];
                                // top outlines of raw stones, filled at load
@@ -53,11 +54,11 @@ export function pose(s,c){
   A.plat={x:905,top:T('plat')+850-s}; {const k=1-smoother(seg(T('plat')-430,T('plat')+60,s)); A.plat.tilt=-k*74;}
   // the seat: a stone near the viewer where the disc waits while there is something to read
   {const P=(r0,r1,lock)=>smin(lock-s,W1,50)+(1-outCubic(seg(r0,r1,s)))*560; let top;
-   if(s<T('fore'))top=P(T('back')+190,T('back')+430,T('auto')+sec.auto.pin+W1); else if(s<T('film'))top=P(T('integ')+560,T('integ')+800,T('proof')+W1+560); else top=P(T('press')+900,T('press')+1160,T('final')-270); A.lift={x:190,top,z:Z1};}
+   if(s<T('fore'))top=P(T('back')+190,T('back')+430,T('auto')+sec.auto.pin+W1); else if(s<T('film'))top=P(T('integ')+616,T('integ')+856,T('proof')+W1+560); else top=P(T('press')+900,T('press')+1160,T('final')-400); A.lift={x:190,top,z:Z1};}
   // 4 the paper trail: slabs go down one after another, one of them needs a talk first
   {const a=sec.auto,r0=a.top-310; let y=W1+(1-outCubic(seg(r0,r0+330,s)))*420; if(a.rel>a.pin)y=W1+a.off; A.cause={x:893,top:y,z:Z1}; const q=auto; q.u=clamp((c-a.top-a.pin*.06)/(a.pin*.92)); if(q.u>=.52&&q.hold===293)trail(.5199,q); trail(q.u,q); }
   // 5 the bowl
-  {const a=sec.neg,r0=a.top-760; A.arc={x:ARC.x,cy:stand(a.off+350,hz-222,r0,r0+260,s,620),R:ARC.R};}
+  {const a=sec.neg,r0=a.top-760; A.arc={x:ARC.x,cy:stand(a.off+350,hz-222,r0+40,r0+310,s,620),R:ARC.R};}
   // 6 forecast
   {const a=sec.fore,r0=a.top-1050; A.col=A.col||Array.from({length:NP},()=>({x:0,top:0,up:0,lead:0})); const rise=seg(a.top+40,a.top+a.pin*.94,c), base=W1+6+(a.rel>a.pin?a.off:0)+64*(1-smoother(seg(a.top-430,a.top-40,s)));
    for(let i=0;i<NP;i++){const q=A.col[i],d=Math.abs(i-11)*9,up=outCubic(seg(r0+d,r0+300+d,s)); q.lead=smoother(clamp(rise*1.5-(i/NP)*.95+.02)); q.x=COL.x0+i*COL.pitch; q.top=base-lerp(i<11?i*3.4:37+(i-11)*2,CASH[i]*244,q.lead)+(1-up)*420;} A.colBase=base; A.rise=rise;}
@@ -82,33 +83,35 @@ export const arcAt=ph=>({x:A.arc.x+ARC.r*Math.sin(ph),y:A.arc.cy+ARC.r*Math.cos(
 export function buildPath(){
   const T=n=>sec[n].top; path=[]; const P=o=>path.push(o); const tb=T('back'),a4=sec.auto,a6=sec.fore,tn=T('neg'),ts=T('steer'),w=T('integ'),tp=T('proof'),tm=T('mani'),tf=T('film'),tu=T('found'),tr=T('press'),te=T('final');
   const go=(a,b,x0,x1,surf,ez=t=>t,z=0,ex={})=>P({a,b,f:u=>{const x=lerp(x0,x1,ez(u));return{x,y:surf(x,u)-R,z}},rot:(x1-x0)/R,...ex});
-  const drop=(a,b,Tm,rot=.4,ex={})=>P({a,b,T:Tm,rot,...ex}); const seat=(a,b)=>P({a,b,f:()=>({x:A.lift.x,y:A.lift.top-R,z:Z1}),rot:0}); const soft=t=>lerp(t,smooth(t),.6);
+  const drop=(a,b,Tm,rot=.4,ex={})=>P({a,b,T:Tm*1.12,rot,...ex}); const seat=(a,b)=>P({a,b,f:()=>({x:A.lift.x,y:A.lift.top-R,z:Z1}),rot:0}); const soft=t=>lerp(t,smooth(t),.6);
   P({a:0,b:372,f:beamAt,rot:592/R,hx:()=>(A.beam.s-A.beam.side*592)/R}); drop(372,470,.62,1.1);
   P({a:470,b:tb-420,f:u=>({x:lerp(1316,1296,u),y:pilTop(1296)-R}),rot:-.15});
   go(tb-420,tb+400,1296,216,pilTop,soft); drop(tb+400,tb+500,.72,-.2); seat(tb+500,a4.top+a4.pin*.06);
   const o4=a4.top+a4.pin*.06; P({a:o4,b:a4.top+a4.pin*.98,f:()=>({x:auto.x,y:lerp(A.lift.top,A.cause.top,seg(190,300,auto.x))-auto.h-R,z:Z1}),rot:(X1-190)/R,rf:()=>(auto.x-190)/R});
-  P({a:a4.top+a4.pin*.98,b:a4.top+a4.pin+210,f:()=>({x:X1,y:A.cause.top-auto.h-R,z:Z1}),rot:0});
-  drop(a4.top+a4.pin+210,a4.top+a4.pin+300,.55,.4,{land:()=>{body.arc.ph=1.12;body.arc.v=0}});
-  P({a:a4.top+a4.pin+300,b:tn+330,own:'arc',f:()=>arcAt(body.arc.ph),rot:0,rf:()=>-(body.arc.ph-1.12)*ARC.r/R});
-  P({a:tn+330,b:tn+470,f:u=>arcAt(lerp(body.arc.ph,-.86,smooth(u))),rot:-.9*ARC.r/R}); drop(tn+470,tn+600,.86,-1.6,{up:120});
+  P({a:a4.top+a4.pin*.98,b:a4.top+a4.pin+360,f:()=>({x:X1,y:A.cause.top-auto.h-R,z:Z1}),rot:0});
+  drop(a4.top+a4.pin+360,a4.top+a4.pin+450,.55,.4,{land:()=>{body.arc.ph=1.12;body.arc.v=0}});
+  P({a:a4.top+a4.pin+450,b:tn+330,own:'arc',f:()=>arcAt(body.arc.ph),rot:0,rf:()=>(body.arc.ph-1.12)*ARC.r/R});
+  P({a:tn+330,b:tn+470,f:u=>arcAt(lerp(body.arc.ph,-.86,smooth(u))),rot:-1.98*ARC.r/R,rf:u=>(lerp(body.arc.ph,-.86,smooth(u))-1.12)*ARC.r/R}); drop(tn+470,tn+600,.86,-1.6,{up:120});
   P({a:tn+600,b:a6.top+30,f:()=>({x:206,y:colTop(206)-R}),rot:0}); go(a6.top+30,a6.top+a6.pin,206,1330,colTop,t=>lerp(t,smooth(t),.5));
-  P({a:a6.top+a6.pin,b:a6.top+a6.pin+130,f:()=>({x:1330,y:colTop(1330)-R}),rot:0}); drop(a6.top+a6.pin+130,a6.top+a6.pin+230,.62,-.5,{land:()=>{body.lev.x=60;body.lev.v=0}});
+  P({a:a6.top+a6.pin,b:a6.top+a6.pin+130,f:()=>({x:1330,y:colTop(1330)-R}),rot:0}); drop(a6.top+a6.pin+130,a6.top+a6.pin+230,.66,-.5,{via:1.4,land:()=>{body.lev.x=60;body.lev.v=0}});
   P({a:a6.top+a6.pin+230,b:w-430,own:'lev',f:()=>levAt(body.lev.x),rot:0,rf:()=>body.lev.x/R});
-  P({a:w-430,b:w-265,f:u=>levAt(lerp(body.lev.x,-330,smooth(u))),rot:-300/R}); drop(w-265,w-165,.66,-.6);
+  P({a:w-430,b:w-265,f:u=>levAt(lerp(body.lev.x,-392,smooth(u))),rot:-392/R,rf:u=>lerp(body.lev.x,-392,smooth(u))/R}); drop(w-265,w-165,.66,-.6);
   // behind the wall, out through the gate
   const wz=-.62, inWall=(x,y)=>({x,y:A.wall.top+y,z:wz});
-  P({a:w-165,b:w-50,f:u=>inWall(lerp(560,420,u),lerp(-R+26,140,smooth(u))),rot:-1});
-  P({a:w-50,b:w+330,f:u=>inWall(lerp(420,1250,smooth(u)),lerp(140,280,u)),rot:830/R}); P({a:w+330,b:w+760,f:u=>inWall(lerp(1250,227,smooth(u)),lerp(280,WALL.h-R,smooth(seg(0,.8,u)))),rot:-1023/R});
-  P({a:w+760,b:w+850,T:.75,rot:-.3}); seat(w+850,tp+320); drop(tp+320,tp+410,.55,1.6);
-  go(tp+410,tp+980,440,1380,()=>A.proof.top,t=>lerp(t,smooth(t),.35),-1.12); P({a:tp+980,b:tm-560,f:()=>({x:1380,y:A.proof.top-R,z:-1.12}),rot:0}); drop(tm-560,tm-460,.66,.4);
-  go(tm-460,tm+380,1310,240,x=>A.mono.top,soft,-.65); P({a:tm+380,b:tf-470,f:()=>({x:240,y:A.mono.top-R,z:-.65}),rot:0}); drop(tf-470,tf-370,.8,-1,{z:1.5});
-  go(tf-370,tf+420,220,1290,x=>A.portal.top,soft,-.95); P({a:tf+420,b:tu-380,f:()=>({x:1290,y:A.portal.top-R,z:-.95}),rot:0}); drop(tu-380,tu-280,.8,1,{z:1.5});
-  go(tu-280,tu+560,1250,250,steTop,soft,-.48); P({a:tu+560,b:tr-90,f:()=>({x:250,y:steTop(250)-R,z:-.48}),rot:0}); drop(tr-90,tr+10,.8,1,{z:1.5});
+  P({a:w-165,b:w-50,f:u=>inWall(lerp(560,420,u),lerp(-R+92,140,smooth(u))),rot:-1});
+  P({a:w-50,b:w+330,f:u=>inWall(...wallWay(u*380)),rot:830/R}); P({a:w+330,b:w+766+50,f:u=>inWall(...wallWay(380+u*436)),rot:-1023/R});
+  drop(w+816,w+906,.72,-.3); seat(w+906,tp+320); drop(tp+320,tp+410,.55,1.6);
+  go(tp+410,tp+980,440,1360,()=>A.proof.top,t=>lerp(t,smooth(t),.35),-1.12); P({a:tp+980,b:tm-560,f:()=>({x:1360,y:A.proof.top-R,z:-1.12}),rot:0}); drop(tm-560,tm-460,.7,.4,{via:-2.25});
+  go(tm-460,tm+380,1310,240,x=>A.mono.top,soft,-.65); P({a:tm+380,b:tf-470,f:()=>({x:240,y:A.mono.top-R,z:-.65}),rot:0}); drop(tf-470,tf-370,.8,-1,{via:1.5});
+  go(tf-370,tf+420,220,1290,x=>A.portal.top,soft,-.95); P({a:tf+420,b:tu-380,f:()=>({x:1290,y:A.portal.top-R,z:-.95}),rot:0}); drop(tu-380,tu-280,.8,1,{via:1.5});
+  go(tu-280,tu+420,1250,800,steTop,soft,-.48); P({a:tu+420,b:tr-90,f:()=>({x:800,y:steTop(800)-R,z:-.48}),rot:0}); drop(tr-90,tr+10,.8,1,{via:1.5});
   // the disc keeps its place and the stones run under it
   const e0=tr+1060; P({a:tr+10,b:e0,f:()=>({x:430,y:Math.min(fleetTop(430),A.fleet[4].top+(430>A.fleet[4].x+150?40:0))-R,z:-.5}),rot:(e0-tr-10)*FLEET.v/R});
   drop(e0,e0+90,.6,-.4); seat(e0+90,te-190); drop(te-190,te-80,.72,1.4,{land:()=>{body.fin.x=-250;body.fin.v=120}});
   P({a:te-80,b:1e7,own:'fin',f:beamAt,rot:0,rf:()=>(body.fin.x+250)/R});
-  let acc=0; path.forEach((p,i)=>{p.r0=acc; acc+=p.rot||0; if(p.T){const a=path[i-1],b=path[i+1]; p.f=u=>{const A0=a.f(1),B0=b.f(0),k=clamp(u),dn=B0.y>A0.y,z0=A0.z||0,z1=B0.z||0; const zz=p.z!==undefined?lerp(z0,z1,k)+(p.z-Math.max(z0,z1))*Math.sin(Math.min(1,k*1.06)*Math.PI)**.6:lerp(z0,z1,smooth(k)); return{x:lerp(A0.x,B0.x,k),y:dn?lerp(A0.y,B0.y,k*k*.86+k*.14)-(p.up||0)*Math.sin(k*Math.PI):lerp(A0.y,B0.y,k)-Math.sin(k*Math.PI)*60,z:zz}}}});
+  let acc=0; path.forEach((p,i)=>{p.r0=acc; if(i===path.length-2){const q=Math.PI/2; p.rot=Math.round((acc+p.rot+250/R)/q)*q-250/R-acc} acc+=p.rot||0; // it comes to rest exactly as the mark: diamond upright
+    if(p.T){const a=path[i-1],b=path[i+1],L=.24; p.f=u=>{const A0=a.f(1),B0=b.f(0),k=clamp(u),z0=A0.z||0,z1=B0.z||0,g=Math.max(0,(k-L)/(1-L)),q=g*g*.88+g*.12; // a small hop first, clear of what it stood on, then the fall
+    const z=p.via!==undefined?(k<.28?lerp(z0,p.via,smooth(k/.28)):k<.72?p.via:lerp(p.via,z1,smooth((k-.72)/.28))):lerp(z0,z1,smooth(clamp(k/.42))); return{x:lerp(A0.x,B0.x,p.lx?lerp(k,g,p.lx):k),y:lerp(A0.y,B0.y,q)-(p.up??44)*Math.sin(k*Math.PI),z}}}});
 }
 export const PORT={c:342};                           // centre of the window below the top
 export const coin={c:0,x:0,y:0,z:0,rot:0,seg:0,air:false,own:''};
