@@ -112,7 +112,8 @@ export class Services extends Sec {
     if (ch) w.wake(); return this.step(dt) || mv;
   }
   place(L, o) {
-    super.place(L, o); const A = L.from, s = L.sw, v = L.vp; if (Math.abs(s) < 1e-4) { v.x = L.p.x; v.y = L.p.y; v.z = L.p.z; return; } const c = Math.cos(s), n = Math.sin(s), dy = L.p.y - A.y, dz = L.p.z - A.z; v.x = L.p.x; v.y = A.y + dy * c + dz * n; v.z = Math.max(70, A.z + dz * c - dy * n); o.position.set(v.x, v.y, v.z); o.quaternion.premultiply(qa.setFromAxisAngle(X1, -s));
+    super.place(L, o); const A = L.from, s = L.sw, v = L.vp; if (Math.abs(s) < 1e-4) { v.x = L.p.x; v.y = L.p.y; v.z = L.p.z; return; } const c = Math.cos(s), n = Math.sin(s), dy = L.p.y - A.y, dz = L.p.z - A.z; v.y = A.y + dy * c + dz * n; v.z = Math.max(70, A.z + dz * c - dy * n); v.x = L.p.x * (1 - .92 * (v.z - L.p.z) / (this.c.D / this.c.s - L.p.z)); // straight at the eye, so nothing leaves the window sideways
+    o.position.set(v.x, v.y, v.z); o.quaternion.premultiply(qa.setFromAxisAngle(X1, -s));
   }
 }
 
@@ -185,7 +186,8 @@ export class Fee extends Sec {
   }
   len_(i, t) { return val(Math.min(i, t)) * this.K; }
   update(dt) {
-    this.walls(); const w = this.w, p = this.p; const T0 = 30 * ss(-.05, .50, p); this.t += (T0 - this.t) * (1 - Math.exp(-dt * 14)); if (Math.abs(T0 - this.t) < .002) this.t = T0; let mv = Math.abs(T0 - this.t) > .002; const mx = ss(.52, .60, p); if (Math.abs(mx - this.mix.value) > .001) { this.mix.value += (mx - this.mix.value) * (1 - Math.exp(-dt * 12)); mv = true; }
+    this.walls(); const w = this.w, p = this.p; const T0 = 30 * ss(-.31, .46, p + Math.min(0, this.X) * .42); // the years start to run as soon as the paper has uncovered the rail
+    this.t += (T0 - this.t) * (1 - Math.exp(-dt * 14)); if (Math.abs(T0 - this.t) < .002) this.t = T0; let mv = Math.abs(T0 - this.t) > .002; const mx = ss(.52, .60, p); if (Math.abs(mx - this.mix.value) > .001) { this.mix.value += (mx - this.mix.value) * (1 - Math.exp(-dt * 12)); mv = true; }
     for (const L of this.tu) { const v = Math.min(L.i, this.t), a = val(v) * this.K, q = this.pc[L.i], c = (val(v) - vfee(v)) * this.K, l = a; L.full = a; L.cutL = c; L.len = l; const off = a / 2; if (Math.abs(off - L.off) > .01) { const d = off - L.off, u = L.up, o = L.p; o.x -= u.x * d; o.y -= u.y * d; o.z -= u.z * d; L.off = off; L.cord.off = off; L.cord.len = 16 + off; mv = true; } void q; }
     if (mv) w.wake(); const go = clamp((p - .61) / .28); for (const q of this.pc) { const on = q.i > 0 && go > q.i / 31 * .92 + .02; if (on && !q.s) { if (this.X < .16) this.cut(q); } else if (!on && q.s) this.back(q); else if (q.s) this.drop(q, dt); }
     const r = w.step(dt); for (let k = 0; k < 2; k++) for (let i = 1; i < this.n; i++) { const a = this.tu[i - 1].p, b = this.tu[i].p, d = b.x - a.x, m = 2 * this.R + .6; if (d < m && !w.asleep) { const e = (m - d) / 2; a.x -= e; b.x += e; const t = a.vx; a.vx = b.vx * .9; b.vx = t * .9; } }
