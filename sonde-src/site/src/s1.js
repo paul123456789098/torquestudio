@@ -22,7 +22,7 @@ const NIGHT={cn:new THREE.Color(.42,.57,1),cw:new THREE.Color(1,.58,.25),ca:new 
 export function build(){
   scene.add(rack);
   const put=(n,z,o=PART[n])=>{o.position.y=z*U;rack.add(o);return o};
-  put('shell',0); put('clock',uz(CLOCK)); put('ledger',uz(0)); for(const n of ['bedframe','room','props','globe','duvetN','duvetM','pillowN','pillowM','sock','mug'])put(n,uz(BED));
+  put('shell',0); for(const k of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(22*U,18*UU*U),new THREE.MeshBasicMaterial()); p.position.copy(V(k*246,5,uz(9))); p.layers.set(1); PART.shell.add(p); for(const [y,z] of [[26.7,840.1],[26.7,90.8],[589.3,840.1],[589.3,90.8]]){ const q=new THREE.Mesh(new THREE.PlaneGeometry(18*U,18*U),p.material); q.position.copy(V(k*282.6,y,z)); q.rotation.y=Math.PI/2; q.layers.set(1); PART.shell.add(q) } } /* no sun through the threaded holes and the panel locks */ put('clock',uz(CLOCK)); put('ledger',uz(0)); for(const n of ['bedframe','room','props','globe','duvetN','duvetM','pillowN','pillowM','sock','mug'])put(n,uz(BED));
   PART.blades={}; SERV.forEach((s,i)=>{PART.blades[s]=put('blade',uz(9-i),i?copy('blade'):PART.blade)});
   rack.add(PART.d4,PART.d0); const bx=new THREE.Box3().setFromObject(PART.d0); zero=new Zero(PART.d0,bx.getCenter(new THREE.Vector3()));
   PART.props.traverse(o=>{if(o.isMesh&&/^slipper/.test(o.material.name))st.slip=o}); // from outside only their tips show over the sill

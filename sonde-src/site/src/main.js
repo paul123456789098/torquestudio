@@ -10,9 +10,12 @@ function layout(){
 const mark=y=>{ const y2=beat*END,y3=y2+pageH; return y<y2?[0,y/beat]:y<y3?[1,(y-y2)/pageH]:[2,(y-y3)/view.h] },unmark=([k,v])=>k===0?v*beat:k===1?beat*END+v*pageH:beat*END+pageH+v*view.h;
 function frame(t){
   const dt=Math.min(.05,(t-last)/1000),raw=(t-last)/1000; last=t; lenis.raf(t); if(!CALM){ S1.life(t/1000); TICK.time(t/1000) } const y=Math.round(window.scrollY*SNAP)/SNAP; if(y!==py){dirty=2;py=y}
-  leaping(t); if(S1.st.on<1){ S1.st.on=CALM?1:Math.min(1,(t-on0)/1700); dirty=2 }
+  leaping(t); if(S1.st.on<1){ if(!live)lift(t); S1.st.on=CALM?1:live?Math.min(1,PRE+(t-on0)/2100):PRE; dirty=2 }
   if(TOUCH.update(clamp(y/beat,0,S1.END),dt,Math.abs(y-ly)))dirty=2; ly=y; step(y,dt); pacing(raw,dirty>0); render(dirty<=0); if(dirty>0)dirty--; else if(!CALM&&rest.done())living(t); requestAnimationFrame(frame);
 }
+/** the opening picture stays until the graphics card has really finished the first live frame; then the moon comes up */
+const PRE=.45; let live=TEST,fence=null,lit=0; function lift(t){ const gl=R.getContext(); if(!fence){ if(lit++<2)return; fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); return } if(gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.SIGNALED)return; gl.deleteSync(fence); live=true; on0=t; root.classList.add('live'); mark0('live'); setTimeout(()=>$('#pre')?.remove(),900) }
+const mark0=n=>(window.__marks||=[]).push([n,Math.round(performance.now())]);
 let lifeT=0,echo=0; /** while the page stands, only the part that moves by itself is drawn: the sleeper and the graph at night, the running lines by day */
 function living(t){ if(t-lifeT<31)return; G.uTk.value=0; let r=null; if(S1.alive())r=S1.part(); else if(S1.isDay()&&!flat&&S2.page.visible){ if(TICK.stat.fresh){ TICK.stat.fresh=false; echo=5 } if(echo>0){ echo--; r=TICK.part(lvl,view.h/2/S2.S,S2.S,view.w,view.h) } } if(r){ lifeT=t; drawPart(S1.scene,S1.cam,r,S1.isDay()?.5:.3) } }
 let away=null; // too high up to show in the floor
@@ -44,9 +47,9 @@ async function warm(mk){
 let rz=0; addEventListener('resize',()=>{ cancelAnimationFrame(rz); rz=requestAnimationFrame(()=>{ if(Math.abs(innerWidth-view.w)<1&&Math.abs(innerHeight-view.h)<90&&matchMedia('(pointer:coarse)').matches)return; layout() }) });
 R.domElement.addEventListener('webglcontextlost',e=>{ e.preventDefault() }); R.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 (async()=>{
-  const mk=TEST?(n=>(window.__marks||=[]).push([n,Math.round(performance.now()-(window.__t0||0))])):()=>{}; mk('js');
-  await surfaces(); mk('surfaces'); await load(material); mk('glb'); await roomLight(); mk('room'); initShadow(2048); S1.build(); mk('s1'); LAB.build(); S2.build(S1.scene,material('flip')); mk('s2'); S1.mode(false); S3.build(S1.scene,S2.units.bottom); S1.scene.matrixWorldAutoUpdate=false; mk('s3'); root.classList.add('ok'); layout(); mk('layout'); await Promise.all([print(),REPORT.print(),PRINT.print()]); mk('print'); if(!TEST||Q.has('warm'))await warm(mk); mk('warm');
-  TOUCH.bind(S1.cam,()=>{dirty=2},()=>clamp(window.scrollY/beat,0,S1.END)); ready=true; S1.st.on=TEST?1:0; on0=last=performance.now(); dirty=2; window.__ready=true; window.__beat=()=>beat; if(location.hash.length>1&&!TEST){ const t=document.getElementById(location.hash.slice(1)); if(t)lenis.scrollTo(spot(t),{immediate:true,force:true}) } if(!TEST)requestAnimationFrame(frame);
+  const mk=mark0; mk('js');
+  await surfaces(); mk('surfaces'); await load(material); mk('glb'); await roomLight(); mk('room'); initShadow(2048); S1.build(); mk('s1'); LAB.build(); S2.build(S1.scene,material('flip')); mk('s2'); S1.mode(false); S3.build(S1.scene,S2.units.bottom); S1.scene.matrixWorldAutoUpdate=false; mk('s3'); root.classList.add('ok'); layout(); mk('layout'); await Promise.all([print(),REPORT.print(),PRINT.print()]); mk('print'); if(!TEST||Q.has('warm'))await warm(mk); mk('warm'); for(let i=0;i<40;i++)step(0,.05);
+  TOUCH.bind(S1.cam,()=>{dirty=2},()=>clamp(window.scrollY/beat,0,S1.END)); ready=true; S1.st.on=TEST?1:PRE; if(TEST)root.classList.add('live'); on0=last=performance.now(); dirty=2; window.__ready=true; window.__beat=()=>beat; if(location.hash.length>1&&!TEST){ const t=document.getElementById(location.hash.slice(1)); if(t)lenis.scrollTo(spot(t),{immediate:true,force:true}) } if(!TEST)requestAnimationFrame(frame);
 })();
 if(TEST){ rest.N=+(Q.get('n')||1); window.__step=step; window.dbg=()=>({S3,G,post,view,rest,S1,S2,PART,R,MIR,render,step,castShadow,draw,drawPart,TICK,living});
   /** test hook: jump to a scroll position, run the clock, settle */
