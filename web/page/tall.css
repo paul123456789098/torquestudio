@@ -11,7 +11,7 @@ html.m{font-size:min(calc(100vw/39),calc(100vh/68))}
   & .mn{display:block;position:relative;width:4.6rem;height:4.6rem;margin-right:-.9rem;border-radius:.6rem}
   & .mn i{position:absolute;left:.9rem;top:50%;width:2.8rem;height:.24rem;margin-top:-.12rem;background:var(--cream);border-radius:.12rem;transform:translateY(-.46rem);transition:transform .35s cubic-bezier(.3,.7,.2,1)} & .mn i+i{transform:translateY(.46rem)}
   & .open .mn i{transform:rotate(45deg)} & .open .mn i+i{transform:rotate(-45deg)}
-  & nav{display:flex;position:absolute;left:0;top:0;width:100vw;height:100vh;height:100svh;margin:0;padding:9.4rem calc(50vw - 17.4rem) 3rem;flex-direction:column;gap:0;background:#1c0a26;visibility:hidden;transform:translateY(-101%);transition:transform .5s cubic-bezier(.3,.7,.2,1),visibility 0s .5s;z-index:-1;touch-action:none}
+  & nav{display:flex;position:absolute;left:0;top:0;width:100vw;height:100vh;height:100svh;margin:0;padding:9.4rem calc(50vw - 17.4rem) 3rem;flex-direction:column;gap:0;background:rgb(28 10 38/.996);visibility:hidden;transform:translateY(-101%);transition:transform .5s cubic-bezier(.3,.7,.2,1),visibility 0s .5s;z-index:-1;touch-action:none}
   & header.open nav{visibility:visible;transform:none;transition:transform .5s cubic-bezier(.3,.7,.2,1),visibility 0s}
   & nav a{font-size:3.6rem;font-weight:600;letter-spacing:-.025em;line-height:1;padding:1.7rem 0}
   & nav a::after{display:none}

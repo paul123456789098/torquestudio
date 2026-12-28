@@ -10,7 +10,7 @@ export function runs(el) {
   return out;
 }
 // older Safari cannot space letters on a canvas
-const LS = 'letterSpacing' in OffscreenCanvasRenderingContext2D.prototype;
+const LS = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && 'letterSpacing' in OffscreenCanvasRenderingContext2D.prototype;
 export function drawRun(c, o, col = '#fff') {
   c.fillStyle = c.strokeStyle = col;
   if (o.path) { const p = new Path2D(); p.addPath(new Path2D(o.path), new DOMMatrix(o.m)); if (o.fill) c.fill(p); if (o.lw) { c.lineWidth = o.lw; c.lineJoin = 'round'; c.stroke(p); } return; }
