@@ -1,0 +1,48 @@
+// The photo studio as a function of direction: soft boxes, strips, flags and one brand-blue card.
+// Rendered straight into a prefiltered cube, so the light can be re-set live and costs no download.
+import { Scene, Mesh, BoxGeometry, ShaderMaterial, BackSide, GLSL3, Vector2, Vector3, Vector4, PMREMGenerator, Matrix3 } from 'three';
+export const N_CARD = 12;
+// pos, size, target, colour, power, edge softness, vertical grade
+export const STUDIO = [
+  { n: 'ceiling', p: [-1.2, 1.4, 7.4], s: [8.5, 6.5], c: [1, 1, 1], k: .9, e: .45, g: 0 },
+  { n: 'key', p: [-3.9, -4.2, 5.4], s: [5.0, 3.4], c: [1, .995, .98], k: 14, e: .16, g: .30 },
+  { n: 'window', p: [-6.4, -4.6, 1.2], s: [2.2, 5.4], c: [.97, .985, 1], k: 9, e: .10, g: .45 },
+  { n: 'strip', p: [6.0, -3.2, 1.6], s: [.95, 7.2], c: [1, 1, 1], k: 16, e: .22, g: .2 },
+  { n: 'rimL', p: [-5.0, 5.0, 2.0], s: [1.3, 6.6], c: [.96, .98, 1], k: 13, e: .26, g: .2 },
+  { n: 'rimR', p: [5.6, 4.6, 2.4], s: [2.4, 5.4], c: [1, 1, 1], k: 7, e: .30, g: .3 },
+  { n: 'sweep', p: [-3.4, -8.6, 1.8], s: [4.6, 7.0], c: [.98, .99, 1], k: 3.0, e: .42, g: .35 },
+  { n: 'front', p: [3.0, -8.0, 3.2], s: [1.3, 4.6], c: [1, 1, 1], k: 6.0, e: .24, g: .3 },
+  { n: 'blue', p: [1.0, -8.0, -.2], s: [3.4, 1.6], c: [.03, .16, 1.0], k: 1.3, e: .45, g: 0 },
+  { n: 'low', p: [4.6, -5.4, -.55], s: [3.0, .8], c: [1, 1, 1], k: 3.0, e: .40, g: 0 },
+];
+const FRAG = /* glsl */`
+precision highp float; in vec3 vD; out vec4 o;
+uniform vec4 uP[${N_CARD}]; uniform vec4 uX[${N_CARD}]; uniform vec4 uY[${N_CARD}]; uniform vec4 uC[${N_CARD}]; uniform vec2 uG[${N_CARD}]; uniform vec3 uFloor; uniform vec3 uWall; uniform vec3 uTop;
+float soft(float x,float e){ return smoothstep(0.,e,x)*smoothstep(0.,e,1.-x); }
+void main(){ vec3 d=normalize(vD); // object space of the studio is Z up
+  float z=d.z; vec3 c=mix(uWall,uTop,smoothstep(.0,.9,z)); 
+  // the table: brightest under the key, falling off to the horizon
+  if(z<0.){ vec2 h=d.xy/max(-z,.02); float r=length(h-vec2(-.7,-.5)); vec3 f=uFloor*(.42+.58*exp(-r*r*.05)); c=mix(uWall,f,smoothstep(0.,.05,-z)); }
+  for(int i=0;i<${N_CARD};i++){ if(uC[i].a<=0.) continue; vec3 p=uP[i].xyz, x=uX[i].xyz, y=uY[i].xyz; vec3 n=cross(x,y); float dn=dot(d,n); if(abs(dn)<1e-4) continue; float t=dot(p,n)/dn; if(t<=0.) continue; vec3 q=d*t-p; float u=dot(q,x)/uX[i].w+.5, v=dot(q,y)/uY[i].w+.5; if(u<0.||u>1.||v<0.||v>1.) continue;
+    float a=soft(u,uG[i].x)*soft(v,uG[i].x*uX[i].w/uY[i].w); c=mix(c,uC[i].rgb*uC[i].a*mix(1.-uG[i].y,1.,v),a); }
+  if(!(c.r>=0.&&c.g>=0.&&c.b>=0.)) c=vec3(0.); o=vec4(min(c,vec3(60.)),1.); }`;
+export class Studio {
+  constructor(renderer, size = 512) {
+    this.r = renderer; this.size = size; const A = () => Array.from({ length: N_CARD }, () => new Vector4());
+    this.u = { uP: { value: A() }, uX: { value: A() }, uY: { value: A() }, uC: { value: A() }, uG: { value: Array.from({ length: N_CARD }, () => new Vector2(.2, 0)) }, uFloor: { value: new Vector3(.86, .87, .90) }, uWall: { value: new Vector3(.045, .052, .075) }, uTop: { value: new Vector3(.14, .15, .18) } };
+    const m = new ShaderMaterial({ glslVersion: GLSL3, side: BackSide, depthTest: false, uniforms: this.u, vertexShader: 'out vec3 vD; void main(){ vec3 p=(modelMatrix*vec4(position,1.)).xyz; vD=vec3(p.x,-p.z,p.y); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: FRAG });
+    this.scene = new Scene(); this.scene.add(new Mesh(new BoxGeometry(20, 20, 20), m)); this.pm = new PMREMGenerator(renderer); this.set(STUDIO);
+  }
+  set(cards) {
+    for (const v of this.u.uC.value) v.set(0, 0, 0, 0);
+    cards.forEach((k, i) => {
+      const p = new Vector3(...k.p), t = new Vector3(...(k.t || [0, 0, 0])), n = p.clone().sub(t).normalize(); const up = Math.abs(n.z) > .95 ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
+      const x = new Vector3().crossVectors(up, n).normalize(), y = new Vector3().crossVectors(n, x);
+      this.u.uP.value[i].set(p.x, p.y, p.z, 0); this.u.uX.value[i].set(x.x, x.y, x.z, k.s[0]); this.u.uY.value[i].set(y.x, y.y, y.z, k.s[1]); this.u.uC.value[i].set(...k.c, k.k); this.u.uG.value[i].x = k.e; this.u.uG.value[i].y = k.g || 0;
+    });
+  }
+  render() { if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.scene, 0, .1, 100, { size: this.size }); return this.rt.texture; }
+  get lod() { return Math.log2(this.size) - 3; }
+}
+// studio space is Z up; the cube is stored Y up
+export const ENV_ROT = new Matrix3().set(1, 0, 0, 0, 0, 1, 0, -1, 0);
