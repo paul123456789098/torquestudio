@@ -138,7 +138,7 @@ void main(){
   vec3 k=normalize(vec3(.3,-.5,1.)); float key=sat(dot(n,k))/k.z; vec3 c=col*E*mix(1.,key,.8)*.96*A.a;
   float fall=mix(1.,uFa.w,ss(uFa.z,uFa.z+1.5,distance(vP.xy,uFa.xy))); c*=fall; vec2 occ=sat(vec2(e0.x,e0.y)*1.02/max(vOa,1e-4))*fall;
   Ltc l=ltc(basis(n,V),nv,r); vec3 f0=vec3(.04); c+=rig(l,vP,fres(l,f0),occ,vec4(1.),1.)*A.a;
-  vec2 ab=dfg(nv,r); vec2 sc=gl_FragCoord.xy/uRes; float dist=length(uCam-vP); vec2 off=n.xy*vec2(.10,.16)/dist; float lod=mix(4.8,2.6,wet);
+  vec2 ab=dfg(nv,r); vec2 sc=gl_FragCoord.xy/uRes; float dist=length(uCam-vP); vec2 off=n.xy*vec2(.10,.16)/dist; float lod=mix(3.8,1.6,wet);
   vec3 rf=textureLod(tRef,sc+off,lod).rgb*.4+textureLod(tRef,sc+off*1.6+vec2(0.,.014),lod).rgb*.3+textureLod(tRef,sc+off*1.6-vec2(0.,.014),lod+.6).rgb*.3; c+=rf*(f0*ab.x+ab.y)*mix(.55,1.,wet)*A.a*uRefl;
   put(c);}`;
 /* ---------------------------------------------------------------- still scenery with its light already in the map */
