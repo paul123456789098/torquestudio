@@ -44,7 +44,7 @@ export function makeTable(S){
           vec3 base=rad*tr*.55+irr*tint*.10;
           vec3 Es=uSparkE/(d2+.05)*shS;base+=Es*(ggxPoint(N,V,Ls,max(r,.34))*tr*2.1+tint*sat(Ls.y+.12)*.30)*mix(occ,1.,.5);
           float cr=.33+(sm-.46)*.12;vec2 ac=dfg(cr,nv);float Fc=.04*ac.x+ac.y;
-          vec3 coat=(room(Rc,cr)+rectSpec(p,Rc,cr,kv)*.42)*Fc*occ+Es*ggxPoint(Nc,V,Ls,.13)*.045;
+          vec3 coat=(room(Rc,cr)+rectSpecW(p,Rc,cr,uLo<.5)*.42)*Fc*occ+Es*ggxPoint(Nc,V,Ls,.13)*.045;
           fl=mix(plain,base*(1.-Fc)+coat,uPat);
           // cord: contact shadow, burnt trace, embers that are cooling down
           vec2 cu=(p.xz-uCordR.xy)/uCordR.zw;if(uBurn>-.5&&cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.){vec2 ct=texture(uCordT,cu).rg;float ds=ct.x,sl2=ct.y;float dd=clamp(sl2-uBurn,-30.,30.);

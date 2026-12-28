@@ -20,16 +20,16 @@ uniform mat4 uShM;uniform sampler2D uShT;uniform float uShOn,uShR;uniform vec2 u
 #define PI 3.14159265
 float sat(float x){return clamp(x,0.,1.);} vec3 sat3(vec3 x){return clamp(x,0.,1.);}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float erfa(float x){x*=.7071;return sign(x)*sqrt(1.-exp(-1.2732*x*x));}
-float edgeC(float x,float s){s=max(s,2e-4);return .5*(erfa((1.-x)/s)+erfa((1.+x)/s));}
+// a rectangle -1..1 blurred by a gaussian: cubic fit of erf, all four edges at once; k = .47/sigma
+float boxG(vec2 q,vec2 k){vec4 e=clamp(vec4(1.-q.x,1.+q.x,1.-q.y,1.+q.y)*k.xxyy,-1.,1.);e*=1.5-.5*e*e;return .25*(e.x+e.y)*(e.z+e.w);}
 vec3 room(vec3 R,float rough){float r=clamp(rough,0.,1.);return textureLod(uEnv,R,uEnvTex.z*r*(2.-r)).rgb*uEnvI;}
 // key light visibility from the shadow map (light 0)
 float keyVis(vec3 P,vec3 N){
   if(uShOn<.5)return 1.;
   vec4 q=uShM*vec4(P+N*.012,1.);vec3 s=q.xyz/q.w*.5+.5;if(s.x<.002||s.y<.002||s.x>.998||s.y>.998||s.z>1.)return 1.;
-  float a=hash12(gl_FragCoord.xy+uJit*97.)*6.283,v=0.;
+  float a=hash12(gl_FragCoord.xy+uJit*97.)*6.283,v=0.;vec2 e=vec2(cos(a),sin(a));const mat2 G=mat2(-.737369,.675490,-.675490,-.737369);
   int nt=uLo>.5?5:10;float fn=float(nt);
-  for(int i=0;i<nt;i++){float r=sqrt((float(i)+.5)/fn)*uShR,t=float(i)*2.39996+a;float d=texture(uShT,s.xy+vec2(cos(t),sin(t))*r).r;v+=step(s.z-.0012,d);}
+  for(int i=0;i<nt;i++){float r=sqrt((float(i)+.5)/fn)*uShR;float d=texture(uShT,s.xy+e*r).r;v+=step(s.z-.0012,d);e=G*e;}
   return v/fn;
 }
 // a rectangular softbox seen in a surface of given roughness: GGX lobe = three gaussians, each integrated over the rectangle
@@ -42,8 +42,8 @@ vec3 rectSpecW(vec3 P,vec3 R,float rough,bool wide){
     float iu=uRU[i].w,iv=uRV[i].w,cv=0.,far=max((abs(x)-1.)*iv,(abs(y)-1.)*iu); // both scaled by iu*iv
     if(far<(6.2*sl+.3*max(1./iu,1./iv))*iu*iv){                    // far lamps never pay for the integral
       float f=mix(1.12,.5,smoothstep(.0,1.45,length(vec2(x,y))));
-      cv=.764*f*edgeC(x,max(.713*sl*iu,.13))*edgeC(y,max(.713*sl*iv,.13));
-      if(wide)cv+=.218*edgeC(x,2.34*sl*iu)*edgeC(y,2.34*sl*iv);else cv*=1.26;}
+      vec2 q=vec2(x,y),si=sl*vec2(iu,iv);cv=.764*f*boxG(q,.47/max(.713*si,.13));
+      if(wide)cv+=.218*boxG(q,.47/max(2.34*si,2e-4));else cv*=1.26;}
     if(wide)cv+=.018*min(uRN[i].w*-cn/(ds*ds*ds)/(6.283*s3),1.)*exp((dot(R,c)/ds-1.)/s3);
     sum+=uRE[i]*cv;
   }

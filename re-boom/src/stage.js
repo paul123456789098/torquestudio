@@ -16,7 +16,7 @@ export function createStage(canvas,opt={}){
   const mk=(w,h,o={})=>new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),{type:HF,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o});
   let T={};
   S.size=()=>{
-    const W=S.W=innerWidth,H=S.H=innerHeight;const d=Math.min(opt.dpr||devicePixelRatio||1,2);S.dprRest=d;S.dprMove=opt.move||Math.min(d,1.5);
+    const W=S.W=innerWidth,H=S.H=innerHeight;const d=Math.min(opt.dpr||devicePixelRatio||1,2);S.dprRest=d;S.dprMove=opt.move||Math.min(d,1.4);
     gl.setSize(Math.round(W*d),Math.round(H*d),false);canvas.style.width=W+'px';canvas.style.height=H+'px';alloc();};
   const alloc=()=>{Object.values(T).forEach(t=>t&&t.dispose());const W=S.W,H=S.H,m=S.dprMove,r=S.dprRest;
     T={ms:mk(W*m,H*m,{samples:4,depthBuffer:true,resolveDepthBuffer:false,format:THREE.RGBFormat,type:THREE.UnsignedInt101111Type}),rs:mk(W*r,H*r,{depthBuffer:true}),acc:mk(W*r,H*r),b1:mk(W/4*m,H/4*m),b2:mk(W/4*m,H/4*m),b3:mk(W/8*m,H/8*m),b4:mk(W/8*m,H/8*m),b5:mk(W/16*m,H/16*m),b6:mk(W/16*m,H/16*m),mir:mk(W*m/2,H*m/2,{depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter})};S.T=T;};
