@@ -4,14 +4,20 @@ export const env={vw:innerWidth,vh:innerHeight,dpr:1,scale:.9,small:false};
 export function measure(){env.vw=document.documentElement.clientWidth;env.vh=innerHeight;env.dpr=Math.min(2,window.devicePixelRatio||1);env.small=env.vw<900;document.documentElement.style.setProperty('--vh',env.vh/100+'px')}
 export class Section{
   constructor(ctx,el){this.c=ctx;this.el=el;this.cv=el.querySelector('canvas.gl');this.S=ctx?new Stage(ctx.G,this.cv):null;this.host=this.cv.parentElement;this.y=0;this.still=0;this.force=true;this.ready=false;this.key=''}
-  layout(Y){const r=this.el.getBoundingClientRect();this.top=r.top+Y;this.H=r.height;const h=this.host.getBoundingClientRect();this.ow=Math.round(h.width);this.oh=Math.round(h.height);this.force=true;this.key=''}
+  layout(Y){const r=this.el.getBoundingClientRect();this.top=r.top+Y;this.H=r.height;const h=this.host.getBoundingClientRect(),p=this.host.parentElement.getBoundingClientRect();this.ow=Math.round(h.width);this.oh=Math.round(h.height);const cs=getComputedStyle(this.host);this.sk=cs.position==='sticky';this.ct=this.sk?p.top+Y:h.top+Y;this.cH=p.height-(parseFloat(cs.marginBottom)||0);this.force=true;this.key=''}
+  /** the part of the picture that is really on the screen, 0..1 from the lower left corner: nothing else is drawn */
+  crop(Y){const t=(this.sk?Math.max(this.ct,Math.min(Y,this.ct+this.cH-this.oh)):this.ct)-Y,a=Math.max(0,-t)/this.oh,b=Math.min(this.oh,env.vh-t,this.top+this.H-Y-t)/this.oh;return[0,Math.max(0,1-b),1,Math.min(1,1-a)]}
+  /** light and draw only the sheets that can be seen in that part; r: reach of the body from its axis */
+  levels(B,r=9){const v=this.S.vis;if(!v||v[1]<=.001&&v[3]>=.999){B.cl=null;B.T.vis=null;return}const T=B.T,n=T.n,P=this.S.PV,ny=(y,z)=>(P[5]*y+P[9]*z+P[13])/(P[7]*y+P[11]*z+P[15]),lo=v[1]*2-1,hi=v[3]*2-1;let a=0,b=n-1;while(a<b&&Math.max(ny(T.y(a),r),ny(T.y(a),-r))<lo)a++;while(b>a&&Math.min(ny(T.y(b),r),ny(T.y(b),-r))>hi)b--;a=Math.max(0,a-2);b=Math.min(n-1,b+2);B.clip(a,b);T.vis=[a,b]}
   /** position of the picture in the window */
   get box(){const h=this.host.getBoundingClientRect();return h}
+  /** how the light is renewed in this frame: 0 nothing has changed, 1 whole, n a share of it */
+  fresh(still,parts,vals){if(still)return still<2?1:0;const g=vals.map(x=>x.toFixed(4)).join()+this.S.vis;if(g!==this.sg){this.sg=g;this.sn=0}else this.sn++;return this.sn>parts?0:parts}
   near(Y,m=.35){return Y+env.vh*(1+m)>this.top&&Y<this.top+this.H+env.vh*m}
   seen(Y){return Y+env.vh>this.top&&Y<this.top+this.H}
   frame(now,dt,Y,moved){if(!this.ready||!this.seen(Y))return false;this.sy=(Y-this.top)/env.vh;const busy=this.update(now,dt,Y)||this.force;const key=this.sy.toFixed(5);const live=busy||key!==this.key;
     if(live){this.key=key;this.still=0;this.force=false;if(ACC.o===this)ACC.o=null}else{if(this.still>=16)return false;const o=ACC.o;if(o&&o!==this&&o.still<16&&o.seen(Y))return false;if(o!==this){ACC.o=this;this.still=0}this.still++}
-    this.S.size(Math.round(this.ow*env.dpr),Math.round(this.oh*env.dpr),env.dpr);this.draw(live?0:this.still,live?env.scale:1);this.S.show();this.el.classList.add('live');return true}
+    const v=this.crop(Y);if(v[3]-v[1]<.002||v[2]-v[0]<.002)return false;this.S.vis=v;this.S.size(Math.round(this.ow*env.dpr),Math.round(this.oh*env.dpr),env.dpr);this.draw(live?0:this.still,live?env.scale:1);this.S.show();this.el.classList.add('live');return true}
 }
 /** turn by hand with inertia; the object stops exactly where it is left, or eases home */
 export class Turn{constructor(el,{home=0,back=true,tilt=.22,can=()=>true}={}){this.a=home;this.home=home;this.v=0;this.t=0;this.tv=0;this.tt=0;this.back=back;this.on=false;this.moved=0;this.el=el;

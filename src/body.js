@@ -17,6 +17,7 @@ export class BodyStage extends Section{
   layout(Y){super.layout(Y);const q=id=>{const e=document.getElementById(id);return(e.getBoundingClientRect().top+Y-this.top)/env.vh};this.k={a:q('how'),r:q('retrieve'),g:q('grade'),f:q('refine'),l:q('run')};this.R=this.H1&&null}
   /** which sheet is under the pointer (closed or nearly closed heart) */
   pick(x,y){if(!this.X||this.sy>.75)return-1;const b=this.box,nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2,a=m4.pt(this.S.iPV,[nx,ny,-1]),c=m4.pt(this.S.iPV,[nx,ny,1]),d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],t=(2.5-a[2])/d[2],px=a[0]+d[0]*t,py=a[1]+d[1]*t;if(Math.abs(px)>5.4)return-1;const T=this.H1.T;if(py<T.yr[0]+.5||py>T.yr[1])return-1;let l=0;while(l<N-1&&T.y(l+1)<=py)l++;if(LEVELS[l].bd)l+=LEVELS[l].i?-1:1;return T.has[l]?l:-1}
+  crop(Y){const v=super.crop(Y);v[2]=Math.max(0,Math.min(1,(window.__v.cover??1)+.004));return v}
   update(now,dt,Y){let busy=this.turn.step(dt);const s=this.sy;
     if(this.poke){this.poke=false;const l=this.turn.on||s>.6?-1:this.pick(this.mx,this.my);if(l>=0){if(this.hov.t===0)this.hc.snap(l);this.hc.t=l;this.hov.t=1}else this.hov.t=0;const h=l>=0;if(h!==this.cur){this.cur=h;this.el.style.cursor=h?'grab':''}}
     for(const q of[this.hov,this.hc,...this.band])if(!q.rest){q.step(dt);busy=true}else q.v=0;
@@ -46,7 +47,7 @@ export class BodyStage extends Section{
     if(still<2)for(const[b]of Bs)b.light(L,X,still?1:2);const main=(useL?this.L1:this.H1),uni={...L,...BOX,...main.T.u(),uSdf:main.sdf,uSR:main.sr,uToL:X.toL,uPos:pos};
     if(!still||still===1)S.bg({...uni,uWall:hex('#78aedb'),uSweep:-24,uFall:.75},still?.4:.17);
     if(!this.pts||!still){const P=[];for(const x of[-9.2,9.2])for(const z of[-7,7])for(const y of[0,3.4])P.push(m4.pt(M,[x*BK,y*BK,z*BK]));P.push(m4.pt(M,[-5.6*BK,0,11*BK]));const r=useH&&s>k.r-.1||this.pull.size||useL?11.5:7.4;let top=0;for(const[b]of Bs)top=Math.max(top,b.T.yr[1]);top=Math.min(top,60);for(const x of[-r,r])for(const z of[-r*.8,r*.8])for(const y of[3,top])P.push([x,y,z]);if(s>k.r-.1&&s<k.f)P.push([17,3,4],[17,20,4]);this.pts=P}
-    const pl=[{p:this.book,U:{...uni,uM:M,uObj:OBJ,uEye:X.eyeL,uCloth1:hex('#1b2743'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:0}}];if(!still)S.plight(pl);
+    const pl=[{p:this.book,U:{...uni,uM:M,uObj:OBJ,uEye:X.eyeL,uCloth1:hex('#1b2743'),uFoilC:[.55,.8,.95],uCloth:C.cloth,uFoil:C.none,uFoilM:[.05,.05,.5,.5],uExp:1,uSelf:0,uHide:0}}];if(still<2)S.plight(pl,still?1:2);
     S.obj(S.rect(this.pts),PV=>{for(const[b,p]of Bs)b.draw(L,{...X,PV},paperU(C,p));S.pdraw(pl,PV)},still,scale);
     S.comp({uRingC:L.uRingC,uRingP:L.uRingP,uRingR:L.uRingR,uRingOn:1,uExp:1});if(!still)this.labels(s)}
   put(e,p,a,ax=0,ay=-.5){if(a<=.004){if(e._o){e.style.opacity=0;e._o=0}return}const q=m4.pt(this.S.PV,p),x=(q[0]*.5+.5)*this.ow,y=(.5-q[1]*.5)*this.oh;e.style.opacity=a;e._o=1;e.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(${ax*100}%,${ay*100}%)`}

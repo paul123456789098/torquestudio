@@ -25,14 +25,17 @@ let P=null;
 export const programs=G=>P||(P={side:G.prog(VERT.replace('#define PI','#define SIDE\n#define PI'),SIDE),cap:G.prog(VERT,CAP),light:G.prog(FSQ,LFRAG),atlas:G.prog(AVERT,AFRAG)});
 export class Body{
   /** same sheets, own positions and light */
-  twin(prof){const b=Object.create(Body.prototype);Object.assign(b,this);b.T=new Table(this.G,this.T.n,this.T.has,prof||this.T.prof,this.lay,this.ex,this.T.gm,this.T.dm);b.fresh=0;b.lm=this.G.mrt(PW,this.lm.h);b.at=this.G.target(1024,this.rows*32,{fmt:'rgba16f'});b.cl=null;return b}
+  twin(prof){const b=Object.create(Body.prototype);Object.assign(b,this);b.T=new Table(this.G,this.T.n,this.T.has,prof||this.T.prof,this.lay,this.ex,this.T.gm,this.T.dm);b.fresh=0;b.lit=null;b.lm=this.G.mrt(PW,this.lm.h);b.at=this.G.target(1024,this.rows*32,{fmt:'rgba16f'});b.cl=null;return b}
   constructor(G,p,prof){this.G=G;this.p=p;this.lay=p.oneLayer?0:null;this.ex=p.ex||null;this.rows=Math.ceil(p.n/32);this.at=G.target(1024,this.rows*32,{fmt:'rgba16f'});this.T=new Table(G,p.n,p.has,prof,this.lay,this.ex,p.gm,p.dm);const I=new Uint32Array(p.IS.length+p.IC.length);I.set(p.IS);I.set(p.IC,p.IS.length);this.ns=p.IS.length;this.nc=p.IC.length;
     this.mesh=G.mesh({0:{data:p.V,size:4},1:{data:p.ID,size:1}},I);this.pts=G.tex({w:PW,h:p.ph,data:p.pts,fmt:'rgba32f',filter:'nearest'});this.lm=G.mrt(PW,p.ph);
     this.size=p.size;this.sdf=p.tex||G.arr({w:p.size,h:p.size,d:p.oneLayer?1:p.n,data:p.F});this.sh={ink:null};this.sr=[p.half,RANGE];this.RG=p.RG;this.np=p.np;this.p=null;programs(G)}
   /** keep only levels a..b: contiguous because sheets are stored from the top down */
   clip(a,b){const r=this.RG,n=r.length/6;let hi=Math.min(n-1,b),lo=Math.max(0,a);while(hi>lo&&r[hi*6]<0)hi--;while(lo<hi&&r[lo*6]<0)lo++;this.cl=[r[hi*6],r[lo*6+1],r[hi*6+2],r[lo*6+3],r[hi*6+4],r[lo*6+5]]}
   /** L: lights, X: {M,toL,pos,PV,eye} */
-  light(L,X,parts=1){if(this.fresh!==1){parts=1;this.fresh=1}this.ph=((this.ph||0)+1)%parts;const g=this.G,gl=g.gl,o=this.lm;gl.bindFramebuffer(gl.FRAMEBUFFER,o.fb);gl.viewport(0,0,o.w,o.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);if(this.cl){const y0=Math.floor(this.cl[4]/PW),y1=Math.ceil(this.cl[5]/PW);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,y0,PW,Math.max(1,y1-y0))}g.use(P.light,{...L,...X.B,...this.T.u(),uSdf:this.sdf,uSR:this.sr,uToL:X.toL,uPos:X.pos,uPts:this.pts,uPA:[.80,.72,.60],uPh:[parts,this.ph],uQ:1});g.full();gl.disable(gl.SCISSOR_TEST);
+  light(L,X,parts=1){if(this.fresh!==1){parts=1;this.fresh=1;this.lit=null}this.ph=((this.ph||0)+1)%parts;const g=this.G,gl=g.gl,o=this.lm,r0=this.cl?Math.floor(this.cl[4]/PW):0,r1=this.cl?Math.max(r0+1,Math.ceil(this.cl[5]/PW)):o.h,q=this.lit;gl.bindFramebuffer(gl.FRAMEBUFFER,o.fb);gl.viewport(0,0,o.w,o.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.SCISSOR_TEST);
+    // rows that have just come into view are lit at once, the rest in turns
+    const go=(a,b,n)=>{if(b<=a)return;gl.scissor(0,a,PW,b-a);g.use(P.light,{...L,...X.B,...this.T.u(),uSdf:this.sdf,uSR:this.sr,uToL:X.toL,uPos:X.pos,uPts:this.pts,uPA:[.80,.72,.60],uPh:[n,n>1?this.ph:0],uQ:1});g.full()};
+    if(parts<2||!q||q[1]<=r0||q[0]>=r1)go(r0,r1,1);else{go(r0,q[0],1);go(q[1],r1,1);go(Math.max(r0,q[0]),Math.min(r1,q[1]),parts)}this.lit=[r0,r1];gl.disable(gl.SCISSOR_TEST);
     if(this.T.turn(parts,this.ph)){g.bind(this.at);g.use(P.atlas,{...L,...X.B,...this.T.u(),uSdf:this.sdf,uSR:this.sr,uToL:X.toL,uPos:X.pos,uList:this.T.tl,uRows:this.rows,uQ:1});gl.bindVertexArray(g.tri);gl.drawArraysInstanced(gl.TRIANGLES,0,6,this.T.nl);gl.bindVertexArray(null)}}
   draw(L,X,U){if(!this.sh.ink&&U.uInkK)U={...U,uInkK:0};const g=this.G,gl=g.gl;gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);const B={...this.T.u(),uPV:X.PV,uM:X.M,uEye:X.eyeL,...U};
     g.use(P.side,{...B,uL0:this.lm.ts[0],uL1:this.lm.ts[1]});const c=this.cl||[0,this.ns,0,this.nc];g.draw(this.mesh,0,c[0],c[1]-c[0]);
