@@ -1,0 +1,3 @@
+import OpenEXR,numpy as np,cv2,post,sys
+p,e=sys.argv[1],float(sys.argv[2]); f=OpenEXR.File(p); c=f.channels(); k=[k for k in c if 'RGBA' in k][0]; a=np.asarray(c[k].pixels).astype(np.float32); A=a[...,3:]; x=a[...,:3]+(1-A)*.35
+y=post.film(post.lens(x,e,vig=0,ca=0,veil=0)); cv2.imwrite('out/bar.jpg',(y*255)[...,::-1],[1,93]); n=int(y.shape[1]*.345); cv2.imwrite('out/bar_l.jpg',cv2.resize((y[:,:n]*255)[...,::-1],(1500,int(1500*y.shape[0]/n)),interpolation=cv2.INTER_CUBIC),[1,93]); cv2.imwrite('out/bar_r.jpg',cv2.resize((y[:,-n:]*255)[...,::-1],(1500,int(1500*y.shape[0]/n)),interpolation=cv2.INTER_CUBIC),[1,93])

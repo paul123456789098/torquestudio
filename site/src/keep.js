@@ -1,0 +1,27 @@
+// a wall with slits. standing still you see the slits, moving you see the pictures: the way a tunnel film works
+import { THREE, clamp, comp } from './stage.js'; import { sm } from './gl.js'; import { sc } from './scroll.js'; import { stock, GRAIN } from './cine.js';
+const FRAG = /* glsl */`precision highp float; uniform sampler2D tP, tG; uniform vec4 uO, uB; uniform float uD, uX, uL, uSw, uN, uGp, uP, uW, uT, uGr; uniform vec2 uAt, uGo;${GRAIN}
+float cv(float x){ return floor(x/uP)*uW+min(mod(x, uP), uW); }
+void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w); vec3 c = vec3(.0196,.0196,.0235); float y = (p.y-uB.y)/uB.w, x = p.x-uX; float st = uB.z+uGp, i = floor(x/st), u = (x-i*st)/uB.z; float n = mod(i+uN*8., uN);
+  if(y>0.&&y<1.&&u<1.){ vec2 q = (vec2(mod(n, uAt.x), floor(n/uAt.x))+vec2(u, y))/uAt; vec3 im = texture2D(tP, q).rgb; float L = max(uL, 1./uD), s = p.x-uSw, a = (cv(s+L*.5)-cv(s-L*.5))/L, g = mix(1., uP/uW, smoothstep(.12, 1.05, L/uP)); a = min(a*g, 1.); im *= im; c = sqrt(mix(c*c, im, a)); }
+  c = stock(c, f); gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`;
+const PICS = ['nulla1', 'kastel2', 'grava2', 'subject1', 'parapet1', 'vitrine4', 'kastel1', 'nulla2', 'parapet4', 'subject4', 'vitrine1', 'grava1'];
+export const WALLV = { uL: { value: 0 }, uSw: { value: 0 }, uP: { value: 54 }, uW: { value: 6 } };   // shared: the wall goes on where the next film starts
+export class Keep {
+  constructor(st, data, bitmap) {
+    this.st = st; this.get = bitmap; this.el = document.querySelector('#walk'); this.row = document.querySelector('#row'); this.row.innerHTML = PICS.map(k => { const d = data.find(d => k.startsWith(d.id)); return `<button type="button" class="lb" data-open="${d.id}" aria-label="${d.name}, open"></button>` }).join(''); this.v = 0; this.drag = 0; this.L = 0; this.sw = 0; this.tick = 0;
+    this.q = comp(FRAG, { tP: { value: st.gl.black }, tG: { value: stock() }, uO: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uD: { value: 1 }, uX: { value: 0 }, uL: WALLV.uL, uSw: WALLV.uSw, uN: { value: PICS.length }, uGp: { value: 14 }, uP: WALLV.uP, uW: WALLV.uW, uT: { value: 0 }, uGr: { value: .06 }, uAt: { value: new THREE.Vector2(6, 2) }, uGo: { value: new THREE.Vector2(0, 1.4) } });
+    let px = 0, id = null, mv = 0; this.row.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; px = e.clientX; mv = 0; this.v = 0; this.held = true }); addEventListener('pointermove', e => { if (!this.held || e.pointerId !== id) return; const d = e.clientX - px; px = e.clientX; mv += Math.abs(d); if (mv > 5) { this.row.classList.add('grab'); this.moved = true } this.drag += d; this.v = d * 60 }); const up = () => { if (!this.held) return; this.held = false; this.row.classList.remove('grab'); setTimeout(() => this.moved = false, 30) }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  async load(small) { if (this.ld) return; this.ld = 1; const w = small ? 360 : 660, h = w / 3 * 4, c = document.createElement('canvas'); c.width = w * 6; c.height = h * 2; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; for (let i = 0; i < PICS.length; i++) { const b = await this.get('p_' + PICS[i]); x.drawImage(b, (i % 6) * w, Math.floor(i / 6) * h, w, h); b.close?.() } const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; this.q.u.tP.value = t; this.st.need = 2 }
+  layout(S) { const r = this.el.getBoundingClientRect(), b = this.row.getBoundingClientRect(), one = this.row.children[0].getBoundingClientRect(); this.y0 = r.top + scrollY; this.h = r.height; const u = this.q.u; u.uB.value.set(0, b.top - r.top, one.width, one.height); this.st1 = one.width + 14; this.w = this.st1 * PICS.length; u.uP.value = S.P ? 40 : 54; u.uW.value = S.P ? 5 : 6; this.W = S.W; this.p = null }
+  rect(S) { return { x: 0, y: this.y0, w: S.W, h: this.h } }
+  wall(S) {
+    if (this.wt === S.t) return; this.wt = S.t; const dt = S.dt, x = 24 - (S.y + S.H - this.y0) * 1.15 + this.drag, vx = this.vx = this.x === undefined ? 0 : (x - this.x) / Math.max(dt, .004); this.x = x; const L = S.calm ? 1e3 : Math.min(Math.abs(vx) * .16, 260); this.L += (L - this.L) * (1 - Math.exp(-dt * (L > this.L ? 16 : 3.6))); if (this.L < .4 && L < .4) this.L = 0; this.sw = (this.sw - vx * dt * .6) % WALLV.uP.value; WALLV.uL.value = this.L; WALLV.uSw.value = this.sw;
+  }
+  update(S, vis) {
+    const near = S.y + S.H * 2 > this.y0 && S.y < this.y0 + this.h + S.H; if (near) this.load(S.P); if (!vis) return false; this.live = true; const u = this.q.u, dt = S.dt; if (!this.held && this.v) { this.drag += this.v * dt; this.v *= Math.exp(-dt * 3); if (Math.abs(this.v) < 4) this.v = 0 }
+    this.wall(S); const u1 = u, x = this.x, vx = this.vx, o = Math.floor(x / this.w) * this.w; u1.uX.value = x - o - this.w; this.row.style.transform = `translate3d(${(((x % this.w) + this.w) % this.w - this.w).toFixed(2)}px,0,0)`; this.tick += dt; const beat = Math.floor(this.tick * 24), d = beat !== this.beat || Math.abs(vx) > .01 || this.L > 0; this.beat = beat; u.uGo.value.x = beat % 997; return d;
+  }
+  comp(st, c) { const u = this.q.u; u.uD.value = st.S.D; u.uGo.value.y = Math.max(1, st.S.D * .72); u.uO.value.set(c.x, c.y + c.h, c.ox, c.oy); this.q.draw(st.r, 0) }
+}

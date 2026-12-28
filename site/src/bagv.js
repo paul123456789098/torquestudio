@@ -1,12 +1,12 @@
 // the shopping bag goes through the scanner with everything that is in it
-import { THREE, fsq, clamp, comp, textTex, setLines, XRAY } from './stage.js'; import { lerp, sm } from './gl.js'; import { xmat } from './mat.js'; import { Spin } from './hand.js'; import { DATA, EUR } from './data.js';
+import { THREE, fsq, clamp, comp, textTex, setLines, XRAY } from './stage.js'; import { lerp, sm } from './gl.js'; import { xmat } from './matter.js'; import { Spin } from './spin.js'; import { DATA, EUR } from './data.js';
 const COMP = /* glsl */`precision highp float; uniform sampler2D tX, tT; uniform vec4 uO, uBox; uniform vec2 uCv, uPx; uniform float uQ, uD, uSheet;
 ${XRAY}
 void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w), uv = f/uCv*uQ; if(p.x < uSheet){ float s = uSheet > 2. ? .34*exp(-(uSheet-p.x)/26.) : 0.; gl_FragColor = vec4(0.,0.,0.,s); return; } vec2 q = (p-uBox.xy)/uBox.zw; float t = q.x>0.&&q.x<1.&&q.y>0.&&q.y<1. ? texture2D(tT, q).a : 0.; gl_FragColor = vec4(mix(XBG, vec3(.039,.043,.047), t)*xcol(xsee(tX, uv, uPx)), 1.); }`;
 const SLOT = [[-60, 40, 66, -14, 8], [44, 6, 74, 11, -6], [-96, -38, 70, 7, 10], [20, -92, 78, -9, -8], [120, 58, 60, 24, 4], [-20, 86, 62, -4, -12], [96, -20, 82, -22, 9], [-130, 70, 58, 18, -5], [-40, -20, 90, 31, 6], [70, -60, 68, -17, 0], [-90, 6, 84, -28, 7], [10, 60, 88, 13, -9]];
 const BOX = [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]], V1 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), E = new THREE.Euler(), QX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 export class Bag {
-  constructor(st, mats, A, api) {
+  constructor(st, api) {
     this.over = true; this.st = st; this.api = api; this.el = document.querySelector('#bag'); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(20, 1, 50, 4000); this.cam.layers.set(1); this.g = new THREE.Group(); this.scene.add(this.g); this.zc = { value: 0 }; this.gl = st.gl; this.sp = new Spin(); this.k = 0; this.to = 0; this.it = [];
     for (const p of st.gl.man.bag.parts) { const o = new THREE.Mesh(st.gl.geometry('bag', p), xmat(p.m, p, this.zc)); o.frustumCulled = false; o.layers.set(1); this.g.add(o) }
     this.c2 = comp(COMP, { tX: { value: null }, tT: { value: st.gl.black }, uBox: { value: new THREE.Vector4() }, uO: { value: new THREE.Vector4() }, uCv: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uQ: { value: 1 }, uD: { value: 1 }, uSheet: { value: 0 } });

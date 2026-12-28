@@ -1,0 +1,2 @@
+import sys,time; mod=sys.argv[1]; W,spp=int(sys.argv[2]),int(sys.argv[3]); f=float(sys.argv[4]); out=sys.argv[5]; m=__import__(mod); sh=m.Shot(dict(w=W,h=round(W*9/16),spp=spp),False); r=sh.sc.render; r.use_border=True; r.use_crop_to_border=True
+for n,b in enumerate(sys.argv[6].split(';')): r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=[float(v) for v in b.split(',')]; t=time.time(); sh.frame(f,f'{out}{n}.exr'); print('TIME',round(time.time()-t,1))
