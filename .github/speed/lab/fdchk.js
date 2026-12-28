@@ -1,0 +1,9 @@
+// the word behind the glass dice: kept picture against a fresh one, through changes, scrolls and turns
+const hx=require('./hx.js');(async()=>{const p=await hx({path:'/design-for-igaming/',port:8653,w:900,h:520,extra:[['var __fs=null;','var __fs=null,__fc=0;window.__fsx=()=>{__fs=null};window.__fcn=()=>__fc;'],['__fs=S;return 1}','__fs=S;__fc++;return 1}']]});
+await p.waitForFunction(()=>window.__X&&window.TQ&&TQ.looks,{timeout:170000});await p.waitForTimeout(1500);
+const r=await p.evaluate(async()=>{const X=__X;for(const k of [1,2,3]){TQ.need(k);for(let i=0;i<900&&X.Ye[k].stub;i++)await new Promise(r=>setTimeout(r,200))}window.__MANUAL=1;window.__glc=null;await new Promise(r=>setTimeout(r,500));
+ const at=X.at,g=at.getContext(),W=at.domElement.width,H=at.domElement.height,rd=()=>{const b=new Uint8Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);return b};let S;window.__R=()=>{X.bx();S=rd()};const out=[];
+ const cmp=n=>{TQ.step(0,1);const a=S,c0=__fcn();__fsx();TQ.step(0,1);const b=S;let d=0,m=0;for(let i=0;i<a.length;i++){const e=Math.abs(a[i]-b[i]);if(e>1){d++;e>m&&(m=e)}}out.push(n+': differs '+d+' max '+m)};
+ TQ.set('TABLE',0,1,1);TQ.step(1/30,20);TQ.set('BET',2,2);for(let i=0;i<9;i++){TQ.step(1/30,8);cmp('change '+i)}TQ.step(1/20,30);const a0=__fcn();TQ.step(1/60,20);const a1=__fcn();cmp('rest');
+ for(const y of [5,120,300,90,0]){scrollTo({top:y,behavior:'instant'});await new Promise(r=>setTimeout(r,60));TQ.step(1/60,1);cmp('scroll '+y)}TQ.rot.vy=7;TQ.step(1/30,5);cmp('turn');TQ.rot.vy=0;TQ.rot.home=1;TQ.step(1/30,10);cmp('back');
+ dispatchEvent(new Event('resize'));TQ.step(1/30,3);cmp('resize');return{out,rest20:a1-a0}});console.log(r.out.join('\n'));console.log('drawn again in 20 frames of rest:',r.rest20,'errs',p.errs.slice(0,3));await p.browser_.close()})().catch(e=>{console.log(String(e).slice(0,600));process.exit(1)});

@@ -1,0 +1,11 @@
+// helper: opens a niche page in the lab with the scene exposed as window.__X. module: await hx({port,path,w,h,extra})
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');
+module.exports=async function({port=8653,path='/design-for-igaming/',w=1000,h=560,dpr=1,extra=[],hextra=[],init='',q=''}={}){
+ const b=await chromium.launch({args:['--no-sandbox','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});const p=await (await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr})).newPage();p.setDefaultTimeout(120000);
+ await p.addInitScript(()=>{window.requestIdleCallback=f=>setTimeout(()=>f({timeRemaining:()=>50,didTimeout:false}),0);for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){const q=C.prototype.getParameter;C.prototype.getParameter=function(k){const v=q.call(this,k);return k===37446||k===7937?'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)':v}}});
+ if(init)await p.addInitScript(init);
+ const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));p.on('console',m=>m.type()==='error'&&!/ERR_FAILED|net::/.test(m.text())&&errs.push(m.text().slice(0,200)));
+ await p.route(/cal\.com|googletagmanager|google-analytics|clarity|lfeeder|linkedin/,r=>r.abort());
+ await p.route(/design-for-\w+\/app\.js/,async r=>{const rs=await r.fetch();let s=await rs.text();const n=[];for(const[a,c]of [/saas/.test(path)?['window.__TQC?__bx():vt.render(cs,Xn)','(window.__X||(window.__X={at:vt,Wi:cs,fn:Xn,Ye,At:Pt,xi:gi,RT:dn,Kl:ql,So:go,_d:pd,bx:__bx,bo:__bo,q:()=>__bq}),window.__R?window.__R():window.__TQC?__bx():vt.render(cs,Xn))']:['window.__TQC?__bx():at.render(Wi,fn)','(window.__X||(window.__X={at,Wi,fn,Ye,At,xi,RT:gn,Kl,So,_d,bx:__bx,bo:__bo,q:()=>__bq}),window.__R?window.__R():window.__TQC?__bx():at.render(Wi,fn))'],...extra]){n.push(s.split(a).length-1);s=s.split(a).join(c)}if(n.some(x=>x!==1))console.log('hits',n.join());r.fulfill({response:rs,body:s})});
+ if(hextra.length)await p.route(new RegExp('127.0.0.1:'+port+path+'(\\?.*)?$'),async r=>{const rs=await r.fetch();let s=await rs.text();for(const[a,c]of hextra){const k=s.split(a).length-1;if(k!==1)console.log('html hits',k);s=s.split(a).join(c)}r.fulfill({response:rs,body:s})});
+ await p.goto('http://127.0.0.1:'+port+path+q,{waitUntil:'load'});p.errs=errs;p.browser_=b;return p};

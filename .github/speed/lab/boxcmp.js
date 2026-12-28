@@ -1,0 +1,17 @@
+// new way of drawing the letter against the former one at the same moment: node boxcmp.js <path> <kinds> [w h dpr] [scroll]
+const hx=require('./hx.js');const fs=require('fs');const [,,path='/design-for-igaming/',ks='0,1,2,3,4,5,6',w=1512,h=827,dpr=1,scr=0]=process.argv;const OUT='/home/claude/w/tmp/box';fs.mkdirSync(OUT,{recursive:true});
+(async()=>{const p=await hx({path,port:8653,w:+w,h:+h,dpr:+dpr});await p.waitForFunction(()=>window.__X&&window.TQ&&TQ.looks,{timeout:170000});await p.waitForTimeout(1500);
+ const words=await p.evaluate(()=>{const t=[...document.scripts].map(s=>s.textContent).find(t=>/TQ\.set\(S\[/.test(t));const m=t.match(/S=(\[\['.*?\]\]\])/);return m?eval(m[1]).map(x=>[x[1],x[2],x[3]]):null});
+ if(+scr){await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),+scr);await p.waitForTimeout(900)}
+ for(const k of ks.split(',').map(Number)){const r=await p.evaluate(async([k,W_,FULL])=>{const X=__X,at=X.at,g=at.getContext();try{TQ.need(k)}catch(e){}for(let i=0;i<900&&X.Ye[k].stub;i++)await new Promise(r=>setTimeout(r,200));window.__MANUAL=1;window.__glc=null;await new Promise(r=>setTimeout(r,400));
+   const wd=(W_||[]).find(z=>z[2]===k);window.__R=()=>{};wd?TQ.set(wd[0],wd[1],k):TQ.go(k);TQ.step(1/20,70);TQ.step(1/20,70);
+   const W=at.domElement.width,H=at.domElement.height,rd=()=>{const b=new Uint8Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);return b};
+   const rt=window.__rt||(window.__rt=(()=>{const r=new X.RT(W,H,{samples:4,stencilBuffer:true,resolveDepthBuffer:false,resolveStencilBuffer:false});r.isXRRenderTarget=true;r.texture.colorSpace='srgb';r.texture.internalFormat='RGBA8';return r})());
+   let A,B,C;window.__R=()=>{at.shadowMap.needsUpdate=true;at.setRenderTarget(rt);at.render(X.Wi,X.fn);at.setRenderTarget(null);
+     const fb=g.createFramebuffer();g.bindFramebuffer(g.READ_FRAMEBUFFER,fb);g.framebufferTexture2D(g.READ_FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,at.properties.get(rt.texture).__webglTexture,0);A=rd();g.bindFramebuffer(g.READ_FRAMEBUFFER,null);g.deleteFramebuffer(fb);
+     at.resetState&&at.resetState();X.bx();at.shadowMap.needsUpdate=true;X.bx();B=rd()};TQ.step(0,1);const Q=X.q(),q=Q.L,T=Q.T;const err=g.getError();
+   let n1=0,n4=0,n16=0,mx=0,out=0,al=0;const D=new Uint8Array(W*H*4);for(let i=0;i<A.length;i+=4){const d=Math.max(Math.abs(A[i]-B[i]),Math.abs(A[i+1]-B[i+1]),Math.abs(A[i+2]-B[i+2]));if(A[i+3]!==B[i+3])al++;d>1&&n1++;d>4&&n4++;d>16&&n16++;if(d>mx)mx=d;const x=(i/4)%W,y=(i/4/W)|0;if(d>2&&(x<q.X||x>=q.X+q.w||y<q.Y||y>=q.Y+q.h))out++;const v=Math.min(255,d*12);D[i]=D[i+1]=D[i+2]=v;D[i+3]=255}
+   const enc=b=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const d=x.createImageData(W,H);for(let y=0;y<H;y++)d.data.set(b.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<d.data.length;i+=4)d.data[i]=255;x.putImageData(d,0,0);return c.toDataURL('image/png')};
+   return{W,H,err,word:wd&&wd[0],letter:[q.X,q.Y,q.w,q.h],word_:[T.X,T.Y,T.w,T.h],share:(q.w*q.h/W/H*100).toFixed(0)+'% + '+(T.w*T.h/W/H*100).toFixed(0)+'%',n1,n4,n16,mx,out,al,B:enc(B),A:enc(A),D:enc(D)}},[k,words,!!process.env.FULL]);
+  for(const n of['A','B','D'])fs.writeFileSync(`${OUT}/${/saas/.test(path)?'s':'i'}${k}_${n}.png`,Buffer.from(r[n].split(',')[1],'base64'));delete r.A;delete r.B;delete r.D;console.log(k,JSON.stringify(r))}
+ console.log('errs',p.errs.slice(0,3));await p.browser_.close()})().catch(e=>{console.log(String(e).slice(0,700));process.exit(1)});
