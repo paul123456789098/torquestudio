@@ -143,12 +143,13 @@ def unwrap(o, margin=.004, ang=66, method='smart'):
 def pack(o, margin=.004):
     only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margin, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
 def bake(o, name, size=2048, spp=24, ao=True, aod=20.):
-    if FAST: size, spp = 1024, 2
+    if FAST: size, spp = (1024 if not isinstance(size, tuple) else (size[0]//2, size[1]//2)), 2
+    wd, hg = size if isinstance(size, tuple) else (size, size); size = max(wd, hg)
     s = bpy.context.scene; s.render.bake.margin = max(6, size//170); s.render.bake.use_selected_to_active = False; s.cycles.use_denoising = False; mats = [m for m in o.data.materials if m]; T0 = time.time()
     def run(img, kind):
         for m in mats: n = m.node_tree.nodes; t = n.get('BK') or n.new('ShaderNodeTexImage'); t.name = 'BK'; t.image = img; n.active = t; t.select = True
         only(o); s.render.bake.normal_space = 'TANGENT'; bpy.ops.object.bake(type=kind, use_clear=True)
-    def new(nm, cs): i = bpy.data.images.new(nm, size, size, float_buffer=False); i.colorspace_settings.name = cs; return i
+    def new(nm, cs): i = bpy.data.images.new(nm, wd, hg, float_buffer=False); i.colorspace_settings.name = cs; return i
     def emit(fn):
         old = []
         for m in mats:

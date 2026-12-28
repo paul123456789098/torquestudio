@@ -2,6 +2,8 @@ import * as T from 'three';
 import { World } from './phys.js';
 import { Cords, Arms, PAL } from './parts.js';
 import { make } from './obj.js';
+import { peg, metal } from './kit.js';
+let BR;
 const Y1 = new T.Vector3(0, 1, 0), v1 = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion();
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // One stretch of the wall. Everything inside is in design units (1512 wide), y up from the section's top edge.
@@ -16,11 +18,12 @@ export class Sec {
   add(o, cast = true) { this.g.add(o); if (cast) this.c.st.cast(o); return o; }
   async load(L) { const o = await make(L.spec.load), s = L.spec.s || 1; o.scale.setScalar(s); this.objs.set(L, o); this.add(o); return o; }
   async loads() { await Promise.all(this.w.loads.filter(L => L.spec.load && !L.spec.own).map(L => this.load(L))); }
+  pin(x, y, z) { const m = new T.Mesh(peg(z), BR = BR || metal('#e2ad68', .22, 'pg')); m.position.set(x, y, 0); this.add(m); return m; }
   static off(h, s) { return (h.top || 0) * s; }
   place(L, o) { o.position.set(L.p.x, L.p.y, L.p.z); qa.setFromUnitVectors(Y1, v1.set(L.up.x, L.up.y, L.up.z).normalize()); qb.setFromAxisAngle(Y1, L.yaw); o.quaternion.copy(qa).multiply(qb); if (L.lie > 0) o.quaternion.slerp(L.restQ, L.lie); }
   sync() { // copy the simulation into what is drawn
     const w = this.w; if (this.cords) { this.cords.begin(); for (const c of w.cords) { if (c.hide) continue; let x = c.b.x, y = c.b.y, z = c.b.z, len = c.len; if (c.off) { const L = c.load; if (L) { v1.set(0, c.off, 0).applyQuaternion(this.objs.get(L)?.quaternion || qa.identity()); x += v1.x; y += v1.y; z += v1.z; len -= c.off; } } this.cords.add(c.a.x, c.a.y, c.a.z, x, y, z, len, c.thick ? this.cr * c.thick : this.cr, c.col || this.cc); } this.extra && this.extra(); this.cords.end(); }
-    if (this.arms) { this.arms.begin(); for (const a of w.arms) this.arms.add(a.A, a.B, a.h, a.s, a.r || this.ar, a.col || this.arms.color, a.arch ?? 1); this.arms.end(); }
+    if (this.arms) { this.arms.begin(); for (const a of w.arms) this.arms.add(a.A, a.B, a.h, a.s, a.r || this.ar, a.col || this.arms.color, a.arch ?? 1, a.P); this.arms.end(); }
   }
   pose() { for (const [L, o] of this.objs) this.place(L, o); }
   layout() { this.g.scale.setScalar(this.c.s); this.g.position.y = -this.top; this.H = this.c.H / this.c.s; this.W = this.c.W / this.c.s; }

@@ -1,13 +1,13 @@
 // Small-step XPBD for hanging things: loads, rigid arms with a movable pivot, one-sided cords.
 // Units are CSS pixels, y points up, z points from the wall to the viewer.
 export const G = 2600;
-const SUB = 10, IT = 3;
+const SUB = 10, IT = 3, VM = 2600;
 
 export class World {
   constructor() {
     this.p = []; this.c = []; this.loads = []; this.arms = []; this.cords = [];
     this.floorY = -Infinity; this.floor = null; this.wind = { x: 0, y: 0, z: 0 }; this.asleep = false; this.still = 0; this.t = 0;
-    this.minZ = 24;
+    this.minZ = 24; this.damp = .62;
   }
   part(x, y, z, m, r = 0) {
     const o = { x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, w: m > 0 ? 1 / m : 0, m, r, fx: 0, fy: 0, fz: 0, drag: 1 };
@@ -22,7 +22,7 @@ export class World {
     const tree = this._weigh(spec); this._place(tree, root, x, y, z, 0); return { root, tree };
   }
   _weigh(s) {
-    if (s.kids) { s.kids.forEach(k => this._weigh(k)); s.W = s.kids[0].W + s.kids[1].W + 0.05; s.bal = s.s ?? (s.kids[1].W / (s.kids[0].W + s.kids[1].W)); }
+    if (s.kids) { s.kids.forEach(k => this._weigh(k)); const a = s.kids[0].W, b = s.kids[1].W; s.W = a + b + .42; s.bal = s.s ?? b / (a + b); }
     else s.W = s.m || 1;
     return s;
   }
@@ -31,11 +31,11 @@ export class World {
     if (s.kids) {
       const h = s.h ?? 12, L = s.arm, yaw = s.yaw || 0, cx = Math.cos(yaw), cz = Math.sin(yaw), py = y - cord;
       const P = this.part(x, py, z, 0.12), al = L * s.bal, ar = L - al;
-      const A = this.part(x - al * cx, py - h, z - al * cz, 0.15), B = this.part(x + ar * cx, py - h, z + ar * cz, 0.15);
-      const arm = { A, B, P, len: L, h, yaw, s: s.bal, bal: s.bal, spec: s, kY: s.kY ?? 5, depth };
+      const A = this.part(x - al * cx, py - h, z - al * cz, .3 * (1 - s.bal)), B = this.part(x + ar * cx, py - h, z + ar * cz, .3 * s.bal);
+      const arm = { A, B, P, len: L, h, yaw, s: s.bal, bal: s.bal, spec: s, kY: s.kY ?? 1.7, cY: s.cY ?? .32, mA: s.kids[0].W, mB: s.kids[1].W, depth };
       arm.cAB = this.link(A, B, L); arm.cA = this.link(A, P, Math.hypot(al, h)); arm.cB = this.link(B, P, Math.hypot(ar, h));
       arm.cord = this.cord(from, P, cord, s.thick, s.color); this.arms.push(arm); s.ref = arm;
-      this._place(s.kids[0], A, A.x, A.y, A.z, depth + 1); this._place(s.kids[1], B, B.x, B.y, B.z, depth + 1);
+      this._place(s.kids[0], A, A.x, A.y, A.z, depth + 1); this._place(s.kids[1], B, B.x, B.y, B.z, depth + 1); arm.ka = s.kids[0].ref.cord; arm.kb = s.kids[1].ref.cord;
     } else {
       const off = s.off || 0, py = y - cord - off;
       const o = this.part(x, py, z, s.m || 1, s.r || 0); o.drag = s.drag ?? 1;
@@ -49,15 +49,16 @@ export class World {
   step(dt) {
     if (this.asleep) return false;
     dt = Math.min(dt, 1 / 30); const h = dt / SUB, P = this.p, C = this.c, W = this.wind; this.t += dt;
-    const damp = Math.exp(-0.55 * h), n = P.length;
-    for (const a of this.arms) { // gentle spring of every arm back to its drawn direction
-      const dx = a.B.x - a.A.x, dz = a.B.z - a.A.z, l = Math.hypot(dx, dz) || 1, tx = Math.cos(a.yaw), tz = Math.sin(a.yaw);
-      const cr = (dx * tz - dz * tx) / l, dt_ = (dx * tx + dz * tz) / l, ang = Math.atan2(cr, dt_) * a.kY;
-      const ux = -dz / l, uz = dx / l, mA = 1 / a.A.w, mB = 1 / a.B.w; void mA; void mB;
-      a.A.fx -= ux * ang * 26; a.A.fz -= uz * ang * 26; a.B.fx += ux * ang * 26; a.B.fz += uz * ang * 26;
+    const damp = Math.exp(-this.damp * h), n = P.length;
+    for (const a of this.arms) { // torsion spring of every arm back to its drawn direction, scaled by what its ends carry
+      if (a.lie >= 1) continue; const dx = a.B.x - a.A.x, dz = a.B.z - a.A.z, l = Math.hypot(dx, dz) || 1, tx = Math.cos(a.yaw), tz = Math.sin(a.yaw), ux = -dz / l, uz = dx / l;
+      const held = c => { const b = c.b; if (b.kin) return 0; const x = b.x - c.a.x, y = b.y - c.a.y, z = b.z - c.a.z; return x * x + y * y + z * z > c.len * c.len * .96 ? 1 : 0; }, mA = .15 + held(a.ka) * a.mA, mB = .15 + held(a.kb) * a.mB;
+      const ang = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz), al = a.len * a.s, ar = a.len - al, om = ((a.B.vx - a.A.vx) * ux + (a.B.vz - a.A.vz) * uz) / l, q = a.kY * a.kY * ang - 2 * a.cY * a.kY * om, fA = -q * al * mA, fB = q * ar * mB;
+      a.A.fx += ux * fA; a.A.fz += uz * fA; a.B.fx += ux * fB; a.B.fz += uz * fB;
     }
     for (const L of this.loads) if (L.goal) { const o = L.p, k = 420 * o.m, c = 34 * o.m; o.fx += (L.goal.x - o.x) * k - o.vx * c; o.fy += (L.goal.y - o.y) * k - o.vy * c + G * o.m; o.fz += (L.goal.z - o.z) * k * .4 - o.vz * c; }
     for (let s = 0; s < SUB; s++) {
+      if (this.sub) this.sub(h, (s + 1) / SUB);
       for (let i = 0; i < n; i++) {
         const o = P[i]; if (!o.w) { o.px = o.x; o.py = o.y; o.pz = o.z; continue; }
         const d = o.drag * 0.9;
@@ -69,12 +70,12 @@ export class World {
         const rev = k & 1;
         for (let j = 0; j < C.length; j++) {
           const c = C[rev ? C.length - 1 - j : j], a = c.a, b = c.b, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
-          if (c.one && l <= c.len) continue; const w = a.w + b.w; if (!w) continue;
+          if (c.one && (l <= c.len || b.kin)) continue; const w = a.w + b.w; if (!w) continue;
           const q = (l - c.len) / l / w; a.x += dx * q * a.w; a.y += dy * q * a.w; a.z += dz * q * a.w; b.x -= dx * q * b.w; b.y -= dy * q * b.w; b.z -= dz * q * b.w;
         }
         this._touch();
       }
-      for (let i = 0; i < n; i++) { const o = P[i]; if (!o.w) continue; o.vx = (o.x - o.px) / h; o.vy = (o.y - o.py) / h; o.vz = (o.z - o.pz) / h; }
+      for (let i = 0; i < n; i++) { const o = P[i]; if (!o.w) continue; let vx = (o.x - o.px) / h, vy = (o.y - o.py) / h, vz = (o.z - o.pz) / h; const v2 = vx * vx + vy * vy + vz * vz; if (v2 > VM * VM) { const k = VM / Math.sqrt(v2); vx *= k; vy *= k; vz *= k; } o.vx = vx; o.vy = vy; o.vz = vz; }
     }
     let mv = 0; for (let i = 0; i < n; i++) { const o = P[i]; o.fx = o.fy = o.fz = 0; if (o.w) mv = Math.max(mv, Math.abs(o.vx) + Math.abs(o.vy) + Math.abs(o.vz)); }
     for (const L of this.loads) mv = Math.max(mv, this._pose(L, dt));
@@ -93,7 +94,7 @@ export class World {
         a.x += dx * q * a.w; a.y += dy * q * a.w; a.z += dz * q * a.w; b.x -= dx * q * b.w; b.y -= dy * q * b.w; b.z -= dz * q * b.w;
       }
     }
-    for (const a of this.arms) if (a.sup) { const q = a.sup; if (a.A.y < q[0]) { a.A.y = q[0]; a.A.x += (a.A.px - a.A.x) * .6; a.A.z += (a.A.pz - a.A.z) * .6; } if (a.B.y < q[1]) { a.B.y = q[1]; a.B.x += (a.B.px - a.B.x) * .6; a.B.z += (a.B.pz - a.B.z) * .6; } if (a.P.y < Math.min(q[0], q[1]) + 2) a.P.y = Math.min(q[0], q[1]) + 2; } else if (f) for (const o of [a.A, a.B, a.P]) if (o.y < f.y + 6) o.y = f.y + 6;
+    if (f) for (const a of this.arms) for (const o of [a.A, a.B, a.P]) if (o.w && o.y < f.y + 6) o.y = f.y + 6;
   }
   // attitude of a load: it hangs along its cord and turns about it on a soft spring
   _pose(L, dt) {

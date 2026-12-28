@@ -35,7 +35,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const prog = x => { x.p = x.len ? Math.min(1, Math.max(0, (C.y - x.rtop) / x.len)) : Math.min(1, Math.max(0, (C.v + C.H - x.top) / (C.H + x.h))); };
   const frame = dt => { // returns true when something moved
     let m = false; for (const x of S) { const on = x.ready && x.near(C.v); x.g.visible = on; if (!on) continue; prog(x); x.gust(sc.v); if (x.update(dt)) m = true; } P.cull(C.v, C.H); return m; };
-  if (DEV) { window.__go = (y, n = 60, dt = 1 / 60) => { const y0 = C.y; for (let i = 1; i <= n; i++) { C.y = y0 + (y - y0) * Math.min(1, i / Math.max(1, n * .4)); C.v = virt(C.y); frame(dt); } window.scrollTo(0, y); C.y = y; C.v = virt(y); frame(dt); for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); hdr(); return document.documentElement.scrollHeight; }; __go(+(q.get('y') || 0), +(q.get('n') || 60)); document.documentElement.classList.add('ready'); window.__ready = 1; return; }
+  if (DEV) { window.__go = (y, n = 60, dt = 1 / 60) => { const y0 = C.y; for (let i = 1; i <= n; i++) { C.y = y0 + (y - y0) * Math.min(1, i / Math.max(1, n * .4)); C.v = virt(C.y); frame(dt); } window.scrollTo(0, y); C.y = y; C.v = virt(y); frame(dt); for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); hdr(); return document.documentElement.scrollHeight; }; C.y = 0; C.v = 0; if (+(q.get('y') || 0) < 2000) for (let i = 0; i < 130; i++) frame(1 / 60); __go(+(q.get('y') || 0), +(q.get('n') || 60)); document.documentElement.classList.add('ready'); window.__ready = 1; return; }
   // pointer: pass a hand through things, take hold of one, let it go
   const pt = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }; let held = null, hs = null; const at = e => { pt.x = e.clientX; pt.y = e.clientY; };
   const find = () => { for (const x of S) if (x.g.visible) { const L = x.pick(pt.x, pt.y); if (L) return [x, L]; } return null; };
@@ -46,6 +46,6 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   let last = performance.now(), idle = 0;
   function hdr() { const y = C.y; if (y < 40) { bar.className = ''; ly = y; } else if (y > ly + 6) { bar.className = 'hide'; ly = y; } else if (y < ly - 6) { bar.className = 'solid'; ly = y; } } C.hdr = hdr;
   const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt); if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); idle = 0; C.dirty = false; } else idle++; };
-  requestAnimationFrame(loop); document.documentElement.classList.add('ready');
+  requestAnimationFrame(loop); document.documentElement.classList.add('ready'); S[0].go = true;
   for (const x of S.slice(2)) { await x.init(); x.ready = true; x.layout(); C.dirty = true; await new Promise(r => setTimeout(r, 30)); }
 })();
