@@ -13,7 +13,7 @@ if os.path.exists(R+'/raw/first.avif'): h=h.replace('<!--first-->','<picture><so
 files=''
 if prod:
     order=['A.json','A_prac.avif','A_amb.avif','A_wd.avif','A_wi.avif','A.mesh','lantern.json','lantern.bin','P.json']+['P_%s.avif'%k for k in('prac','amb','wd','wi')]+['det_iron.webp','det_rain.webp','stone.webp','cage.webp']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/g_*.webp'))+['coin.webp','mark.webp','tk1.webp','tk2.webp']
-    for k in [q for q in 'BCDEFJGKHI' if os.path.exists(R+'/raw/%s.json'%q)]: order+=[k+'.json']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/%s_*.avif'%k))+[k+'.mesh']
+    for k in [q for q in 'BCDEFJGHIKL' if os.path.exists(R+'/raw/%s.json'%q)]: order+=[k+'.json']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/%s_*.avif'%k))+[k+'.mesh']
     files=''.join('<script type="text/plain" id="f:%s">%s</script>\n'%(f,b64(R+'/raw/'+f)) for f in order if os.path.exists(R+'/raw/'+f))
 if 'bench' in sys.argv: h=h.replace('<script type="module">/*main*/','<script>'+open(R+'/tools/bench.js').read()+'</script>\n<script type="module">/*main*/')
 h=h.replace('<!--files-->',files).replace('/*main*/',js.replace('</script','<\\/script')); out=R+(('/dist/lamplight_bench.html' if 'bench' in sys.argv else '/dist/lamplight.html') if prod else '/index.dev.html'); os.makedirs(R+'/dist',exist_ok=True); open(out,'w').write(h); print(out,len(h)//1024,'KB')

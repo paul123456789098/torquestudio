@@ -22,8 +22,8 @@ vec3 gate(vec3 q0,out float a){ float c=cos(uA),s=sin(uA); vec3 q=vec3(c*q0.x+s*
 float cage(vec3 q0){ float c=cos(uTurn),s=sin(uTurn); vec3 q=normalize(vec3(c*q0.x+s*q0.y,-s*q0.x+c*q0.y,q0.z)); return textureLod(tCage,vec2(atan(q.x,q.y)*.15915494+.5,.5-asin(clamp(q.z,-1.,1.))*.31830989),0.).r; }
 `;
 export const PLATE_V=`
-layout(location=0) in vec4 aP; uniform vec4 uKey[3]; uniform vec3 uH; uniform mat4 uVP; out vec2 vUV; out vec4 vW;
-void main(){ vUV=aP.xy; vec3 c=vec3((aP.x*2.-1.)*uH.x,(1.-aP.y*2.)*uH.y,-1.); float iz=aP.z*uH.z; vec3 d=vec3(dot(uKey[0].xyz,c),dot(uKey[1].xyz,c),dot(uKey[2].xyz,c)),p=vec3(uKey[0].w,uKey[1].w,uKey[2].w); vW=vec4(d+p*iz,iz); gl_Position=uVP*vW; }`;
+layout(location=0) in vec4 aP; uniform vec4 uKey[3]; uniform vec3 uH; uniform mat4 uVP; uniform float uPush; out vec2 vUV; out vec4 vW;
+void main(){ vUV=aP.xy; vec3 c=vec3((aP.x*2.-1.)*uH.x,(1.-aP.y*2.)*uH.y,-1.); float iz=aP.z*uH.z; vec3 d=vec3(dot(uKey[0].xyz,c),dot(uKey[1].xyz,c),dot(uKey[2].xyz,c)),p=vec3(uKey[0].w,uKey[1].w,uKey[2].w); vW=vec4(d+p*iz,iz); gl_Position=uVP*vW; gl_Position.z+=.12*iz*uPush; }`;
 export const PLATE_F=`
 in vec2 vUV; in vec4 vW; out vec4 o; uniform sampler2D tPrac,tAmb,tWd,tWi,tWin; uniform vec2 dPrac,dAmb,dWd,dWi,dWin; uniform vec4 uKey[3]; uniform vec4 uK; uniform vec4 uWave; uniform float uWin[8]; uniform float uHasWin; uniform float uMotion; uniform vec4 uDim; uniform vec4 uZone; uniform vec3 uAmbT,uCam; uniform float uWetK; uniform vec4 uRoll;
 ${THROW}

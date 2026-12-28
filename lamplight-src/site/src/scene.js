@@ -25,8 +25,8 @@ export const N=ST.length;
 export const EDGE=[.70,.70,-.72,.735,-.62,.53,.53,.478,0,0,0,0,.70];
 // where the light goes: middle of the picture, direction of the wall, width
 export const AIM=[
- [-6.47,8.2,3.79,0,1,7.0],[-7.02,8.2,3.89,0,1,5.9],[3.62+.763*4.35,8.26-.647*4.35,3.9,.647,.763,5.5],[9.17,2.21,3.9,.9722,.2343,5.5],[2.78,-12.04,6.15,.222,-.975,6.2],
- [2.78,-12.04,6.15,.222,-.975,6.2],[2.78,-12.04,6.15,.222,-.975,6.2],[-3,-14,6,-.2,-.98,7],[-9,-8,5,-.7,-.7,7],[-8.62,8.2,3.26,0,1,4.7],[-8.62,8.2,3.26,0,1,4.7],[-8.62,8.2,3.26,0,1,4.7],[-6.47,8.2,3.79,0,1,7.0]];
+ [-6.47,8.2,3.79,0,1,7.0],[-7.02,8.2,3.89,0,1,5.9],[3.62+.763*4.35,8.26-.647*4.35,3.9,.647,.763,5.5],[9.17,2.21,3.9,.9722,.2343,5.5],[2.78,-12.04,5.92,.222,-.975,5.6],
+ [2.78,-12.04,5.92,.222,-.975,5.6],[2.78,-12.04,5.92,.222,-.975,5.6],[-3,-14,6,-.2,-.98,7],[-9,-8,5,-.7,-.7,7],[-8.62,8.2,3.02,0,1,4.6],[-8.62,8.2,3.02,0,1,4.6],[-8.62,8.2,3.02,0,1,4.6],[-6.47,8.2,3.79,0,1,7.0]];
 // the wall the light really lands on, where it is not the plane it is aimed at
 export const WALL={3:[[3.62,8.26,.647,.763],[9.0,3.7,.9933,.1157]]};
 // ambient, street lamps, thrown picture, leak of the lantern, exposure
@@ -49,8 +49,8 @@ export const GAMES=[['velvet-sevens','Velvet Sevens'],['cherry-fuse','Cherry Fus
 // what lies in the gate at every resting place: 8 headline, 9 last headline, 10 nothing
 // how far the shutter under the picture is open: a headline leaves room for the words below it
 export const GATE=[.80,1,1,1,1,1,1,1,1,1,0,1,.74];
-// a third plate that closes what the two neighbours do not see
-export const EXTRA={6:'J',8:'H',10:'J'};
+// further plates that close what the two neighbours do not see; L is the turn without the kiosk
+export const EXTRA={6:'J',7:'L',8:'LH',9:'K',10:'J'};
 export const SHOW=[8,0,1,2,3,3,3,10,10,10,10,5,9];
 // the page pushes the strips up, the lever throws them down
 export const CELL=[0,-4,-8,-12,-16,-18,-18,-20,-22,-24,-24,-26,-30];

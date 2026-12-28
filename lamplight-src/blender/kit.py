@@ -239,6 +239,17 @@ def m_paint(name,r=.05,g=.06,b=.05,rough=.28,wear=.25,scale=1.0):
     g_=s.n('RGBToBW'); s.l(wn,g_.inputs[0])
     n=s.bump(g_.outputs[0],.0010,.6); n=s.bump(s.noise(38,3,.5),.0007,.5,n); n=s.bump(dr,.0016,.55,n)
     s.bs(col=c,rough=s.fmix(dr,s.fmix(s.maprange(n1,.35,.7,0,1),rough,rough*1.22),.06),nor=n,spec=.5); return s.m
+def m_enamel(name,r=.02,g=.05,b=.04,rough=.22):
+    """old gloss enamel laid with a brush over boards; rain sits on it in separate drops"""
+    s=N(name); uv=s.uv(); wn=s.img('wood_n.jpg',s.uv(1.3,1.3),'Non-Color')
+    br=s.noise(1.0,4,.55,uv,stretch=(11,.9,1)); big=s.noise(1.3,3,.5); c=s.mix(s.maprange(br,.32,.68,0,.20),(r,g,b),(r*.60,g*.64,b*.62)); c=s.mix(s.maprange(big,.35,.70,0,.22),c,(r*1.35,g*1.18,b*1.10))
+    ao=s.n('AmbientOcclusion',samples=6); ao.inputs['Distance'].default_value=.07; c=s.mix(s.maprange(ao.outputs['AO'],.3,.9,.62,0),c,(.018,.014,.012))
+    bv=s.n('Bevel',samples=4); bv.inputs['Radius'].default_value=.006; dp=s.n('VectorMath',operation='DOT_PRODUCT'); s.l(bv.outputs[0],dp.inputs[0]); s.l(s.n('NewGeometry').outputs['True Normal'],dp.inputs[1]); ed=s.math('MULTIPLY',s.maprange(dp.outputs['Value'],.985,.86,0,1),s.maprange(s.noise(26,5,.7),.47,.60,0,.55),clamp=True); c=s.mix(ed,c,(.20,.15,.11))
+    def drops(scale,lo,hi,share):
+        v=s.n('TexVoronoi',voronoi_dimensions='2D',feature='F1'); v.inputs['Scale'].default_value=scale; s.l(uv,v.inputs['Vector']); q=v.outputs['Color']; rad=s.maprange(s.sep(q,0),0,1,lo,hi); t=s.math('DIVIDE',v.outputs['Distance'],rad); h=s.math('POWER',s.math('SUBTRACT',1,s.math('MULTIPLY',t,t),clamp=True),.5); on=s.math('GREATER_THAN',s.sep(q,1),1-share); return s.math('MULTIPLY',h,on)
+    d1=drops(46,.12,.30,.30); d2=drops(118,.14,.30,.34); film=s.maprange(s.noise(1.0,3,.6,uv,stretch=(17,.55,1)),.56,.66,0,1)
+    g_=s.n('RGBToBW'); s.l(wn,g_.inputs[0]); n=s.bump(g_.outputs[0],.0010,.30); n=s.bump(s.noise(1.0,3,.5,uv,stretch=(150,3,1)),.0005,.35,n); n=s.bump(d2,.0010,.85,n); n=s.bump(d1,.0024,.95,n)
+    wet=s.math('MAXIMUM',s.math('GREATER_THAN',d1,.02),s.math('GREATER_THAN',d2,.02)); s.bs(col=s.mix(s.math('MULTIPLY',wet,.35),c,(r*.55,g*.55,b*.55)),rough=s.fmix(wet,s.fmix(film,rough*1.25,rough*.72),.05),nor=n,spec=.5); return s.m
 def m_iron(name,r=.018,g=.017,b=.018,rough=.36):
     s=N(name); n1=s.noise(9,5,.6); n2=s.noise(45,4,.6); dr=s.maprange(s.noise(120,2,.5),.60,.655,0,1)
     pt=s.n('NewGeometry').outputs['Pointiness']; ed=s.math('MULTIPLY',s.maprange(pt,.52,.60,0,1),s.maprange(s.noise(16,5,.7),.45,.62,0,1),clamp=True)
@@ -316,4 +327,4 @@ def m_paper(name,r=1,g=.1,b=.03,e=2):
     c=s.mix(f,(r*.62,g*.40,b*.35),(r,min(1,g*1.55),min(1,b*1.1))); s.bs(col=(.30,.02,.012),rough=.7,emit=c,es=s.math('MULTIPLY',s.maprange(f,0,1,.30,1.45),e)); return s.m
 def m_dark(name): 
     s=N(name); s.bs(col=(.004,.004,.005),rough=.9); return s.m
-DEFS=dict(brick=m_brick,whitebrick=m_whitebrick,stone=m_stone,stucco=m_stucco,paint=m_paint,iron=m_iron,metal=m_metal,glass=m_glass,emit=m_emit,flat=m_flat,room=m_room,glow=m_glow,img=m_img,poster=m_poster,blind=m_blind,sett=m_sett,grit=m_grit,water=m_water,slab=m_slab,slate=m_slate,wood=m_wood,planks=m_planks,cloth=m_cloth,neon=m_neon,dark=m_dark,paper=m_paper)
+DEFS=dict(enamel=m_enamel,brick=m_brick,whitebrick=m_whitebrick,stone=m_stone,stucco=m_stucco,paint=m_paint,iron=m_iron,metal=m_metal,glass=m_glass,emit=m_emit,flat=m_flat,room=m_room,glow=m_glow,img=m_img,poster=m_poster,blind=m_blind,sett=m_sett,grit=m_grit,water=m_water,slab=m_slab,slate=m_slate,wood=m_wood,planks=m_planks,cloth=m_cloth,neon=m_neon,dark=m_dark,paper=m_paper)

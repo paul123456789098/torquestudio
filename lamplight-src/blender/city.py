@@ -20,7 +20,7 @@ STOPS={ # position, yaw (deg clockwise from +Y), pitch, vertical fov
  'C':orb(100,.54,pitch=4.5),
  'D':orb(150,-.56,R=3.1,pitch=8.0),
  'E':orb(195,.32,R=2.9,pitch=3.0),
- 'F':dict(p=(-1.18,1.31,1.92),yaw=206.7,pitch=2.1,fov=math.degrees(2*math.atan(.268))),
+ 'F':dict(p=(-1.18,1.31,1.92),yaw=206.7,pitch=2.7,fov=math.degrees(2*math.atan(.268))),
  'J':dict(p=(-1.9,1.5,3.2),yaw=239,pitch=0.5,fov=FOV),
  'G':dict(p=(-5.1,2.2,6.02),yaw=270,pitch=0,fov=FOV),
  'H':dict(p=(-5.1,2.2,2.15),yaw=270,pitch=0,fov=FOV),
@@ -270,7 +270,7 @@ def kiosk():
     """green timber kiosk with two ticket windows"""
     c=Vector((*KC,0)); ang=math.radians(KY); d=Vector((math.sin(ang),math.cos(ang),0)); x=Vector((d.y,-d.x,0)); T=Matrix.Identity(4)
     for i in range(3): T[i][0]=x[i]; T[i][1]=d[i]; T[i][2]=(0,0,1)[i]; T[i][3]=c[i]-d[i]*.95
-    g=Geo(); g.T=T; P='paint|.012|.046|.030|.20|.10'; P2='paint|.42|.35|.22|.25|.12'; W,D=1.55,1.9
+    g=Geo(); g.T=T; P='enamel|.012|.046|.030|.21'; P2='enamel|.42|.35|.22|.26'; W,D=1.55,1.9
     g.box(-W-.12,W+.12,-.12,D+.12,0,.16,'stone'); wz,ww,wh=1.10,1.12,1.12; X=[(-1.27,wz,ww,wh,.10),(.15,wz,ww,wh,.10)]
     g.wall(2*W,2.55,[(q[0],q[1],q[2],q[3],.10) for q in X],P,x0=-W,z0=.16); 
     for s in (-1,1): g.box(s*W-.09 if s>0 else -W-.03,W+.03 if s>0 else -W+.09,-.05,.05,.16,2.72,P)
@@ -282,14 +282,14 @@ def kiosk():
     for s in (-W+.12,0,W-.12): g.extr([(0,.70),(.05,.72),(.16,.82),(.28,.93),(.30,.985)],s-.03,s+.03,P)
     for xx in (-W,W): g.quad((xx,0,.16),(xx,D,.16),(xx,D,2.72),(xx,0,2.72),P)
     g.quad((W,D,.16),(-W,D,.16),(-W,D,2.72),(W,D,2.72),P)
-    g.box(-W-.02,W+.02,-.11,.02,2.56,2.98,P); g.box(-W+.10,W-.10,-.125,-.10,2.62,2.92,'paint|.010|.026|.018|.14|.1')
+    g.box(-W-.02,W+.02,-.11,.02,2.56,2.98,P); g.box(-W+.10,W-.10,-.125,-.10,2.62,2.92,'enamel|.010|.026|.018|.16')
     g.extr([(.11,2.98),(.15,3.0),(.18,3.05),(.30,3.09),(.31,3.15),(0,3.20)],-W-.14,W+.14,P)
     for i in range(int(2*W/.12)): u=-W+.06+i*.12; g.box(u-.028,u+.028,-.28,-.10,3.0,3.05,P2)
     R0=[(-W-.30,-.30,3.18),(W+.30,-.30,3.18),(W+.30,D+.30,3.18),(-W-.30,D+.30,3.18)]; R1=[(-.7,.75,3.95),(.7,.75,3.95),(.7,D-.75,3.95),(-.7,D-.75,3.95)]
     g.add(R0+R1,[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)],'metal|.16|.34|.29|.45|.35'); g.push(Matrix.Translation((0,D/2,3.92))).lathe([(.16,0),(.14,.06),(.05,.12),(.04,.28),(.07,.33),(.05,.40),(.001,.50)],'metal|.85|.62|.28|.25|.3',20).pop()
     t=sign3d('THE PROMISE',T,(0,-.130,2.685),'playfair-display-sc-900',.235,.016,'metal|.95|.68|.30|.20|.1',align='CENTER',bev=.003)
     n=17; e=em(g)
-    for i in range(n): u=-W+.02+(2*W-.04)*i/(n-1); e.push(Matrix.Translation((u,-.20,2.965))).lathe([(.001,-.030),(.018,-.022),(.024,-.004),(.016,.016),(.010,.026)],'emit|1|.66|.32|5',10,cap=False).pop()
+    for i in range(n): u=-W+.02+(2*W-.04)*i/(n-1); e.push(Matrix.Translation((u,-.20,2.965))).lathe([(.001,-.0310),(.0085,-.0293),(.0155,-.0252),(.0206,-.0190),(.0234,-.0112),(.0238,-.0025),(.0217,.0065),(.0178,.0145),(.0138,.0208),(.0108,.0262)],'emit|1|.66|.32|5',26,cap=False).pop(); g.push(Matrix.Translation((u,-.20,2.965))).lathe([(.0104,.0225),(.0142,.0262),(.0142,.0440),(.0105,.0500)],'metal|.80|.60|.30|.30|.2',20,cap=False).pop()
     e.T=g.T; q=T@Vector((0,-1.75,2.75)); light('AREA',q,(1,.70,.42),42,(2.8,.5),'prac',rot=T.to_3x3()@Vector((0,1.75,-.75)),name='kiosk_wash')
     for i in range(1,n,2): u=-W+.02+(2*W-.04)*i/(n-1); light('POINT',T@Vector((u,-.245,2.945)),(1,.64,.32),1.9,.03,'prac',name='kiosk_bulb')
     for o in bpy.data.objects:
@@ -362,7 +362,7 @@ def bulbs():
         cable(W,[p,q],r=.006,sag=sg,n=30)
         for i in range(n):
             t=(i+.5)/n; x,y,z=[p[k]+(q[k]-p[k])*t for k in range(3)]; z-=sg*4*t*(1-t); W.push(Matrix.Translation((x,y,z-.055))).lathe([(.012,0),(.016,.012),(.016,.045),(.010,.055)],'flat|.02|.02|.02|.5',10).pop()
-            e.push(Matrix.Translation((x,y,z-.095))).lathe([(.001,-.034),(.018,-.028),(.029,-.008),(.027,.012),(.014,.036),(.010,.042)],'emit|1|.62|.28|5',12,cap=False).pop()
+            e.push(Matrix.Translation((x,y,z-.095))).lathe([(.001,-.0345),(.0095,-.0328),(.0180,-.0280),(.0245,-.0205),(.0284,-.0110),(.0290,-.0010),(.0268,.0100),(.0222,.0200),(.0172,.0290),(.0132,.0365),(.0104,.0420)],'emit|1|.62|.28|5',22,cap=False).pop()
             if i%3==1: light('POINT',(x,y,z-.15),(1,.62,.30),9,.03,'prac',name='bulb')
     W.done('bulb_wires',0)
 def bicycle(x,y,ang,lean=.16,col='paint|.012|.075|.080|.16|.12'):

@@ -42,8 +42,8 @@ void main(){ vec3 Ng=normalize(vN)*(gl_FrontFacing?1.:-1.); vec3 V=normalize(uCa
   vec4 m=meet(vL,normalize(uRotL*R),rough); sp=mix(sp,m.rgb,m.a*smoothstep(0.,.12,max(inn*4.,.0)+step(vM==3?0.:1.,0.)));
   vec3 avg=uInC*uReel*1.1; vec3 di=env(N,7.)*ao*(1.-uOut)+avg*inn*3.2; vec3 c=base*(1.-metal)*di*(1.-F)+sp*F+avg*inn*F*mix(rough*3.,1.9,metal);
   float k=max(c.r,max(c.g,c.b)); o=vec4(c/(1.+k),1.); }`;
-export const SKIN_V=`layout(location=0) in vec2 aP; uniform mat4 uW2,uVP; uniform float uCol; uniform vec3 uOff; out vec3 vP,vN,vQ; const float AXZ=__AX__,RR=__RR__,DW=__DW__,DG=__DG__;
-void main(){ float a=aP.y*6.2831853; vec3 n=vec3(0.,-cos(a),sin(a)); vec3 p=vec3((uCol-1.)*(DW+DG)+(aP.x-.5)*(DW-.017),n.y*RR,AXZ+n.z*RR); vQ=p; vec4 w=uW2*vec4(p+uOff,1.); vP=w.xyz; vN=mat3(uW2)*n; gl_Position=uVP*w; }`;
+export const SKIN_V=`layout(location=0) in vec2 aP; uniform mat4 uW2,uVP; uniform float uCol,uOpen; uniform vec3 uOff; out vec3 vP,vN,vQ; const float AXZ=__AX__,RR=__RR__,DW=__DW__,DG=__DG__;
+void main(){ float a=aP.y*6.2831853; vec3 n=vec3(0.,-cos(a),sin(a)); vec3 p=vec3((uCol-1.)*(DW+DG)+(aP.x-.5)*mix(DW-.017,DW+DG-.0016,uOpen),n.y*RR,AXZ+n.z*RR); vQ=p; vec4 w=uW2*vec4(p+uOff,1.); vP=w.xyz; vN=mat3(uW2)*n; gl_Position=uVP*w; }`;
 export const SKIN_F=`in vec3 vP,vN,vQ; out vec4 o; uniform float uOut;
 ${THROW}
 ${DRUM}
