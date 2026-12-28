@@ -1,0 +1,20 @@
+import {THREE,R,Pass} from './core.js';
+import {SUNFS} from './sun.js';
+/* the paper the can stands on is the page itself, curved up behind it like a studio sweep. only the shadows are drawn, baked with many taps whenever something moved */
+const Z0=240,ZW=-230,RC=120,L1=Z0-(ZW+RC),L2=L1+RC*Math.PI/2;
+const CURVE=`vec3 sweep(vec2 c){ float s=c.y; if(s<${L1.toFixed(1)}) return vec3(c.x,0.,${Z0.toFixed(1)}-s); if(s<${L2.toFixed(3)}){ float t=(s-${L1.toFixed(1)})/${RC.toFixed(1)}; return vec3(c.x,${RC.toFixed(1)}*(1.-cos(t)),${(ZW+RC).toFixed(1)}-${RC.toFixed(1)}*sin(t)); } return vec3(c.x,${RC.toFixed(1)}+s-${L2.toFixed(3)},${ZW.toFixed(1)}); }`;
+export class Stage{
+  constructor(sun){
+    this.sun=sun; const W=1000,Hh=760; const mk=()=>new THREE.WebGLRenderTarget(W,Hh,{type:THREE.HalfFloatType,format:THREE.RedFormat,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}); this.a=[mk(),mk()]; this.box=new THREE.Vector4(-130,195,500,L2+175); this.n=0;
+    this.p=new Pass(`uniform sampler2D sMap,prev; uniform mat4 sMat; uniform vec4 sK,box; uniform float sSeed,k; ${CURVE}
+     float vis(vec3 P){ vec4 q=sMat*vec4(P,1.); vec3 p=q.xyz; if(p.x<=0.||p.x>=1.||p.y<=0.||p.y>=1.) return 1.; vec2 ar=vec2(1.,1./sK.w); float a0=sSeed*6.2832, zb=0.,nb=0.; for(int i=0;i<24;i++){ float r=sqrt((float(i)+fract(sSeed*7.3))/24.)*.026,a=a0+float(i)*2.39996; float d=texture(sMap,p.xy+vec2(cos(a),sin(a))*r*ar).r; if(d<p.z-.0006){ zb+=d; nb+=1.; } } if(nb<.5) return 1.; float pen=clamp((p.z-zb/nb)*sK.y*.62,sK.x*1.5,.03); float s=0.; for(int i=0;i<48;i++){ float r=sqrt((float(i)+fract(sSeed*3.7))/48.)*pen,a=a0+float(i)*2.39996+1.; s+=step(p.z-.0006,texture(sMap,p.xy+vec2(cos(a),sin(a))*r*ar).r); } return s/48.; }
+     void main(){ float s=vis(sweep(mix(box.xy,box.zw,v))); o=vec4(k>.999?s:mix(texture(prev,v).r,s,k),0.,0.,1.); }`,{sMap:sun.u.sMap,sMat:sun.u.sMat,sK:sun.u.sK,sSeed:{value:0},k:{value:1},box:{value:this.box},prev:{value:null}});
+    const U=this.u={tS:{value:this.a[0].texture},box:{value:this.box},amt:{value:1},base:{value:new THREE.Vector4(0,0,24.5,1)}};
+    const rows=[0,L1*.5,L1]; for(let i=1;i<=28;i++) rows.push(L1+(L2-L1)*i/28); rows.push(L2+900); const pos=[],cs=[],ix=[]; const at=s=>s<=L1?[0,Z0-s]:s<=L2?[RC*(1-Math.cos((s-L1)/RC)),ZW+RC-RC*Math.sin((s-L1)/RC)]:[RC+s-L2,ZW]; rows.forEach((s,i)=>{ const[y,z]=at(s); for(const x of[-900,900]){ pos.push(x,y,z); cs.push(x,s); } if(i<rows.length-1){ const a=i*2; ix.push(a,a+1,a+2,a+1,a+3,a+2); } });
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('cs',new THREE.Float32BufferAttribute(cs,2)); g.setIndex(ix);
+    const m=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,vertexShader:'attribute vec2 cs; varying vec2 c; varying vec3 W; void main(){ c=cs; vec4 w=modelMatrix*vec4(position,1.); W=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader:`uniform sampler2D tS; uniform vec4 box,base; uniform float amt; varying vec2 c; varying vec3 W; const vec3 SH=vec3(.030,.021,.014); void main(){ vec2 q=(c-box.xy)/(box.zw-box.xy); vec2 e=smoothstep(vec2(0.),vec2(.08,.01),q)*smoothstep(vec2(0.),vec2(.10,.12),1.-q); float s=(1.-texture2D(tS,clamp(q,0.,1.)).r)*e.x*e.y; float d=length(W.xz-base.xy)-base.z; float k=.82*exp(-max(d,0.)/3.0)+.30*exp(-max(d,0.)/20.)+.09*exp(-max(d,0.)/64.); k*=base.w*smoothstep(60.,0.,W.y); float a=(1.-(1.-s*.38)*(1.-k*.72))*amt; gl_FragColor=vec4(SH*a,a); }`});
+    this.mesh=new THREE.Mesh(g,m); this.mesh.renderOrder=-20; this.mesh.frustumCulled=false; this.group=new THREE.Group(); this.group.add(this.mesh); }
+  /* moved: throw the old one away; otherwise keep averaging with a turned tap pattern */
+  bake(moved){ if(moved) this.n=0; if(this.n>=16) return; const u=this.p.u; u.k.value=1/(this.n+1); u.sSeed.value=(this.n*.6180339)%1; u.prev.value=this.a[0].texture; this.p.run(this.a[1]); this.a.reverse(); this.u.tS.value=this.a[0].texture; this.n++; }
+}

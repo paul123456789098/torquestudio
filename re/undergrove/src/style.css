@@ -28,7 +28,7 @@ main{position:relative}
 
 .hero{position:relative;height:100vh;height:100svh;min-height:600px;z-index:0}
 .hero-in{position:fixed;inset:0;transform-origin:50% 46%;will-change:transform}
-h1{font-size:min(6.15vw,12.4vh);line-height:.94;letter-spacing:-.06em}
+h1{font-size:min(5.75vw,11.6vh);line-height:.94;letter-spacing:-.06em}
 .h1a{position:absolute;left:var(--m);top:calc(var(--bar) + 17.2vh)}
 .h1b{position:absolute;right:var(--m);top:calc(var(--bar) + 42.5vh)}
 .hero-c{position:absolute;left:var(--m);bottom:6.2vh;width:min(27vw,410px)}
