@@ -14,7 +14,7 @@ export class Section{
   /** position of the picture in the window */
   get box(){const h=this.host.getBoundingClientRect();return h}
   /** how the light is renewed in this frame: 0 nothing has changed, 1 whole, n a share of it */
-  fresh(still,parts,vals){if(still)return still<2?1:0;const g=vals.map(x=>x.toFixed(4)).join()+this.S.vis;if(g!==this.sg){this.sg=g;this.sn=0}else this.sn++;return this.sn>parts?0:parts}
+  fresh(still,parts,vals){if(still)return still<2?1:0;if(env.scale<.72)parts*=2;const g=vals.map(x=>x.toFixed(4)).join()+this.S.vis;if(g!==this.sg){this.sg=g;this.sn=0}else this.sn++;return this.sn>parts?0:parts}
   near(Y,m=.35){return Y+env.vh*(1+m)>this.top&&Y<this.top+this.H+env.vh*m}
   seen(Y){return Y+env.vh>this.top&&Y<this.top+this.H}
   /** first drawing while nobody looks: shaders, targets and light are ready before the section comes into view */

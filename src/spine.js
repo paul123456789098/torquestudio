@@ -15,7 +15,7 @@ export class SpineStage extends Section{
     const a=yc-hh-1.6,b=yc+hh+1.6;let lo=0,hi=PROF.length-1;while(lo<hi&&PROF[lo].y<a)lo++;while(hi>lo&&PROF[hi].y>b)hi--;B.clip(lo,hi);const off=yc>TOP+hh+1||yc<-hh-1;
     if(!still){const sl=GRP.map((g,k)=>{const d=((g.y0+g.y1)/2-yc-ro)/1.9;return(env.small?0:(k%2?1:-1)*Math.min(.8,Math.exp(-d*d)*.6+this.hv[k].x*.75))});const c=Math.cos(yaw),s=Math.sin(yaw);B.T.fill((i,o)=>{const p=PROF[i],w=p.disc?0:sl[p.v];o[0]=p.y;o[1]=w*c;o[2]=1.7+w*s;o[5]=p.disc?1:0;o[6]=0});
       this.docs.forEach((d,k)=>{const y=((GRP[k].y0+GRP[k].y1)/2-yq-ro)*cp/env.vh,o=lerp(.42,1,ss(.34,.10,Math.abs(y))).toFixed(2);if(o!==this.op[k]){this.op[k]=o;d.style.opacity=o}})}
-    B.T.vis=[lo,hi];if(still<2&&!off)B.light(L,X,still?1:2);
+    B.T.vis=[lo,hi];if(still<2&&!off)B.light(L,X,still?1:env.scale<.72?4:2);
     if(!still||still===1)S.bg({uGround:hex('#0f1a33'),uRingP:[0,ry,0],uRingU:[1,0,0],uRingV:[0,0,1],uRingR:4.78,uGlow:on,uPool:[.5,.5,3,0]},still?.4:.17,'flat');
     const w=6.2;S.obj(S.rect([[-w,yc-hh*1.2,0],[w,yc-hh*1.2,0],[-w,yc+hh*1.2,0],[w,yc+hh*1.2,0]]),PV=>{if(on>.02)S.ring(4.78,.125,m4.trs([0,ry,0]),PV,on);if(!off)B.draw(L,{...X,PV},paperU(C,this.pr,{ink:0,open:0}))},still,scale);
     S.comp({uRaw:1,uRingOn:0,uRingC:[0,0,0],uRingP:[0,0,0],uRingR:1,uExp:1})}
