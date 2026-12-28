@@ -161,9 +161,9 @@ void main(){
     #endif
   }
   #if FINISH==9
-  { float g=0.; for(int i=0;i<8;i++){ vec2 q=vO.xy-uGem[i].xy; g=max(g,uGem[i].z*smoothstep(.045,.0,length(q)-.012)); } float rr=pow(nv,1.5); col+=vec3(1.,.035,.10)*g*(1.2+2.6*rr); }
+  { float g=0.; for(int i=0;i<8;i++){ vec2 q=vO.xy-uGem[i].xy; g=max(g,uGem[i].z*smoothstep(.045,.0,length(q)-.012)); } float rr=pow(nv,1.5); if(uSpot.w>0.) col*=.40; /* by night a stone is dark until its turn comes */ col+=vec3(1.,.016,.045)*g*(.45+1.05*rr); }
   #else
-  { float g=0.; for(int i=0;i<8;i++){ float q=length(vO.xy-uGem[i].xy); g+=uGem[i].z*exp(-q*q*260.)*.30; } col+=vec3(1.,.05,.12)*g*F0*GEMK; }
+  { float g=0.; for(int i=0;i<8;i++){ float q=length(vO.xy-uGem[i].xy); g+=uGem[i].z*exp(-q*q*210.)*.42; } col=mix(col,col*vec3(1.,.42,.46),min(g*1.6,1.)*GEMK)+vec3(1.,.03,.07)*g*F0*GEMK; }
   #endif
   outColor=vec4(srgb(agx(col*uExpo)),1.);
 }`;
