@@ -53,7 +53,7 @@ struct Slat{ float face,x,shade,gap; vec3 n; };
 Slat slat(vec2 p,float t){ float w=uTurn.z*uS, i=floor(p.x/w), c=(i+.5)*w, xi=p.x-c, R=w/1.7320508; float ph=smoothstep(0.,1.,t)*2.0943951; vec3 th=vec3(-1.0471976,1.0471976,3.1415927)-ph; vec3 X=R*sin(th), Z=R*cos(th); Slat s; s.gap=0.; float b;
   if(xi>=X.x&&xi<X.y&&cos(-ph)>0.){ float u=(xi-X.x)/max(X.y-X.x,1e-3); s.face=0.; s.x=i*w+u*w; b=-ph; s.shade=mix(Z.x,Z.y,u); } else if(xi>=X.y&&xi<=X.z){ float u=(xi-X.y)/max(X.z-X.y,1e-3); s.face=1.; s.x=i*w+u*w; b=2.0943951-ph; s.shade=mix(Z.y,Z.z,u); } else { s.face=ph>1.05?1.:0.; s.x=p.x; s.gap=1.; s.shade=-R; b=0.; }
   s.n=vec3(sin(b),0.,cos(b)); s.shade=smoothstep(-.95*R,.5*R,s.shade); return s; }
-vec3 slatLit(Slat s,vec3 alb,vec2 L){ float nl=max(dot(s.n,uSun),0.)/uSun.z; float a=(.60+.40*s.n.z)*(.42+.58*s.shade)*(1.-.10*s.n.x); return s.gap>.5?alb*.10:alb*(uSunC*L.r*1.6*min(nl,2.2)*mix(.35,1.,s.shade)+uAmb*L.g*a); }
+vec3 slatLit(Slat s,vec3 alb,vec2 L){ float nl=max(dot(s.n,uSun),0.)/uSun.z; float a=(.60+.40*s.n.z)*(.42+.58*s.shade)*(1.-.10*s.n.x); return s.gap>.5?vec3(.010,.017,.021)*(.4+L.g):alb*(uSunC*L.r*1.6*min(nl,1.45)*mix(.35,1.,s.shade)+uAmb*L.g*a); }
 `;
 const POUR = /* glsl */`
 uniform sampler2D uEnvT; uniform vec3 uEnvG;
@@ -63,7 +63,7 @@ float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,
 float pour(vec2 q){ float d=q.y-(uPour.y+uPour.z*(.30*sin(q.x*.0052+1.3)+.16*sin(q.x*.0141+.4))); const float W=47.; float c=floor(q.x/W);
   for(int i=-1;i<=1;i++){ float id=c+float(i),h=hs(id),h2=hs(id+57.),h3=hs(id+113.); if(h<.20) continue; float cx=(id+.5+(h2-.5)*.55)*W, r=5.4+h3*8.6; float b=uPour.y+uPour.z*(.30*sin(cx*.0052+1.3)+.16*sin(cx*.0141+.4)), e=b+uPour.z*(.10+1.35*h*h); float y=clamp(q.y,b-12.,e); float u=clamp((q.y-b)/max(e-b,1.),0.,1.); float w=r*(1.-.42*smoothstep(0.,.6,u)+.44*smoothstep(.62,1.,u)); d=smin(d,length(vec2(q.x-cx,q.y-y))-w,20.); }
   return d; }
-float bead(float d,vec2 q){ if(d>0.) return 0.; float f=textureLod(uPl,vec2(q.x/1100.,q.y/5200.),4.4).z-.5+.4*(textureLod(uPl,vec2(q.x/520.+.3,q.y/3600.),4.).z-.5); return 6.2*(1.-exp(d/6.5))+f*11.*smoothstep(0.,-80.,d)*exp(min(d+120.,0.)/150.); }
+float bead(float d,vec2 q){ if(d>0.) return 0.; float f=.13*sin(q.x*.013+1.4*sin(q.y*.0032+.7))+.08*sin(q.x*.031+2.+1.1*sin(q.y*.0045+q.x*.002))+.05*sin(q.x*.067+.8*sin(q.y*.0071)); return 6.2*(1.-exp(d/6.5))+f*11.*smoothstep(0.,-80.,d)*exp(min(d+120.,0.)/150.); }
 vec3 roomAt(vec3 r,float l){ return textureLod(uEnvT,vec2(atan(r.z,r.x)/6.2831853+.5,asin(clamp(r.y,-1.,1.))/3.1415927+.5),l).rgb*uEnvG; }
 vec3 wetWall(vec2 p,vec3 old,vec3 alb,vec2 L){ vec2 q=vec2(p.x-uRes.x/uDpr*.5,p.y-uPc[int(uPour.x)].w)/uS; float d=pour(q); float cov=clamp(.5-d*uS*uDpr*.8,0.,1.);
   vec2 so=vec2(uSun.x,-uSun.y)/uSun.z*5.; float sh=d>0.?smoothstep(2.2,-2.2,pour(q+so)):0.; vec3 c0=old*(uSunC*L.r*1.6*(1.-sh)+uAmb*L.g*(1.-.35*exp(-max(d,0.)/7.))); if(cov<=0.) return c0;
@@ -124,7 +124,7 @@ export class Stage {
     const N = this.SN = 3072; this.tSun = deep(N); U.uSMap.value = this.tSun.depthTexture; U.uSTx.value = 1 / N; this.tSky = deep(2 * TL); this.tSky.scissorTest = true; U.uSky.value = this.tSky.depthTexture; this.skM = 0; this.skV = 0;
     U.uSh.value = U.uShA.value = this.tSh.texture; U.uAo.value = this.tA.texture; U.uAmT.value = this.tQ.texture;
     this.sunLight = new T.DirectionalLight(0xffffff, 1); this.scene.add(this.sunLight); this.scene.add(this.sunLight.target); this.sun(SUN.x, SUN.y, SUN.z);
-    this.texts = []; this.textS = new T.Scene(); this.lv = 0; this.kx = this.ky = 1;
+    this.texts = []; this.textS = new T.Scene(); this.lv = 0;
   }
   sun(x, y, z) { SUN.set(x, y, z).normalize(); sunAxes(); this.sunLight.position.copy(SUN).multiplyScalar(1000); }
   // the real room behind the viewer, photographed once in Blender: a sharp copy for wet paint, a filtered one for everything else
@@ -135,8 +135,10 @@ export class Stage {
   }
   resize(w, h, dpr) {
     this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); U.uRes.value.set(W, H); U.uDpr.value = dpr; this.D = h * 2.3; U.uD.value = this.D;
-    const sd = this.sd = Math.min(1, dpr), S = [Math.round(w * sd), Math.round(h * sd)], F = this.shF = [Math.round(w * Math.min(1.25, dpr)), Math.round(h * Math.min(1.25, dpr))], E = [Math.ceil(w / 8), Math.ceil(h / 8)], Q = [Math.ceil(w / 4), Math.ceil(h / 4)]; this.tMask.setSize(...S); this.tSh.setSize(...S); this.tA.setSize(...E); this.tB.setSize(...E); this.tQ.setSize(...Q); this.tP.setSize(...Q); this.tObj.setSize(W, H); if (this.tAcc) { this.tAcc.setSize(W, H); this.tHold.setSize(W, H); this.tShA.setSize(...F); } this.nAcc = 0; this.skM = 0; this.dirty = true;
+    const sd = this.sd = Math.min(1, dpr), S = [Math.round(w * sd), Math.round(h * sd)], F = this.shF = [Math.round(w * Math.min(1.25, dpr)), Math.round(h * Math.min(1.25, dpr))], E = [Math.ceil(w / 8), Math.ceil(h / 8)], Q = [Math.ceil(w / 4), Math.ceil(h / 4)]; this.tMask.setSize(...S); this.tSh.setSize(...S); this.tA.setSize(...E); this.tB.setSize(...E); this.tQ.setSize(...Q); this.tP.setSize(...Q); this.cw = W; this.ch = H; this.fit(); if (this.tAcc) { this.tFull.setSize(W, H); this.tAcc.setSize(W, H); this.tHold.setSize(W, H); this.tShA.setSize(...F); } this.nAcc = 0; this.skM = 0; this.dirty = true;
   }
+  // the moving picture is drawn a touch smaller than the screen, and smaller still while the graphics card is shared with something else
+  fit() { const k = [.92, .78, .66][this.lv || 0]; this.tObj.setSize(Math.round(this.cw * k), Math.round(this.ch * k)); }
   cast(o) { o.traverse(m => { if (m.isMesh) this.casters.add(m); }); }
   uncast(o) { o.traverse(m => this.casters.delete(m)); }
   pass(mat, target) { this.fs.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsS, this.fsC); }
@@ -162,20 +164,21 @@ export class Stage {
     const P = this.pc = this.pc || { b: 1e9, e: 0, n: 0, q: [], wait: 0 }; if (ms > 60 || ms < 3) { P.n = 0; return; }
     if (!moving) { P.n = 0; P.q.push(ms); if (P.q.length > 21) { P.q.sort((a, b) => a - b); P.b = Math.min(P.b * 1.02, Math.max(4, P.q[8])); P.q = []; } return; }
     P.e = P.n++ ? P.e + (ms - P.e) * .07 : ms; P.wait--; if (P.n < 24 || P.wait > 0) return; const b = P.b < 1e8 ? P.b : 16.7;
-    if (P.e > Math.max(b * 1.32, 10) && this.lv < 2) { this.lv++; P.wait = 30; } else if (P.e < b * 1.07 && this.lv > 0) { this.lv--; P.wait = P.drop && performance.now() - P.drop < 9000 ? 1800 : 420; P.drop = performance.now(); }
+    if (P.e > Math.max(b * 1.32, 10) && this.lv < 2) { this.lv++; this.fit(); P.wait = 30; } else if (P.e < b * 1.07 && this.lv > 0) { this.lv--; this.fit(); P.wait = P.drop && performance.now() - P.drop < 9000 ? 1800 : 420; P.drop = performance.now(); }
   }
   // the page is a window onto the wall: the wall and its lettering stay put for every eye, what hangs in front shifts with the viewer
-  eye(v, jx = 0, jy = 0) { const c = this.cam, n = 60, k = n / this.D, w = this.w / 2, h = this.h / 2, px = jx * this.w / this.tObj.width, py = jy * this.h / this.tObj.height, l = (-w - this.ex + px) * k, t = (h - this.ey + py) * k; c.position.set(this.ex, -(v + h) + this.ey, this.D); c.projectionMatrix.makePerspective(l, l + this.w * k, t, t - this.h * k, n, this.D + 60); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(); U.uEye.value.set(this.ex, this.ey); }
+  eye(v, jx = 0, jy = 0) { const c = this.cam, n = 60, k = n / this.D, w = this.w / 2, h = this.h / 2, px = jx * this.w / this.cw, py = jy * this.h / this.ch, l = (-w - this.ex + px) * k, t = (h - this.ey + py) * k; c.position.set(this.ex, -(v + h) + this.ey, this.D); c.projectionMatrix.makePerspective(l, l + this.w * k, t, t - this.h * k, n, this.D + 60); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(); U.uEye.value.set(this.ex, this.ey); }
   // when nothing moves, the picture is developed: forty-eight frames, each with its own shift, its own point of the sun and four other directions of the room's light
   still(v) {
-    const r = this.r, n = this.nAcc; if (n >= NS) return false; const W = this.tObj.width, H = this.tObj.height;
-    if (!this.tAcc) { this.tAcc = this.rt(this.hf); this.tAcc.setSize(W, H); this.tHold = this.rt({}); this.tHold.setSize(W, H); this.tShA = this.rt(this.hf); this.tShA.setSize(...this.shF); }
-    if (!n) { const u = this.mCopy.uniforms; u.tM.value = this.tObj.texture; u.uT.value.set(this.kx / W / W, this.ky / H / H); this.pass(this.mCopy, this.tHold); U.uShA.value = this.tShA.texture; }
+    const r = this.r, n = this.nAcc; if (n >= NS) return false; const W = this.cw, H = this.ch;
+    if (!this.tAcc) { this.tAcc = this.rt(this.hf); this.tAcc.setSize(W, H); this.tHold = this.rt({}); this.tHold.setSize(W, H); this.tFull = this.rt({ depthBuffer: true }); this.tFull.setSize(W, H); this.tShA = this.rt(this.hf); this.tShA.setSize(...this.shF); }
+    if (!n) { const u = this.mCopy.uniforms; u.tM.value = this.tObj.texture; u.uT.value.set(1 / W, 1 / H); this.pass(this.mCopy, this.tHold); U.uShA.value = this.tShA.texture; }
     const hal = (i, b) => { let f = 1, o = 0; while (i > 0) { f /= b; o += f * (i % b); i = Math.floor(i / b); } return o; }, a = n * 2.39996, q = Math.sqrt((n * 19 % NS + .5) / NS) * .021; this.sunJ = [Math.cos(a) * q, Math.sin(a) * q]; this.things(v, false, hal(n + 1, 2) - .5, hal(n + 1, 3) - .5); this.sunJ = null;
-    const avg = (m, tex, w, h, t) => { const p = m.uniforms; if (tex) p.tM.value = tex; p.uT.value.set(1 / w, 1 / h); m.blendAlpha = 1 / (n + 1); m.blending = n ? T.CustomBlending : T.NoBlending; this.pass(m, t); }; avg(this.mAccW, null, this.tShA.width, this.tShA.height, this.tShA); avg(this.mAcc, this.tObj.texture, W, H, this.tAcc); this.nAcc++;
+    const avg = (m, tex, w, h, t) => { const p = m.uniforms; if (tex) p.tM.value = tex; p.uT.value.set(1 / w, 1 / h); m.blendAlpha = 1 / (n + 1); m.blending = n ? T.CustomBlending : T.NoBlending; this.pass(m, t); }; avg(this.mAccW, null, this.tShA.width, this.tShA.height, this.tShA); avg(this.mAcc, this.tFull.texture, W, H, this.tAcc); this.nAcc++;
     if (this.nAcc > 5) { const k = ss(5, 22, this.nAcc); U.uShW.value = k; this.paint(k); } return this.nAcc < NS;
   }
-  render(v) { this.nAcc = 0; U.uShW.value = 0; this.things(v, true); this.paint(-1); }
+  // when a hand or a glance sets things moving again, the developed picture gives way over a few frames instead of snapping
+  render(v) { const same = v === this.v0 && this.tAcc; this.fd = same ? this.nAcc > 20 ? 8 : Math.max(0, (this.fd || 0) - 1) : 0; this.v0 = v; this.nAcc = 0; U.uShW.value = this.fd / 9; this.things(v, true); this.paint(-1, this.fd / 9); }
   tile(j, d, v) { // one direction of the room's light, seen as its own small shadow map
     const c = this.sunCam, t = this.tSky, x = (j & 1) * TL, y = (j >> 1) * TL, cy = -(v + this.h / 2); c.position.set(d[0] * 1800, cy + d[1] * 1800, 120 + d[2] * 1800); c.lookAt(0, cy, 120); c.updateMatrixWorld(); t.viewport.set(x, y, TL, TL); t.scissor.set(x, y, TL, TL); this.r.setRenderTarget(t); this.r.clear(); this.r.render(this.scene, c);
     U.uSkM.value[j].set(.25, 0, 0, .25 + (j & 1) * .5, 0, .25, 0, .25 + (j >> 1) * .5, 0, 0, .5, .5 - .0004, 0, 0, 0, 1).multiply(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); U.uSkD.value[j].set(...d);
@@ -188,7 +191,7 @@ export class Stage {
     const swap = key => { for (const m of list) { const u = m.userData; u._m = m.material; u._g = m.geometry; if (u.lod) m.geometry = u.lod; m.material = u[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) { m.material = m.userData._m; m.geometry = m.userData._g; } };
     const hidden = [], gh = list.filter(m => m.userData.ghost), veil = v => { for (const m of gh) m.visible = v; }; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } });
     this.prof('sky'); r.setClearColor(0xffffff, 1); swap('depthMat'); veil(false);
-    if (full) { const all = this.skM !== 1 || Math.abs(v - this.skV) > 140, t = this.odd = ((this.odd || 0) + 1) % 4; for (const j of all ? [0, 1, 2, 3] : this.lv ? [t] : t & 1 ? [0, 2] : [1, 3]) this.tile(j, SKY.k[j], v); this.skM = 1; this.skV = v; U.uSkP.value.set(.0052, 7, 2.6, 0); }
+    if (full) { const all = this.skM !== 1 || Math.abs(v - this.skV) > 140, t = this.odd = ((this.odd || 0) + 1) % 4; for (const j of all ? [0, 1, 2, 3] : this.lv ? [t] : t & 1 ? [0, 2] : [1, 3]) this.tile(j, SKY.k[j], v); this.skM = 1; this.skV = v; U.uSkP.value.set(.0052, 4, 2.6, 0); }
     else { for (let j = 0; j < 4; j++) this.tile(j, SKY.d[(this.nAcc * 4 + j) % 256], v); this.skM = 2; U.uSkP.value.set(0, 1, 2.2, 0); }
     veil(true); this.prof('sun'); sc.position.set(S.x * 1800, cy + S.y * 1800, 90 + S.z * 1800); sc.lookAt(0, cy, 90); sc.updateMatrixWorld(); U.uSM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
     if (full) {
@@ -198,11 +201,11 @@ export class Stage {
       this.mAmb.uniforms.uT.value.set(1 / this.tQ.width, 1 / this.tQ.height); this.pass(this.mAmb, this.tQ); g.uT.value.set(1 / this.tQ.width, 1 / this.tQ.height); gs(1, 0, this.tQ, this.tP); gs(0, 1, this.tP, this.tQ);
       this.prof('blur'); const b = this.mBlur.uniforms; b.tM.value = this.tMask.texture; b.uT.value.set(1 / this.tMask.width, 1 / this.tMask.height); this.pass(this.mBlur, this.tSh);
     }
-    veil(false); for (const o of hidden) o.visible = true; this.prof('obj'); const k = full ? [1, .85, .72][this.lv] : 1, t = this.tObj; this.kx = Math.round(t.width * k); this.ky = Math.round(t.height * k); t.viewport.set(0, 0, this.kx, this.ky); r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); veil(true); this.tri = r.info.render.triangles;
+    veil(false); for (const o of hidden) o.visible = true; this.prof('obj'); const t = full ? this.tObj : this.tFull; r.setClearColor(0x000000, 0); r.setRenderTarget(t); r.clear(); r.render(this.scene, c); veil(true); this.tri = r.info.render.triangles;
   }
-  paint(k) { // wall, painted letters, then the things: as they were just drawn, or the developed picture melting in
+  paint(k, old = 0) { // wall, painted letters, then the things: as they were just drawn, or the developed picture melting in
     const r = this.r; this.prof('wall'); this.pass(this.mWall, null); this.prof('text'); r.setRenderTarget(null); if (this.textS.children.length) r.render(this.textS, this.fsC);
-    this.prof('comp'); const t = k < 0 ? this.tObj : this.tHold, W = t.width, H = t.height, p = this.mComp.uniforms; p.tM.value = t.texture; p.uW.value = Math.max(0, k); p.uT2.value.set(1 / W, 1 / H); if (k >= 0) { p.tN.value = this.tAcc.texture; p.uT.value.set(1 / W, 1 / H); } else p.uT.value.set(this.kx / W / W, this.ky / H / H); this.pass(this.mComp, null); this.prof(null);
+    this.prof('comp'); const t = k < 0 ? this.tObj : this.tHold, W = this.cw, H = this.ch, p = this.mComp.uniforms; p.tM.value = t.texture; p.uW.value = k < 0 ? old : k; p.uT2.value.set(1 / W, 1 / H); p.uT.value.set(1 / W, 1 / H); if (this.tAcc) p.tN.value = this.tAcc.texture; this.pass(this.mComp, null); this.prof(null);
   }
   textMat(tex, ink, ink2, box, lit) { return new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: TEXT_V, fragmentShader: TEXT_F, uniforms: { ...U, uMask: { value: tex }, uInk: { value: lin(ink) }, uInk2: { value: lin(ink2 || ink) }, uAl: { value: 1 }, uLit: { value: lit || 0 }, uBox: { value: box } }, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false }); }
 }
@@ -210,7 +213,7 @@ export class Stage {
 // ---- materials of things ----
 const VH = `out vec3 vWP; flat out int vK; flat out vec3 vPc;\nuniform vec4 uPc[${MAXP}]; uniform vec2 uRes; uniform float uDpr;\n`, VB = `{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vWP=(modelMatrix*wp4).xyz; vK=0; for(int i=1;i<${MAXP};i++) if(-vWP.y>=uPc[i].w) vK=i; vPc=uPc[vK].rgb; }`;
 const FH = COMMON + /* glsl */`in vec3 vWP; flat in int vK; flat in vec3 vPc; uniform mat4 uSM; uniform highp sampler2DShadow uSMap; uniform float uSTx; uniform float uEnvK; uniform float uFlr; uniform vec3 uEnvG; uniform highp sampler2DShadow uSky; uniform mat4 uSkM[4]; uniform vec4 uSkD[4]; uniform vec4 uSkP;
-const vec2 PK[7]=vec2[7](vec2(0.),vec2(.95,.1),vec2(.38,.88),vec2(-.56,.77),vec2(-.94,-.12),vec2(-.36,-.90),vec2(.60,-.75));
+const vec2 PK[4]=vec2[4](vec2(0.),vec2(.86,.30),vec2(-.69,.60),vec2(-.17,-.90));
 const vec2 PT[6]=vec2[6](vec2(.0,.42),vec2(-.72,-.18),vec2(.70,-.30),vec2(-.42,.80),vec2(.62,.66),vec2(-.10,-.92));
 float sunSee(vec3 w,vec3 n){ vec3 q=w+n*1.6; vec3 c=(uSM*vec4(q,1.)).xyz*.5+.5; float v=0.; for(int i=0;i<STAP;i++) v+=texture(uSMap,vec3(c.xy+PT[i]*2.2*uSTx,c.z-.00045)); v/=float(STAP); if(v<.004) return 0.; vec2 h=w.xy-uSun.xy/uSun.z*w.z; return v*min(gob(vec2(h.x+uRes.x/uDpr*.5,-h.y),1.,vK),1.3); }
 // what part of the window and room light reaches this point past everything else that hangs here
@@ -234,7 +237,7 @@ export function dress(m, o = {}) { // hook a standard material into the wall's l
   m.onBeforeCompile = s => {
     for (const k of ['uV', 'uRes', 'uDpr', 'uD', 'uSun', 'uSunC', 'uAmb', 'uPc', 'uPg', 'uPl', 'uSM', 'uSMap', 'uSTx', 'uOpen', 'uS', 'uFlr', 'uSlope', 'uEye', 'uPour', 'uRoll', 'uTurn', 'uEnvG', 'uSky', 'uSkM', 'uSkD', 'uSkP']) s.uniforms[k] = U[k]; s.uniforms.uEnvK = m.userData.envK; if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
     s.vertexShader = VH + (o.vh || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VB);
-    s.fragmentShader = (o.lite ? '#define STAP 2\n#define KTAP 2\n' : '#define STAP 6\n#define KTAP 7\n') + FH + (o.fh || '') + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', LB).replace('#include <lights_fragment_maps>', LM).replace('#include <opaque_fragment>', (o.fo || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb=toOut(gl_FragColor.rgb);').replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.fc || '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fn || ''));
+    s.fragmentShader = (o.lite ? '#define STAP 2\n#define KTAP 2\n' : '#define STAP 6\n#define KTAP 4\n') + FH + (o.fh || '') + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', LB).replace('#include <lights_fragment_maps>', LM).replace('#include <opaque_fragment>', (o.fo || '') + '\n#include <opaque_fragment>\n gl_FragColor.rgb=toOut(gl_FragColor.rgb);').replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.fc || '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fn || ''));
     s.fragmentShader = s.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
   };
   m.customProgramCacheKey = () => (o.key || 'dm') + (o.vb ? 1 : 0) + (o.fc ? 1 : 0) + (o.fr ? 1 : 0) + (o.fo ? 1 : 0) + (o.fn ? 1 : 0) + (o.lite ? 'l' : ''); return m;
