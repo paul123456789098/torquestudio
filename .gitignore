@@ -12,4 +12,10 @@ bl/tex
 site/dist/
 site/dev/app.js
 site/dev/index.html
-site/dev/assets.bin
+site/dev/dev.*
+site/dev/hero.*
+site/src/dev*.js
+site/tools/pack_dev.py
+bl/hero_poc.py
+bl/job_a1.py
+bl/z_a1.py

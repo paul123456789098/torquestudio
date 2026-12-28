@@ -4,7 +4,7 @@ export function initGL(cv){
   gl=cv.getContext('webgl2',{antialias:false,depth:false,stencil:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.__keep});
   if(!gl) return null;
   caps.cbf=!!gl.getExtension('EXT_color_buffer_float'); caps.hf=!!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
-  const a=gl.getExtension('EXT_texture_filter_anisotropic'); caps.aniso=a?Math.min(8,gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):0; caps.anisoE=a&&a.TEXTURE_MAX_ANISOTROPY_EXT; caps.par=gl.getExtension('KHR_parallel_shader_compile');
+  const a=gl.getExtension('EXT_texture_filter_anisotropic'); caps.aniso=a?Math.min(16,gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):0; caps.anisoE=a&&a.TEXTURE_MAX_ANISOTROPY_EXT; caps.par=gl.getExtension('KHR_parallel_shader_compile'); caps.poc=gl.getExtension('EXT_polygon_offset_clamp');
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); return gl; }
 const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;precision highp sampler2D;precision highp samplerCube;precision highp sampler3D;\n';
 export class Prog{

@@ -1,12 +1,14 @@
 # one html file: page, fonts, code and every asset in parts that arrive in the order they are needed
 import json,base64,subprocess,io,os,sys,re
 from PIL import Image
-R='/home/claude/og/site/'; S=R+'src/'; ST='/home/claude/og/out/stills/'; OUT=sys.argv[1] if len(sys.argv)>1 else R+'dist/obra-gris.html'; os.makedirs(os.path.dirname(OUT),exist_ok=True)
+R='/home/claude/og/site/'; S=R+'src/'; ST='/home/claude/og/out/stills/'; EX='.png'
+if not os.path.isdir(ST): ST=R+'stills/'; EX='.webp'        # a fresh clone has the compact copies
+OUT=sys.argv[1] if len(sys.argv)>1 else R+'dist/obra-gris.html'; os.makedirs(os.path.dirname(OUT),exist_ok=True)
 b=open(R+'dev/assets.bin','rb').read(); n=int.from_bytes(b[:4],'little'); ix=json.loads(b[4:4+n]); D=b[4+n:]
-TX={3:('earth','gravel','lime','rust','pine'),4:('ply','oak','plaster')}; Z={'a1':1,'a2':2,'z1':3,'z2':4,'z3':5,'z4':6,'z5':7,'z6':8,'b1':9,'m1':9,'m2':9,'m3':9,'b2':10,'b3':11,'m4':12,'m5':12,'m6':12}
+TX={3:('earth','lime','rust','pine'),4:('ply','plaster')}; Z={'a1':1,'a2':2,'z1':3,'z2':4,'z3':5,'z4':6,'z5':7,'z6':8,'b1':9,'m1':9,'m2':9,'m3':9,'b2':10,'b3':11,'m4':12,'m5':12,'m6':12}
 def part(k):
     p=k.split(':')
-    if k in('atlas','sky','trunk','leaves'): return 1
+    if k in('atlas','sky','trunk','leaves','det'): return 1
     if p[0]=='t': return next((i for i,t in TX.items() if p[1] in t),1)
     if p[0]=='still': return 0
     return Z[p[1]]
@@ -16,7 +18,7 @@ parts=[bytearray() for _ in range(13)]; idx={}
 def put(k,data,meta):
     c=part(k); p=parts[c]; p+=b'\0'*((-len(p))%4); idx[k]={**meta,'o':len(p),'n':len(data),'c':c}; p+=data
 for f in sorted(os.listdir(ST)):
-    if f.endswith('.png') and f not in('poster.png',): put('still:'+f[:-4],webp(ST+f,64,(1000,750)),{})
+    if f.endswith(EX) and f!='poster'+EX: put('still:'+f[:-len(EX)],webp(ST+f,64,(1000,750)),{})
 for k,e in ix.items():
     if isinstance(e,dict) and 'o' in e and 'n' in e: put(k,D[e['o']:e['o']+e['n']],{a:v for a,v in e.items() if a not in('o','n')})
     else: idx[k]=e
@@ -27,7 +29,7 @@ js=open('/tmp/og_app.js',encoding='utf8').read().replace('</script','<\\/script'
 # shader sources: spaces only, line breaks stay
 b64=lambda x:base64.b64encode(bytes(x)).decode()
 fonts=''.join('@font-face{font-family:"%s";font-weight:%s;font-display:block;src:url(data:font/woff2;base64,%s) format("woff2")}'%(n_,w,b64(open(R+'dev/'+f,'rb').read())) for n_,w,f in (('Special Gothic','400 700','sg.woff2'),('Special Gothic Expanded One','400','sge.woff2')))
-poster=webp(ST+'poster.png',74); print('poster KB',len(poster)//1024,'fonts KB',len(fonts)//1024,'js KB',len(js)//1024,'css KB',len(css)//1024)
+poster=webp(ST+'poster'+EX,84); print('poster KB',len(poster)//1024,'fonts KB',len(fonts)//1024,'js KB',len(js)//1024,'css KB',len(css)//1024)
 page=open(S+'page.html',encoding='utf8').read().replace('<!--STILL-->','<img alt="" src="data:image/webp;base64,'+b64(poster)+'">')
 desc='Obra Gris: an architecture firm brand concept by Torque Studio, a design subscription studio in Barcelona. A building made of sunlight and openings: every headline is a hole in the concrete, and the sun writes it. Fictional brand, real design work.'
 title='Obra Gris · Architecture Firm brand concept by Torque Studio'

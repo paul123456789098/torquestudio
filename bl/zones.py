@@ -42,6 +42,9 @@ def flip_to(o,n):
     if np.dot(unP(p.normal),n)<0: o.data.flip_normals()
     return o
 def face(name,a,b,c,d,n,m): return flip_to(quadf(name,a,b,c,d,m),n)
+def sill(S,x0,x1,z0,z1,L,m='floor'):
+    """a slab 4 mm under a doorstep: nothing dark or bright shows through the joints there"""
+    S.box(((x0+x1)/2,L-.014,(z0+z1)/2),(abs(x1-x0)/2,.010,abs(z1-z0)/2),m,ch=0)
 def profile(name,pts,x0,x1,m,ch=0):
     """closed (z,y) outline pushed along x"""
     o=slab_poly(name,Polygon(pts),0,1,lambda a,b,t:(x0+(x1-x0)*t,b,a),M(m)); return chamfer(o,ch) if ch else o
@@ -51,7 +54,9 @@ def a1():
     z=Zone('a1',2048,[(-14,38),(5,60),(14,72)]); m=T.mats(); objs,plate=T.build()
     for o in objs: z.add(o)
     b=box('a1_bench',T.W0,-9.15,0,.43,-5,-4.44,M('cast'),.012); kill(b,lambda c,n:c[1]<.001 or n[2]<-.9 or n[0]<-.9); z.add(b)
-    z.add(plate,False); z.s.box((-11.1,.45,-4.72),(1.93,.02,.25),'oakX',ch=.004)
+    z.add(plate,False); z.s.box((-11.1,.45,-4.72),(1.93,.02,.25),'oakX',ch=.004); z.s.box((10.2,-.125,-7.2),(1.186,.02,1.186),'gravel',ch=0)
+    # the joint round the plate with the letters: filled 3 mm deep, so it reads as a joint and not as a black hair
+    for (x0,x1,z0,z1) in ((-8.8145,-8.79,-4.3145,-1.4355),(6.59,6.6145,-4.3145,-1.4355),(-8.8145,6.6145,-1.46,-1.4355),(-8.8145,6.6145,-4.3145,-4.29)): z.s.box(((x0+x1)/2,6.3165,(z0+z1)/2),((x1-x0)/2,.0135,(z1-z0)/2),'panel',ch=0)
     z.x+= [mesh('sea',[(-6000,-42,-60),(6000,-42,-60),(6000,-42,-9000),(-6000,-42,-9000)],[(0,1,2,3)],M('sea')),mesh('hill',[(-60,-.46,-10.4),(60,-.46,-10.4),(60,-42,-60),(-60,-42,-60)],[(0,1,2,3)],M('hill')),mesh('soil',[(9,-.12,-8.4),(11.4,-.12,-8.4),(11.4,-.12,-6),(9,-.12,-6)],[(0,1,2,3)],M('soil'))]
     tree(z,(10.2,-.12,-7.2),1.18,4); tree(z,(-9.6,-.2,1.75),1.25,4,rot=2.1,only='sun')
     g,w=pickle.load(open(ROOT+'/letters.pkl','rb'))['hero']; z.plates.append(dict(name='hero',geom=tr_(sc_(g,T.TXW/w,T.CAPD,origin=(0,0)),T.X0,0),rect=(T.X0-.5,-.35,T.X0+T.TXW+.5,T.CAPD+.35),o=(0,T.H,T.ZW+T.D0+T.CAPD),u=(1,0,0),v=(0,0,-1),w=(0,1,0),th=.06,wpx=2048,rng=.10,soft=1))
@@ -63,10 +68,10 @@ def a2():
     z=Zone('a2',2048,[(14,58),(18,66),(22,70)]); F,L=-7.6,-4.3; lock=(18,66)
     st=[(-1.9-1.25*k,F+.66*(k+1)) for k in range(5)]; pts=[(-1.9,F-.02)]
     for k,(zz,y) in enumerate(st): pts+=[(zz,y),(st[k+1][0] if k<4 else -10.2,y)]
-    pts+=[(-10.2,F-.02)]; o=profile('a2_trib',pts,-9.5,5.4,'cast',.012); kill(o,lambda c,n:n[1]<-.5 or n[2]<-.5 or n[0]<-.5); paint(o,lambda c,n:n[1]>.7,'floor'); z.add(o)
+    pts+=[(-10.2,F-.02)]; Pt=Polygon(pts); o=profile('a2_trib',pts,-9.5,5.4,'cast',.012); kill(o,lambda c,n:n[1]<-.5 or n[2]<-.5 or n[0]<-.5); paint(o,lambda c,n:n[1]>.7,'floor'); z.add(o)
     pts=[(-1.9,F-.02)]; n=20
     for k in range(n): zz=-1.9-.25*k; pts+=[(zz,F+.165*(k+1)),(zz-.25,F+.165*(k+1))]
-    pts=pts[:-1]+[(-10.2,L),(-10.2,F-.02)]; o=profile('a2_stair',pts,5.4,9.5,'cast',.006); kill(o,lambda c,n:n[1]<-.5 or n[2]<-.5 or abs(n[0])>.5); paint(o,lambda c,n:n[1]>.7,'floor'); z.add(o)
+    pts=pts[:-1]+[(-10.2,L),(-10.2,F-.02)]; z.s.poly(Polygon(pts),lambda a,b,t:(5.393+.0134*t,b,a),'cast'); sill(z.s,6.1,8.9,-10.12,-10.40,L); o=profile('a2_stair',pts,5.4,9.5,'cast',.006); kill(o,lambda c,n:n[1]<-.5 or n[2]<-.5 or abs(n[0])>.5); paint(o,lambda c,n:n[1]>.7,'floor'); z.add(o)
     z.add(face('a2_floor',(-9.5,F,0),(9.5,F,0),(9.5,F,-1.9),(-9.5,F,-1.9),(0,1,0),'floor'))
     z.add(face('a2_cut',(-19,F-.45,0),(24,F-.45,0),(24,F,0),(-19,F,0),(0,0,1),'cut')); z.add(face('a2_earth',(-19,F-3.2,-.01),(24,F-3.2,-.01),(24,F-.45,-.01),(-19,F-.45,-.01),(0,0,1),'earth'))
     w=box('a2_back',-9.9,9.9,L-.3,-.2,-10.6,-10.2,M('board')); cut(w,box('c',6.2,8.8,L-.1,L+3.1,-11,-9.8)); chamfer(w,.012); kill(w,lambda c,n:n[2]<-.9 or abs(c[0])>9.8 or c[1]>-.3 or (n[1]>.9 and c[1]<L+.01) or n[1]<-.9 and c[1]<L); z.add(w)
@@ -114,6 +119,9 @@ def z1():
     S=z.s
     for i in range(int((B-A)/.3)): x=A+.15+.3*i; rebar(S,[(x,-4.52,-19.82),(x+r.uniform(-.02,.02),-3.95+r.uniform(-.05,.05),-19.82+r.uniform(-.02,.02))],.008)
     for i in range(int(7/.3)): zz=-19.8+.3*i; rebar(S,[(B+.2,-1.05,zz),(B+.2+r.uniform(-.02,.02),-.45+r.uniform(-.05,.05),zz)],.008)
+    # the bed of gravel runs on under the walls: nothing shines through the joint
+    S.box(((A+B)/2,F-.022,-19.67),((B-A)/2+.2,.021,.08),'gravel'); S.box((A-.07,F-.022,-16),(.08,.021,4),'gravel'); S.box((B+.07,F-.022,-16),(.08,.021,4),'gravel')
+    sill(S,6.1,8.9,-10.40,-10.68,L); sill(S,-2.92,-3.17,-12.65,-10.75,L); S.box(((A+B)/2,L+.035,-12.71),((B-A)/2,.05,.083),'cast',ch=0)
     # setting-out boards and strings round the word
     X0,X1,ZA,ZB=-1.5,7.4,-14.95,-18.85
     for x,sg in ((X0-.55,-1),(X1+.55,1)):
@@ -171,6 +179,7 @@ def z2():
         xa=X0-.12-1.22*k; S.box((xa-.6,L+1.42,Z1+.075),(.595,1.40,.010),'ply',ch=.002)
         for q in (0,.3,.6,.9,1.19): S.bar((xa-.005-q*.995,L+.03,Z1+.135),(xa-.005-q*.995,L+2.81,Z1+.135),.012 if 0<q<1.1 else .02,.10,'redpaint',up=(0,0,1),ch=.002)
         for q in (0,.5,1.1,1.7,2.3,2.78): S.bar((xa,L+.03+q,Z1+.135),(xa-1.19,L+.03+q,Z1+.135),.10,.012,'redpaint',ch=.002)
+    sill(S,-3.17,-3.43,-12.65,-10.75,L); sill(S,-13.9,-10.9,-15.02,-15.30,L)
     # west wall: the word is boxed out of the pour and still wears its yellow lining
     a,wa=txt('FORM',1,'sge',width=3.85,h=.92); b,wb=txt('WORK',1,'sge',width=3.85,h=.92); g=unary_union([tr_(a,10.92,-2.02),tr_(b,10.92,-3.08)]).simplify(.004)       # u=-z
     pl=sbox(10.2,L-.1,15.5,H+.25).difference(g); o=slab_poly('z2_w',pl,0,1,lambda a,b,t:(X1-.24+.24*t,b,-a),M('panel')); kill(o,lambda c,nn:c[1]>H+.2 or c[1]<L-.05 or -c[2]<10.25 or -c[2]>15.45); paint(o,lambda c,nn:abs(nn[0])<.5,'ply'); z.add(o)
@@ -202,6 +211,7 @@ def z3():
     w=box('z3_s',X1-.4,X0+.4,F-.2,H+.2,Z0,Z0+.3,M('panel')); cut(w,box('c',-13.8,-11.0,L-.0,L+3.1,Z0-1,Z0+1)); kill(w,lambda c,n:n[2]>.9 or c[0]>X0+.3 or c[0]<X1-.3 or c[1]>H+.1 or c[1]<F-.1 or n[1]>.9 and abs(c[1]-L)<.02); z.add(w)
     z.roof(sbox(X1,-Z0,X0,-Z1).difference(unary_union(hol)),lambda a,b,y:(a,y,-b),H); z.wallx(X0,1,F,H,Z1,Z0); z.wallz(Z1,-1,F,H,X1,X0,[(-13.3,L,-10.7,L+3.1)]); z.wallz(Z0,1,F,H,X1,X0,[(-13.8,L,-11.0,L+3.1)]); z.wallx(X1-.45,-1,F,H,Z1,Z0,[(-18.0-3.0*k-2.62,-5.0,-18.0-3.0*k-.38,-1.9) for k in range(6)],t=.05)
     rail(S,(XG+.05,Z0-.1),(XG+.05,Z1+.1),L,1.0,1.9,5)
+    sill(S,-13.9,-10.9,-15.30,-15.58,L); sill(S,-13.4,-10.6,-36.92,-37.20,L,'lime')
     # still being built: cages waiting for concrete, a scaffold, stacks
     for k in range(5): xx=-27.6+2.6*k; cage(S,xx,-35.3,F,F+3.6-.0,.42,.42,3,.16,.011); o=box(f'z3_k{k}',xx-.32,xx+.32,F,F+.12,-35.62,-34.98,M('cast'),.01); kill(o,lambda c,n:n[1]<-.5); z.add(o)
     scaffold(S,(-31.4,F,-33.0),2.1,1.1,3,1.9)
@@ -236,6 +246,7 @@ def z4():
         x=-16-4*k; 
         if x<X1+.3: continue
         o=box(f'z4_c{k}',x-.17,x+.17,L,H,-41.25,ZO,M('cast'),.015); kill(o,lambda c,n:abs(n[1])>.5); z.add(o)
+    sill(S,-13.4,-10.6,-37.20,-37.48,L,'lime'); sill(S,-50.3,-47.1,-37.48,-37.20,L,'terrazzo')
     d=3.1; t=(-40.62-ZI)/Ls[2]; dx,dy=Ls[0]*t,Ls[1]*t; W='ENVELOPE'; CAP=1.55
     PW,PB=1.32,-3.05; cy=(PB+H)/2; hh=(H-PB)/2
     for k in range(8):
@@ -268,6 +279,7 @@ def z5():
     q=box('z5_s',X1-.6,X0+.4,L-.1,H+.1,Z0-.05,Z0,M('board')); cut(q,box('c',-50.2,-47.2,L-.2,L+3.2,Z0-1,Z0+1)); kill(q,lambda c,n:n[2]<.5); z.add(q)
     z.add(face('z5_sill',(X1,L,-28.2),(X1-.5,L,-28.2),(X1-.5,L,-25.9),(X1,L,-25.9),(0,1,0),'oakX'))
     z.roof(sbox(-X0,Z0,-X1,Z1).difference(R),lambda a,b,y:(-a,y,b),H,t=.13); z.wallx(X0,1,L,H,Z0,Z1); z.wallx(X1-.42,-1,L,H,Z0,Z1,[(-28.2,L,-25.9,L+2.9)]); z.wallz(Z1,1,L,H,X1,X0); z.wallz(Z0,-1,L,H,X1,X0,[(-50.2,L,-47.2,L+3.2)])
+    sill(S,-50.3,-47.1,-37.20,-36.92,L,'terrazzo'); sill(S,-50.52,-50.85,-28.3,-25.8,L,'oakX')
     S.path([(X0-.02,L+.92,-36.4),(X0-.075,L+.92,-36.4),(X0-.075,L+.92,-26.4),(X0-.02,L+.92,-26.4)],.0165,'brass',16)
     for k in range(6): zz=-36.0+1.88*k; S.path([(X0,L+.84,zz),(X0-.05,L+.84,zz),(X0-.075,L+.905,zz)],.006,'brass',10); S.tube((X0,L+.84,zz),(X0-.004,L+.84,zz),.024,'brass',20)
     S.box((X1-.2,L+.52,-34.4),(.13,.06,.17),'linen',ch=.02); S.box((X1-.21,L+.466,-31.9),(.11,.016,.15),'white',ch=.002); S.box((X1-.20,L+.496,-31.92),(.10,.013,.14),'black',ch=.002); S.tube((X1-.2,L+.45,-31.2),(X1-.2,L+.53,-31.2),.036,'white',24)
@@ -289,6 +301,7 @@ def z6():
     s=box('z6_s',X1-.4,X0+.4,L-.1,H+.1,Z0-.05,Z0,M('board')); kill(s,lambda c,n:n[2]<.5); z.add(s)
     b=box('z6_bench',X1,X1+.5,L,L+.42,-27.0,-22.8,M('oak'),.008); kill(b,lambda c,n:n[0]<-.5 or n[1]<-.5); z.add(b)
     z.roof(sbox(X1,Z0,X0,Z1).difference(unary_union(hol)),lambda a,b,y:(a,y,b),H,t=.12); z.wallz(Z1+1.05,1,L,H,X1,X0,[(XW[0],-3.86,XW[1],-1.42)],t=.02); z.wallx(X1,-1,L,H,Z0,Z1); z.wallx(X0+.05,1,L,H,Z0,Z1,[(-28.2,L,-25.9,L+2.9)]); z.wallz(Z0,-1,L,H,X1,X0)
+    sill(S,-50.85,-51.18,-28.3,-25.8,L,'oakX')
     from shapely.geometry import Point
     k=np.array([-56.15,-3.826,Z1+.52]); a=np.arange(28)/28*2*np.pi; S.path([k+np.array([.021*math.cos(q),.0016,.021*math.sin(q)]) for q in a],.0011,'brass',8,close=True)
     for (an,m,ln) in ((.5,'brass',.054),(1.25,'zinc',.050),(2.3,'brass',.046)):
@@ -318,6 +331,7 @@ def b1():
         lk=(191.5+2.3*i,19.0-.72*i); Ls=sun_dir(*lk); xl=XM-PITCH*i+3.42; y0=-2.26-hgt; zpl=-19.0; tt=(zpl-ZW)/Ls[2]; O=(xl+Ls[0]*tt,y0+Ls[1]*tt,zpl); ac=.12*cp if not any(c in 'ÍÓ' for c in ls[0]) else .42*cp
         z.plates.append(dict(name=f'b1_{i}',geom=g,rect=(-.12,-.1,wd+.12,hgt+.12+ac),o=O,u=(-1,0,0),v=(0,1,0),w=(0,0,1),th=0,wpx=1024,rng=.045,soft=.42,lock=lk,frame=.22,size=(xl,y0,wd,hgt)))
         O=np.array(O); pm=slab_poly(f'b1_pl{i}',sbox(-.34,-.32,wd+.34,hgt+.34+ac).difference(g.simplify(.003)),0,1,lambda a,b,q:(O[0]-a,O[1]+b,O[2]+.004*q),M('block')); pm['only']='sun'; z.x.append(pm)
+    S.box(((XA+XB)/2,YB-.062,-16.4),((XA-XB)/2,.034,.703),'cast',ch=0)
     bench_things(S,XM)
     tree(z,(XM+3.1,YB-1.9,-19.3),1.0,4,rot=.6,only='sun'); tree(z,(XM-4*PITCH+3.0,YB-1.9,-19.4),1.05,4,rot=2.6,only='sun')
     z.blocker(XB,XA,-7,-3.9,-21.5,-21.0); 
