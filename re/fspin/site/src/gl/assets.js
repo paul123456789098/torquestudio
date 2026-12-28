@@ -3,7 +3,7 @@ import * as THREE from 'three'; import {MeshoptDecoder} from 'meshoptimizer/deco
 const dev=!!window.__DEV;
 async function raw(n){
   if(dev)return new Uint8Array(await (await fetch('assets/'+n)).arrayBuffer());
-  const e=document.getElementById('a:'+n),s=e.textContent; e.textContent=''; e.remove();
+  const e=document.getElementById('a:'+n),s=e.textContent; if(!n.startsWith('c_')){e.textContent='';e.remove()}  // covers come back later on other tyres
   if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);
   return new Uint8Array(await (await fetch('data:application/octet-stream;base64,'+s)).arrayBuffer());
 }
