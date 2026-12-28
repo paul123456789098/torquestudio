@@ -8,7 +8,11 @@ export const PART={};
 function plain(m){ const g=m.geometry.clone(),q=g.attributes.position,n=g.attributes.normal,M=m.matrixWorld,NM=new THREE.Matrix3().getNormalMatrix(M),v=new THREE.Vector3(),a=new Float32Array(q.count*3),b=new Float32Array(q.count*3); for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(M).toArray(a,i*3); v.fromBufferAttribute(n,i).applyMatrix3(NM).normalize().toArray(b,i*3) }
   g.setAttribute('position',new THREE.BufferAttribute(a,3)); const s=new Int8Array(q.count*4); for(let i=0;i<q.count;i++)for(let k=0;k<3;k++)s[i*4+k]=Math.round(b[i*3+k]*127); g.setAttribute('normal',new THREE.BufferAttribute(s,4,true)); if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(q.count*2),2)); else { const u=g.attributes.uv,c=new Float32Array(q.count*2); for(let i=0;i<q.count;i++){c[i*2]=u.getX(i);c[i*2+1]=u.getY(i)} g.setAttribute('uv',new THREE.BufferAttribute(c,2)) }
   if(g.attributes.uv1){ const u=g.attributes.uv1,c=new Float32Array(q.count*2); for(let i=0;i<q.count;i++){c[i*2]=u.getX(i);c[i*2+1]=1-u.getY(i)} g.setAttribute('uv1',new THREE.BufferAttribute(c,2)) }
+  if(g.attributes.uv1&&g.index)outward(g);
   g.computeBoundingSphere(); m.geometry=g }
+/** the honeycomb sheet was built facing into the unit: turn it round, so its rims stand in front of the light */
+function outward(g){ const p=g.attributes.position,u=g.attributes.uv,n=g.attributes.normal,ix=g.index,hex=i=>u.getX(i)>1e-4&&Math.abs(p.getX(i))<1.655&&p.getY(i)>.04&&p.getY(i)<.404&&-p.getZ(i)>.009&&-p.getZ(i)<.048; const done=new Uint8Array(p.count); let k=0;
+  for(let t=0;t<ix.count;t+=3){ const a=ix.getX(t),b=ix.getX(t+1),c=ix.getX(t+2); if(!(hex(a)&&hex(b)&&hex(c)))continue; ix.setX(t+1,c); ix.setX(t+2,b); k++; for(const i of [a,b,c])if(!done[i]){ done[i]=1; n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i)) } } return k }
 export async function load(material){
   await MeshoptDecoder.ready; const L=new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
   for(const id of ['s1','s2']){

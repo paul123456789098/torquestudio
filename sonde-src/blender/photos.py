@@ -26,8 +26,15 @@ def view(az,el,mm,t,f=85):
     o=cam(az,el,1000,t,f); c=o.data; c.sensor_fit='VERTICAL'; c.sensor_height=24; d=mm/2/math.tan(math.atan(12/f)); a,e=math.radians(az),math.radians(el); T=Vector(t)*U; o.location=T+Vector((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e)))*d*U
 if SHOT==1:
     cables(HERE+'/rest.json',1/50); area((-500,-420,520),(60,0,Z+44),(420,300),60,(1,.80,.60)); view(-38,16,84,(34,-34,Z+40)); lens(.8,(30,-44,Z+54))
+def rules():
+    # the time scale on the right side of every unit, as on the live model
+    m=bpy.data.materials.new('rule'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=.4; t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(HERE+'/rule.png'); nt.links.new(t.outputs[0],b.inputs['Base Color'])
+    for o,top in [(q,40.4) for q in R['blades'].values()]+[(P['ledger'],84.6)]:
+        me=bpy.data.meshes.new('rule'); x=219.75*U; me.from_pydata([(x,8*U,(top-25)*U),(x,600*U,(top-25)*U),(x,600*U,top*U),(x,8*U,top*U)],[],[(0,1,2,3)]); u=me.uv_layers.new()
+        for l,c in zip(u.data,((0,0),(1,0),(1,1),(0,1))): l.uv=c
+        q=bpy.data.objects.new('rule',me); me.materials.append(m); bpy.context.scene.collection.objects.link(q); bpy.context.view_layer.update(); q.matrix_world=o.matrix_world
 if SHOT==2:
-    cables(HERE+'/rest.json',1/50,rack.slide_mm('ledger-db')); slide(R,1.0); glow(1.0); L[0].data.energy*=.35; view(52,17,430,(-30,-250,372)); lens(1.6,(-120,-400,470))
+    cables(HERE+'/rest.json',1/50,rack.slide_mm('ledger-db')); slide(R,1.0); rules(); glow(1.0); L[0].data.energy*=.35; view(52,17,430,(-30,-250,372)); lens(1.6,(-120,-400,470))
 if SHOT==3:
     cables(HERE+'/fell.json',1.0); P['d0'].location=(0,0,0); o=P['d0']; bb=[Vector(c) for c in o.bound_box]; ce=sum(bb,Vector())/8; o.matrix_world=Matrix.Translation(Vector((-96,-318,5.0))*U)@Matrix.Rotation(.5,4,'Z')@Matrix.Rotation(math.pi/2*.97,4,'X')@Matrix.Translation(-ce); area((-700,-800,420),(-60,-250,0),(300,300),50,(1,.78,.55)); view(17,17,112,(-66,-288,11)); lens(.8,(-96,-322,8))
 if SHOT==4:

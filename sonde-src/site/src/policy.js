@@ -4,7 +4,7 @@ export const NAMES=[...SERV,'ledger-db'],st={from:22,to:7,on:[0,0,1,0,0,0,0,1,1]
 export const uHr={value:new THREE.Vector4(22,7,1,0)},uTg={value:new Float32Array(9)}; const RING=[-138,133,70],X0=-12,X1=142; let P,tog=[],a={from:22,to:7,depth:3,key:0,tag:0,tv:0,t:new Float32Array(9)},live=true;
 const ang=h=>h*Math.PI/12,fmt=h=>String(Math.floor(h)%24).padStart(2,'0')+(h%1?':30':':00');
 export function build(units,add){
-  P=units.panel; const A=(o)=>add(o,P.z,P.z+270); for(const k of ['ringA','ringB','fcap','key','keytag'])A(PART[k]);
+  P=units.panel; const A=(o)=>add(o,P.z,P.z+270); PART.keytag.traverse(m=>{ if(m.isMesh&&/^tag/.test(m.material.name)){ const p=m.geometry.attributes.position; for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+.05); p.needsUpdate=true } }); for(const k of ['ringA','ringB','fcap','key','keytag'])A(PART[k]);
   for(let i=0;i<9;i++){ const t=i?copy('toggle'):PART.toggle; A(t); tog.push(t); t.position.copy(V(-20+i*27.6,-5,P.z+196)); a.t[i]=st.on[i]; uTg.value[i]=st.on[i] }
   wire(); say();
 }

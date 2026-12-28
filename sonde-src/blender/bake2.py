@@ -2,7 +2,7 @@
 import bpy,os,sys,time,math
 from mathutils import Vector
 A=os.path.expanduser('~/claude-blend/assets/re_sonde/'); MAC=os.path.isdir(A); A=A if MAC else '/home/claude/work/bl/'
-OUT=os.path.expanduser('~/claude-blend/out/re_sonde/bake2/') if MAC else '/home/claude/work/bl/bake2/'; os.makedirs(OUT,exist_ok=True)
+OUT=os.path.expanduser('~/claude-blend/out/re_sonde/bake2/') if MAC else '/home/claude/work/bl/'+globals().get('DIR','bake2')+'/'; os.makedirs(OUT,exist_ok=True)
 g=globals(); JOB=g.get('JOB','N'); Q=g.get('Q',1.0); SP=g.get('SPP',1.0); D=bpy.data; U=.01
 bpy.ops.wm.open_mainfile(filepath=A+'room.blend'); s=bpy.context.scene; s.render.engine='CYCLES'
 if MAC:
@@ -41,6 +41,6 @@ SZ={'room':2048,'props':2048,'globe':128,'duvetN':1024,'duvetM':1024,'pillowN':5
 L=('room','props','globe')+(NIGHT if JOB=='N' else DAY)
 for n in L:
     for k,spp in ((('lamp',1024),('sky',768)) if JOB=='N' else (('sky',768),('sun',1024))):
-        if JOB=='N' and k=='sky' and n in('room','props','globe'): continue
+        if globals().get('ONLY') and f'{n}.{k}' not in ONLY: continue
         bake(n,k,SZ[n],spp)
 print('TOTAL',round(time.time()-T,1))

@@ -1,8 +1,10 @@
 // the console slides out, the screen stands up, three lines get typed
 import * as THREE from 'three'; import { U,view } from './gl.js'; import { PART } from './parts.js'; import { $,$$,clamp,lerp,ss,damp } from './util.js';
-export const uLcd={value:null},uLcdOn={value:0}; const W=2048,H=1204; let B,cv,cx,tex,last='',open=0,typed=0,copied=-1,ct=0; const OUT=290;
+export const uLcd={value:null},uLcdOn={value:0}; const W=2048,H=1204; let B,cv,cx,tex,last='',open=0,typed=0,copied=-1,ct=0; let OUT=265;
 export const CMD=['helm repo add sonde https://charts.sonde.example','helm install sonde sonde/agent --set key=$SONDE_KEY','sonde watch checkout-api --objective p99=800ms --rollback night'],SAY=['Added.','Running on every node. No code changes.','Watching checkout-api. Go to bed.'];
-let cov=()=>{}; export const cover=f=>{cov=f}; export function build(units,add){ B=units.bay; add(PART.drawer,B.z-10,B.z+60); add(PART.lid,B.z,B.z+311); PART.drawer.position.y=B.z*U; cv=document.createElement('canvas'); cv.width=W; cv.height=H; cx=cv.getContext('2d'); tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.NoColorSpace; tex.generateMipmaps=true; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.anisotropy=4; uLcd.value=tex;
+/** a drawer that travels needs no ears: its front fits between the posts and stays inside the window all the way */
+function slim(o){ o.traverse(m=>{ if(!m.isMesh)return; const p=m.geometry.attributes.position,front=m.material.name.startsWith('blade'); for(let i=0;i<p.count;i++){ const x=p.getX(i)*100,y=-p.getZ(i)*100; if(front)p.setX(i,x*.912/100); else if(Math.abs(x)>224.15)p.setX(i,(x-Math.sign(x)*25)/100); else if(Math.abs(x)>217&&m.material.name.startsWith('steel')){ p.setX(i,(x-Math.sign(x)*5.5)/100); if(y<4)p.setZ(i,-.04) } } p.needsUpdate=true }) }
+let cov=()=>{}; export const cover=f=>{cov=f}; export function build(units,add){ B=units.bay; slim(PART.drawer); add(PART.drawer,B.z-10,B.z+60); add(PART.lid,B.z,B.z+311); PART.drawer.position.y=B.z*U; cv=document.createElement('canvas'); cv.width=W; cv.height=H; cx=cv.getContext('2d'); tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.NoColorSpace; tex.generateMipmaps=true; tex.minFilter=THREE.LinearMipmapLinearFilter; tex.anisotropy=4; uLcd.value=tex;
   $('#cmd').innerHTML=CMD.map((s,i)=>`<p class="vh">${s}</p><button style="top:${(236+i*310-66)/12.04}%" aria-label="Copy line ${i+1}">Copy</button>`).join(''); $$('#cmd button').forEach((b,i)=>b.onclick=()=>{ const ok=()=>{copied=i;ct=1.6;last=''}; navigator.clipboard?.writeText(CMD[i]).then(ok,()=>fallback(CMD[i],ok))||fallback(CMD[i],ok) }) }
 function fallback(s,ok){ const t=document.createElement('textarea'); t.value=s; t.style.cssText='position:fixed;opacity:0'; document.body.append(t); t.select(); try{document.execCommand('copy')}catch(e){} t.remove(); ok() }
 function draw(){ const n=Math.floor(typed),k=n+'|'+copied; if(k===last)return false; last=k; const c=cx; c.fillStyle='#0b1220'; c.fillRect(0,0,W,H); c.textBaseline='alphabetic'; let left=n; const y0=236,dy=310;
@@ -11,9 +13,9 @@ function draw(){ const n=Math.floor(typed),k=n+'|'+copied; if(k===last)return fa
   tex.needsUpdate=true; return true }
 /** how far the drawer is out, 0..1 */
 export function update(z,dt,h){
-  if(B.z>z+h+80||B.z+330<z-h-80)return false; const to=ss(B.z+430,B.z+150,z); let mv=false; const n=damp(open,to,9,dt); if(Math.abs(n-to)>.0006)mv=true; open=Math.abs(n-to)>.0006?n:to;
+  if(B.z>z+h+80||B.z+330<z-h-80)return false; const S=view.w/566,D=view.h/2/S/Math.tan(7*Math.PI/180); OUT=Math.min(290,D*.21); const to=ss(B.z+530,B.z+250,z); let mv=false; const n=damp(open,to,9,dt); if(Math.abs(n-to)>.0006)mv=true; open=Math.abs(n-to)>.0006?n:to;
   const o=ss(0,.62,open),l=ss(.34,1,open); PART.drawer.position.z=OUT*o*U; const L=PART.lid; L.position.set(0,(B.z+28)*U,(OUT*o-334)*U); L.rotation.x=lerp(Math.PI/2,-.05,l); uLcdOn.value=ss(.55,.95,open);
-  const total=CMD.reduce((a,s)=>a+s.length+14,0); if(open>.35&&typed<total){ typed=Math.min(total,Math.max(typed,30)+dt*95); mv=true } if(ct>0){ ct-=dt; mv=true; if(ct<=0){copied=-1;last=''} } if(draw())mv=true;
+  const total=CMD.reduce((a,s)=>a+s.length+14,0); if(open>.6&&typed<total){ typed=Math.min(total,Math.max(typed,30)+dt*95); mv=true } if(ct>0){ ct-=dt; mv=true; if(ct<=0){copied=-1;last=''} } if(draw())mv=true;
   // the buttons lie on the glass of the screen
-  const D=view.h/2/((view.w-40)/568)/Math.tan(7*Math.PI/180),S=(view.w-40)/568,f=OUT*o-334,k=D/(D-f),Yc=z+390,el=$('#cmd'); el.style.visibility=open>.9?'visible':'hidden'; const k1=D/(D-OUT*o); o>.03?cov('con',Yc+(B.z-Yc)*k1-4,B.z+34):cov('con'); const zm=B.z+155.5; el.style.transform=`translateY(${(-(zm-Yc)*(k-1)*S).toFixed(2)}px) scale(${k.toFixed(4)})`;
+  const f=OUT*o-334,k=D/(D-f),Yc=z+390,el=$('#cmd'); el.style.visibility=open>.9?'visible':'hidden'; const k1=D/(D-OUT*o); o>.03?cov('con',Yc+(B.z-Yc)*k1-4,B.z+34):cov('con'); const zm=B.z+155.5; el.style.transform=`translateY(${(-(zm-Yc)*(k-1)*S).toFixed(2)}px) scale(${k.toFixed(4)})`;
   return mv }
