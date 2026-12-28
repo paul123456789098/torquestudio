@@ -26,7 +26,7 @@ export class Engine {
     this.mTaa = m('uniform sampler2D t; uniform sampler2D h; uniform float a; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(t,p,0), m1=c, m2=c*c; ivec2 z=textureSize(t,0)-1; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ if(x==0&&y==0)continue; vec4 q=texelFetch(t,clamp(p+ivec2(x,y),ivec2(0),z),0); m1+=q; m2+=q*q; } m1/=9.; m2=sqrt(max(m2/9.-m1*m1,0.)); vec4 H=texelFetch(h,p,0); vec4 lo=m1-1.3*m2-.004, hi=m1+1.3*m2+.004; o=mix(clamp(H,lo,hi),c,a); }', { t: { value: null }, h: { value: null }, a: { value: 1 } });
     this.resize();
   }
-  resize() { this.w = innerWidth; this.h = innerHeight; this.dpr = Math.min(2, devicePixelRatio || 1); this.r.setPixelRatio(this.dpr); this.r.setSize(this.w, this.h, false); this.r.domElement.style.height = this.h + 'px'; for (const s of this.sprites) s.need = true; this.dirty = true; }
+  resize(w = innerWidth, h = innerHeight, top = 2) { this.w = w; this.h = h; this.oy = this.oy || 0; this.dpr = Math.min(top, devicePixelRatio || 1); this.r.setPixelRatio(this.dpr); this.r.setSize(this.w, this.h, false); this.r.domElement.style.height = this.h + 'px'; for (const s of this.sprites) s.need = true; this.dirty = true; }
   blit(tex, target, mat, rect, a = 1, uv) { this.quad.material = mat; mat.uniforms.t.value = tex; mat.uniforms.a.value = a; mat.uniforms.uR.value.set(...(rect || [0, 0, 1, 1])); mat.uniforms.uU.value.set(...(uv || [0, 0, 1, 1])); this.r.setRenderTarget(target); this.r.render(this.qs, this.qc); }
   shades(s, k) {
     const S = s.sh || (s.sh = s.shade.map(() => ({ rt: null }))); s.shade.forEach((q, i) => {
@@ -41,10 +41,10 @@ export class Engine {
   frame() {
     let busy = false, redraw = this.dirty; const vis = [], k = this.dpr; let cost = 0;
     for (const s of this.sprites) {
-      const hw = s.half * s.ax, hh = s.half * s.ay; const on = s.visible && s.x + hw > 0 && s.x - hw < this.w && s.y + hh > 0 && s.y - hh < this.h && !(s.clip !== undefined && s.y - hh > s.clip);
+      const hw = s.half * s.ax, hh = s.half * s.ay, sy = Math.round((s.y + this.oy) * 64) / 64; const on = s.visible && s.x + hw > 0 && s.x - hw < this.w && sy + hh > 0 && sy - hh < this.h && !(s.clip !== undefined && s.y - hh > s.clip);
       if (on !== s.on) { s.on = on; redraw = true; if (on) s.need = true; }
       if (!on) { if ((s.ms || s.one) && !s.keep && (s.y > this.h * 2.6 || s.y < -this.h * 1.6 || !s.visible)) s.free(); continue; }
-      vis.push(s); s.measure(k); const sc = 1 / (s.res || 1); s.pw = s.mw * sc; s.ph = s.mh * sc; const px = Math.round(s.x * k - s.pw / 2), py = Math.round(s.y * k - s.ph / 2), cl = s.clip === undefined ? 1e9 : Math.round(s.clip * k); if (px !== s.dx || py !== s.dy || cl !== s.dc) { s.dx = px; s.dy = py; s.dc = cl; redraw = true; }
+      vis.push(s); s.measure(k); const sc = 1 / (s.res || 1); s.pw = s.mw * sc; s.ph = s.mh * sc; const px = Math.round(s.x * k - s.pw / 2), py = Math.round(sy * k - s.ph / 2), cl = s.clip === undefined ? 1e9 : Math.round((s.clip + this.oy) * k); if (px !== s.dx || py !== s.dy || cl !== s.dc) { s.dx = px; s.dy = py; s.dc = cl; redraw = true; }
       // refinement is spread out: one resting object per frame, moving ones always
       if (s.need || s.live) { if (s.draw()) { redraw = true; s.stamp = (s.stamp || 0) + 1; } } else if (s.n < s.maxAcc && !cost) { cost = 1; if (s.draw()) redraw = true; }
       if (s.need || (s.n < s.maxAcc && !s.live)) busy = true;

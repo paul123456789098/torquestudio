@@ -7,7 +7,7 @@ export function foot(X) {
     sprites: [s],
     layout() { const r = $('#mark').getBoundingClientRect(), y = scrollY; L.mark = { l: r.left, w: r.width, top: r.top + y, h: r.height }; },
     tick(dt, t, y) {
-      const { vh, vw } = L, M = L.mark; const top = M.top - y, vis = top < vh * 1.02 && top + M.h > 0; s.visible = vis; if (!vis) return false; s.R = M.w / 10.8; s.x = M.l + M.w / 2; s.y = top + M.h / 2;
+      const { vh, vw } = L, M = L.mark; const top = M.top - y, vis = L.m ? L.near(top, top + M.h) : top < vh * 1.02 && top + M.h > 0; s.visible = vis; if (!vis) return false; s.R = M.w / 10.8; s.x = M.l + M.w / 2; s.y = top + M.h / 2;
       const near = hands.x > -1e3 && s.on; const q = clamp((vh - top) / (vh * .9)); px.t = near ? clamp((hands.x - s.x) / s.R, -5.6, 5.6) : lerp(-5, 5, q); pz.t = near ? clamp((s.y - hands.y) / s.R, -2, 2.2) : .9; ry.t = near ? clamp((hands.x - s.x) / vw, -.5, .5) * .30 : lerp(-.10, .10, q); rx.t = near ? clamp((hands.y - s.y) / vh, -.8, .8) * .11 : 0; const b = [px, pz, ry, rx].map(e => e.step(dt)).some(Boolean); spot.set(px.x, -1.1, pz.x, 1.5); if (b || s.n === 0) { g.rotation.z = 0; s.scene.rotation.set(rx.x, 0, ry.x); s.touch(); } return b;
     }
   };

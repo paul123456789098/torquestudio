@@ -1,9 +1,9 @@
 // reads the mesh pack made by pack.mjs; geometry comes back in its exact object space
 import { BufferGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Sphere, Vector3 } from 'three';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder as Wasm } from 'three/addons/libs/meshopt_decoder.module.js'; import { MeshoptDecoder as Plain } from '../tools/node_modules/meshoptimizer/meshopt_decoder_reference.js';
 export async function gunzip(buf) { return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 export async function readPack(gz) {
-  await MeshoptDecoder.ready; const a = await gunzip(gz); const n = new DataView(a.buffer).getUint32(0, true); const H = JSON.parse(new TextDecoder().decode(a.subarray(4, 4 + n))); const base = 4 + n; const out = {};
+  /* some viewers forbid WebAssembly */ const MeshoptDecoder = await Promise.resolve(Wasm.supported && Wasm.ready).then(() => Wasm.supported ? Wasm : Plain, () => Plain); const a = await gunzip(gz); const n = new DataView(a.buffer).getUint32(0, true); const H = JSON.parse(new TextDecoder().decode(a.subarray(4, 4 + n))); const base = 4 + n; const out = {};
   for (const h of H) {
     const vb = new Uint8Array(h.verts * 16), ib = new Uint8Array(h.tris * 12);
     MeshoptDecoder.decodeVertexBuffer(vb, h.verts, 16, a.subarray(base + h.v[0], base + h.v[0] + h.v[1])); MeshoptDecoder.decodeIndexBuffer(ib, h.tris * 3, 4, a.subarray(base + h.i[0], base + h.i[0] + h.i[1]));
