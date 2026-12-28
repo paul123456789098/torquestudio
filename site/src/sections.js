@@ -95,7 +95,7 @@ async function draw(d, x0, y0) {
   void x0; return go(d, y0);
 }
 export class Services extends Sec {
-  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .74 }); }
+  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .74 }); this.gk = 3.4; }
   async init() {
     const sp = await draw({ x: 104, y: 250, yaw: -.10, r: { x: 392, load: 'plate', s: 2.0, y: 480, yaw: -.14 }, l: { x: 34, y: 780, h: 34, yaw: .10, l: { x: -366, load: 'acorn', s: 3.0, y: 1050, r: 100 }, r: { x: 124, y: 1190, yaw: -.12, r: { x: 392, load: 'taxes', s: 2.05, y: 1530, yaw: -.22, r: 130 }, l: { x: -6, y: 1740, h: 34, yaw: .12, l: { x: -374, load: 'bobber', s: 3.1, y: 2010, r: 100 }, r: { x: 110, y: 2170, h: 40, yaw: -.08, r: { x: 392, load: 'will', s: 2.25, y: 2480, yaw: -.2, r: 130 }, l: { x: -352, load: 'badge', s: 2.0, y: 2900, yaw: .24, r: 110 } } } } } }, 104, -68);
     this.w.hang(sp, 104, 68, 150); this.w.minZ = 60; await this.loads();
@@ -106,7 +106,7 @@ export class Services extends Sec {
 
 // ---------------------------------------------------------------- price tags with no price
 export class More extends Sec {
-  constructor(c, el) { super(c, el, { cords: 60, arms: 0, cordCol: lin('#7a2a00'), cordR: 1.1 }); }
+  constructor(c, el) { super(c, el, { cords: 60, arms: 0, cordCol: lin('#7a2a00'), cordR: 1.1 }); this.gk = 2.4; }
   async init() {
     const names = $$('#tagList li').map(l => l.textContent), w = this.w, N = names.length, W = 172, Hh = 118; this.tags = [];
     const at = atlas(516, 354, 4, 5, (g, i, a, b) => { if (i >= N) { if (i === N) { g.fillStyle = '#FF6B1A'; g.fillRect(0, 0, a, b); g.fillStyle = '#fff'; g.font = '300 92px Ivy'; g.textAlign = 'center'; g.fillText('Included', a / 2, b * .68); } return; } g.fillStyle = '#FBF8F1'; g.fillRect(0, 0, a, b); g.fillStyle = '#00303C'; g.textAlign = 'center'; const wd = names[i].split(' '); let best = [names[i]]; if (names[i].length > 13) { let bd = 99; for (let k = 1; k < wd.length; k++) { const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], d = Math.abs(p[0].length - p[1].length); if (d < bd) { bd = d; best = p; } } } let f = 62; g.font = `300 ${f}px Ivy`; const mw = Math.max(...best.map(t => g.measureText(t).width)); if (mw > a - 70) f *= (a - 70) / mw; g.font = `300 ${f}px Ivy`; best.forEach((t, k) => g.fillText(t, a / 2, b * (best.length > 1 ? .52 : .60) + k * f * 1.0)); g.fillStyle = '#d24c05'; g.font = '600 33px Proxima'; g.fillText('Included', a / 2, b * .90); });
@@ -219,7 +219,7 @@ export class How extends Sec {
 
 // ---------------------------------------------------------------- advisors: thirteen portraits on one frame
 export class Advisors extends Sec {
-  constructor(c, el) { super(c, el, { cords: 40, arms: 16, armR: 2.4 }); }
+  constructor(c, el) { super(c, el, { cords: 40, arms: 16, armR: 2.4 }); this.gk = 2.8; }
   async init() {
     const A = this.c.A, li = $$('#advisors .names li'), n = li.length, im = await Promise.all(li.map((_, i) => createImageBitmapFrom(A['p' + i]))); const S = 420, at = atlas(S, S, 4, 4, (g, i) => { if (i < n) { g.fillStyle = '#e2e0dc'; g.fillRect(0, 0, S, S); const b = im[i], z = i < 4 ? 1.10 : 1.02; g.drawImage(b, S / 2 - S * z / 2, S / 2 - S * z / 2 + (i < 4 ? 14 : 0), S * z, S * z); } });
     const R = 76, g = new T.CylinderGeometry(R, R, 5, 96, 1); g.rotateX(Math.PI / 2); const p = g.attributes.position, q = g.attributes.normal, uv = new Float32Array(p.count * 2), sd = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / R * .5 + .5; uv[i * 2 + 1] = p.getY(i) / R * .5 + .5; const z = q.getZ(i); sd[i] = z > .5 ? 1 : z < -.5 ? -1 : 0; if (z < -.5) uv[i * 2] = 1 - uv[i * 2]; } g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('aSide', new T.BufferAttribute(sd, 1)); iatt(g, 'aCell', li.flatMap((_, i) => [i % 4, i / 4 | 0]), 2); iatt(g, 'aTint', li.flatMap(() => [1, 1, 1]), 3);
@@ -277,7 +277,7 @@ const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a
 
 // ---------------------------------------------------------------- press: five stars that answer to the review
 export class Press extends Sec {
-  constructor(c, el) { super(c, el, { cords: 8, arms: 0 }); }
+  constructor(c, el) { super(c, el, { cords: 8, arms: 0 }); this.gk = 2.8; }
   async init() {
     const w = this.w, xs = [-560, -292, -14, 262, 536], ln = [150, 84, 172, 100, 158]; for (let i = 0; i < 5; i++) { const s = leaf('star', 1.62, 1, 0, ln[i], { yaw: [-.2, .16, -.1, .2, -.16][i], cYaw: .5 }); await offs(s); w.hang(s, xs[i], -64, 120); this.pin(xs[i], -64, 120); w.loads.at(-1).pr = 80; } await this.loads(); this.uh = { value: 0 };
     const L = w.loads[4], o = this.objs.get(L).children[0]; const t = await thing('star'); const m = t.m.clone(); m.userData = {}; dress(m, { key: 'half', uniforms: { uHf: this.uh }, vh: 'varying float vX;', vb: 'vX=position.x;', fh: 'varying float vX; uniform float uHf;', fc: 'float hf=uHf*step(0.,vX); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.040,.055),hf);', fr: 'metalnessFactor=0.;'.replace('metalnessFactor=0.;', '') + 'roughnessFactor=mix(roughnessFactor,.55,uHf*step(0.,vX));' }); o.material = m;
@@ -288,7 +288,7 @@ export class Press extends Sec {
 
 // ---------------------------------------------------------------- questions: a plumb line for straight answers
 export class Faq extends Sec {
-  constructor(c, el) { super(c, el, { cords: 4, arms: 0, cordCol: PAL[1], cordR: 1.7 }); }
+  constructor(c, el) { super(c, el, { cords: 4, arms: 0, cordCol: PAL[1], cordR: 1.7 }); this.gk = 2.4; }
   async init() { const s = leaf('plumb', 2.05, 3, 0, 470, { yaw: .4 }); await offs(s); this.w.hang(s, -262, -62, 150); this.pin(-262, -62, 150); this.w.loads[0].pr = 100; await this.loads(); $$('#faq .qa').forEach((q, i) => q.firstElementChild.addEventListener('click', () => { const on = !q.classList.contains('on'); $$('#faq .qa').forEach(x => { x.classList.remove('on'); x.firstElementChild.setAttribute('aria-expanded', 'false'); }); if (on) { q.classList.add('on'); q.firstElementChild.setAttribute('aria-expanded', 'true'); } const L = this.w.loads[0]; L.p.vx += 190; L.yawV += 3; this.w.wake(); void i; })); }
 }
 

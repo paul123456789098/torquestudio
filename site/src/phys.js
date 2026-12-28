@@ -50,7 +50,7 @@ export class World {
     if (this.asleep) return false;
     // always the same small step, whatever the screen does: otherwise things tremble with every uneven frame
     this.lag = Math.min((this.lag || 0) + dt, 1 / 25); const h = 1 / 600, SUB = Math.floor(this.lag / h + 1e-6); if (SUB < 2) return true; this.lag -= SUB * h; dt = SUB * h; const P = this.p, C = this.c, W = this.wind; this.t += dt; for (const o of P) { o.qx = o.x; o.qy = o.y; o.qz = o.z; }
-    const damp = Math.exp(-(this.damp + (this.mv0 < 18 ? 1.5 : 0)) * h), n = P.length, FV = this.fv, VM = this.vm;
+    const damp = Math.exp(-(this.damp + (this.mv0 < 7 ? 5 : this.mv0 < 18 ? 1.5 : 0)) * h), n = P.length, FV = this.fv, VM = this.vm;
     if (!this.rig) for (const a of this.arms) this._tors(a, 0);
     for (const L of this.loads) if (L.goal) { const o = L.p, k = 420 * o.m, c = 34 * o.m; o.fx += (L.goal.x - o.x) * k - o.vx * c; o.fy += (L.goal.y - o.y) * k - o.vy * c + G * o.m; o.fz += (L.goal.z - o.z) * k * .4 - o.vz * c; }
     for (let s = 0; s < SUB; s++) {
