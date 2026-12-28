@@ -31,7 +31,7 @@ function step(dt,draw){V.time+=dt;V.idle+=dt;const t=hold??clamp(scrollY/V.u,0,V
  let ov=null;for(const s of vis)if(s.def.cam){const c=s.def.cam(s,V);if(c)ov=c;}if(ov){cam=ov.cam;ext=ov.ext||0;steps=ov.steps||18;margin=ov.margin||140;if(ov.org){V.org=ov.org;}}V.cxNow=V.org[0];const flat=ov&&ov.flat;
  for(const s of vis){if(s.def.tick){const b=s.def.tick(s,dt,V);if(b!==false&&(!s.w||s.w.live!==0))busy=true;}if(keysTick(s,dt,cam.eye))busy=true;}
  // hand balls over the seams
- for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1];if(a.w&&b.w&&a.pass!==false){const w=a.w;for(let k=w.n-1;k>=0;k--)if(w.y[k]>a.h+2){const xx=w.x[k]+a.x-b.x;if(b.def.take?b.def.take(b,xx):true)b.w.add(xx,w.y[k]-a.h,w.vx[k],w.vy[k],w.tag[k]);w.del(k);}}}
+ for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1];if(a.w&&b.w&&a.def.pass!==false){const w=a.w;for(let k=w.n-1;k>=0;k--)if(w.y[k]>a.h+2){const xx=w.x[k]+a.x-b.x;if(b.def.take?b.def.take(b,xx):true)b.w.add(xx,w.y[k]-a.h,w.vx[k],w.vy[k],w.tag[k]);w.del(k);}}}
  for(const s of vis){const sl=s.slide??(s.slide=s.el.querySelector('.slide')||0);if(sl)sl.style.transform=`translate3d(${(s.x+(s.p>=1?s.def.exitX||0:0)*0-V.cxNow)*V.u}px,0,0)`;}
  // dom follows in the same frame
  page.style.transform=`translate3d(0,${-V.off*V.u}px,0)`;
