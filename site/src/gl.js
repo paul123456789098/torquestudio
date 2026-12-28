@@ -107,7 +107,7 @@ export class Stage {
     const one = (m, mat, geo, cam, target) => { const M = m.material, G = m.geometry, V = ms.map(o => o.visible), gv = root.visible, others = this.scene.children.filter(o => o !== root && o.visible && !o.isLight); for (const o of others) o.visible = false; root.visible = true; for (const o of ms) o.visible = o === m; m.material = mat || M; if (geo) m.geometry = geo; r.setRenderTarget(target); r.render(this.scene, cam); m.material = M; m.geometry = G; ms.forEach((o, i) => { o.visible = V[i]; }); root.visible = gv; for (const o of others) o.visible = true; r.setRenderTarget(null); };
     const mats = m => { const u = m.userData, i = m.isInstancedMesh ? 'i' : ''; return this.casters.has(m) ? [u.depthMat || this[i + 'depthMat'], u.maskMat || this[i + 'maskMat']] : []; };
     { const q = T0(); await this.prep(root); nt('compile', q); await rest(); }
-    for (const m of ms) { let q = T0(); one(m, null, null, this.cam, tw); nt('mesh ' + (m.parent.name || m.type), q); await rest(); const [d, k] = mats(m); if (d) { q = T0(); one(m, d, m.userData.lod, this.sunCam, this.tSun); one(m, k, m.userData.lod, this.cam, tw); nt('shade ' + (m.parent.name || m.type), q); await rest(); } }
+    for (const m of ms) { let q = T0(); one(m, null, null, this.cam, tw); nt('mesh ' + (m.parent.name || '') + ' ' + (m.material.userData.key || ''), q); await rest(); const [d, k] = mats(m); if (d) { q = T0(); one(m, d, m.userData.lod, this.sunCam, this.tSun); one(m, k, m.userData.lod, this.cam, tw); nt('shade ' + (m.parent.name || '') + ' ' + (m.material.userData.key || ''), q); await rest(); } }
   }
   // when nothing moves, sixteen slightly shifted frames melt into one: clean edges, soft contact shadows
   still(v) {
@@ -158,7 +158,7 @@ const LM = T.ShaderChunk.lights_fragment_maps + /* glsl */`
 #endif
 }`;
 export function dress(m, o = {}) { // hook a standard material into the wall's light
-  m.toneMapped = false; m.userData.tx = Object.values(o.uniforms || {}).map(u => u.value).filter(v => v && v.isTexture); m.userData.envK = m.userData.envK || { value: o.env ?? 1 };
+  m.toneMapped = false; m.userData.key = o.key; m.userData.tx = Object.values(o.uniforms || {}).map(u => u.value).filter(v => v && v.isTexture); m.userData.envK = m.userData.envK || { value: o.env ?? 1 };
   m.onBeforeCompile = s => {
     for (const k of ['uV', 'uRes', 'uDpr', 'uD', 'uSun', 'uSunC', 'uAmb', 'uPc', 'uPg', 'uPl', 'uSM', 'uSMap', 'uSTx', 'uOpen', 'uS']) s.uniforms[k] = U[k]; s.uniforms.uEnvK = m.userData.envK; if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
     s.vertexShader = VH + (o.vh || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VB);

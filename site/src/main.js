@@ -24,7 +24,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const S = C.S = SEC.map(([id, K, col]) => { const x = new K(C, $('#' + id)); x.col = col; x.id = id; return x; }); let pins = [];
   const virt = y => { let v = y; for (const p of pins) v -= Math.min(Math.max(y - p.top, 0), p.len); return v; }; C.real = (id) => { const e = $('#' + id); return e ? e.offsetTop : 0; };
   const layout = () => {
-    const W = C.W = document.documentElement.clientWidth, H = C.H = innerHeight; const s = C.s = Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
+    const W = C.W = document.documentElement.clientWidth, H = C.H = innerHeight; const s = C.s = (DEV && +q.get('s')) || Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
     const dpr = DEV ? +(q.get('dpr') || 1) : Math.min(devicePixelRatio || 1, 2); st.resize(W, H, dpr * (C.q_ || 1)); C.D = st.D; pins = []; let cut = 0;
     for (const x of S) { const e = x.el, top = e.offsetTop, h = e.offsetHeight; x.rtop = top; x.top = top - cut; if (e.classList.contains('pin')) { const len = h - H; pins.push({ top, len }); x.len = len; cut += len; x.h = H; } else { x.h = h; x.len = 0; } }
     C.v = virt(C.y = window.scrollY); let k = 0; U.uPc.value.forEach(p => p.set(1, 1, 1, 1e9)); for (const x of S) { if (k && x.col === S[S.indexOf(x) - 1].col) continue; U.uPc.value[k].set(...lin(x.col).toArray(), k ? x.top : -1e6); U.uPg.value[k].set(x.id === 'end' ? 2 : x.col === '#00303C' ? .74 : x.col === '#FF6B1A' ? .62 : .56, 0, .30, 0); k++; }
@@ -32,7 +32,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   };
   await document.fonts.ready; layout(); mk('layout'); const pg = st.prepPage(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
   C.relayout = layout; C.kick = () => { C.dirty = true; };
-  await Promise.all(S.slice(0, DEV ? 99 : 1).map(x => x.init())); mk('hero init'); await Promise.all([pg, st.prep(S[0].g)]); mk('programs'); for (const x of S.slice(0, DEV ? 99 : 1)) { x.ready = true; x.layout(); } mk('settle');
+  await Promise.all(S.slice(0, DEV ? 99 : 1).map(x => x.init())); mk('hero init'); for (const x of S.slice(0, DEV ? 99 : 1)) { x.ready = true; x.layout(); } mk('settle');
   const prog = x => { x.p = x.len ? Math.min(1, Math.max(0, (C.y - x.rtop) / x.len)) : Math.min(1, Math.max(0, (C.v + C.H - x.top) / (C.H + x.h))); };
   const frame = dt => { // returns true when something moved
     let m = false; for (const x of S) { const on = !!x.ready && x.near(C.v); x.g.visible = on; if (!on) continue; prog(x); x.gust(sc.v); if (x.update(dt)) m = true; } P.cull(C.v, C.H); return m; };
@@ -47,9 +47,14 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   let last = performance.now(), idle = 0;
   function hdr() { const y = C.y; if (y < 40) { bar.className = ''; ly = y; } else if (y > ly + 6) { bar.className = 'hide'; ly = y; } else if (y < ly - 6) { bar.className = 'solid'; ly = y; } } C.hdr = hdr;
   const loop = t => { requestAnimationFrame(loop); const c0 = performance.now(); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt) || sc.y !== C.y; if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); if (!C.f1) { C.f1 = 1; mk('frame 1'); } idle = 0; C.dirty = false; C.cpu = performance.now() - c0; } else if (++idle > 3 && C.st.nAcc < 20) st.still(C.v); };
-  requestAnimationFrame(loop); requestAnimationFrame(() => { document.documentElement.classList.add('ready'); setTimeout(() => { document.documentElement.classList.add('painted'); S[0].go = true; }, 520); });
-  const rest = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 60 }) : setTimeout(r, 12)));
+  // the first screen is a still picture until the things behind it are ready; the rest of the page loads under it, and goes on in the gaps between frames once somebody starts to scroll
+  let open; const gate = new Promise(r => { open = r; }), ch = new MessageChannel(), hush = () => new Promise(r => { ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+  const rest = () => C.open ? new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 60 }) : setTimeout(r, 12))) : hush();
+  for (const k of ['wheel', 'pointerdown', 'keydown', 'touchstart', 'scroll']) addEventListener(k, () => open(), { once: true, passive: true }); setTimeout(() => open(), Math.max(0, 2600 - performance.now() + (window.__t0 || 0)));
+  frame(1 / 60); for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } await st.warm(S[0].g, rest); st.render(C.v); mk('hero frame');
+  gate.then(() => { mk('open'); C.open = true; C.dirty = true; last = performance.now(); requestAnimationFrame(loop); requestAnimationFrame(() => { document.documentElement.classList.add('ready'); setTimeout(() => { document.documentElement.classList.add('painted'); S[0].go = true; }, 520); }); });
   for (const x of S.slice(1)) { try { const q0 = performance.now(); await x.init(); window.__lg && __lg.push(['INIT ' + x.id, Math.round(performance.now() - q0)]); x.layout(); await st.warm(x.g, rest); x.ready = true; C.dirty = true; } catch (e) { console.error(x.id, e); } }
+  mk('all'); open();
   window.__loaded = Math.round(performance.now());
   if (q.has('bench')) { // drive the page at a steady pace and note the frame times, section by section
     window.__runBench = async (pps = 1800) => { const R = {}, max = document.documentElement.scrollHeight - innerHeight; let y = 0, lt = performance.now(); window.scrollTo(0, 0); sc.y = sc.t = 0; await new Promise(r => setTimeout(r, 600)); lt = performance.now(); return new Promise(res => { const tick = t => { const d = t - lt; lt = t; y += pps * Math.min(d, 50) / 1000; const x = S.filter(x => x.rtop <= y + innerHeight / 2).at(-1); (R[x.id] = R[x.id] || []).push([d, C.cpu || 0]); if (y >= max) { const o = {}; for (const k in R) { const a = R[k].map(v => v[0]).sort((p, q) => p - q), c = R[k].map(v => v[1]).sort((p, q) => p - q); o[k] = { n: a.length, avg: +(a.reduce((p, v) => p + v, 0) / a.length).toFixed(1), p50: +a[a.length >> 1].toFixed(1), p95: +a[Math.floor(a.length * .95)].toFixed(1), max: +a.at(-1).toFixed(0), cpu: +c[c.length >> 1].toFixed(1), cpu95: +c[Math.floor(c.length * .95)].toFixed(1) }; } window.__bench = o; res(o); return; } window.scrollTo(0, y); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }; }
