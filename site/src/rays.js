@@ -24,8 +24,6 @@ export class Rays {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(20, 16 / 9, 50, 4000); this.cam.position.set(...CAM.at); this.cam.lookAt(...CAM.to); this.cam.fov = 2 * Math.atan(18 / CAM.lens * 9 / 16) / RAD; this.cam.updateProjectionMatrix(); const tg = this.tg = tray();
     this.items = data.map((d, i) => { const g = new THREE.Group(), zc = { value: 0 }, t = new THREE.Mesh(tg, xmat('pp', { lo: [0, 0, 0], s: 1 }, zc)); t.frustumCulled = false; g.add(t); const f = new XFrame(gl, d.id), [yaw, dz, dx] = SET[d.id], P = gl.man[d.id].stand, h = new THREE.Group(); h.rotation.y = yaw * RAD; h.position.set(dx, 0, dz); f.root.applyMatrix4(new THREE.Matrix4().set(...P.R[0], P.t[0], ...P.R[1], P.t[1], ...P.R[2], P.t[2], 0, 0, 0, 1)); h.add(f.root); g.add(h); this.scene.add(g); return { d, g, f, zc } });
   }
-  /* the tray that is still inside, or is just coming out: its place on the page and its number */
-  where(s, fit) { let i = Math.max(0, Math.min(5, Math.ceil((s + 215) / PITCH))); if (s - PITCH * i < -470) i = Math.max(0, i - 1); const c = this.cam; c.clearViewOffset(); c.updateMatrixWorld(); TV.set(4, 24, s - PITCH * i).project(c); return [fit.x + (TV.x * .5 + .5) * fit.z, fit.y + (.5 - TV.y * .5) * fit.w, i] }
   /* s: travel of the belt. fit: where the picture lies; box: the part of it wanted, both in page pixels */
   draw(st, rt, s, fit, box, k) {
     for (const it of this.items) { const i = this.items.indexOf(it), z = s - PITCH * i; it.g.visible = z > -760 && z < 420; it.g.position.set(0, .25, z) } this.scene.updateMatrixWorld(); for (const it of this.items) if (it.g.visible) { it.f.eye(this.cam); it.zc.value = it.g.position.distanceTo(this.cam.position) }

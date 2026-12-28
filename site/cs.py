@@ -1,6 +1,6 @@
 # pictures of the page at given places, waiting until the film has opened there
 # cs.py W H D prefix '[{"y":"gate+0","mx":..,"my":..,"o":"name"}]'  y: number or section+offset (section start from O.*)
-import asyncio, sys, json, time
+import asyncio, sys, json, time, os
 from playwright.async_api import async_playwright
 W,H,D=int(sys.argv[1]),int(sys.argv[2]),float(sys.argv[3]); pre=sys.argv[4]; S=json.loads(sys.argv[5]); URL=sys.argv[6] if len(sys.argv)>6 else 'http://localhost:8130/site/dev.html?manual'; seen=[]
 def log(m):
@@ -11,7 +11,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'])
         kw=dict(viewport={'width':W,'height':H},device_scale_factor=D)
         if W<820: kw.update(is_mobile=True,has_touch=True)
-        c=await b.new_context(**kw); pg=await c.new_page(); pg.on('console',log); pg.on('pageerror',lambda e: print('ERR',str(e)[:1200])); t0=time.time(); await pg.goto(URL)
+        c=await b.new_context(**kw); pg=await c.new_page(); pg.on('console',log); pg.on('pageerror',lambda e: print('ERR',str(e)[:1200])); t0=time.time(); (await pg.add_init_script('delete window.VideoDecoder')) if os.environ.get('NOVD') else None; await pg.goto(URL)
         for _ in range(400):
             if await pg.evaluate('window.ready||window.err||0'): break
             await pg.wait_for_timeout(250)

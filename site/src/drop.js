@@ -2,11 +2,11 @@
 import { THREE, clamp } from './stage.js'; import { lerp, sm } from './gl.js'; import { Projector, CINE } from './cine.js'; import { Lamp } from './gate.js';
 const FRAG = CINE + /* glsl */`uniform sampler2D tS, tS2, tH; uniform vec4 uHf; uniform vec2 uC; uniform float uSh, uUn, uZm, uHg, uCa[20], uCb[20];
 vec2 pol(float c[20], vec2 q){ q = clamp(q, -.12, 1.12)*2.-1.; float X = q.x, Y = q.y; vec4 a = vec4(1., Y, Y*Y, Y*Y*Y), b = vec4(X, X*Y, X*Y*Y, X*X); vec2 d = vec2(X*X*Y, X*X*X); return vec2(dot(vec4(c[0],c[1],c[2],c[3]), a)+dot(vec4(c[4],c[5],c[6],c[7]), b)+dot(vec2(c[8],c[9]), d), dot(vec4(c[10],c[11],c[12],c[13]), a)+dot(vec4(c[14],c[15],c[16],c[17]), b)+dot(vec2(c[18],c[19]), d)); }
-vec3 her(vec2 m){ vec3 c = m.x>0.&&m.x<1.&&m.y>0.&&m.y<1. ? texture2D(tH, vec2(m.x, min(m.y*(2./3.), .6661))).rgb : vec3(0.); return max(c-vec3(.012,.014,.016), 0.)*1.014; }
+vec3 her(vec2 m){ vec3 c = m.x>0.&&m.x<1.&&m.y>0.&&m.y<1. ? texture2D(tH, vec2(m.x, min(m.y*(2./3.), .6661))).rgb : vec3(0.); c *= smoothstep(0., .02, min(min(m.x, 1.-m.x), m.y))*smoothstep(0., .16, 1.-m.y); return max(c-vec3(.012,.014,.016), 0.)*1.014; }
 /* the glass shows her by its own curve, then the curve lets go and she stands there in full */
 void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w), q = (p-uFit.xy)/uFit.zw; q = uC+(q-uC)/uZm; float h = texture2D(tG, f/512.+uGo.x*.37).r; vec3 y = film(q, h)*step(0., q.x)*step(q.x, 1.)*step(0., q.y)*step(q.y, 1.);
   if(uSh>.5){ float un = uUn*uUn*(3.-2.*uUn), al = mix(texture2D(tS, clamp(gA,.001,.999)).r, texture2D(tS2, clamp(gB,.001,.999)).r, uF); vec2 g = mix(pol(uCa, gA), pol(uCb, gB), uF), d = (p-uHf.xy)/uHf.zw, m = mix(g, d, un), o = max(-q, q-1.); al *= step(max(o.x, o.y), 0.); float vis = step(max(o.x, o.y), un*un*1.1); y = y*(1.-un)+up(her(m))*mix(al*uHg, 1., un)*vis; }
-  vec3 c = dn(y*uEx); gl_FragColor = vec4(clamp(grain(c, f), 0., 1.), 1.); }`;
+  vec3 c = dn(y*uEx); if(uUn>0.) c += vec3(.0196,.0196,.0235)*uUn*uUn*(1.-c); gl_FragColor = vec4(clamp(grain(c, f), 0., 1.), 1.); }`;
 export class Drop {
   constructor(st, take, her) { this.st = st; this.her = her; this.el = document.querySelector('#hand'); this.pj = new Projector(st, take, FRAG, { tS: { value: null }, tS2: { value: null }, tH: { value: null }, uHf: { value: new THREE.Vector4(0, 0, 1, 1) }, uC: { value: new THREE.Vector2(.5, .5) }, uCa: { value: Array(20).fill(0) }, uCb: { value: Array(20).fill(0) }, uSh: { value: 0 }, uUn: { value: 0 }, uZm: { value: 1 }, uHg: { value: 0 } }); this.lamp = new Lamp(0); this.f = 0; this.subs = [...this.el.querySelectorAll('.sub')].map(e => ({ e, r: e.dataset.f.split(',').map(Number) })) }
   layout(S) {

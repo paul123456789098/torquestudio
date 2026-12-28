@@ -15,5 +15,5 @@ AN=[round(float(x),2) for x in np.arange(-100,100.1,5)]; IDS=['nulla','kastel','
 def turn_(i,f): return dict(name='turn_'+i,module='turn',tag='f',frames=f,a=AN,id=i,w=1600,h=900,spp=36)
 def drop_(f): return dict(name='drop2',module='drop',tag='f',frames=f,w=1920,h=1080,spp=36)
 E1=len(S1)
-P=[exit_(pas(E1,2)),drop_(pas(N2,8)),drop_(pas(N2,4,8)),drop_(pas(N2,2,4)),fall_(pas(N3,2))]+[turn_(i,list(range(0,41,4))) for i in IDS]+[turn_(i,list(range(2,41,4))) for i in IDS]+[drop_([f for f in range(1,97,2)])]+[turn_(i,list(range(1,41,2))) for i in IDS]+[fall_(pas(N3,1,2)),exit_(pas(E1,1,2)),drop_(pas(N2,1,2))]
+P=[exit_(pas(E1,2)),drop_(pas(N2,2)),fall_(pas(N3,2)),drop_([f for f in range(1,97,2)])]+[turn_(i,list(range(0,41,4))) for i in IDS]+[turn_(i,list(range(2,41,4))) for i in IDS]+[exit_(pas(E1,1,2)),fall_(pas(N3,1,2))]+[turn_(i,list(range(1,41,2))) for i in IDS]+[drop_(pas(N2,1,2))]
 json.dump(P,open('plan.json','w')); print(len(S1),[len(p['frames']) for p in P])

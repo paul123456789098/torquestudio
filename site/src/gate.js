@@ -31,7 +31,7 @@ export class Gate {
     const u = (s - T.first) / T.step; if (u > 5) return Math.min(PITCH * 5 + HERO + (s - T.last) * k, PITCH * 5 + 75); return HERO + PITCH * (u - DW / (2 * Math.PI) * Math.sin(2 * Math.PI * u));
   }
   update(S, vis) {
-    const u = this.c2.u, s = clamp(S.y - this.y0, 0, this.len), T = this.T, { W, H } = S; let dirty = false; if (s !== this.s) { this.s = s; dirty = true } this.live = false; if (!vis) { if (this.now?.on) for (const it of this.items) if (it.on) { it.on = false; it.lab.classList.remove('on') } return false } const V = this.V;
+    const u = this.c2.u, s = clamp(S.y - this.y0, 0, this.len), T = this.T, { W, H } = S; let dirty = false; if (s !== this.s) { this.s = s; dirty = true } this.live = false; if (!vis) { if (S.y > this.y0 + this.len) this.slot = u.uSlot.value = Math.max(this.eyeY, H - this.eyeY) + 4; if (this.now?.on) for (const it of this.items) if (it.on) { it.on = false; it.lab.classList.remove('on') } return false } const V = this.V;
     const v = this.A.film; if (this.film === 'on') { this.live = true; if (v.readyState >= 2 && v.currentTime > 0) u.uVid.value = 1; dirty = true; if (v.ended || s > T.c) this.end() }
     const u1 = sm(0, 1, clamp(s / T.a)), u2 = sm(0, 1, clamp((s - T.b) / (T.c - T.b))), full = Math.max(this.eyeY, H - this.eyeY) + 4, h1 = V ? 46 : 74 * Math.min(1.15, H / 827); this.slot = u.uSlot.value = u1 * h1 + u2 * (full - h1); u.uAd.value = 1 - u2;
     // scanner over the portrait
@@ -39,14 +39,14 @@ export class Gate {
     if (this.film !== 'end') B.tw = 0; if (this.slot > (V ? bw : 8)) B.tw = 0; const e = 1 - Math.exp(-S.dt * 15), x = B.x, w = B.w; if (B.w < 1) B.x = B.tx; B.x += (B.tx - B.x) * e; B.w += (B.tw - B.w) * (1 - Math.exp(-S.dt * 11)); if (Math.abs(B.x - x) + Math.abs(B.w - w) > .06) dirty = true; else { B.x = B.tx; B.w = B.tw } u.uBand.value.set(B.x, B.w < .5 ? -1 : B.w);
     // the belt
     if (this.slot > .5 || S.y < 4) {
-      const P = this.pj; if (V) { const h = Math.min(H * .62, W * 1.12), z = h / Math.max(W / 1920, h / 1080) / 1080; P.fit(W, h, .565, .5, 1, 0, 0); this.fy = lerp(this.eyeY - h * .70, (H - h) * .40, u2); P.u.uFit.value.y += this.fy; this.fh = h } else { P.fit(W, H, .5, .62); this.fy = 0; P.u.uFit.value.y += (this.eyeY - H * .70) * (1 - u2); this.fh = H }
+      const P = this.pj; if (V) { const h = Math.min(H * .62, W * 1.12), z = h / Math.max(W / 1920, h / 1080) / 1080; P.fit(W, h, .478, .5, 1, 0, 0); this.fy = lerp(this.eyeY - h * .70, (H - h) * .40, u2); P.u.uFit.value.y += this.fy; this.fh = h } else { P.fit(W, H, .5, .62); this.fy = 0; P.u.uFit.value.y += (this.eyeY - H * .70) * (1 - u2); this.fh = H }
       this.z = this.travel(s); this.lamp.go(s < T.last + 190 ? 1 : 0, S.dt, S.calm) && (dirty = true); P.u.uEx.value = this.lamp.v; if (P.lean(S, 16, 9, .62)) dirty = true; if (P.go(this.z, S.dt, S.calm)) dirty = true; this.z = P.T.value(P.pos); this.live = true; this.dark = this.lamp.v < .3; if (this.watch(S, u2)) dirty = true; this.labels(S, u2);
     }
     return dirty;
   }
-  /* the monitor hangs over the curtain and comes to the hand */
+  /* the monitor hangs on the curtain, right above the way out: what slides through it as a shadow of itself comes out below as a thing. and it comes to the hand */
   watch(S, u2) {
-    const W = S.W, H = S.H, V = this.V, M = this.win, w = V ? W * .52 : Math.min(420, W * .26), h = w * .66, F = this.pj.u.uFit.value; const over = S.over && !S.touch && !V && u2 > .98 && S.my > this.top - 40; const nx = this.rays.where(this.z, F), tx = over ? S.mx : nx[0], ty = over ? S.my : nx[1], cut = nx[2] !== M.i; M.i = nx[2]; const on = u2 > .985 && this.lamp.v > .5 && this.s < this.T.last + 170 ? 1 : 0; if (!M.k || cut && !over) { M.x = tx; M.y = ty } const e = 1 - Math.exp(-S.dt * (over ? 16 : 7)), x0 = M.x, y0 = M.y, k0 = M.k; M.x += (tx - M.x) * e; M.y += (ty - M.y) * e; M.k = on; M.w = w; M.h = h; M.bx = [clamp(M.x - w / 2, 0, W - w), clamp(M.y - h / 2, 0, H - h), w, h]; return Math.abs(M.x - x0) + Math.abs(M.y - y0) > .05 || k0 !== M.k;
+    const W = S.W, H = S.H, V = this.V, M = this.win, w = V ? W * .52 : Math.min(420, W * .26), h = w * .66, F = this.pj.u.uFit.value; const over = S.over && !S.touch && !V && u2 > .98 && S.my > this.top - 40; const hx = F.x + F.z * (V ? .372 : .357), hy = F.y + F.w * .278, tx = over ? S.mx : hx, ty = over ? S.my : hy; const on = u2 > .985 && this.lamp.v > .5 && this.s < this.T.last + 170 && (over || this.z < PITCH * 5 - 190) ? 1 : 0; if (!M.k) { M.x = tx; M.y = ty } const e = 1 - Math.exp(-S.dt * (over ? 16 : 7)), x0 = M.x, y0 = M.y, k0 = M.k; M.x += (tx - M.x) * e; M.y += (ty - M.y) * e; M.k = on; M.w = w; M.h = h; M.bx = [clamp(M.x - w / 2, 0, W - w), clamp(M.y - h / 2, 0, H - h), w, h]; return Math.abs(M.x - x0) + Math.abs(M.y - y0) > .05 || k0 !== M.k;
   }
   labels(S, u2) { const z = this.z; for (const it of this.items) { const t = z - PITCH * it.i, on = u2 > .9 && t > -165 && t < 150 && this.lamp.v > .5; if (it.on !== on) { it.on = on; it.lab.classList.toggle('on', on) } if (on) this.now = it } }
   xray(st, c) { const M = this.win; if (!M.k || this.slot < 200) return; const D = Math.min(st.S.D * 1.5, 3), F = this.pj.u.uFit.value; M.sz = this.rays.draw(st, st.xr, this.z, F, M.bx, Math.min(D, st.w / M.w, st.h / M.h)) }
