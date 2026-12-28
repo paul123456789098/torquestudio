@@ -1,7 +1,7 @@
 // The coin rolls over the news, drops to the table, spins and lies down.
 import * as THREE from 'three'; import { Sprite, Spring, clamp, lerp, smooth, ease, outC, deg } from './engine.js'; import { TableShadow } from './shadow.js'; import { runMovement } from './coin3d.js'; import { $ } from './util.js';
 export function run(X) {
-  const { E, L, hands } = X; const s = E.add(new Sprite({ margin: 1.75, ax: 1, ay: .92, dist: 7.6, lift: .065, z: 7, visible: false, maxAcc: 24, sizeStep: 32, light: { env: 'table', expo: 1.05 } })); const root = new THREE.Group(), f = new THREE.Group(), c = X.kit.make('eur'); f.add(c.group); root.add(f); s.scene.add(root); const sd = new TableShadow({ zp: -1, half: 2.8 }); s.scene.add(sd.plane); sd.caster(X.proxy, c.group); s.pre = (r, n) => { sd.frame(s); if (n === 0) sd.update(r); };
+  const { E, L, hands } = X; const s = E.add(new Sprite({ margin: 1.12, ax: 1, ay: 1, dist: 7.6, lift: .065, z: 7, visible: false, maxAcc: 24, sizeStep: 32, light: { env: 'table', expo: 1.05 } })); const root = new THREE.Group(), f = new THREE.Group(), c = X.kit.make('eur'); f.add(c.group); root.add(f); s.scene.add(root); const sd = new TableShadow({ zp: -1, half: 2.8 }); sd.caster(X.proxy, c.group); s.under = sd.layer(1.95, 1.55);
   // the last seconds of a spinning coin, counted backwards from the moment it lies still
   const D = 1 / 240; let S = null; const make = (T, th0, up) => { const n = Math.round(T / D), th = new Float32Array(n + 1), ph = new Float32Array(n + 1), ps = new Float32Array(n + 1); ph[n] = 0; ps[n] = up; for (let i = n; i >= 0; i--) { th[i] = th0 * Math.pow(1 - i / n, .62); if (i < n) { const w = Math.min(46, 7.6 / Math.sqrt(Math.sin(Math.max(th[i], .01)))); ph[i] = ph[i + 1] - w * D; ps[i] = ps[i + 1] + w * Math.cos(th[i]) * D; } } return { T, n, th, ph, ps }; };
   const spin = make(4.4, 80 * deg, 0); const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qz = new THREE.Quaternion(), qy = new THREE.Quaternion(), ex = new THREE.Vector3(1, 0, 0), ey = new THREE.Vector3(0, 1, 0), ez = new THREE.Vector3(0, 0, 1), nn = new THREE.Vector3(); const spinQ = (out, tau) => { const i = clamp(tau / D, 0, spin.n), a = Math.floor(i), b = Math.min(spin.n, a + 1), k = i - a, g = r => lerp(r[a], r[b], k); out.setFromAxisAngle(ez, g(spin.ph)).multiply(qy.setFromAxisAngle(ex, g(spin.th))).multiply(qz.setFromAxisAngle(ez, g(spin.ps))); return out; };
@@ -20,7 +20,7 @@ export function run(X) {
       if (tau >= 0) { if (tau < spin.T) { tau += dt; busy = true; } spinQ(q0, tau); const k = smooth(tau, 0, .5); q1.copy(from).slerp(q0, k); }
       root.quaternion.copy(q1); nn.set(0, 0, 1).applyQuaternion(q1); const sn = Math.sqrt(Math.max(0, 1 - nn.z * nn.z)); const hop = tau >= 0 && tau < .5 && from.x === from.x ? 0 : 0; root.position.set(0, 0, -1 + sn + .13 * Math.abs(nn.z) + hop);
       const vd = -nn.y * Math.cos(lift) + nn.z * Math.sin(lift); c.front.visible = vd > -.17; c.rear.visible = vd < .17; if (c.rear.visible && s.on) { mv.t += dt; runMovement(c, mv); busy = true; s.touch(); }
-      const k = q1.x.toFixed(4) + q1.y.toFixed(4) + q1.z.toFixed(4) + q1.w.toFixed(4) + rr.toFixed(2) + lift.toFixed(3); if (k !== key) { key = k; s.touch(); } return busy;
+      const k = q1.x.toFixed(4) + q1.y.toFixed(4) + q1.z.toFixed(4) + q1.w.toFixed(4) + rr.toFixed(2) + lift.toFixed(3); s.pose = k; if (k !== key) { key = k; s.touch(); } return busy;
     }
   };
 }

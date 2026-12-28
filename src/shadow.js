@@ -18,13 +18,13 @@ export class TableShadow {
     this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.casters = [];
     const g = new THREE.PlaneGeometry(2 * half, 2 * half); this.plane = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { t: { value: this.rt.texture }, uS: { value: strength }, uT: { value: new THREE.Vector3(...tint) }, uK: { value: new THREE.Vector2(1, 1) } }, premultipliedAlpha: true,
       vertexShader: 'out vec2 v; out vec2 q; void main(){ v=uv; q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'precision highp float; uniform sampler2D t; uniform float uS; uniform vec3 uT; uniform vec2 uK; in vec2 v; in vec2 q; out vec4 o; void main(){ float s=clamp(texture(t,v).r,0.,1.); vec2 e=gl_FragCoord.xy/uK; s*=smoothstep(0.,.16,e.x)*smoothstep(1.,.84,e.x)*smoothstep(0.,.07,e.y); float a=uS*s; o=vec4(uT*a,a); }' }));
+      fragmentShader: 'precision highp float; uniform sampler2D t; uniform float uS; uniform vec3 uT; uniform vec2 uK; in vec2 v; in vec2 q; out vec4 o; void main(){ float s=clamp(texture(t,v).r,0.,1.); vec2 e=gl_FragCoord.xy/uK; s*=smoothstep(0.,.15,e.x)*smoothstep(1.,.85,e.x)*smoothstep(0.,.10,e.y); float a=uS*s; o=vec4(uT*a,a); }' }));
     this.plane.position.z = zp + .0005; this.plane.renderOrder = -1; this.plane.frustumCulled = false;
   }
   // geometry must be convex (or at least not overlap itself) so each light sees one layer
   caster(geometry, follow) { const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; g.setAttribute('position', geometry.getAttribute('position')); g.instanceCount = N; const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.follow = follow; this.scene.add(m); this.casters.push(m); return m; }
   // the picture has an edge, the shade must not
-  frame(s) { this.plane.material.uniforms.uK.value.set(s.tw || 1, s.th || 1); }
+  layer(mx, my, res = .3) { const scene = new THREE.Scene(); scene.add(this.plane); return { scene, mx, my, res, key: null, update: r => this.update(r), size: (w, h) => this.plane.material.uniforms.uK.value.set(w, h) }; }
   update(r) { for (const c of this.casters) { c.follow.updateWorldMatrix(true, false); c.matrix.copy(c.follow.matrixWorld); c.matrixWorld.copy(c.matrix); c.visible = c.follow.visible !== false; } this.u.uC.value.set(this.plane.position.x, this.plane.position.y); const cc = r.getClearAlpha(); r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.scene, this.cam); }
 }
 export function coinProxy(t = .13, seg = 96) { const g = new THREE.CylinderGeometry(1, 1, 2 * t, seg, 1); g.rotateX(Math.PI / 2); return g; }

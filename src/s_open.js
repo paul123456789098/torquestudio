@@ -2,10 +2,10 @@
 import { Spring, clamp, lerp, smooth, ease, outC, deg } from './engine.js'; import { Coin } from './coin.js'; import { Turn } from './hand.js'; import { $, $$, tween } from './util.js';
 export const RATES = [[4.65, 2.84, 4.44, .24], [3.97, 2.49, 4.06, null], [3.14, 1.46, null, null]]; const CUR = ['usd', 'eur', 'gbp', 'chf'];
 export function open(X) {
-  const { L, hands } = X; const main = new Coin(X, 'eur', { ax: 1.12, ay: .78, z: 6 }); const T = new Turn(); const px = new Spring(0, 40), py = new Spring(0, 40), day = new Spring(0, 420, .62); let lastY = 0, d0 = -1; const li = $$('#days li');
+  const { L, hands } = X; const main = new Coin(X, 'eur', { z: 6 }); const T = new Turn(); const px = new Spring(0, 40), py = new Spring(0, 40), day = new Spring(0, 420, .62); let lastY = 0, d0 = -1; const li = $$('#days li');
   hands.add({ hit: (x, y) => main.hit(x, y), down: () => T.down(), move: (dx, dy, dt) => T.move(dx / main.s.R, dt), up: s => T.up(s) });
   // the three neighbours on the shelf
-  const side = [0, 2, 3].map(i => { const c = new Coin(X, CUR[i], { back: true, ax: 1.0, ay: .78, z: 5 }), t = new Turn(); hands.add({ hit: (x, y) => c.hit(x, y), down: () => t.down(), move: (dx, dy, dt) => t.move(dx / c.s.R, dt), up: s => t.up(s) }); return { i, c, t, e: new Spring(0, 60, .9) }; }); const mainEdge = new Spring(0, 60, .9);
+  const side = [0, 2, 3].map(i => { const c = new Coin(X, CUR[i], { z: 5 }), t = new Turn(); hands.add({ hit: (x, y) => c.hit(x, y), down: () => t.down(), move: (dx, dy, dt) => t.move(dx / c.s.R, dt), up: s => t.up(s) }); return { i, c, t, e: new Spring(0, 60, .9) }; }); const mainEdge = new Spring(0, 60, .9);
   const REST = -11 * deg; let prod = 0; const col = i => 64 + (L.vw - 128) * (i + .5) / 4;
   // product switch: a coin that is not offered turns its edge to you
   const tabs = $$('#tabs button'), num = $$('#rates b'), lis = $$('#rates li'), ab = $$('#about>div'); const pick = k => { prod = k; tabs.forEach((b, i) => { b.setAttribute('aria-selected', i === k); }); ab.forEach((e, i) => e.classList.toggle('on', i === k)); RATES[k].forEach((v, i) => { const from = parseFloat(num[i].dataset.v ?? num[i].textContent) || 0; lis[i].classList.toggle('no', v === null); if (v !== null) { num[i].dataset.v = v; tween(520, q => num[i].textContent = lerp(from, v, q).toFixed(2) + '%'); } const e = v === null ? 1 : 0; if (i === 1) mainEdge.t = e; else side.find(s => s.i === i).e.t = e; }); X.wake(); }; tabs.forEach((b, i) => b.addEventListener('click', () => pick(i)));

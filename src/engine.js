@@ -37,7 +37,7 @@ export class Engine {
       if (s.need || s.live) { if (s.draw()) redraw = true; } else if (s.n < s.maxAcc && !cost) { cost = 1; if (s.draw()) redraw = true; }
       if (s.need || (s.n < s.maxAcc && !s.live)) busy = true;
     }
-    if (redraw) { const r = this.r; r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(true, false, false); const W = this.w * k, H = this.h * k; vis.sort((a, b) => a.z - b.z); for (const s of vis) if (s.tex) { let b = s.dy + s.th, u0 = 0; if (b > s.dc) { u0 = (b - s.dc) / s.th; b = s.dc; if (u0 >= 1) continue; } if (s.shade) for (const q of s.shade) { this.mShade.uniforms.uB.value.set(q[2] * k / s.tw, q[2] * k / s.th); const x = q[0] * k / W, z = q[1] * k / H; this.blit(s.tex, null, this.mShade, [s.dx / W + x, 1 - b / H - z, (s.dx + s.tw) / W + x, 1 - s.dy / H - z], q[3], [0, u0, 1, 1]); } this.blit(s.tex, null, this.mPlace, [s.dx / W, 1 - b / H, (s.dx + s.tw) / W, 1 - s.dy / H], s.alpha, [0, u0, 1, 1]); } this.dirty = false; }
+    if (redraw) { const r = this.r; r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(true, false, false); const W = this.w * k, H = this.h * k; vis.sort((a, b) => a.z - b.z); for (const s of vis) if (s.tex) { if (s.under) { const q = s.under, cx = s.dx + s.tw / 2, cy = s.dy + s.th / 2, w2 = q.pw / 2, h2 = q.ph / 2; let top = cy - h2 + q.oy * k, bot = cy + h2 + q.oy * k, u0 = 0; if (bot > s.dc) { u0 = (bot - s.dc) / (bot - top); bot = s.dc; } if (u0 < 1) this.blit(q.rt.texture, null, this.mPlace, [(cx - w2) / W, 1 - bot / H, (cx + w2) / W, 1 - top / H], 1, [0, u0, 1, 1]); } let b = s.dy + s.th, u0 = 0; if (b > s.dc) { u0 = (b - s.dc) / s.th; b = s.dc; if (u0 >= 1) continue; } if (s.shade) for (const q of s.shade) { this.mShade.uniforms.uB.value.set(q[2] * k / s.tw, q[2] * k / s.th); const x = q[0] * k / W, z = q[1] * k / H; this.blit(s.tex, null, this.mShade, [s.dx / W + x, 1 - b / H - z, (s.dx + s.tw) / W + x, 1 - s.dy / H - z], q[3], [0, u0, 1, 1]); } this.blit(s.tex, null, this.mPlace, [s.dx / W, 1 - b / H, (s.dx + s.tw) / W, 1 - s.dy / H], s.alpha, [0, u0, 1, 1]); } this.dirty = false; }
     this.r.info.reset(); return busy || redraw;
   }
 }
@@ -50,10 +50,12 @@ export class Sprite {
   }
   get half() { return this.R * this.margin; }
   touch() { this.need = true; }
-  free() { this.ms?.dispose(); this.acc?.dispose(); this.out?.dispose(); this.ms = this.acc = this.out = this.tex = null; this.tw = this.th = 0; this.n = 0; this.need = true; }
+  // the layer underneath: same eye, wider and coarser picture
+  drawUnder(r, k) { const u = this.under, c = this.cam; u.pw = 2 * this.R * u.mx * k; u.ph = 2 * this.R * u.my * k; u.oy = 0; const w = Math.max(8, Math.ceil(u.pw * u.res / 16) * 16), h = Math.max(8, Math.ceil(u.ph * u.res / 16) * 16); if (!u.rt || u.rt.width !== w || u.rt.height !== h) { u.rt?.dispose(); u.rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); } u.size?.(w, h); const f = c.fov, a = c.aspect; c.clearViewOffset(); c.fov = 2 * Math.atan(u.my / this.dist) / deg; c.aspect = u.mx / u.my; c.updateProjectionMatrix(); r.setRenderTarget(u.rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(u.scene, c); c.fov = f; c.aspect = a; c.updateProjectionMatrix(); }
+  free() { this.under?.rt?.dispose(); if (this.under) { this.under.rt = null; this.under.key = null; } this.ms?.dispose(); this.acc?.dispose(); this.out?.dispose(); this.ms = this.acc = this.out = this.tex = null; this.tw = this.th = 0; this.n = 0; this.need = true; }
   targets(tw, th) {
     if (this.tw === tw && this.th === th && this.ms) return; this.ms?.dispose(); this.acc?.dispose(); this.out?.dispose(); this.tw = tw; this.th = th;
-    this.ms = new THREE.WebGLRenderTarget(tw, th, { samples: this.samples, depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.acc = null; this.out = null; this.n = 0;
+    this.ms = new THREE.WebGLRenderTarget(tw, th, { samples: this.samples, depthBuffer: true, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.acc = null; this.out = null; this.n = 0;
   }
   draw() {
     const e = this.e, r = e.r, k = e.dpr; let tw = 2 * Math.ceil(this.half * this.ax * k), th = 2 * Math.ceil(this.half * this.ay * k);
@@ -63,8 +65,8 @@ export class Sprite {
     const st = this.sizeStep || 1; const vh = th; tw = Math.ceil(tw / st) * st; th = Math.ceil(th / st) * st; this.targets(tw, th);
     const c = this.cam, m = this.half * this.ay * (th / vh) / this.R; c.fov = 2 * Math.atan(m / this.dist) / deg; c.aspect = tw / th; c.near = Math.max(.05, this.dist - this.depth); c.far = this.dist + this.depth + 2;
     c.position.set(this.look.x, this.look.y - this.dist * Math.cos(this.lift), this.look.z + this.dist * Math.sin(this.lift)); c.lookAt(this.look); c.updateProjectionMatrix();
-    const first = this.n === 0; if (!first) { const i = this.n, jx = (i * .7548776662 + .5) % 1 - .5, jy = (i * .5698402909 + .5) % 1 - .5; c.setViewOffset(tw, th, jx, jy, tw, th); } else c.clearViewOffset();
-    this.pre?.(r, this.n); e.light(this); r.setRenderTarget(this.ms); r.setClearColor(0, 0); r.clear(true, true, false); r.render(this.scene, c); this.tex = this.ms.texture; this.n++; e.draws++;
+    const first = this.n === 0; if (this.under && first && this.under.key !== this.pose) { c.clearViewOffset(); c.updateMatrixWorld(); } if (!first) { const i = this.n, jx = (i * .7548776662 + .5) % 1 - .5, jy = (i * .5698402909 + .5) % 1 - .5; c.setViewOffset(tw, th, jx, jy, tw, th); } else c.clearViewOffset();
+    this.pre?.(r, this.n); if (this.under && first && this.under.key !== this.pose) { this.under.key = this.pose; this.under.update(r); this.drawUnder(r, k); } e.light(this); r.setRenderTarget(this.ms); r.setClearColor(0, 0); r.clear(true, true, false); r.render(this.scene, c); this.tex = this.ms.texture; this.n++; e.draws++;
     if (!this.live && this.maxAcc > 1) {
       if (!this.acc) { const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.acc = new THREE.WebGLRenderTarget(tw, th, o); this.out = new THREE.WebGLRenderTarget(tw, th, { depthBuffer: false }); }
       if (first) { r.setRenderTarget(this.acc); r.clear(true, false, false); }
