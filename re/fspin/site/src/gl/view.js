@@ -3,7 +3,7 @@ import * as THREE from 'three'; import {rt,Pass} from './prep.js'; import {U} fr
    A moving page draws one frame per tick, a still page gathers 20 shifted frames and stops. */
 const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 export class View{
-  constructor(R){this.R=R;this.stages=[];this.still=0;this.N=20;this.samples=4;this.pr=1;this.ms=1;this.bs=1;this.fs=1;this.box=new THREE.Vector4();
+  constructor(R){this.R=R;this.stages=[];this.still=0;this.N=20;this.samples=4;this.pr=1;this.ms=.86;this.bs=1;this.fs=1;this.box=new THREE.Vector4();
     const gl=R.getContext(),b=gl.blitFramebuffer.bind(gl);this.clip=null;gl.blitFramebuffer=(...a)=>{const c=this.clip;if(!c||a[2]!==this.w||a[3]!==this.h)return b(...a);if(c[2]>c[0]&&c[3]>c[1])b(c[0],c[1],c[2],c[3],c[0],c[1],c[2],c[3],a[8],a[9])};
     const mixS='vec3 mixed(){vec3 c=texture(a,vU*sc.xy).rgb;vec2 e=gl_FragCoord.xy*sc.zw;if(e.x>=r.x&&e.y>=r.y&&e.x<r.z&&e.y<r.w){vec4 d=sc.z>.999?texelFetch(b,ivec2(gl_FragCoord.xy),0):texture(b,clamp(e,r.xy+.5,r.zw-.5)/vec2(textureSize(b,0)));c=c*(1.-d.a)+d.rgb;}for(int i=0;i<8;i++){vec4 g=gl[i];if(g.w<=0.)continue;vec2 q=(gl_FragCoord.xy-g.xy)/g.z;float d=dot(q,q);if(d<166.)c+=(1.-c)*g.w*gc[i]*(.34*exp(-d*.55)+.10/(1.+d*.42)*max(0.,1.-d*.006));}return c;}';
     const u={a:{value:null},b:{value:null},r:{value:this.box},sc:{value:new THREE.Vector4(1,1,1,1)},gl:{value:Array.from({length:8},()=>new THREE.Vector4())},gc:{value:Array.from({length:8},()=>new THREE.Vector3(1,.12,.06))}};this.u=u;const head='uniform sampler2D a,b;uniform vec4 r,sc;uniform vec4 gl[8];uniform vec3 gc[8];'+mixS;

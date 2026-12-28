@@ -46,7 +46,7 @@ export function pit(A){
   const fz={value:new THREE.Vector2(90,91)};
   // --- floor and scenery
   const fg0=new THREE.PlaneGeometry(16,8.4,170,84).translate(2,-1.4,0);fg0.boundingSphere=new THREE.Sphere(V3(),1e9);
-  const floor=new THREE.Mesh(fg0,material(FLOV,FLOF,{tAs:{value:T.as},tAsC:{value:T.asc},tWord:{value:T.word},tF0:{value:T.f0},tF1:{value:T.f1},tRef:{value:null},uFm:{value:V4(e[7],e[8],e[9],e[10])},uFm2:{value:V3((e[11]+e[12]+e[13])/3,0,0)},uWord:{value:V4(-.4253,-1.4850,0,36*Math.PI/180)},uWordS:{value:V4(-.45,2.47,.95,1)},uBox:{value:V4(...L.e.box)},uRes:{value:new THREE.Vector2()},uRefl:{value:1},uFa:{value:V4(0,0,9,1)},uSeg:{value:V4()},uLit:lit}));bg.add(floor);
+  const floor=new THREE.Mesh(fg0,material(FLOV,FLOF,{tAs:{value:T.as},tAsC:{value:T.asc},tWord:{value:T.word},tF0:{value:T.f0},tF1:{value:T.f1},tRef:{value:null},uFm:{value:V4(e[7],e[8],e[9],e[10])},uFm2:{value:V3((e[11]+e[12]+e[13])/3,0,0)},uWord:{value:V4(-.4253,-1.4850,0,36*Math.PI/180)},uWordS:{value:V4(-.45,2.47,.95,1)},uBox:{value:V4(...L.e.box)},uRes:{value:new THREE.Vector2()},uRefl:{value:1},uFa:{value:V4(0,0,9,1)},uSeg:{value:V4()},uWt:{value:new THREE.Vector2(.17,.17)},uLit:lit}));bg.add(floor);
   for(const k of['shutter','kerb']){const o=k==='kerb'?3:0,g=sweep(L[k].prof,L[k].x),u={uFz:fz,tMap:{value:T.b},uMx:{value:V3(L.b.m[o],L.b.m[o+1],L.b.m[o+2])}};for(let i=0;i<3;i++)u['uR'+i]={value:V4(...L.b.r[o+i])};
     for(const[s,d]of[[bg,{}],[mr,{HDR:1,MIRROR:1}]]){const m=new THREE.Mesh(g,material(BAKV,k==='kerb'?KERF:BAKF,k==='kerb'?{...u,tAs:{value:T.as}}:u,d,{side:THREE.DoubleSide}));m.frustumCulled=false;s.add(m)}}
   fg.add(rest);mr.add(restM);const mean=(e[4]+e[5]+e[6])/3;wheels.forEach(w=>w.u.uEm2.value.y=mean);

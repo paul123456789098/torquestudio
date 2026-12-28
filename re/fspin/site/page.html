@@ -46494,11 +46494,11 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;open(vP,vec3(0,0,1),vO
     `
 #define NOLAMP
 ${SPEC}
-in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa,uSeg;
+in vec3 vP; uniform sampler2D tAs,tAsC,tWord,tF0,tF1,tRef; uniform vec4 uFm; uniform vec3 uFm2; uniform vec4 uWord; uniform vec4 uWordS; uniform vec4 uBox; uniform vec2 uRes; uniform float uRefl; uniform vec4 uFa,uSeg; uniform vec2 uWt;
 void main(){
   vec3 V=normalize(uCam-vP); vec2 uv=vP.xy*2.; float a;vec4 A=slab(tAs,tAsC,uv,a); a=pow(a,2.2); vec3 c0=vec3(1.012,1.,.99)*a; float h=A.b,rg=mix(.46,.66,h);
   vec2 d=vP.xy-uWord.xy; float yc=cos(uWord.w),ys=sin(uWord.w); vec2 w=vec2((d.x*yc+d.y*ys-uWordS.x)/uWordS.y,(d.y*yc-d.x*ys)/uWordS.z); float wd=(w.x>0.&&w.x<1.&&w.y>0.&&w.y<uWordS.w)?texture(tWord,vec2(w.x,1.-w.y)).r:0.;
-  float n1=texture(tNoise,vP.xy*.31).r,n2=texture(tNoise,vP.xy*1.9+.3).r,n3=texture(tNoise,vP.yx*.085+.17).r;
+  float n1=texture(tNoise,vP.xy*.31).r,n2=texture(tNoise,vP.xy*1.9+.3).r,n3=texture(tNoise,vP.yx*.085+uWt).r;
   float worn=ss(.80,1.02,h*.55+n1*.55+n2*.45),p=wd*(1.-worn),lvl=ss(.30,.72,n3*.86+n1*.14)*1.05-.20,wet=ss(-.34,.30,lvl-h)*(1.-.55*p);
   vec3 col=mix(c0,vec3(.74,.73,.70),p); col=mix(col,vec3(.006),wet*.45); float r=mix(mix(rg,.42,p),.10,wet);
   vec3 n=normalize(vec3(-A.rg*(1.-wet)*mix(1.,.55,p),1.)); if(dot(n,V)<.02)n=normalize(n+V*(.02-dot(n,V))); float nv=sat(dot(n,V));
@@ -47198,7 +47198,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
     const fz = { value: new Vector2(90, 91) };
     const fg0 = new PlaneGeometry(16, 8.4, 170, 84).translate(2, -1.4, 0);
     fg0.boundingSphere = new Sphere(V32(), 1e9);
-    const floor = new Mesh(fg0, material(FLOV, FLOF, { tAs: { value: T.as }, tAsC: { value: T.asc }, tWord: { value: T.word }, tF0: { value: T.f0 }, tF1: { value: T.f1 }, tRef: { value: null }, uFm: { value: V45(e[7], e[8], e[9], e[10]) }, uFm2: { value: V32((e[11] + e[12] + e[13]) / 3, 0, 0) }, uWord: { value: V45(-0.4253, -1.485, 0, 36 * Math.PI / 180) }, uWordS: { value: V45(-0.45, 2.47, 0.95, 1) }, uBox: { value: V45(...L.e.box) }, uRes: { value: new Vector2() }, uRefl: { value: 1 }, uFa: { value: V45(0, 0, 9, 1) }, uSeg: { value: V45() }, uLit: lit }));
+    const floor = new Mesh(fg0, material(FLOV, FLOF, { tAs: { value: T.as }, tAsC: { value: T.asc }, tWord: { value: T.word }, tF0: { value: T.f0 }, tF1: { value: T.f1 }, tRef: { value: null }, uFm: { value: V45(e[7], e[8], e[9], e[10]) }, uFm2: { value: V32((e[11] + e[12] + e[13]) / 3, 0, 0) }, uWord: { value: V45(-0.4253, -1.485, 0, 36 * Math.PI / 180) }, uWordS: { value: V45(-0.45, 2.47, 0.95, 1) }, uBox: { value: V45(...L.e.box) }, uRes: { value: new Vector2() }, uRefl: { value: 1 }, uFa: { value: V45(0, 0, 9, 1) }, uSeg: { value: V45() }, uWt: { value: new Vector2(0.17, 0.17) }, uLit: lit }));
     bg.add(floor);
     for (const k of ["shutter", "kerb"]) {
       const o = k === "kerb" ? 3 : 0, g = sweep(L[k].prof, L[k].x), u = { uFz: fz, tMap: { value: T.b }, uMx: { value: V32(L.b.m[o], L.b.m[o + 1], L.b.m[o + 2]) } };
@@ -47391,7 +47391,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
       this.N = 20;
       this.samples = 4;
       this.pr = 1;
-      this.ms = 1;
+      this.ms = 0.86;
       this.bs = 1;
       this.fs = 1;
       this.box = new Vector4();
@@ -48052,6 +48052,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);vec2 m=texture(tMet,(vP.xz
       S.hubL.forEach((o) => o.visible = false);
       S.desk.show(false);
       S.floor.material.uniforms.uSeg.value.set(0, 0, 0, 0);
+      S.floor.material.uniforms.uWt.value.set(0.17, 0.17);
       S.liner && (S.liner.position.x = c, S.liner.visible = out > 2e-3);
       S.free && (S.free.value = sm(seg(out, 0.02, 0.6)));
       for (const k in P) {
@@ -49323,7 +49324,7 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
   };
 
   // src/stages/contact.js
-  var K = [-27, 3.62, 0.97, 0.455, -0.23, 0.235, 40, 2e-3, 0.04];
+  var K = [-27, 3.62, 0.97, 0.455, -0.23, 0.235, 40, 2e-3, 0.034];
   var KP = [-30, 4.3, 1, 0, 0, 0.36, 86, 0, 0.62];
   var toV2 = (k) => ({ yaw: k[0], dist: k[1], h: k[2], tgt: [k[3], k[4], k[5]], lens: k[6], shift: [k[7], k[8]] });
   var TL = [[27, 4, 3, 5, 2, 0], [28, 6, 1, 4, 3, 0], [29, 5, 2, 8, 6, 0]];
@@ -49535,6 +49536,7 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
         f.uWord.value.set(w2[0], w2[1], 0, w2[2]);
         f.uWordS.value.set(w2[3], w2[4], w2[5], 0.44);
         f.uFa.value.set(0.1, 0.3, 0.75, 0.3);
+        f.uWt.value.set(0.55, 0.77);
         f.uRefl.value = 0.6;
       }
       S.rest.position.x = S.restM.position.x = 0;
@@ -49650,9 +49652,9 @@ void main(){float z=vP.z-uZz.x-uZz.w; if(z<0.){put(vec3(0.));return;}
       }
     } else {
       bad = 0;
-      if (++good > 45 && view.ms < 1) {
+      if (++good > 45 && view.ms < 0.92) {
         good = 0;
-        view.ms = Math.min(1, view.ms + 0.04);
+        view.ms = Math.min(0.92, view.ms + 0.04);
       }
     }
   }
