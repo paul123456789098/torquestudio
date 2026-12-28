@@ -62,7 +62,13 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 export const VERTP=/*glsl*/`
+#ifdef CLIPD
+#extension GL_ANGLE_clip_cull_distance : require
+#endif
 ${COMMON}
+#ifdef CLIPD
+uniform vec4 uClip; out highp float gl_ClipDistance[1];
+#endif
 in vec3 position, normal;
 #ifdef INST
 in mat4 instanceMatrix; in float aSeed;
@@ -91,8 +97,10 @@ void main(){ mat4 m=modelMatrix; float sd=0.;
 #else
   vUV=position.xy*100.;
 #endif
+#ifdef CLIPD
+  gl_ClipDistance[0]=dot(w,uClip);
+#endif
   gl_Position=projectionMatrix*viewMatrix*w; }`;
-export const DEPTHP=VERTP;
 export const FRAG=/*glsl*/`
 ${COMMON}
 uniform vec3 cameraPosition; 
@@ -104,7 +112,7 @@ in mat3 vM;
 uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; uniform vec4 uFace;
 #endif
 layout(location=0) out vec4 oC;
-uniform sampler2D tFoam,tCell,tRub,tCarb,tMesh,tKnit,tLace,tZone,tPrint;
+uniform sampler2D tFoam,tCell,tRub,tCarb,tMesh,tKnit,tLace,tZone,tPrint,tDec;
 uniform mat4 modelMatrix; uniform float uApart, uHot, uGlassZ; uniform vec4 uClip; uniform vec3 uLampK; uniform float uSheet;
 #ifdef LETTER
 const float uLetH=104.19;
@@ -149,6 +157,10 @@ void main(){
 #endif
 #endif
   if(vK>.003){ float c3; vec3 w=tri(tFoam,vec3(vP.xy*.55,vP.z*1.9)+7.,on,34.,2.6,c3)-on; float kk=smoothstep(.02,.22,vK); s.n=normalize(s.n+M*w*kk*.9); s.cav*=mix(1.,c3*1.05,kk*.8); }
+#ifdef DECAL
+  // the name printed on both walls: one row of the sheet for each side, never mirrored
+  if(abs(on.y)>.35){ float sd=on.y<0.?1.:-1.; vec2 d=vec2((vP.x-64.)/62.,(vP.z-47.+(vP.x-60.)*.052)/7.75); if(abs(d.x)<.5&&d.y>0.&&d.y<1.){ float hand=determinant(mat3(modelMatrix))<0.?-1.:1.; float k=texture(tDec,vec2(.5+d.x*sd*hand,(d.y+(sd>0.?1.:0.))*.5)).r; s.alb=mix(s.alb,vec3(.40,.050,.012),k*.95); s.rough=mix(s.rough,.42,k); s.sss*=1.-k*.6; } }
+#endif
 #ifdef SLAB
   { float cut=smoothstep(.55,.25,on.z); vec2 qd=(vW.xy-uDeb.xy)*uDeb.zw; if(cut<.5&&all(greaterThan(qd,vec2(0.)))&&all(lessThan(qd,vec2(1.)))){ vec2 tx=1./vec2(textureSize(tDeb,0)); float d=texture(tDeb,qd).r,dx=texture(tDeb,qd+vec2(tx.x*1.5,0.)).r-texture(tDeb,qd-vec2(tx.x*1.5,0.)).r,dy=texture(tDeb,qd+vec2(0.,tx.y*1.5)).r-texture(tDeb,qd-vec2(0.,tx.y*1.5)).r; vec2 gd=vec2(dx*uDeb.z,dy*uDeb.w); gd/=max(length(gd),1e-5); float w=sat((-d+.075)/.13), sl=6.*w*(1.-w)/.13*uDeep; s.n=normalize(s.n-vec3(gd,0.)*sl); s.ao*=mix(1.,mix(.46,1.,smoothstep(.02,.34,-d)),smoothstep(-.02,.05,-d)); s.ao*=mix(1.,.9,smoothstep(.10,.0,abs(d))); }
     if(cut>.5){ vec2 fu=vec2(vP.x,vP.z); vec3 t=texture(tCell,fu/46.).xyz; vec3 t2=texture(tCell,fu/17.+.3).xyz; vec2 nn=(t.xy*2.-1.)*1.25+(t2.xy*2.-1.)*.5; s.n=normalize(N+vec3(nn.x,0.,nn.y)); s.cav=mix(.30,1.,t.z*mix(.7,1.,t2.z)); s.alb=vec3(.80,.755,.670)*mix(.62,1.04,t.z); s.rough=.72; s.sss*=.35; s.ao*=1.; float ln=abs(vP.z-uFace.x)-uFace.y; float fw=fwidth(vP.z); float b=smoothstep(fw*.5,-fw*.5,ln); s.alb=mix(s.alb,vec3(.006),b); s.sss*=1.-b; s.cav=mix(s.cav,1.,b); s.n=normalize(mix(s.n,N,b)); s.rough=mix(s.rough,.3,b); s.ao*=mix(1.,.62,smoothstep(3.,0.,ln)*(1.-b)); } }

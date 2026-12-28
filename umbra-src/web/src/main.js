@@ -1,4 +1,4 @@
-import {Engine,T,S,AGX,COMMON} from './engine.js'; import Lenis from 'lenis'; import {QUADV} from './view.js'; import {sat,damp} from './shoe.js'; import {STRIDE} from './hero.js';
+import {Engine,T,S,AGX,COMMON} from './engine.js'; import Lenis from 'lenis'; import {QUADV} from './view.js'; import {Bow} from './bow.js'; import {sheet,face} from './type.js'; import {sat,damp} from './shoe.js'; import {STRIDE} from './hero.js';
 const $=(s,r=document)=>r.querySelector(s);
 export async function start(A){ // A.blob(name) -> Blob, A.bytes(name) -> Uint8Array, A.scenes [[Class, selector]]
   const cv=$('#gl'), dbg=A.debug||{}; const D=dbg.d||Math.min(2,Math.max(1,devicePixelRatio||1)); const E=new Engine(cv,{keep:!!dbg.keep,envSize:dbg.env||256}); const M={d:D,q:1};
@@ -6,7 +6,7 @@ export async function start(A){ // A.blob(name) -> Blob, A.bytes(name) -> Uint8A
   const I=(n,f,o)=>A.blob(f).then(b=>E.image(n,b,o));
   const tex=Promise.all([I('foam','foam.avif'),I('carbon','carbon.avif'),I('mesh','mesh.avif'),I('knit','knit.avif'),I('lace','lace.avif'),I('rubber','rubber.avif'),I('zone','zone.webp',{nomip:true,noflip:true}),I('cell','cell.avif'),...(A.images||[]).map(a=>I(...a))]);
   const [sg,lg,pg]=await Promise.all([A.bytes('shoe.bin').then(b=>E.pack(b)),A.bytes('letters.bin').then(b=>E.pack(b)),A.bytes('plate.bin').then(b=>E.pack(b)),tex]); app.lg=lg; app.sg=sg; app.pg=pg; await (A.ready||document.fonts.ready);
-  for(const [C,s] of A.scenes){ const el=$(s); if(!el) continue; const v=new C(E,el,app); v.track=el.closest('.pin'); app.views.push(v); }
+  E.tex.decal=sheet(1024,256,(x,w)=>{ x.textAlign='center'; face(x,118,850,112,-.02); x.fillText('Strata 01',w/2,106); x.fillText('Umbra',w/2,234); }); E.tu(); app.bow=new Bow(E); for(const [C,s] of A.scenes){ const el=$(s); if(!el) continue; const v=new C(E,el,app); v.track=el.closest('.pin'); app.views.push(v); }
   const RAW=(u,f,x={})=>new T.RawShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:u,vertexShader:QUADV,fragmentShader:f,...x});
   const tone=RAW({t:{value:null},use:{value:new T.Vector4(1,1,0,1)}},`${COMMON} uniform sampler2D t; uniform vec4 use; in vec2 u; out vec4 o; ${AGX} void main(){ vec3 c=use.z>.5?texture(t,min(u*use.xy,use.xy-.5/vec2(textureSize(t,0)))).rgb:texelFetch(t,ivec2(gl_FragCoord.xy),0).rgb; o=vec4(srgb(agx(c*use.w))+(ign(gl_FragCoord.xy)-.5)/255.,1.);}`,{defines:{LOOKP:'1.20',LOOKS:'1.14'}});
   const mixin=RAW({t:{value:null},k:{value:1}},`precision highp float; uniform sampler2D t; uniform float k; in vec2 u; out vec4 o; void main(){o=vec4(texelFetch(t,ivec2(gl_FragCoord.xy),0).rgb,k);}`,{transparent:true,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor});
