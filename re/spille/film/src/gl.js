@@ -1,5 +1,7 @@
 // a thin layer over WebGL2
-export const cv=document.getElementById('gl'); export const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false}); if(!gl) throw new Error('no webgl2');
+export const cv=document.getElementById('gl'); export const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false}); // without the graphics the texts stand on their own
+export const plain=()=>{ document.body.classList.remove('gl'); document.body.classList.add('nogl'); document.querySelectorAll('a[href^="#a-"]').forEach(a=>a.setAttribute('href','#'+a.getAttribute('href').slice(3))) };
+if(!gl){ plain(); throw new Error('no webgl2') }
 gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const PC=gl.getExtension('KHR_parallel_shader_compile');
 gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
 const VS=`#version 300 es

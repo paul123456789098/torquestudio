@@ -41,6 +41,6 @@ T+=[
 ]
 # what is still to do on the Mac after the first slot, with measured times: (id, tag, seconds, changes)
 D={i:(f,e) for i,f,e,t,c in T}
-NEXT=[('hall2','hall',235,dict(SP_N=1.0)),('count2','count_w',24,{}),('mirror2','mirror',24,{}),('knob2','knob',10,{}),('pano2','pano',205,dict(SP_S=64)),('count_b2','count_b',12,{}),('drums_b','drums_b',12,{}),('paper_b','paper_b',12,{}),('table_scr','table_scr',12,{}),
- ('mach_v','mach_v',62,{}),('hall_v','hall_v',215,dict(SP_N=1.1)),('drums_v_w','drums_v_w',34,{}),('count_v_w','count_v_w',22,{}),('mirror_v','mirror_v',20,{}),('torch_v_f','torch_v_f',20,{}),('torch_v_a','torch_v_a',18,{}),('drums_v_b','drums_v_b',12,{}),('mach_v_b','mach_v_b',15,{}),('count_v_b','count_v_b',12,{}),('knob_v','knob_v',10,{}),('torch_v','torch_v',75,{}),('torch','torch',95,{}),('sun','sun',190,{})]
+NEXT=[('hall2','hall',225,dict(SP_N=1.0,SP_S=100)),('count2','count_w',24,{}),('mirror2','mirror',24,{}),('knob2','knob',10,{}),('torch_f2','torch_f',22,{}),('torch_a2','torch_a',19,{}),('pano2','pano',125,dict(SP_S=80,SP_HZ=0)),('count_b2','count_b',12,{}),('drums_b','drums_b',12,{}),('paper_b','paper_b',12,{}),('table_scr','table_scr',12,{}),
+ ('mach_v','mach_v',62,{}),('hall_v','hall_v',205,dict(SP_N=1.1,SP_S=96)),('drums_v_w','drums_v_w',34,{}),('count_v_w','count_v_w',22,{}),('mirror_v','mirror_v',20,{}),('torch_v_f','torch_v_f',20,{}),('torch_v_a','torch_v_a',18,{}),('drums_v_b','drums_v_b',12,{}),('mach_v_b','mach_v_b',15,{}),('count_v_b','count_v_b',12,{}),('knob_v','knob_v',10,{}),('torch_v','torch_v',75,{}),('torch2','torch',95,{}),('sun','sun',190,{})]
 if __name__=='__main__': json.dump([dict(id=i,file=D[t][0],env={**D[t][1],**x},est=n,tag=t) for i,t,n,x in NEXT],open('bl/todo.json','w'))

@@ -22,6 +22,13 @@ for k,L in PI.items():
             n=s.material.name.split('.')[0] if s.material else ''
             m=im.get(n) or (m_plastic('i_'+n,WC[int(n[1])],.34,.4) if n[:1]=='w' and n[1:].isdigit() else None)
             if m: im[n]=m; s.link='OBJECT'; s.material=m
+# the blue lead used to run right across the tape of 2012: lift it
+bpy.context.view_layer.update()
+for k,L in PI.items():
+    for o in L:
+        if o.type in('MESH','CURVE') and any((s.material and s.material.name.startswith('i_w1')) for s in o.material_slots):
+            b=[o.matrix_world@Vector(c) for c in o.bound_box]; x0,x1,z0=min(v.x for v in b),max(v.x for v in b),min(v.z for v in b)
+            if x0>12 and z0<-2: print('LEAD',o.name,[round(v,1) for v in (x0,x1,z0,max(v.z for v in b))]); o.location.z+=3.6
 # label tape, embossed white letters, one for every date
 def dymo(txt,x,y,z,rot,col,h=2.9,tilt=0.):
     e=link(D.objects.new('dy',None)); tx=text('dt',txt,h*.74,.05,'albert-800.ttf',mat=m_plastic('dyw',(.78,.77,.73),.5),bev=.03); w_=tx.dimensions.x+h*.8; tp=slab('tp',rr(w_,h,.10,3),.06,.015,y=0,mat=m_plastic('dy'+txt,col,.42,.12)); tp.parent=e; tx.parent=e; tx.location=(0,-.085,0); e.location=(x,y,z); e.rotation_euler=(tilt,rot,0); return e
