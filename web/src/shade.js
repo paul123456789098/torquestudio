@@ -10,7 +10,7 @@ uniform vec3 uSP[2],uSU[2],uSV[2],uSN[2],uSC[2]; uniform vec2 uSH[2];
 uniform sampler2D tEnv,tEnvB; uniform float uEnvK;
 uniform vec3 uW; uniform float uRot; uniform vec4 uBall;            // wheel centre, rotor angle, ball (xyz metres, w radius)
 uniform sampler2D tTop,tStat,tTR,tGround; uniform vec4 uGround;     // rotor from above, light from above, turret radius, lit cloth from above
-uniform float uGl; uniform vec3 uFloor; uniform float uFl;
+uniform float uGl,uGs; uniform vec3 uFloor; uniform float uFl;
 float sat(float x){return clamp(x,0.,1.);} vec3 sat3(vec3 x){return clamp(x,0.,1.);}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float hash11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -30,7 +30,7 @@ float sdOct(vec2 p,float r){const vec3 k=vec3(-.9238795325,.3826834323,.41421356
 vec3 lamps(vec3 P,vec3 d,float w){
   vec3 s=vec3(0.);
   for(int i=0;i<3;i++){float dn=dot(d,uLN[i]);if(dn<-.02){float t=dot(uLP[i]-P,uLN[i])/dn;if(t>0.){vec3 q=P+d*t-uLP[i];vec2 h=vec2(dot(q,uLU[i]),dot(q,uLV[i]));float R=uLR[i],e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,sdOct(h,R));m*=min(1.,R*R/(e*e*.6+1e-6)+.0);float rr=min(length(h)/(R*1.0824),1.);rr=rr*rr*(3.-2.*rr);s+=uLC[i]*(uLS[i]*mix(1.55,.16,rr)*m);}}}
-  for(int i=0;i<2;i++){float dn=dot(d,uSN[i]);if(dn<-.02){float t=dot(uSP[i]-P,uSN[i])/dn;if(t>0.){vec3 q=P+d*t-uSP[i];vec2 h=abs(vec2(dot(q,uSU[i]),dot(q,uSV[i])))-uSH[i];float e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,h.x)*smoothstep(e,-e,h.y);m*=min(1.,uSH[i].x/(e*.75));s+=uSC[i]*m;}}}
+  for(int i=0;i<2;i++){float dn=dot(d,uSN[i]);if(dn<-.02){float t=dot(uSP[i]-P,uSN[i])/dn;if(t>0.){vec3 q=P+d*t-uSP[i];vec2 h=abs(vec2(dot(q,uSU[i]),dot(q,uSV[i])))-uSH[i];float e=(w*t)/max(-dn,.25)+.0008;float m=smoothstep(e,-e,h.x)*smoothstep(e,-e,h.y);m*=min(1.,uSH[i].x/(e*.75));s+=uSC[i]*(m*uGs);}}}
   return s*uPow;
 }
 // the long tail of a rough highlight: what makes metal glow next to a lamp and not only where it mirrors it

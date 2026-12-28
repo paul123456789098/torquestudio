@@ -10,7 +10,7 @@ export function lay(cam, w, h, A, left, top) { const m = new T.Matrix4().multipl
 export const HERO = [EYE[0], EYE[1], EYE[2], 0, -Math.atan2(EYE[2] - .118, EYE[1] * -1 - .155), 0];
 export class Pins {
   constructor(app) {
-    this.app = app; const { $, W } = app; this.screen = $('#screen'); this.studio = $('#studio'); this.f1 = $('#f1'); this.steps = $('.steps'); this.li = app.$$('.steps li'); this.h2s = $('.steps h2'); this.h2s.style.visibility = 'hidden'; this.chase = new Chase(W.A.chase); this.cs = {}; this.qa = new T.Quaternion(); this.qb = new T.Quaternion(); this.spinV = 1.35; this.grab = null; this.hold = 0;
+    this.app = app; const { $, W } = app; this.screen = $('#screen'); this.studio = $('#studio'); this.f1 = $('#f1'); this.steps = $('.steps'); this.li = app.$$('.steps li'); this.chase = new Chase(W.A.chase); this.cs = {}; this.qa = new T.Quaternion(); this.qb = new T.Quaternion(); this.spinV = 1.35; this.grab = null; this.hold = 0;
     const b = $('#spin'), at = e => { const r = b.getBoundingClientRect(); return Math.atan2(-(e.clientY - r.top - r.height * .55) * 1.9, e.clientX - r.left - r.width / 2); };
     b.addEventListener('pointerdown', e => { this.ramp = 1; this.grab = { a: at(e), t: performance.now(), v: 0, m: 0 }; b.setPointerCapture(e.pointerId); }); b.addEventListener('pointermove', e => { const g = this.grab; if (!g) return; let d = at(e) - g.a; d -= Math.round(d / 2 / Math.PI) * 2 * Math.PI; const t = performance.now(), dt = Math.max(4, t - g.t) / 1000; g.v = lerp(g.v, clamp(d / dt, -9, 9), .4); g.a += d; g.t = t; g.m += Math.abs(d); W.ball.rot += d; W.ball.spin = g.v; app.wake(); });
     const up = () => { const g = this.grab; if (!g) return; this.grab = null; if (g.m < .03) this.throw(); else { this.spinV = clamp(g.v, -7, 7); if (Math.abs(this.spinV) > 1.2) this.throw(this.spinV); } }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.throw(); } });
@@ -18,7 +18,7 @@ export class Pins {
   throw(spin) { const b = this.app.W.ball, w = spin ?? 1.5; this.spinV = w; b.rim = 1.0; b.launch(Math.random() * 6.28, 8.6 + Math.random() * 1.2, b.rot, w); if (w < 0) { b.v[0] *= -1; b.v[1] *= -1; b.w[2] *= -1; } this.app.wake(); }
   // the first picture: wheel at rest, ball in the groove under the dealer's finger
   still() { const b = this.app.W.ball; this.spinV = 0; b.launch(2.52, 0, 0, 0); b.rest = false; }
-  start() { const b = this.app.W.ball; b.rim = 1.0; b.launch(2.52, 9.3, 0, 0); this.ramp = 0; this.app.wake(); }
+  start() { if (this.app.calm) return; const b = this.app.W.ball; b.rim = 1.0; b.launch(2.52, 9.3, 0, 0); this.ramp = 0; this.app.wake(); }
   layout(L) {
     this.L = L; this.studioB = null; const S = L.S, H = L.H; this.t1 = L.f[0][0]; this.y1c = L.y1 - S / 2;
     const v1 = S * (this.t1 / L.vh), v2 = S * ((L.f[1][0] - L.p[1][0]) / L.vh); this.v3 = S * ((L.f[2][0] - L.p[2][0]) / L.vh);
@@ -28,7 +28,7 @@ export class Pins {
     const yc = this.y2c = L.y1b + S / 2; this.K2 = [[0, [0, yc, H, 0, DOWN, 0, FOV], [0, -v2, .3, 0, 1.2]], [.32, [0, yc - 1.03, .985, 0, -30.3 * D, 0, 34], [0, -.12, .06]], [.70, [0, yc - 1.08, 1.01, 0, -30.8 * D, 0, 34], [0, 0, 0]], [1, [0, yc, H, 0, DOWN, 0, FOV], [0, -v2]]]; this.Y = [.38, .70]; this.A1 = new T.Matrix4().set(L.pxm, 0, 0, -L.vw / 2 * L.pxm, 0, -L.pxm, 0, L.y1, 0, 0, 1, 0, 0, 0, 0, 1);
   }
   live(dt, s) {   // the wheel runs in real time while it can be seen
-    const { W, L } = this.app, b = W.ball; let on = false; if (s < this.t1 + L.vh * .2 && !this.stage3) { if (this.ramp < 1 && !this.grab) { this.ramp = Math.min(1, this.ramp + dt / 1.1); this.spinV = 1.5 * this.ramp * this.ramp * (3 - 2 * this.ramp); b.spin = this.spinV; } else if (!this.grab) { const drag = b.rest ? .42 : .035; this.spinV *= Math.exp(-drag * dt); if (b.rest && Math.abs(this.spinV) < .02) this.spinV = 0; b.spin = this.spinV; } if (b.spin || !b.rest || this.grab) { b.step(dt); on = true; } } return on;
+    const { W, L } = this.app, b = W.ball; let on = false; if (this.app.todo && !this.grab) return on; if (s < this.t1 + L.vh * .2 && !this.stage3) { if (this.ramp < 1 && !this.grab) { this.ramp = Math.min(1, this.ramp + dt / 1.1); this.spinV = 1.5 * this.ramp * this.ramp * (3 - 2 * this.ramp); b.spin = this.spinV; } else if (!this.grab) { const drag = b.rest ? .42 : .035; this.spinV *= Math.exp(-drag * dt); if (b.rest && Math.abs(this.spinV) < .02) this.spinV = 0; b.spin = this.spinV; } if (b.spin || !b.rest || this.grab) { b.step(dt); on = true; } } return on;
   }
   // second wheel. Three cameras blended: over the page, behind the ball, over the pocket
   pose(o, x, y, z, tx, ty, tz, roll = 0) { const dx = tx - x, dy = ty - y, dz = tz - z; o.p = [x, y, z]; quat(Math.atan2(-dx, dy), Math.atan2(dz, Math.hypot(dx, dy)) + Math.PI / 2, roll, o.q); return o; }
@@ -42,12 +42,12 @@ export class Pins {
     const e = C.end, f = this.pose(A[1], -.055 * Math.cos(e) + .02, -.055 * Math.sin(e), .405, .232 * Math.cos(e), .232 * Math.sin(e), .06, 0);
     const w1 = sm(.045, t0 + .01, t), w2 = sm(t1 + .02, tE - .01, t), w3 = sm(tE + .035, 1, t); const P = [0, ya, L.H], Q = this.qb.copy(down); let fov = FOV; const mix = (o, w, fv) => { for (let i = 0; i < 3; i++) P[i] = lerp(P[i], o.p[i], w); Q.slerp(o.q, w); fov = lerp(fov, fv, w); };
     if (w1 > 0) mix(b, w1, 52); if (w2 > 0) mix(f, w2, 34); if (w3 > 0) mix({ p: [0, yb, L.H], q: down }, w3, FOV); P[2] += Math.sin(w1 * Math.PI) * .10 * (w1 < 1 ? 1 : 0) + Math.sin(w3 * Math.PI) * .16;
-    W.U.uGl.value = lerp(1, .16, w1 * (1 - w3)); W.aim(P[0], P[1], P[2], Q, fov, G.w, G.h, jx, jy); W.light(0, t < .5 ? ya : yb);
-    const on = t > t0 - .02 && t < tE + .05; this.steps.style.visibility = on ? 'visible' : 'hidden'; const i = t > tE - .015 ? 8 : clamp(Math.floor((t - t0) / (t1 + .06 - t0) * 8), 0, 7); if (i !== this.stepI) { this.stepI = i; this.li.forEach((l, j) => l.classList.toggle('on', j === i)); this.h2s.style.visibility = i === 8 ? 'inherit' : 'hidden'; }
+    W.U.uGl.value = lerp(1, .16, w1 * (1 - w3)); W.U.uGs.value = lerp(1, .16, w1 * (1 - w3)); W.aim(P[0], P[1], P[2], Q, fov, G.w, G.h, jx, jy); W.light(0, t < .5 ? ya : yb);
+    const on = t > t0 - .02 && t < tE + .05; this.steps.style.visibility = on ? 'visible' : 'hidden'; const i = clamp(Math.floor((t - t0) / (t1 + .06 - t0) * 8), 0, 7); if (i !== this.stepI) { this.stepI = i; this.li.forEach((l, j) => l.classList.toggle('on', j === i)); }
   }
   flatView(yc, n, jx, jy) { const { W, L, G } = this.app; W.look(0, yc - W.oy, L.H, 0, DOWN, 0, FOV, G.w, G.h, jx, jy); W.light(0, yc - W.oy); }
   frame(s, n, jx, jy) {
-    const { app, L } = this, { W, G, flow } = app, vh = L.vh, sh = W.sheets; const show = (a, b, c, w, r) => { sh.live.visible = a; sh.connect.visible = b; sh.house.visible = c; W.wheel.root.visible = w; W.rail.visible = r; }; let glow = .5; W.sky.visible = false; W.sim.visible = false; for (const m of W.simSh) m.visible = false; for (const o of [W.game, W.prov, W.aces, W.chips]) o.mesh.visible = false; W.V.uCN.value = 0;
+    const { app, L } = this, { W, G, flow } = app, vh = L.vh, sh = W.sheets; const show = (a, b, c, w, r) => { sh.live.visible = a; sh.connect.visible = b; sh.house.visible = c; W.wheel.root.visible = w; W.rail.visible = r; }; let glow = .5; W.sky.visible = false; W.U.uGs.value = 1; W.sim.visible = false; for (const m of W.simSh) m.visible = false; for (const o of [W.game, W.prov, W.aces, W.chips]) o.mesh.visible = false; W.V.uCN.value = 0;
     const p2 = L.p[1][0], p3 = L.p[2][0], q = n ? 1 : app.q; let z = 0;
     W.sky.material.uniforms.uDim.value = .8; W.sky.material.uniforms.uBl.value = 0; if (s < p3) this.steps.style.visibility = 'hidden'; if (s < this.t1) { z = 1; const t = s / this.t1; W.at(0); show(true, false, false, true, true); W.sky.visible = true; const b = W.ball; W.setBall(b.p, b.rot, b.q); W.light(0, -.85); this.zone = 1; W.U.uFloor.value.set(...FL[0]); W.U.uGl.value = 1; this.f1.style.visibility = ''; this.f1.style.transform = ''; const st = this.studio.style, sc = this.screen.style;
       if (t <= 0) { flow.place(s, 0); W.look(...HERO, FOV, G.w, G.h, jx, jy); G.draw(G.base, G.obj, W.flat, W.solid, W.cam, q, null); app.end(n, glow, 1); sc.visibility = 'visible'; sc.transform = ''; sc.filter = ''; st.visibility = 'hidden'; return; }
