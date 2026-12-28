@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamplight Gaming · Betting &amp; iGaming brand concept by Torque Studio</title>
+<meta name="description" content="Lamplight Gaming: a betting &amp; igaming brand concept by Torque Studio, a design subscription studio in Barcelona. Fewer slots, each one finished. Fictional brand, real design work.">
+<meta name="theme-color" content="#0d0609">
+<!--icon-->
+<style>
+/*fonts*/
+:root{--night:#0d0609;--wine:#2a0610;--yellow:#ffd83a;--red:#ff0a47;--cream:#f2d9df;--moon:#faece2;--ink:#2a050f;--bar:35px}
+*{box-sizing:border-box;margin:0}
+html{background:var(--night);color:var(--moon);-webkit-text-size-adjust:100%;scrollbar-color:#5c3a40 #0d0609}
+body{font:400 17px/1.55 Prompt,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+a{color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#stage,#first{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y}
+#first{object-fit:cover;object-position:50% 50%;z-index:1}
+.live #first{visibility:hidden}
+body[data-h=body] #stage{cursor:grab}body[data-h=lever] #stage,body[data-h=part] #stage{cursor:pointer}body[data-h=coin] #stage,body[data-h=coin] .tkz{cursor:none}body.hold,body.hold #stage{cursor:grabbing!important}
+main{position:relative;z-index:2;pointer-events:none}
+#front{position:fixed;inset:0;width:100vw;height:100vh;z-index:3;pointer-events:none;visibility:hidden}
+main>section{position:relative}
+.panel{position:fixed;inset:0;visibility:hidden;transform-origin:50% 50%;backface-visibility:hidden;pointer-events:none}
+.panel .t{position:absolute;pointer-events:auto}
+.panel h2{font:700 clamp(40px,4.15vw,74px)/1.02 Kanit,sans-serif;letter-spacing:-.012em;color:var(--moon);text-wrap:balance}
+.panel h3{font:600 clamp(22px,1.85vw,32px)/1.15 Kanit,sans-serif;color:var(--yellow)}
+.panel p{max-width:31em;color:#f6e6e2;text-wrap:pretty}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:12px;border:0;font:600 18px/1 Kanit,sans-serif;text-decoration:none;cursor:pointer;color:var(--ink);background:var(--yellow);transition:background-color .2s,color .2s,box-shadow .2s}
+.btn:hover{background:#fff}
+.btn.b{background:transparent;color:var(--moon);box-shadow:inset 0 0 0 2px rgba(250,236,226,.62)}.btn.b:hover{background:var(--moon);color:var(--ink);box-shadow:none}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+/* top */
+.hdr{position:fixed;z-index:5;top:var(--bar);left:0;right:0;height:76px;padding:0 clamp(20px,3.2vw,56px);display:flex;align-items:center;gap:28px;pointer-events:none}
+.hdr>*{pointer-events:auto}
+.hdr img{height:46px;width:auto;display:block}
+.hdr nav{display:flex;gap:clamp(14px,1.7vw,30px);margin-left:auto}
+.hdr nav a{font:500 15.5px/1 Prompt,sans-serif;text-decoration:none;padding:12px 2px;color:var(--moon);position:relative}
+.hdr nav a::after{content:"";position:absolute;left:2px;right:2px;bottom:5px;height:3px;border-radius:2px;background:var(--yellow);transform:scaleX(0);transform-origin:0 50%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.hdr nav a:hover::after,.hdr nav a[aria-current=true]::after{transform:none}
+.hdr .btn{min-height:42px;padding:0 20px;font-size:16px}
+/* words on the walls */
+.a0{left:clamp(24px,9.9vw,190px);top:62.5vh;width:min(38vw,640px)}
+.a0 p{font-size:clamp(16px,1.2vw,20px)}
+.g{width:min(35vw,560px)}.g p{margin-top:10px;font-size:clamp(15.5px,1.13vw,19px)}
+.g1{left:clamp(24px,9.9vw,190px);top:64.5vh}.g2{left:40.2vw;top:65.5vh}.g3{left:13.55vw;top:65.5vh}.g4{left:44.6vw;top:60vh;width:min(37vw,590px)}
+.g .in{transition:none}
+.e0{left:clamp(24px,5vw,96px);top:51%;width:min(35vw,580px);transform:translateY(-46%)}
+.e0 p{margin:18px 0 22px;max-width:27em}
+.parts{list-style:none;padding:0;display:grid;gap:2px}
+.parts button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:18px;padding:11px 0;color:var(--moon);font:600 clamp(20px,1.65vw,27px)/1.2 Kanit,sans-serif;transition:color .18s}
+.parts button i{flex:none;width:46px;height:26px;border-radius:13px;background:var(--yellow);position:relative;transition:background-color .2s}
+.parts button i::after{content:"";position:absolute;top:4px;left:24px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:left .22s cubic-bezier(.3,1.4,.5,1),background-color .2s}
+.parts button[aria-pressed=false]{color:#bfa3a3}.parts button[aria-pressed=false] i{background:#54393f}.parts button[aria-pressed=false] i::after{left:4px;background:#d9bfc0}
+.parts button:hover{color:var(--yellow)}.parts button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:8px}
+.f0{left:clamp(24px,3.4vw,72px);top:50%;width:min(27vw,440px);transform:translateY(-48%)}
+.f0 h2{font-size:clamp(36px,3.5vw,62px)}
+.f0 p{margin-top:18px}
+.q0{left:50%;white-space:nowrap;transform:translateX(-50%);top:15.5vh}
+.w{position:absolute;pointer-events:auto;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:#e9d3cb;font:400 14px/1.45 Prompt,sans-serif;border-radius:4px}
+.w span{position:absolute;inset:calc(var(--m)*.10) calc(var(--m)*.115) auto;display:block}
+.w b{display:block;font:600 calc(var(--m)*.132)/1.12 Kanit,sans-serif;text-wrap:balance}
+.w em{display:block;font-style:normal;font-size:calc(var(--m)*.0925);line-height:1.4;margin-top:calc(var(--m)*.06);visibility:hidden;color:#33120a}
+.w[aria-expanded=true] b{color:#2c0d06}.w[aria-expanded=true] em{visibility:inherit}
+.w:hover b{color:#fff}.w[aria-expanded=true]:hover b{color:#2c0d06}
+.z0{left:clamp(24px,9.9vw,190px);top:62vh;width:min(39vw,640px)}
+.z0 p{font-size:clamp(16px,1.2vw,20px)}
+.foot{position:absolute;left:clamp(24px,9.9vw,190px);bottom:20px;max-width:none!important;font-size:14px;color:#d9bfc0;pointer-events:auto}
+/* torque strip */
+.tqc-bar{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:var(--bar);display:flex;align-items:center;justify-content:center;gap:14px;padding:0 14px;background:#0a0806;color:rgba(255,255,255,.8);font:500 12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.tqc-bar p{margin:0}.tqc-bar b{color:#fff;font-weight:600}
+.tqc-bar a{flex:none;color:#fff;text-decoration:none;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.24);font:inherit;transition:background .2s}.tqc-bar a:hover{background:rgba(255,255,255,.1)}
+/* tall screens and pages without 3D: plain, readable, nothing hidden */
+@media (max-aspect-ratio:21/20){
+ :root{--bar:42px}.tqc-bar{justify-content:space-between;font-size:11px;line-height:1.25;padding:0 10px;text-align:left}
+ .hdr{height:64px;gap:14px}.hdr nav{display:none}.hdr .btn{margin-left:auto}
+ .panel .t{left:22px!important;right:22px;width:auto!important;top:calc(var(--bar) + 78px)!important;bottom:auto;transform:none!important}
+ .a0 .vh:first-child{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal;font:700 clamp(44px,13.5vw,86px)/.98 Kanit,sans-serif;letter-spacing:-.012em;margin-bottom:14px}
+ .g h3 .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal;display:block;font-size:clamp(34px,9.6vw,60px);line-height:1;color:var(--moon);margin-bottom:6px}
+ .z0 h2.vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal;font-size:clamp(38px,11vw,72px);margin-bottom:14px}
+ .panel p{font-size:16px}.panel h2{font-size:clamp(36px,9.6vw,64px)}.foot{left:22px;bottom:14px;font-size:12px}
+ #house{position:relative!important;inset:auto;visibility:visible!important;transform:none!important;background:#1c0b0c;padding:96px 22px 60px;display:grid;gap:12px;pointer-events:auto}
+ #house .t{position:static!important;white-space:normal;margin-bottom:14px}#house .w{position:relative!important;inset:auto!important;width:auto!important;height:auto!important;padding:18px 20px;border-radius:12px;background:#30150f}
+ #house .w span{position:static}#house .w b{font-size:20px}#house .w em{font-size:16px;line-height:1.5;margin-top:8px;display:none}#house .w[aria-expanded=true]{background:#f3e3c4}#house .w[aria-expanded=true] em{display:block}
+ #at-faq{height:auto!important}
+}
+.flat #stage,.flat #front{display:none}.flat #first{position:absolute;height:100vh;opacity:1}.flat main>section{height:auto!important;padding:clamp(80px,12vh,140px) clamp(22px,8vw,140px);background:#14080c}.flat #at-home{min-height:100vh;background:none}.flat .panel{position:static;visibility:visible}.flat .panel .t{position:static;transform:none;width:auto;max-width:640px}.flat .vh{position:static!important;width:auto;height:auto;clip-path:none;white-space:normal}.flat #house{display:grid;gap:12px}.flat .w{position:static;background:#f3e3c4;padding:18px 20px;border-radius:12px}.flat .w span{position:static}.flat .w b{font-size:20px;color:#2c0d06}.flat .w em{visibility:visible;font-size:16px}.flat [data-pull],.flat .parts i{display:none}
+.tkz{position:absolute;pointer-events:auto;touch-action:none}
+</style>
+</head>
+<body>
+<!--first-->
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="tqc-bar"><p><b>Concept by Torque Studio</b> – a fictional brand created to show our work.</p><a href="/" data-torque-back>← Back to Torque</a></div>
+<header class="hdr"><a href="#home" aria-label="Lamplight Gaming, home"><!--logo--></a><nav aria-label="Main"><a href="#home">Home</a><a href="#demo">Demo</a><a href="#studio">Studio</a><a href="#promise">Promise</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav><a class="btn" href="#contact">Partners</a></header>
+<main id="page">
+<section id="at-home" data-len="0.95"><div class="panel" data-at="0" data-d="10.5"><div class="t a0"><h1 class="vh">Light Up Every Spin</h1><p>Lamplight Gaming makes premium slot games for operators who want quality without the premium price tag. Fewer titles, better made, fairly priced.</p><div class="row"><button class="btn" type="button" data-pull>Pull the Lever</button><a class="btn b" href="#contact">Let’s Talk</a></div></div></div></section>
+<section id="at-demo" data-len="1.25"><h2 class="vh">Pull the Lever</h2><div class="panel" data-at="1" data-d="10.5"><div class="t g g1"><h3><span class="vh">Velvet Sevens. </span>Showtime</h3><p>The curtain goes up on the oldest symbol in the book. Golden sevens stack on the reels and lock in place for the encore round.</p></div></div></section>
+<section id="at-cherry" data-len="1.25"><div class="panel" data-at="2" data-d="10.5"><div class="t g g2"><h3><span class="vh">Cherry Fuse. </span>Light the Fuse</h3><p>Three cherries, three fuses, one big bang. A classic 5×3 setup with 10 paylines, where every lit fuse can blow a whole reel wide open.</p></div></div></section>
+<section id="at-gold" data-len="1.25"><div class="panel" data-at="3" data-d="11"><div class="t g g3"><h3><span class="vh">Gold Alley. </span>Paved with Gold</h3><p>Somewhere behind the bakery is an alley nobody sweeps. Mine-cart wilds roll across the reels and drop coins on every stop.</p></div></div></section>
+<section id="at-raccoon" data-len="1.25"><div class="panel" data-at="4" data-d="11"><div class="t g g4"><h3><span class="vh">Rooftop Raccoon. </span>Night Shift</h3><p>He works nights and never pays rent. Free spins send the raccoon across the rooftops, collecting every bag the reels leave behind.</p></div></div></section>
+<section id="at-studio" data-len="0.9"><div class="panel" data-at="5" data-to="6" data-d="10"><div class="t e0"><h2>Three Parts in Every Title</h2><p>Every Lamplight game is built from the same three parts. Take one out and the game doesn’t ship.</p><ul class="parts"><li><button type="button" aria-pressed="true" data-part="1"><i></i>Maths tuned for long sessions</button></li><li><button type="button" aria-pressed="true" data-part="2"><i></i>Art worth a second look</button></li><li><button type="button" aria-pressed="true" data-part="3"><i></i>Trust in every deal</button></li></ul></div></div></section>
+<section id="at-studio2" data-len="1.25"></section>
+<section id="at-promise" data-len="0.95"><div class="panel" data-at="7" data-d="9"><div class="t f0"><h2>Two Tickets, No Fine Print</h2><p>Content is everywhere. Games people come back to are rare. We build fewer of them, finish each one properly and keep the commercial side simple: fun for players, fair for partners.</p></div><button class="vh" type="button" data-rub="0">Scratch to reveal: Made for Players</button><button class="vh" type="button" data-rub="1">Scratch to reveal: Fair for Operators</button><i class="tkz"></i><i class="tkz"></i></div></section>
+<section id="at-turn" data-len="0.8"></section>
+<section id="at-faq" data-len="faq"><div class="panel" data-at="9" data-to="10" data-d="6.4" id="house"><div class="t q0"><h2>Who, What, How and Why.</h2></div><!--faq--></div></section>
+<section id="at-faq2" data-len="0.8"></section>
+<section id="at-mid" data-len="0.8"></section>
+<section id="at-contact" data-len="1"><div class="panel" data-at="12" data-d="10.5"><div class="t z0"><h2 class="vh">Want this level of design every month?</h2><p>This is a concept we built from scratch. We do the same for real brands, on one monthly subscription.</p><div class="row"><a class="btn" href="/#contact" target="_top" data-torque-back>Book a discovery call →</a></div></div><p class="foot">© 2026 Lamplight Gaming · a fictional studio · casino site template</p></div></section>
+</main>
+<canvas id="front" aria-hidden="true"></canvas>
+<!--files-->
+<script type="module">/*main*/</script>
+</body>
+</html>

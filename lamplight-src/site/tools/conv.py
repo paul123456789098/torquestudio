@@ -1,0 +1,33 @@
+# EXR light passes of a stop -> compact pictures and a depth mesh
+import sys,os,json,subprocess,numpy as np,cv2
+sys.path.insert(0,'/home/claude/work'); from sim import load,grp
+from PIL import Image
+HERE=os.path.dirname(os.path.abspath(__file__)); RAW=os.path.join(HERE,'..','raw')
+def enc(L,k,mx):
+    n=np.log2(1+mx*k); return np.clip(np.log2(1+np.maximum(L,0)*k)/n*255+.5,0,255).astype(np.uint8),n
+def save(a,name,q,scale=1.0):
+    if scale!=1: a=cv2.resize(a,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA)
+    im=Image.fromarray(a); im.save(name,quality=q,speed=4,subsampling='4:4:4'); return os.path.getsize(name),a.shape[1],a.shape[0]
+SCREENS=[((0,8.2,0),(0,1,0)),((3.62,8.26,0),(.647,.763,0)),((9.0,3.7,0),(.993,.116,0)),((7.0+.222*6,-8.0-.975*6,0),(.222,-.975,0)),((7.0,-8.0,0),(.222,-.975,0)),((-11.5,0,0),(-1,0,0))]
+def world(z,cam):
+    H,W=z.shape; m=np.array(cam['m']); hx,hy=cam['hx'],cam['hy']; x=((np.arange(W)+.5)/W*2-1)*hx; y=(1-(np.arange(H)+.5)/H*2)*hy; X,Y=np.meshgrid(x,y); return (np.stack([X*z,Y*z,-z,np.ones_like(z)],-1)@m.T)[...,:3]
+def stop(src,s,q=(62,55,58,50),err=.0010,full=1.0,half=.5):
+    a=load(f'{src}/{s}_s.exr'); w=load(f'{src}/{s}_w.exr'); cam=json.load(open(f'{src}/{s}_cam.json')); M=dict(name=s,hx=cam['hx'],hy=cam['hy'],m=[r for r in cam['m'][:3]],p={}); tot=0
+    P=[('prac',grp(a,'prac'),300,6.0,q[0],full),('amb',grp(a,'amb'),900,.6,q[1],half),('wd',grp(w,'wd'),120,None,q[2],full),('wi',grp(w,'wi'),600,None,q[3],half)]
+    if 'win.R' in a: P.append(('win',grp(a,'win'),300,4.0,q[0],full))
+    for n,L,k,mx,qq,sc in P:
+        if mx is None: mx=float(np.percentile(L,99.95))*1.6
+        e,N=enc(L,k,mx); b,W,H=save(e,f'{RAW}/{s}_{n}.avif',qq,sc); M['p'][n]=dict(k=k,n=float(N),w=W,h=H); tot+=b; print(s,n,'max %.3f med %.5f'%(L.max(),np.median(L)),W,H,b//1024,'KB')
+    z=a['z.V'] if 'z.V' in a else a[[k for k in a if k.startswith('z')][0]]; z=np.minimum(z,400.); GW=832; GH=int(round(GW*z.shape[0]/z.shape[1])); iy=np.clip(((np.arange(GH)+.0)/(GH-1)*(z.shape[0]-1)).round().astype(int),0,z.shape[0]-1); ix=np.clip(((np.arange(GW)+.0)/(GW-1)*(z.shape[1]-1)).round().astype(int),0,z.shape[1]-1)
+    zz=z[np.ix_(iy,ix)]; iz=(1/np.maximum(zz,.05)).astype(np.float32); iz=cv2.dilate(iz,np.ones((3,3),np.uint8)); X=world(1/np.maximum(iz,1e-4),cam); wt=np.full(iz.shape,16,np.uint8)
+    for p,n in SCREENS: d=np.abs((X-np.array(p))@np.array(n)); wt[d<.05]=80
+    iz.tofile('/tmp/iz.f32'); wt.tofile('/tmp/iw.u8'); r=subprocess.run(['node',f'{HERE}/mesh.mjs','/tmp/iz.f32','/tmp/iw.u8',str(GW),str(GH),str(err),f'{RAW}/{s}.mesh'],capture_output=True,text=True); print(r.stdout.strip(),r.stderr.strip()[:300]); tot+=os.path.getsize(f'{RAW}/{s}.mesh'); json.dump(M,open(f'{RAW}/{s}.json','w')); print(s,'total',tot//1024,'KB'); return tot
+def pano(src,q=(72,60,72,60)):
+    a=load(f'{src}/P_s.exr'); w=load(f'{src}/P_w.exr'); M=dict(name='P',p={}); tot=0
+    for n,L,k,mx,qq,sc in [('prac',grp(a,'prac'),120,40.,q[0],1),('amb',grp(a,'amb'),900,.8,q[1],.5),('wd',grp(w,'wd'),120,float(np.percentile(grp(w,'wd'),99.9))*1.5,q[2],1),('wi',grp(w,'wi'),600,float(np.percentile(grp(w,'wi'),99.9))*1.5,q[3],.5)]:
+        e,N=enc(L,k,mx); b,W,H=save(e,f'{RAW}/P_{n}.avif',qq,sc); M['p'][n]=dict(k=k,n=float(N),w=W,h=H); tot+=b
+    json.dump(M,open(f'{RAW}/P.json','w')); print('P total',tot//1024,'KB'); return tot
+if __name__=='__main__':
+    T=0
+    for s in sys.argv[2]: T+=pano(sys.argv[1]) if s=='P' else stop(sys.argv[1],s)
+    print('all',T//1024,'KB')
