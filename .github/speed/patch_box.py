@@ -88,6 +88,8 @@ for page, N in NAMES.items():
         a.rep('Fd=new gn(16,16,{samples:4})', 'Fd=new gn(16,16,window.__TQC?{samples:4,depthBuffer:!1}:{samples:4})', 'B1 word in glass')
         # and it is the same picture until the word or the shadow on it changes
         a.rep('if(Ye[2].g.visible&&sn.length&&!bo){let e=at.getClearAlpha();', 'if(Ye[2].g.visible&&sn.length&&!bo&&__fd()){let e=at.getClearAlpha();', 'B2 word in glass')
+        # the grass thins itself out on a slow computer by the time between frames; the faster frames of a scroll are not its measure
+        a.rep('P>.004&&P<.05&&!window.__MANUAL', 'P>(window.__TQC?.0125:.004)&&P<.05&&!window.__MANUAL', 'B3 grass')
         a.rep('function __ne(a,b)', 'var __fs=null;function __fd(){if(!window.__TQC)return 1;let S=__sg();S.push(Xr,Fd.width,Fd.height);if(!__ne(S,__fs))return 0;__fs=S;return 1}\nfunction __ne(a,b)', 'B2 code')
     a.save()
     ver = hashlib.sha256(a.s.encode()).hexdigest()[:8]
