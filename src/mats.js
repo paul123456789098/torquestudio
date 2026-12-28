@@ -48,6 +48,7 @@ export function materialsFor(tex = {}) {
     blueq: metal({ base: BLUE, rough: .06, smudge: .2, inner: IN_B }),
     wordS: metal({ base: [.86, .885, .92], rough: .07, smudge: .25, inner: [.10, .15, .30] }),
     lod: metal({ finish: 'lod', inst: 1, base: SILVER, base2: BLUE, rough: .11, fan: .34, grain: .12, smudge: .2, fans: 7, inner: IN_S, face: tex.eur }),
+    porc: metal({ base: BLUE, rough: .06, smudge: .35, inner: IN_B, quill: true }),
     word: metal({ base: BLUE, rough: .07, smudge: .25, inner: IN_B }),
     ruby: metal({ finish: 'gem', base: [.62, .001, .020], rough: .04, smudge: 0, inner: [.3, .02, .06] }),
   };

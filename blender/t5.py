@@ -10,8 +10,8 @@ for p in P:
 bpy.context.view_layer.update(); 
 for n in dict.fromkeys(G.values()): print(n,sum(len(o.data.polygons) for o in O if G[o.name]==n))
 if '--ao' in sys.argv:
-    for n,dist in (('sleeve',.6),('slot',.3),('wheel',.35),('rack',.3),('rackend',.3),('winA',.8),('winB',.8),('word',.6)):
+    for n,dist in (('sleeve',.6),('slot',.3),('wheel',.35),('rack',.3),('rackend',.3),('winA',.8),('winB',.8),('word',.6),('porc',.35)):
         for o in O: o.hide_render=G[o.name]!=n or o.name.endswith('.ink')
         export.bake_ao([o for o in O if G[o.name]==n and not o.name.endswith('.ink')],96,dist); print('ao',n,round(time.time()-t))
     for o in O: o.hide_render=False
-export.dump('/home/claude/work/r/props',O,G); print('t',time.time()-t)
+export.dump('/home/claude/work/r/props',O,G,{'porc.porc':props.porc_weights}); print('t',time.time()-t)

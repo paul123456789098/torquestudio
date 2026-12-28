@@ -22,7 +22,7 @@ def glb(path, objs=None):
     bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=bool(objs),export_yup=False,export_apply=False,export_normals=True,export_texcoords=False,export_materials='EXPORT',export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_animations=False)
 
 # ---------- own container: exact object space, no loader, small ----------
-def dump(path, objs, groups=None):
+def dump(path, objs, groups=None, over=None):
     """raw mesh dump for pack.mjs: int16 positions in a per-mesh box, 10-bit-ish normals, 4 colour bytes"""
     import json
     head=[]; blob=bytearray()
@@ -34,6 +34,7 @@ def dump(path, objs, groups=None):
         if ca is not None:
             c=np.empty(len(ca.data)*4,np.float32); ca.data.foreach_get('color',c); c=c.reshape(-1,4); c=c if ca.domain=='CORNER' else c[lv]
         else: c=np.ones((len(lv),4),np.float32)
+        if over and o.name in over: c=c.copy(); c[:,1:3]=over[o.name](co)[lv]
         lo,hi=co.min(0),co.max(0); ce=(lo+hi)/2; hs=float(max((hi-lo).max()/2,1e-6))
         q=np.round((co-ce)/hs*32767).astype(np.int16)[lv]; nq=np.round(np.clip(cn,-1,1)*127).astype(np.int8); cq=np.round(np.clip(c,0,1)*255).astype(np.uint8)
         rec=np.zeros(len(lv),dtype=[('p','<i2',3),('w','<i2'),('n','i1',3),('m','i1'),('c','u1',4)]); rec['p']=q; rec['n']=nq; rec['c']=cq

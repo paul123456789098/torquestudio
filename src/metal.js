@@ -18,6 +18,9 @@ vec3 srgb(vec3 c){ return mix(1.055*pow(max(c,0.),vec3(1./2.4))-.055,12.92*c,ste
 
 const VERT = /* glsl */`
 in vec4 color;
+#ifdef QUILL
+uniform vec4 uQR[7]; uniform float uQB[7];
+#endif
 #ifdef USE_INSTANCING
 #endif
 #ifdef SPRING
@@ -40,6 +43,9 @@ void main(){
   vInst=aInst;
   #endif
   vO=p; vNO=n; vC=color;
+  #ifdef QUILL
+  { int id=int(color.b*8.+.5); if(id<7){ vec4 q=uQR[id]; float a=uQB[id]*smoothstep(0.,.13,color.g), c=cos(a), k=sin(a); vec2 d=p.xy-q.xy; float s=dot(d,q.zw), m=dot(n.xy,q.zw); p=vec3(p.xy+q.zw*(s*c-p.z*k-s),p.z*c+s*k); n=vec3(n.xy+q.zw*(m*c-n.z*k-m),n.z*c+m*k); } }
+  #endif
   vec4 w=M*vec4(p,1.); vW=w.xyz; mat3 R=mat3(M); vN=normalize(R*n); vTx=normalize(R[0]); vTy=normalize(R[1]); vTz=normalize(R[2]);
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
@@ -174,12 +180,12 @@ export function initMetal(env, lod, micro) {
 }
 const F = { lod: 11, gem: 9, snail: 10, flinque: 8, polish: 0, sun: 1, turn: 2, geneva: 3, perlage: 4, frost: 5, brush: 6, wave: 7 };
 export function metal(o = {}) {
-  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11, GEMK: o.gemk ? '1.' : '0.', MICRO: o.finish === 'frost' || (o.smudge ?? .5) > .22 ? 1 : 0 }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face && o.finish !== 'lod') d.FACE_AO = 1; if (o.spring) d.SPRING = 1;
+  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11, GEMK: o.gemk ? '1.' : '0.', MICRO: o.finish === 'frost' || (o.smudge ?? .5) > .22 ? 1 : 0 }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face && o.finish !== 'lod') d.FACE_AO = 1; if (o.spring) d.SPRING = 1; if (o.quill) d.QUILL = 1;
   const v = (a, b = 0, c = 0) => new Vector3(a, b, c), col = c => c.isColor ? new Vector3(c.r, c.g, c.b) : new Vector3(...c);
   return new ShaderMaterial({
     glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d, side: o.double ? DoubleSide : FrontSide,
     uniforms: { ...shared, uBase: { value: col(o.base || [.9, .91, .93]) }, uBase2: { value: col(o.base2 || [1, 1, 1]) }, uRough: { value: o.rough ?? .06 }, uFan: { value: o.fan ?? .35 }, uGrain: { value: o.grain ?? .06 },
-      uPitch: { value: v(...(o.pitch || [40, 1, 0])) }, uSmudge: { value: o.smudge ?? .5 }, uInner: { value: col(o.inner || [.34, .37, .43]) }, uCoat: { value: o.coat || 0 }, uAO: { value: o.ao ?? 1 }, ...(o.face ? { tFace: { value: o.face } } : {}), ...(o.spring ? { uPhi: { value: 0 } } : {}) }
+      uPitch: { value: v(...(o.pitch || [40, 1, 0])) }, uSmudge: { value: o.smudge ?? .5 }, uInner: { value: col(o.inner || [.34, .37, .43]) }, uCoat: { value: o.coat || 0 }, uAO: { value: o.ao ?? 1 }, ...(o.face ? { tFace: { value: o.face } } : {}), ...(o.spring ? { uPhi: { value: 0 } } : {}), ...(o.quill ? { uQR: { value: Array.from({ length: 7 }, () => new Vector4()) }, uQB: { value: new Array(7).fill(0) } } : {}) }
   });
 }
 export { TONE };

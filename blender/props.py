@@ -166,7 +166,27 @@ def wordmark(svg):
             used|={i,*H}; chisel2(M['word'],[subs[i]]+[subs[j] for j in H],0,.085 if q==0 else .10,.56,.030 if q==0 else .035)
     return [S]
 
+# ------------------------------------------------------------------ the mascot, big: seven blades that can lift from the back
+QT=(316,716,1270,1915,2538,3146,3709); QN=(478,933,1555,2195,2812,3386,3912)
+def porc_frame():
+    P,J=logo.porcupine(width=2.0,cx=0,cy=0,step=.05)[0]; R=[]
+    for i,(t,n1) in enumerate(zip(QT,QN)):
+        T=P[t]; b=P[n1]
+        if i==0: a=P[np.argmin(np.abs((P[:t]-b)@((T-b)/np.linalg.norm(T-b))-.0))]  # the outer edge at the height of the first notch
+        else: a=P[QN[i-1]]
+        k0=(int(np.argmin(np.linalg.norm(P-a,axis=1))) if i==0 else QN[i-1]); C=(a+b)/2; ax=T-C; ln=np.linalg.norm(ax); ax=ax/ln; R.append(dict(poly=P[k0:n1+1],C=C,ax=ax,len=ln,w=np.linalg.norm(a-b)))
+    return P,J,R
+def porc_weights(v):
+    """for every vertex: how far along its blade (0 at the back, 1 at the tip) and which blade"""
+    from matplotlib.path import Path
+    P,J,R=porc_frame(); g=np.zeros(len(v)); b=np.full(len(v),7.)
+    for i,r in enumerate(R):
+        q=Path(r['poly']); m=q.contains_points(v[:,:2],radius=.0015)|q.contains_points(v[:,:2],radius=-.0015); s=((v[:,:2]-r['C'])@r['ax'])/r['len']; m&=(s>0); g[m]=np.clip(s[m],0,1); b[m]=i
+    return np.stack([g,b/8.],1)
+def mascot():
+    S=Part('porc'); P,J,R=porc_frame(); geo.chisel(S.M['porc'],P,J,0,.050,.62,step=.0060,bev=.0045); return [S]
+
 # ------------------------------------------------------------------ light coin for the ring
 def ringcoin(name,seg):
     S=Part(name); q=geo.Mesh(); geo.revolve(q,[(.0004,-.100),(.40,-.100),(.886,-.100),(.900,-.128),(.984,-.128),(1.,-.114),(1.,.114),(.984,.128),(.900,.128),(.886,.100),(.40,.100),(.0004,.100)],0,seg); S.M['lod'].add(*q.get()); return [S]
-def build(font,svg): return sleeve(font)+slot(font)+wheel()+rack()+rackend()+aperture('winA',10.70,3.30)+aperture('winB',2.90,3.30)+wordmark(svg)+ringcoin('rc0',72)+ringcoin('rc1',36)
+def build(font,svg): return sleeve(font)+slot(font)+wheel()+rack()+rackend()+aperture('winA',10.70,3.30)+aperture('winB',2.90,3.30)+wordmark(svg)+mascot()+ringcoin('rc0',72)+ringcoin('rc1',36)

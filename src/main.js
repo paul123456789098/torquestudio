@@ -1,6 +1,6 @@
 import * as THREE from 'three'; import Lenis from 'lenis';
 import { Engine } from './engine.js'; import { initMetal, TONE } from './metal.js'; import { Studio, ENV_ROT, FRONTAL, NIGHT, DUSK, TABLE } from './env.js'; import { materialsFor } from './mats.js'; import { readPack } from './pack.js'; import { CoinKit } from './coin3d.js'; import { coinProxy } from './shadow.js'; import { asset } from './assets.js'; import { Hands } from './hand.js'; import { $, $$, stepTweens, hook } from './util.js';
-import { open } from './s_open.js'; import { year } from './s_year.js'; import { lock } from './s_lock.js'; import { dash } from './s_dash.js'; import { feat } from './s_feat.js'; import { comp } from './s_comp.js'; import { back } from './s_back.js'; import { run } from './s_run.js'; import { foot } from './s_foot.js';
+import { open } from './s_open.js'; import { year } from './s_year.js'; import { lock } from './s_lock.js'; import { dash } from './s_dash.js'; import { porc } from './s_porc.js'; import { feat } from './s_feat.js'; import { comp } from './s_comp.js'; import { back } from './s_back.js'; import { run } from './s_run.js'; import { foot } from './s_foot.js';
 const T0 = performance.now(); window.__log = []; const log = (...a) => { __log.push(a.join(' ') + ' @' + Math.round(performance.now() - T0)); };
 const E = new Engine($('#gl')); if (history.scrollRestoration) history.scrollRestoration = 'manual';
 const lenis = new Lenis({ lerp: .115, wheelMultiplier: 1, autoRaf: false, anchors: true });
@@ -17,7 +17,7 @@ async function start() {
   const sh = E.shared = initMetal(E.envs.main, studio.lod, micro); sh.uEnvRot.value.copy(ENV_ROT); X.mat = materialsFor({ eur, usd, gbp: usd, chf }); X.kit = new CoinKit(coinP, mvP, X.mat, sh, TONE); X.proxy = coinProxy(); X.props = props; X.sh = sh; X.studio = studio; X.cards = { FRONTAL, NIGHT, DUSK };
   await document.fonts.ready; const add = async f => { const s = f(X); secs.push(s); s.layout?.(); for (const p of s.sprites || []) { await E.r.compileAsync(p.scene, p.cam); } return s; };
   size(); await add(open); log('first'); document.documentElement.classList.add('first'); wake();
-  for (const f of [year, lock, dash, feat, comp, back, run, foot]) { await add(f); await new Promise(r => setTimeout(r, 0)); } layout(); log('built'); document.documentElement.classList.add('ready'); wake();
+  for (const f of [year, lock, dash, porc, feat, comp, back, run, foot]) { await add(f); await new Promise(r => setTimeout(r, 0)); } layout(); log('built'); document.documentElement.classList.add('ready'); wake();
 }
 window.__goto = y => { lenis.scrollTo(y, { immediate: true, force: true }); wake(); };
 // earned by our clients
