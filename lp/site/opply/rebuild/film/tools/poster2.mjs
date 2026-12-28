@@ -1,0 +1,4 @@
+// the first picture without the page: poster for the moment before the player starts
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import fs from 'fs';
+const m=process.argv[2]==='m'; const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage({viewport:m?{width:390,height:844}:{width:1512,height:827},deviceScaleFactor:m?2:1.27}); await p.addInitScript(()=>{window.KEEP=1}); await p.goto('http://localhost:8130/dev2/index.html'+(m?'?m':'')); await p.waitForFunction('window.OP&&OP.T.up',null,{timeout:90000}); await p.evaluate(()=>OP.set(0)); const u=await p.evaluate(()=>document.querySelector('#film').toDataURL('image/png')); fs.writeFileSync(m?'/tmp/poster_m.png':'/tmp/poster_w.png',Buffer.from(u.split(',')[1],'base64')); await b.close();

@@ -1,0 +1,3 @@
+#!/bin/bash
+# phone view: ./shotm.sh name y...
+n=$1; shift; U='http://localhost:8130/dev2/index.html?m' node shot2.mjs $n 390 844 1.5 "$@"

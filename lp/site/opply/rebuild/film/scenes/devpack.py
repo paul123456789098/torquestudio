@@ -1,0 +1,30 @@
+# reels for the page. Takes the best picture there is of every frame: final from the Mac, else a draft
+import sys,os,glob; sys.path.insert(0,'/home/claude/work/film'); from pack import pack
+O='/home/claude/work/film/out/'; M='/home/claude/work/film/mac/'; D='/home/claude/work/dev2/a/'
+def pick(frames,dirs):
+    have={}
+    for d in reversed(dirs):
+        for p in glob.glob(d+'/[0-9]*.exr'): k=int(os.path.basename(p)[:4]); have[(k-5000)/2 if k>=5000 else k]=p
+    ks=sorted(have); return [have[f] if f in have else have[min(ks,key=lambda k:abs(k-f))] for f in frames],sum(f in have for f in frames)
+if __name__=='__main__':
+    w=int(sys.argv[1]); h=round(w*1050/1920/2)*2; q=int(sys.argv[2])
+    for n in sys.argv[3:]:
+        meta={}
+        if n=='v':
+            import json; fp=json.load(open('/home/claude/work/film/sel_v.json')); s,k=pick(fp,[M+'v2',O+'anv']); a=True; meta=dict(fp=fp)
+        if n=='h': s,k=pick(range(13),[M+'s1',O+'shv']); a=False
+        if n=='s': s,k=pick([6]+list(range(21,53)),[M+'s1',O+'shv']); a=False
+        if n in 'vhs': print(n,'have',k,'of',len(s)); pack(n,s,a,D+n+'.bin',w,h,q,meta=meta)
+    def many(dirs,fr): 
+        s,k=pick(fr,dirs); return s,k
+    J=dict(l=(list(range(47)),[M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su2',O+'suv'],False),p=(list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
+    for n in sys.argv[3:]:
+        if n in J:
+            fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,loop=lp)
+        if n=='z':
+            import json,struct,io; from pack import *; s,k=pick(range(5),[M+'zm',O+'zmv']); b=[]
+            for i,p in enumerate(s):
+                a=film(load(p),**LOOK); W=2560 if w>1200 else 1280; H=round(W/(1.25 if i==4 else 1.8286)/2)*2; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_AREA if a.shape[1]>W else cv2.INTER_CUBIC); f=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f,'AVIF',quality=q,speed=6,subsampling='4:4:4'); b.append(f.getvalue())
+            hd=dict(n=5,w=W,h=H,a=0,loop=0,f=[]); o=0
+            for x in b: hd['f'].append([o,len(x)]); o+=len(x)
+            j=json.dumps(hd,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(D+'z.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(b)); print('z have',k,round(o/1e6,2),'MB')

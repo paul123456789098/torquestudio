@@ -1,0 +1,16 @@
+<meta charset=utf8><style>
+@font-face{font-family:Serif;src:url(build/node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2)}
+@font-face{font-family:Anton;src:url(build/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+@font-face{font-family:Caveat;src:url(build/node_modules/@fontsource/caveat-brush/files/caveat-brush-latin-400-normal.woff2)}
+@font-face{font-family:Bowlby;src:url(build/node_modules/@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:600;src:url(build/node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2)}
+body{margin:0;background:#222}canvas{display:block;margin:4px}</style><script type=module>
+await Promise.all(['Serif','Anton','Caveat','Bowlby','600 20px Poppins'].map(f=>document.fonts.load(f.includes('px')?f:'20px '+f)));
+const T=[['Halden','Serif','Almond butter','Slow roasted, sea salt','#EFE7DA','#2A1A12','#B5562B'],['BRINDLE','Anton','Peanut crunch','High protein, no palm oil','#17103F','#F3EFE9','#8E7BFF'],['Pip & Rye','Caveat','Salted caramel','Small batch, 280 g','#C9B6FF','#24107A','#FFFFFF'],['MORROW','Bowlby','Cashew cream','Unsweetened','#F6F2FF','#4A17D8','#FFB43A'],['Casa Lune','Serif','Dark cocoa spread','Fairly traded','#0F2B33','#E8D9B0','#C98F2E'],['TUPLE','Anton','Oat and honey','Good for toast','#FFB43A','#3A1A00','#FFFFFF']];
+window.OUT=T.map(([n,f,a,b,bg,ink,ac],i)=>{ const c=document.createElement('canvas'); c.width=2048; c.height=458; c.style.width='1200px'; document.body.append(c); const x=c.getContext('2d'); x.fillStyle=bg; x.fillRect(0,0,2048,458);
+ for(const cx of [520,1560]){ x.save(); x.textAlign='center'; x.fillStyle=ink; const s=f=='Anton'?190:f=='Bowlby'?118:f=='Caveat'?170:176; x.font=s+'px '+f; let w=x.measureText(n).width; const k=Math.min(1,600/w); x.font=s*k+'px '+f; x.fillText(n,cx,i%2?210:200);
+  x.fillStyle=ac; if(i%3==0){ x.fillRect(cx-300,236,600,10) } else if(i%3==1){ x.beginPath(); x.roundRect(cx-230,240,460,74,37); x.fill() } else { x.beginPath(); x.arc(cx+300,84,54,0,7); x.fill() }
+  x.fillStyle=i%3==1?bg:ink; x.font='600 44px Poppins'; x.fillText(a,cx,i%3==1?293:306); x.fillStyle=ink; x.font='600 27px Poppins'; x.fillText(b,cx,372); x.font='600 22px Poppins'; x.fillText('Best before see lid  ·  280 g e',cx,416); x.restore(); }
+ return c });
+window.READY=1;
+</script>

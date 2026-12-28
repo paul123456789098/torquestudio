@@ -1,0 +1,8 @@
+// node shot2.mjs name w h dpr y... : photographs the film page at several places (y in windows). MOVE=x,y JS=...
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const [,,name,w,h,dpr,...ys]=process.argv; const url=process.env.U||'http://localhost:8130/dev2/index.html';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox','--allow-file-access-from-files']});
+const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+dpr}); p.on('console',m=>{ if(['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels|404|willReadFrequently/.test(m.text()))console.log(m.type(),m.text().slice(0,900)); }); p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,700)));
+await p.addInitScript(()=>{window.KEEP=1}); await p.goto(url,{waitUntil:'load',timeout:120000}); await p.waitForFunction('window.READY',null,{timeout:90000}).catch(()=>console.log('not ready')); await p.evaluate(()=>{document.querySelector('#film').style.visibility='visible'}); if(process.env.MOVE){ const m=process.env.MOVE.split(','); await p.mouse.move(+m[0],+m[1]); } if(process.env.JS)await p.evaluate(process.env.JS); let i=0;
+for(const q of ys){ const t=Date.now(); await p.evaluate(q=>OP.set(+q),q); await p.evaluate(q=>{ const c=document.querySelector('.mob .hero .cta'); if(c)c.style.visibility=q>.44?'hidden':''; },+q); await p.waitForTimeout(150); await p.screenshot({path:`shots/${name}_${i}.jpg`,type:'jpeg',quality:86}); console.log(i++,q,Date.now()-t+'ms'); }
+await b.close();

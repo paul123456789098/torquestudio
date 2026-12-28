@@ -1,0 +1,15 @@
+import wv from './m_v.json';
+import ws from './m_s.json';
+import wl from './m_l.json';
+import wu from './m_u.json';
+import wc from './m_c.json';
+import wr from './m_r.json';
+import wf from './m_f.json';
+import pv from './p_v.json';
+import ps from './p_s.json';
+import pl from './p_l.json';
+import pu from './p_u.json';
+import pc from './p_c.json';
+import pr from './p_r.json';
+import pf from './p_f.json';
+export default {w:{v:wv,s:ws,l:wl,u:wu,c:wc,r:wr,f:wf},p:{v:pv,s:ps,l:pl,u:pu,c:pc,r:pr,f:pf}};
