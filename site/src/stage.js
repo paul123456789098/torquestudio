@@ -40,11 +40,19 @@ export class Stage {
   /* close-ups share the buffers with the page below, so the page is finished first */
   pass(jx, jy, blend, w) {
     this.jx = jx; this.jy = jy; const r = this.r, T = blend ? this.acc : null; r.setRenderTarget(T); if (!T || w === 1) { if (T) { T.scissorTest = false; T.viewport.set(0, 0, this.w, this.h); r.setRenderTarget(T) } else { r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h) } r.setClearColor(0, 0); r.clear(true, false, false) }
+    if (this.pr && !T) this.first(this.pr);
     for (const g of [this.on.filter(v => !v.over), this.on.filter(v => v.over)]) {
       for (const v of g) v.real?.(this, v.c); for (const v of g) v.xray?.(this, v.c); r.setRenderTarget(T);
       for (const v of g) { const c = v.c; if (T) { T.viewport.set(c.x, c.y, c.w, c.h); T.scissor.set(c.x, c.y, c.w, c.h); T.scissorTest = true; r.setRenderTarget(T) } else { r.setViewport(c.x, c.y, c.w, c.h); r.setScissor(c.x, c.y, c.w, c.h); r.setScissorTest(true) } v.comp(this, c, blend ? w : 0) }
     }
     if (!T) r.setScissorTest(false);
+  }
+  /* the driver builds its last piece of a shader at the first real draw. so every place is drawn once, a few pixels in size, under the picture that covers it */
+  prime(v) { this.pr = v; this.need = Math.max(this.need, 1) }
+  first(v) {
+    this.pr = null; const r = this.r, S = this.S, R = v.R, sl = v.slot; v.R = v.rect(S) || { x: 0, y: S.y, w: S.W, h: S.H }; const c = { x: 0, y: 0, w: 8, h: 8, ox: v.R.w * .5, oy: v.R.h * .5 };
+    try { if (v.slot !== undefined) v.slot = 300; if (!v.over && v.slot === undefined) v.update?.(S, true); v.real?.(this, c); v.xray?.(this, c); r.setRenderTarget(null); r.setViewport(0, 0, 8, 8); r.setScissor(0, 0, 8, 8); r.setScissorTest(true); v.comp(this, c, 0) } catch (e) { if (window.MANUAL) console.error('prime', e) }
+    if (sl !== undefined) v.slot = sl; v.R = R; r.setRenderTarget(null)
   }
   /* returns true when something was drawn */
   frame(dt, moved) {

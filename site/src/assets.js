@@ -9,4 +9,5 @@ export const bitmap = async n => { const b = new Blob([await raw(n)], { type: 'i
 export function tex(im, o = {}) { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip !== false ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = o.an || 8; if (o.wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t }
 export const picture = async (n, o) => tex(await bitmap(n), o);
 export const inflate = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-export const url = async (n, type) => URL.createObjectURL(new Blob([await raw(n)], { type }));
+const made = {};   // the same picture hangs in the corridor and lies in the product view
+export const url = (n, type) => made[n] ??= raw(n).then(b => URL.createObjectURL(new Blob([b], { type })));
