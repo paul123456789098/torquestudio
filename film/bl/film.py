@@ -17,9 +17,9 @@ def camrec(c):
 # ---------------------------------------------------------------- shot 1: round the heart, 2: into the leaves
 HERO=dict(loc=(7,-130,24),at=(0,0,9.4),mm=85,f=2.8,fo=(-.5,-4.2,10),sh=(-.15,.02))
 PUSH=[(0.,(7,-130,24),(0,0,9.4),85,2.8,(-.5,-4.2,10),(-.15,.02)),
-      (.30,(-1,-84,19),(-.4,-1,11.),92,3.2,(-1.2,-4.2,11.4),(-.172,.0)),
-      (.62,(-9,-47,14.5),(-1.2,-3,11.2),100,4.,(-2.2,-4.1,11.2),(-.215,.0)),
-      (1.,(-15,-44,9.5),(-1.6,-3,7.2),100,4.,(-2.6,-4.0,7.6),(-.205,.0))]
+      (.30,(5,-86,19),(0,-1,10.4),92,3.2,(-1.2,-4.2,11.2),(-.185,.0)),
+      (.62,(3.4,-57,14.5),(-.1,-3,10.2),100,4.,(-1.9,-4.1,10.8),(-.262,.0)),
+      (1.,(2.2,-45,10.5),(-.3,-3,8.0),100,4.,(-2.4,-4.0,8.2),(-.315,.0))]   # nearly straight in: the ring grows round the heart and never crosses the words on the left
 def orbit(c,a):
     """a in degrees round the heart, the frame stays composed"""
     h=HERO; r=math.radians(a); x,y,z=h['loc']; q=lambda x,y:(x*math.cos(r)-y*math.sin(r),x*math.sin(r)+y*math.cos(r)); X,Y=q(x,y); fx,fy=q(h['fo'][0],h['fo'][1]); setcam(c,(X,Y,z+abs(a)*.04),h['at'],h['mm'],h['f'],(fx,fy,h['fo'][2]),h['sh'])
@@ -61,7 +61,7 @@ class Sheets:
         for j,q in enumerate(s.L):
             for o,v in ((q['o'],q['v']),(q['fo'],q['fv'])): o.data.vertices.foreach_set('co',s.move(j,v,u).astype(np.float32).ravel()); o.data.update()
 def ss_(a,b,x): t=min(max((x-a)/(b-a),0),1); return t*t*t*(t*(6*t-15)+10)
-SHC=[(0.,(-15,-44,9.5),(-1.6,-3,7.2),100,4.,(-2.6,-4.0,7.6),(-.205,.0)),
+SHC=[(0.,(2.2,-45,10.5),(-.3,-3,8.0),100,4.,(-2.4,-4.0,8.2),(-.315,.0)),
      (.28,(-12,-86,30),(-3.6,-2.0,9.3),100,5.6,(-4.6,-4.2,9.8),(-.205,.0)),
      (.66,(-15,-80,29),(-4.4,-2.6,9.2),100,5.,(-7.2,-5.2,9.2),(-.20,.0)),
      (1.,(-19,-66,24),(-6.2,-4.0,8.9),100,4.5,(-9.6,-6.8,8.9),(-.185,.0))]
@@ -88,9 +88,13 @@ def snap(path,ids=False):
     np.savez_compressed(path+'.npz',**ex)
     if MAC: sp=oi.ImageSpec(W,H,3,oi.HALF); sp.attribute('compression','dwaa:35'); w_=oi.ImageOutput.create(path+'.exr'); w_.open(path+'.exr',sp); w_.write_image(rgb.astype(np.float32)); w_.close()
     else: OpenEXR.File({'compression':OpenEXR.DWAA_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':rgb.astype(np.float16)}).write(path+'.exr')
+PROBE=dict(lamps=(0,1),push=(36,),sheets=(18,36),orb=(),board=(0,),docs=(0,1),council=(20,),cabinet=(4,22),peers=(2,3),dome=(24,),desk2=(0,1),foot=(0,1))
 def roll(name,keys,pose,cam_,ids=False,left=lambda:1e9,out=None,need=22):
     """renders the keys that are not there yet; every key leaves its camera next to it"""
-    d=(out or globals().get('OUTF') or '/home/claude/film/frames')+'/'+name; os.makedirs(d,exist_ok=True); done=True
+    d=(out or globals().get('OUTF') or '/home/claude/film/frames')+'/'+name; os.makedirs(d,exist_ok=True); done=True; st=globals().get('STEP',1)
+    # first one or two frames of every take to look at, then every fourth, every second, the rest
+    if st==0: keys=[q for q in keys if q[0] in PROBE.get(name,())]
+    elif st>1 and len(keys)>10: keys=[q for i,q in enumerate(keys) if q[0]%st==0 or i in(0,len(keys)-1)]
     for k,u in keys:
         p='%s/%03d'%(d,k)
         if os.path.exists(p+'.json'): continue
