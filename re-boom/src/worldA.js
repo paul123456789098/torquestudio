@@ -1,6 +1,6 @@
 // World A: the word BOOM on the studio floor -> the blast -> ring of games -> Hold and Win tray -> table with the news cord
 import * as THREE from 'three';
-import {jewel,bindFrame,U} from './jewel.js';
+import {bindFrame,U,lods,thing} from './jewel.js';
 import {clamp,mix,seg,smooth,easeOut,easeIn,easeIO,halton} from './stage.js';
 import {makeTable,cordMap,NB} from './table.js';
 import {ropeGeometry} from './rope.js';
@@ -13,31 +13,31 @@ const RB=.735,BP=V(.57,RB,.47);
 const rng=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;});
 export function createA(S,G,T){
   const {gl}=S,sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.05,60);sc.matrixAutoUpdate=false;const objs=[];
-  const add=(geo,o={},inst=0)=>{const m=jewel(inst?{...o,inst:1}:o);let q;if(inst){q=new THREE.InstancedMesh(geo.clone(),m,inst);q.geometry.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(inst*4),4));q.geometry.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(inst*4),4));q.frustumCulled=false;}else q=new THREE.Mesh(geo,m);q.matrixAutoUpdate=false;q.userData.u=m.uniforms;sc.add(q);objs.push(q);return q;};
+  const add=(geo,o={},inst=0)=>thing(sc,objs,geo,o,inst);
   const table=makeTable(S),tu=table.uniforms,floor=S.backdrop(table);sc.add(floor);tu.uTxt.value=T.boom;
   const roomA=S.room(`float y=n.y;vec3 wall=mix(vec3(.010,.007,.032),vec3(.034,.022,.105),smoothstep(-.1,.5,y));wall+=vec3(.05,.028,.16)*exp(-pow(length(n-normalize(vec3(.1,.18,-1.)))*1.5,2.));wall=mix(wall,vec3(.006,.0045,.015),smoothstep(.55,1.,y));wall+=vec3(.030,.020,.040)*smoothstep(.1,.9,n.z)*smoothstep(-.2,.6,y);vec3 fl=vec3(.0055,.004,.014)+vec3(.02,.012,.05)*exp(-abs(y)*9.);c=y<0.?fl:wall;`);
   const roomB=S.room(`float y=n.y;c=mix(vec3(.030,.014,.050),vec3(.085,.058,.21),smoothstep(-.7,.5,y));float a=atan(n.x,-n.z);c+=vec3(.95,.80,.70)*smoothstep(.28,.62,y)*(.35+.65*smoothstep(-.2,.75,sin(a*3.+.6)))*.62;c+=vec3(.42,.31,.30)*smoothstep(.25,.95,n.z)*smoothstep(-.25,.3,y)*.55;c+=vec3(.42,.16,.10)*smoothstep(-.35,-.95,y)*.45;c*=1.-.75*exp(-pow((y-.16)*9.,2.));`);
   const roomT=S.room(`float y=n.y;c=mix(vec3(.020,.010,.040),vec3(.050,.034,.125),smoothstep(-.7,.5,y));float a=atan(n.x,-n.z);float band=smoothstep(.15,.55,sin(n.x*7.5+1.1))*.9+.10;float ring=smoothstep(.30,.60,y)*(1.-.72*smoothstep(.90,.985,y));c+=vec3(1.05,.90,.78)*ring*band*.78;c+=vec3(.42,.31,.30)*smoothstep(.25,.95,n.z)*smoothstep(-.25,.3,y)*.40;`);
   // ---------- letters
   const LET={B:{x:-2.23,z:0,ry:.05,ps:[-66,7.2,8,1.5]},O:{x:-1.36,z:-.05,ry:-.03,ps:[128,-7.8,7.6,1.6]},M:{x:1.12,z:-.16,ry:-.05,ps:[52,8.2,8.2,1.5]}};
-  for(const k in LET){const l=LET[k];l.m=add(G[k],{pat:1,patP:[BP.x-l.x,RB,430,26]});l.a=[0,0];l.v=[0,0];l.w=k==='M'?1.1:k==='O'?.93:.75;}
+  for(const k in LET){const l=LET[k];l.m=add(lods(G,k),{pat:1,patP:[BP.x-l.x,RB,430,26]});l.a=[0,0];l.v=[0,0];l.w=k==='M'?1.1:k==='O'?.93:.75;}
   // ---------- bomb shell; every plate keeps its place on the ball so the engraving runs across the seams
   const R=rng(11),shell=[],R0=Qe(.06,-.16,-.22,'ZYX');
-  const plate=(k,ry,lat,lon)=>{const g=G[k].clone();if(ry)g.rotateY(ry);g.computeBoundingSphere();const la=lat*D,n=V(Math.cos(la)*Math.sin(lon),Math.sin(la),Math.cos(la)*Math.cos(lon));shell.push({m:add(g,{pat:2,patP:[0,0,110,13]}),n});return shell[shell.length-1];};
+  const plate=(k,ry,lat,lon)=>{const g=lods(G,k,'dls',q=>ry&&q.rotateY(ry));const la=lat*D,n=V(Math.cos(la)*Math.sin(lon),Math.sin(la),Math.cos(la)*Math.cos(lon));shell.push({m:add(g,{pat:2,patP:[0,0,110,13]}),n});return shell[shell.length-1];};
   const front=plate('p_front',0,0,0);const w0=(46+268/12)*D;for(let i=0;i<6;i++){const a=w0+i*268/6*D;plate('p_mid',a,0,a);}for(let i=0;i<8;i++){plate('p_up',i*Math.PI/4,44,i*Math.PI/4);plate('p_low',i*Math.PI/4,-42,i*Math.PI/4);}
-  shell.push({m:add(G.neck,{side:THREE.DoubleSide}),n:V(0,1,0),neck:1});shell.push({m:add(G.plug,{side:THREE.DoubleSide}),n:V(0,-1,0)});const badge={m:add(G.badge)};
+  shell.push({m:add(lods(G,'neck'),{side:THREE.DoubleSide,knurl:1}),n:V(0,1,0),neck:1});shell.push({m:add(lods(G,'plug'),{side:THREE.DoubleSide}),n:V(0,-1,0)});const badge={m:add(lods(G,'badge'))};
   // where every piece hangs after the blast: yaw, elevation, distance, size
   {const N=shell.length;shell.forEach((s,i)=>{const up=i%2?1:-1;const yaw=(i*137.5+20)%360,el=up*(15.5+R()*10),r=5.7+R()*2.6;s.ps=[yaw,el,r,(1.5+R()*.45)*RB];const q=new THREE.Quaternion().setFromUnitVectors(s.n,V(0,0,-1));const tw=Qe((R()-.5)*1.1+(up>0?.35:-.35),(R()-.5)*1.1,R()*6.28);s.q1=tw.multiply(q);s.ax=V(R()-.5,R()-.5,R()-.5).normalize();s.sp=2.5+R()*4;s.dl=R()*.32;});
     front.ps=[-24,-17.5,5.2,1.62*RB];front.q1=Qe(-.25,.5,.18).multiply(new THREE.Quaternion().setFromUnitVectors(front.n,V(0,0,-1)));}
   // ---------- coins and chips thrown by the blast
-  const NC=132,NCn=18,NH=44,coinF=add(G.coin,{pat:4,patP:[0,0,84,19]},NCn),coinFl=add(G.r_loop_m,{},NCn),coinN=add(G.coin_m,{pat:4,patP:[0,0,84,19]},NC-NCn),coinNl=add(G.r_loop_l,{},NC-NCn),chips=add(G.chip,{},NH),chipL=add(G.r_loop_l,{},NH);
+  const NC=132,NCn=18,NH=44,cg={pat:4,patP:[0,0,84,19],coin:1},coinF=add(lods(G,'coin','ls'),cg,NC),coinFl=add(lods(G,'r_loop','ls'),{},NC),chips=add(lods(G,'chip','ls'),{},NH),chipL=add(lods(G,'r_loop','ls'),{},NH);
   const mkBit=(i,near)=>{const u=R(),up=R()<.5?1:-1;const r=near?2.35+R()*.9:3.4+u*u*5,yaw=near?i*20+R()*9:R()*360,el=near?up*(17.2+R()*5):(r>5.8&&R()<.30?(R()-.5)*15:up*(14.5+R()*13));
     return{p0:V((R()-.5),(R()-.5),(R()-.5)).multiplyScalar(.55),q0:Qe(R()*6,R()*6,R()*6),ps:[yaw,el,r,near?.175+R()*.03:.17+R()*.05],q1:Qe((R()-.5)*1.7,(R()-.5)*1.9,R()*6.28),ax:V(R()-.5,R()-.5,R()-.5).normalize(),sp:4+R()*9,dl:R()*.34,roll:(R()-.5)*1.4};};
   const bits=[];for(let i=0;i<NC;i++)bits.push(mkBit(i,i<NCn));const cb=[];for(let i=0;i<NH;i++){const b=mkBit(i,i<6);b.ps[3]=.19+R()*.03;b.ps[0]+=11;cb.push(b);}
-  const CC=[[.62,.018,.045],[.075,.045,.30],[.78,.76,.74],[.030,.026,.055]];for(let i=0;i<NH;i++){const c=CC[i%4];chips.geometry.attributes.iA.setXYZW(i,c[0],c[1],c[2],1);}
+  const CC=[[.62,.018,.045],[.075,.045,.30],[.78,.76,.74],[.030,.026,.055]];
   // ---------- ring of games
   const uvR=i=>{const c=i%4,r=i>>2;return[(c*1024+8)/4096,1-(r*688+8+672)/2752,1008/4096,672/2752];};
-  const ring=add(G.plaque,{pat:3,patP:[0,0,260,34],map:T.ring,tint:[.16,.07,.62]},NRING);for(let i=0;i<NRING;i++)ring.geometry.attributes.iA.setXYZW(i,...uvR(i));
+  const ring=add(lods(G,'plaque'),{pat:3,patP:[0,0,260,34],map:T.ring,tint:[.16,.07,.62]},NRING);const uvs=Array.from({length:NRING},(_,i)=>uvR(i));
   const rs=Array.from({length:NRING},(_,i)=>({t:V(),h:0,dl:R()*.22,ax:(R()-.5)*1.4,px:0,py:0}));
   // ---------- blast core: hot sphere of light, drawn as a sprite behind and between the plates
   const coreM=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{uP:{value:V()},uR:{value:1},uE:{value:0},uH:{value:0}},vertexShader:'uniform vec3 uP;uniform float uR;out vec2 p;void main(){p=position.xy*2.;vec4 c=viewMatrix*vec4(uP,1.);c.xy+=position.xy*2.*uR;gl_Position=projectionMatrix*c;}',
@@ -51,16 +51,16 @@ export function createA(S,G,T){
   // ---------- hero cord
   const CR=.036,neckUp=V(0,1,0).applyQuaternion(R0),nTop=BP.clone().addScaledVector(neckUp,RB*1.08);
   const hc=[nTop.clone(),nTop.clone().addScaledVector(neckUp,.16),V(.872,1.735,.45),V(1.055,1.815,.39),V(1.29,1.745,.31),V(1.465,1.585,.31),V(1.655,1.485,.34),V(1.86,1.525,.33),V(2.01,1.625,.30),V(2.125,1.665,.28)].map(p=>p.toArray());
-  const cord=add(ropeGeometry(hc,CR),{});const cL=cord.geometry.userData.L,cC=cord.geometry.userData.curve;const sNeck=.10*1;
+  const cord=add(ropeGeometry(hc,CR),{rope:1});const cL=cord.geometry.userData.L,cC=cord.geometry.userData.curve;const sNeck=.10*1;
   // ---------- tray, its nine coins, gland
-  const tray=add(G.tray,{pat:1,patP:[0,0,420,16],leds:1});tray.matrix.compose(V(TRAY.x,0,TRAY.z),Qe(-Math.PI/2,0,0),V(KT,KT,KT));
-  const gland=add(G.gland);const glP=V(TRAY.x,.16,TRAY.z+1.985*KT);gland.matrix.compose(glP,Qe(-Math.PI/2,0,0),V(1,1,1));
+  const tray=add(lods(G,'tray'),{pat:1,patP:[0,0,420,16],leds:1});tray.matrix.compose(V(TRAY.x,0,TRAY.z),Qe(-Math.PI/2,0,0),V(KT,KT,KT));
+  const gland=add(lods(G,'gland'));const glP=V(TRAY.x,.16,TRAY.z+1.985*KT);gland.matrix.compose(glP,Qe(-Math.PI/2,0,0),V(1,1,1));
   const KEYS=['weekly','mobile','licensed','global','rgs','promo','wallet','custom','support'],CS=.425*KT,ty=(.42-.185)*KT+.098*CS;
-  const tc=KEYS.map((k,i)=>{const a=add(G.coin,{pat:4,patP:[0,0,84,19]}),b=add(G['r_'+k],{});const x=TRAY.x+(i%3-1)*PITCH,z=TRAY.z+((i/3|0)-1)*PITCH;return{a,b,x,z,t:-1,go:false,lift:0,tx:0,ty:0,led:0,ax:V(R()-.5,0,R()-.5).normalize(),sp:7+R()*4,ph:R()*6};});
+  const tc=KEYS.map((k,i)=>{const a=add(lods(G,'coin'),cg),b=add(lods(G,'r_'+k),{});const x=TRAY.x+(i%3-1)*PITCH,z=TRAY.z+((i/3|0)-1)*PITCH;return{a,b,x,z,t:-1,go:false,lift:0,tx:0,ty:0,led:0,ax:V(R()-.5,0,R()-.5).normalize(),sp:7+R()*4,ph:R()*6};});
   // ---------- news: cord on the table, plaques, second bomb
   const N={key:['goldline','bingo','express','jinglebass','holly','buffalo2'],k:1.2,x0:.42,dx:2.13,zn:0,ze:0,xb:0,cx:TRAY.x,ready:false};N.n=N.key.length;N.xb=N.x0+N.dx*N.n+1.15;N.end=N.xb-1.05;
   const RING_KEYS=['goldline','vampires','express','oinkster','bingo','hercules','jinglebass','primal','lucky','raccoon','holly','regal','buffalo2','boomstick','greedy','tastyrush'];
-  const news=add(G.plaque,{pat:3,patP:[0,0,260,34],map:T.ring,tint:[.16,.07,.62]},N.n);N.key.forEach((k,i)=>news.geometry.attributes.iA.setXYZW(i,...uvR(RING_KEYS.indexOf(k))));
+  const news=add(lods(G,'plaque'),{pat:3,patP:[0,0,260,34],map:T.ring,tint:[.16,.07,.62]},N.n);N.key.forEach((k,i)=>news.userData.A.setXYZW(i,...uvR(RING_KEYS.indexOf(k))));
   const ns=N.key.map((k,i)=>({f:0,to:0,h:0,x:N.x0+i*N.dx,up:i%2===0}));
   let cord2=null,cC2=null,cL2=0,edge=null;const xs=[];
   const layoutNews=(zn,ze)=>{ze+=.075; // depends on the window proportions only through the distance between tray and news line
@@ -71,7 +71,7 @@ export function createA(S,G,T){
     const b=N.bp=V(N.xb,RB,zn+.36);N.bq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...(()=>{const y=V(-.34,.16,-.93).normalize(),z=V(0,1,0).addScaledVector(y,-y.y).normalize(),x=V().crossVectors(y,z);return[x,y,z];})()));
     const nd=V(0,1,0).applyQuaternion(N.bq),nt=b.clone().addScaledVector(nd,RB*1.10);const ex=N.xb-1.35;
     p.push([ex-.2,yc,zc+.05],[ex+.18,yc,zc-.12],[ex+.36,yc,zc-.55],[ex+.62,yc,zn-1.02],[ex+.92,.30,zn-1.13],[nt.x+nd.x*.30,nt.y+nd.y*.30+.04,nt.z+nd.z*.30],[nt.x+nd.x*.12,nt.y+nd.y*.12,nt.z+nd.z*.12],[nt.x,nt.y,nt.z]);
-    const g=ropeGeometry(p,.050,{sides:8});if(cord2){cord2.geometry.dispose();cord2.geometry=g;}else cord2=add(g,{});cord2.userData.u.uRope.value.set(-1,1,0,.050);cC2=g.userData.curve;cL2=g.userData.L;
+    const g=ropeGeometry(p,.050,{sides:8});if(cord2){cord2.geometry.dispose();cord2.geometry=g;}else cord2=add(g,{rope:1});cord2.userData.u.uRope.value.set(-1,1,0,.050);cC2=g.userData.curve;cL2=g.userData.L;
     xs.length=0;const q=V();for(let i=0;i<=1200;i++){cC2.getPointAt(i/1200,q);xs.push([q.x,q.y,q.z]);}
     const rect=[cx-.5,glP.z+.15,N.xb+1.2-(cx-.5),zn+.9-(glP.z+.15)];if(tu.uCordT.value)tu.uCordT.value.dispose();tu.uCordT.value=cordMap(cC2,cL2,rect);tu.uCordR.value.set(...rect);
     tu.uTxtR.value.set(-2.2,zn-1.56,19.2,3.12);
@@ -95,8 +95,9 @@ export function createA(S,G,T){
   // falling things leave under the viewer, before they could reach the table
   const drop=(p,f,g)=>{p.y-=f*f*g;const d=cen.z-p.z;if(f>0&&d>3.2)p.z+=(d-3.2)*smooth(clamp(f*1.75));return p.y>.25;};
   const place=(ps,yaw,out)=>{const th=ps[0]*D-yaw,el=ps[1]*D;out.set(cen.x+ps[2]*Math.cos(el)*Math.sin(th),cen.y+ps[2]*Math.sin(el),cen.z-ps[2]*Math.cos(el)*Math.cos(th));return th;};
-  const inst=(m,i,p,q,s)=>{_m.compose(p,q,_s.setScalar(s));m.setMatrixAt(i,_m);m.geometry.attributes.iB.setXYZW(i,q.x,q.y,q.z,q.w);};
-  const flush=m=>{m.instanceMatrix.needsUpdate=true;m.geometry.attributes.iB.needsUpdate=true;};
+  const inst=(m,i,p,q,s)=>{_m.compose(p,q,_s.setScalar(s));m.setMatrixAt(i,_m);m.userData.B.setXYZW(i,q.x,q.y,q.z,q.w);};
+  const flush=(m,n)=>{if(n!==undefined)m.count=n;m.instanceMatrix.needsUpdate=true;m.userData.B.needsUpdate=true;m.userData.A.needsUpdate=true;};
+  let tanW=1;const seen=(p,r)=>{const x=p.x-cam.position.x,z=cam.position.z-p.z;return z>-r&&Math.abs(x)<Math.max(z,0)*tanW+r*1.6;};
   const keep=(p,rm)=>{_s.copy(p).sub(cam.position);const d=_s.length();if(d<rm)p.copy(cam.position).addScaledVector(_s,rm/(d+1e-5));};
   const proj=p=>{_p.copy(p).project(cam);return[(_p.x*.5+.5)*S.W,(.5-_p.y*.5)*S.H,_p.z];};A.proj=proj;
   A.nearest=()=>((Math.round(A.idx+A.yawOff)%NRING)+NRING)%NRING;
@@ -146,19 +147,19 @@ export function createA(S,G,T){
         _q2.setFromAxisAngle(UP,-th).multiply(Qe(.32*(l.ps[1]>0?1:-1),k==='O'?-.35:.3,k==='B'?.35:-.4));q0.slerp(_q2,smooth(e));q0.multiply(_q3.setFromAxisAngle(V(.4,.8,.2).normalize(),(1-e)*Math.sin(Math.PI*e)*3+f*3+ri*.05));_m.compose(p0,q0,_s.setScalar(mix(1,l.ps[3],smooth(b))));_m.multiply(_m2.makeTranslation(-c.x,-c.y,-c.z));}
       l.m.matrix.copy(_m);l.m.userData.u.uGlow.value=0;}
     // ---- coins and chips
-    const bitsOn=b>.0&&fall<1&&!news2;[coinF,coinFl,coinN,coinNl,chips,chipL].forEach(m=>m.visible=bitsOn);
-    if(bitsOn){const run=(q,m1,m2,i,dz)=>{const th=place(q.ps,yaw,_p);const f=clamp((fall-q.dl)/(1-q.dl));const alive=drop(_p,f,18);const p0=q.p0.clone().applyQuaternion(bq).multiplyScalar(1).add(BP);const e=(1-Math.exp(-(3.6+q.dl*3)*b))/(1-Math.exp(-(3.6+q.dl*3)));p0.lerp(_p,e);p0.y+=Math.sin(Math.PI*e)*.6*q.p0.y;keep(p0,.95*(1-b)+.1);
-        _q.setFromAxisAngle(UP,-th).multiply(q.q1);_q2.copy(q.q0).slerp(_q,smooth(clamp(e*1.02)));_q2.multiply(_q3.setFromAxisAngle(q.ax,(1-e)*q.sp+f*q.sp*.8+(ri)*q.roll*.35));const k=alive?mix(.62,1,smooth(clamp(b*2)))*q.ps[3]:0;inst(m1,i,p0,_q2,k);if(m2){if(dz)p0.addScaledVector(V(0,0,1).applyQuaternion(_q2),dz*k);inst(m2,i,p0,_q2,k*(dz?.92:1));}};
-      for(let i=0;i<NC;i++)i<NCn?run(bits[i],coinF,coinFl,i):run(bits[i],coinN,coinNl,i-NCn);for(let i=0;i<NH;i++)run(cb[i],chips,chipL,i,.018);[coinF,coinFl,coinN,coinNl,chips,chipL].forEach(flush);}
+    const bitsOn=b>.0&&fall<1&&!news2;tanW=Math.tan(fov*D/2)*asp;[coinF,coinFl,chips,chipL].forEach(m=>m.visible=bitsOn);
+    if(bitsOn){const run=(q,m1,m2,n,dz,col)=>{const th=place(q.ps,yaw,_p);const f=clamp((fall-q.dl)/(1-q.dl));if(!drop(_p,f,18))return n;const p0=q.p0.clone().applyQuaternion(bq).add(BP);const e=(1-Math.exp(-(3.6+q.dl*3)*b))/(1-Math.exp(-(3.6+q.dl*3)));p0.lerp(_p,e);p0.y+=Math.sin(Math.PI*e)*.6*q.p0.y;keep(p0,.95*(1-b)+.1);if(!seen(p0,.35))return n;
+        _q.setFromAxisAngle(UP,-th).multiply(q.q1);_q2.copy(q.q0).slerp(_q,smooth(clamp(e*1.02)));_q2.multiply(_q3.setFromAxisAngle(q.ax,(1-e)*q.sp+f*q.sp*.8+(ri)*q.roll*.35));const k=mix(.62,1,smooth(clamp(b*2)))*q.ps[3];inst(m1,n,p0,_q2,k);if(col)m1.userData.A.setXYZW(n,col[0],col[1],col[2],1);if(dz)p0.addScaledVector(V(0,0,1).applyQuaternion(_q2),dz*k);inst(m2,n,p0,_q2,k*(dz?.92:1));return n+1;};
+      let n=0;for(let i=0;i<NC;i++)n=run(bits[i],coinF,coinFl,n);flush(coinF,n);flush(coinFl,n);n=0;for(let i=0;i<NH;i++)n=run(cb[i],chips,chipL,n,.018,CC[i%4]);flush(chips,n);flush(chipL,n);}
     // ---- the ring itself
     ring.visible=b>.02&&fall<1&&!news2;
-    if(ring.visible){const er=easeOut(clamp((b-.05)/.8),2.6);for(let i=0;i<NRING;i++){let d=((i-ri)%NRING+NRING*1.5)%NRING-NRING/2;const q=rs[i];const w=Math.max(0,1-Math.abs(d)),wf=smooth(w)*smooth(clamp((b-.45)/.5))*(1-clamp(fall*5));
+    if(ring.visible){const er=easeOut(clamp((b-.05)/.8),2.6);let rn=0;for(let i=0;i<NRING;i++){let d=((i-ri)%NRING+NRING*1.5)%NRING-NRING/2;const q=rs[i];const w=Math.max(0,1-Math.abs(d)),wf=smooth(w)*smooth(clamp((b-.45)/.5))*(1-clamp(fall*5));
           const hv=A.hoverRing===i?1:0;q.h+=(hv-q.h)*Math.min(1,dt*10);if(Math.abs(hv-q.h)>.004)busy=true;
           const th=d*22.5*D,r=mix(4.95,3.12,wf);const f=clamp((fall-q.dl)/(1-q.dl));
           _p.set(cen.x+r*Math.sin(th),cen.y+Math.sin(i*2.4)*.12*(1-wf),cen.z-r*Math.cos(th));const alive=drop(_p,f,17);if(b<1)_p.lerp(BP,Math.pow(1-er,1.6));
           const tw=(1-er)*(3+i%3)*(i%2?1:-1);q.px+=((hv?st.hx||0:0)-q.px)*Math.min(1,dt*9);q.py+=((hv?st.hy||0:0)-q.py)*Math.min(1,dt*9);
-          _q.setFromAxisAngle(UP,-th).multiply(Qe((1-wf)*Math.sin(i*1.7)*.10+tw*.5+f*(3+i%4)+q.py*.16,(1-wf)*Math.cos(i*2.3)*.10+tw+q.px*.22,(1-wf)*Math.sin(i*3.1)*.045+f*q.ax*2));inst(ring,i,_p,_q,(alive?1:0)*mix(.10,1,smooth(er))*(1+.02*q.h));q.t.copy(_p);q.th=th;q.wf=wf;q.d=d;}
-      flush(ring);ring.userData.u.uCool.value=.16;}
+          _q.setFromAxisAngle(UP,-th).multiply(Qe((1-wf)*Math.sin(i*1.7)*.10+tw*.5+f*(3+i%4)+q.py*.16,(1-wf)*Math.cos(i*2.3)*.10+tw+q.px*.22,(1-wf)*Math.sin(i*3.1)*.045+f*q.ax*2));if(alive&&seen(_p,1)){inst(ring,rn,_p,_q,mix(.10,1,smooth(er))*(1+.02*q.h));ring.userData.A.setXYZW(rn,...uvs[i]);rn++;}q.t.copy(_p);q.th=th;q.wf=wf;q.d=d;}
+      flush(ring,rn);ring.userData.u.uCool.value=.16;}
     // ---- glow of the blast
     const cg=b>0&&b<.75&&!news2;core.visible=cg||(glow>0&&b<=0);if(core.visible){coreM.uniforms.uP.value.copy(BP);coreM.uniforms.uR.value=b>0?mix(.9,3.4,easeOut(clamp(b*2.2))):.8;coreM.uniforms.uE.value=b>0?30*Math.exp(-b*13):glow*glow*2.2;coreM.uniforms.uH.value=clamp(b*3);}
     emb.visible=b>0&&b<1&&!news2;if(emb.visible){emb.material.uniforms.uP.value.copy(BP);emb.material.uniforms.uT.value=b*1.15;emb.material.uniforms.uC.value.copy(cam.position);emb.material.uniforms.uK.value=1;}
@@ -212,10 +213,10 @@ export function createA(S,G,T){
   const mc=new THREE.PerspectiveCamera();const hide=[core,emb,floor];
   const setCam=(rt,n)=>{const w=S.pw,h=S.ph;let ox=S.jit[0],oy=S.jit[1];cam.position.copy(A.cp);if(n>1&&A.lens>0){const r=Math.sqrt(halton(n,5))*A.lens,a=halton(n,7)*6.283,lx=Math.cos(a)*r,ly=Math.sin(a)*r;cam.position.addScaledVector(V(1,0,0).applyQuaternion(cam.quaternion),lx).addScaledVector(V(0,1,0).applyQuaternion(cam.quaternion),ly);const k=h/2/Math.tan(cam.fov*D/2)/A.focus;ox-=lx*k;oy+=ly*k;}cam.setViewOffset(w,h,ox,oy,w,h);cam.updateMatrixWorld(true);};
   A.prepare=(rt,n)=>{A.cp=A.cp||V();if(!n||n===1)A.cp.copy(cam.position);sc.updateMatrixWorld(true);setCam(rt,n);
-    S.rig(A.rig);S.setRoom(A.room,A.roomK);U.uGold.value=A.gold;U.uShOn.value=A.shOn?1:0;U.uFloor.value.set(...(A.floorC||[.024,.017,.073]),A.pitch>-1&&(A.b<.5||A.fall>0)?1:0);if(A.shOn)S.shadow(sc,A.rig[0],A.shAt,A.shFov,n,hide);
+    S.rig(A.rig);S.setRoom(A.room,A.roomK);U.uGold.value=A.gold;U.uShOn.value=A.shOn?1:0;U.uFloor.value.set(...(A.floorC||[.024,.017,.073]),A.pitch>-1&&(A.b<.5||A.fall>0)?1:0);S.level(objs,2);if(A.shOn)S.shadow(sc,A.rig[0],A.shAt,A.shFov,n,hide);
     if(A.mirror){gl.setRenderTarget(S.T.mir);gl.setClearColor(new THREE.Color(.0062,.0043,.0225),1);gl.clear();sc.matrix.makeScale(1,-1,1);sc.matrixWorldNeedsUpdate=true;sc.updateMatrixWorld(true);S.rig(A.rig,-1);U.uSparkP.value.y*=-1;U.uCore.value.y*=-1;const on=U.uShOn.value,fw=U.uFloor.value.w;U.uShOn.value=0;U.uFloor.value.w=0;for(const o of objs)if(o.visible)bindFrame(o,cam);const cv=core.visible,ev=emb.visible;core.visible=emb.visible=floor.visible=false;gl.render(sc,cam);core.visible=cv;emb.visible=ev;floor.visible=true;U.uShOn.value=on;U.uFloor.value.w=fw;U.uSparkP.value.y*=-1;U.uCore.value.y*=-1;S.rig(A.rig);sc.matrix.identity();sc.matrixWorldNeedsUpdate=true;sc.updateMatrixWorld(true);gl.setClearColor(0,1);}
     tu.tR.value=S.T.mir.texture;};
-  A.draw=(rt,n)=>{tu.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);tu.uCam.value.copy(cam.position);tu.uSeed.value=n*13.7;for(const o of objs)if(o.visible)bindFrame(o,cam);gl.setRenderTarget(rt);gl.render(sc,cam);};
+  A.draw=(rt,n)=>{tu.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);tu.uCam.value.copy(cam.position);tu.uSeed.value=n*13.7;S.level(objs,S.rest?0:1);for(const o of objs)if(o.visible)bindFrame(o,cam);gl.setRenderTarget(rt);gl.render(sc,cam);};
   A.done=()=>{cam.position.copy(A.cp);cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld(true);};
   // where the bomb leaves the table, in the coordinates of the next section
   A.hand=st=>{const {H,W}=st,run=N.ze-N.bp.z+.10,dE=H*.03+run*st.ppu*1.02,f=H/2/(TH*(HC-RB)),cz=N.zn+dE/st.ppu;const q=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2).invert().multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),run/RB).multiply(N.bq));return{x:W/2+(N.xb-N.end)*f,y:H/2+(N.bp.z+run-cz)*f-(H-dE),r:RB*f,q,d:dE};};

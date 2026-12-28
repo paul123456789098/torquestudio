@@ -9,6 +9,7 @@ METAL,ENAMEL,GOLD,GOLDF,WHITE,COVER,LED,BODY,INLAY=range(9)   # material groups 
 R=1.0;RI=.89;GAP=.011
 def plate(lon,lat0,lat1,rc=.07,ne=30,nc=12):
     """one shell plate, width lon (deg) between two latitudes; centred on +Z, Y up. Outline sampled once, insets follow it"""
+    if Q.edge: ne=max(4,int(round(Q.edge*max(lon,lat1-lat0)/92)));nc=Q.corner
     W=math.radians(lon);a,b=math.radians(lat0),math.radians(lat1);g=GAP/2
     def ringpts(s):
         r=max(rc-s,1e-5);out=[]
@@ -45,6 +46,7 @@ def plate(lon,lat0,lat1,rc=.07,ne=30,nc=12):
             p,q=k*n,(k+1)*n;I+= [np.c_[p+i,p+j,q+j],np.c_[p+i,q+j,q+i]]
         m.add(np.concatenate(V),np.concatenate(N),np.concatenate(I),gid,np.concatenate(A))
     def fill(gid,s,r,nr,rows=15):
+        rows=max(3,int(round(rows*Q.rows)))
         q=ringpts(s);c=np.array([0,(a+b)/2]);V=[];
         ks=np.linspace(1,0,rows+1)[:-1]
         for k in ks: V.append(d3(c+(q-c)*k))
@@ -83,6 +85,9 @@ def shell():
     def fixn(p):  # rline normal points to the right of travel; travelling up on the outside needs +r, already true
         return p
     revolve(m,pr,224);revolve(m,pr2,224)
+    if Q.lod:
+        revolve(m,[(10,np.array([[.3225,1.014,1,0],[.330,1.020,1,0],[.330,1.106,1,0],[.3225,1.112,1,0]]))],160)
+        o=Mesh();o.merge(m,rot('x',-90));o.save(OUT+'neck.npz');plug_();return
     # knurl: diamond cut band as real geometry
     n=104;k=6;th=np.linspace(0,2*np.pi,n*k,endpoint=False);zs=np.linspace(1.014,1.112,19)
     def rad(t,z):
@@ -97,6 +102,8 @@ def shell():
     for r in range(len(zs)-1): p,q=r*cols,(r+1)*cols;I+=[np.c_[p+i,p+j,q+j],np.c_[p+i,q+j,q+i]]
     m.add(V.reshape(-1,3),N.reshape(-1,3),np.concatenate(I),METAL,np.tile([0,1.],(V.size//3,1)))
     o=Mesh();o.merge(m,rot('x',-90));o.save(OUT+'neck.npz')
+    plug_()
+def plug_():
     # bottom plug
     m=Mesh();revolve(m,[rline(METAL,.462,.86,.462,.878),rarc(METAL,.452,.878,.010,0,72,4)],160)
     a=np.radians(np.linspace(62.6,90,14))
@@ -143,6 +150,8 @@ def coin_body():
     half=[(g,r) for g,r in half]
     fld=(GOLDF,np.array([[.854,f,0,1],[.6,f,0,1],[.3,f,0,1],[1e-4,f,0,1]]))
     t=Mesh();revolve(t,half[1:]+[fld],192)
+    if Q.lod:
+        s=Mesh();revolve(s,[(GOLD,np.array([[.985,-(CH-.014),1,0],[.985,CH-.014,1,0]]))],192);s.A=[np.tile([.990,0],(len(a),1)) for a in s.A];m.merge(s);m.merge(t);m.merge(t,rot('x',180));return m
     # reeded edge
     n=132;k=6;th=np.linspace(0,2*np.pi,n*k,endpoint=False);w=lambda t:.985-.011*(np.abs(np.sin(t*n/2))**.7<.42)*1.0
     prof=np.array([0,.55,.95,.95,.55,0])*.012;rr_=np.tile(.985-prof,n);d=(np.roll(rr_,-1)-np.roll(rr_,1))/(2*(th[1]-th[0]))

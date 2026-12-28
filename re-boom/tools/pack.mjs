@@ -1,13 +1,9 @@
 // raw meshes -> one compact binary (quantized, meshopt-coded, deflated) with levels of detail
 import fs from 'fs';import zlib from 'zlib';
-import {MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer';
-await MeshoptEncoder.ready;await MeshoptSimplifier.ready;
-const dir='web/raw/',man=JSON.parse(fs.readFileSync(dir+'raw.json'));
-const f32=k=>new Float32Array(fs.readFileSync(dir+k).buffer.slice(0));const u32=k=>new Uint32Array(fs.readFileSync(dir+k).buffer.slice(0));
+import {MeshoptEncoder} from 'meshoptimizer';
+await MeshoptEncoder.ready;
+let dir='web/raw/';
 const rd=(k,T)=>{const b=fs.readFileSync(dir+k);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));};
-// extra levels: name -> [[suffix, triangle target, error]]
-const LOD={coin:[['_m',5200,.004],['_l',1500,.02]],chip:[['_l',1500,.02]],plaque:[['_l',1700,.02]],B:[['_l',7000,.004]],O:[['_l',5000,.004]],M:[['_l',7000,.004]],neck:[['_l',9000,.01]],p_front:[['_l',2600,.01]],p_mid:[['_l',2000,.01]],p_up:[['_l',2000,.01]],p_low:[['_l',2000,.01]],plug:[['_l',1200,.01]],badge:[['_l',4500,.01]]};
-for(const k of Object.keys(man))if(k.startsWith('r_'))LOD[k]=[['_m',2600,.01],['_l',900,.04]];
 const parts=[],head={};let off=0;const push=b=>{const o=off;parts.push(b);off+=b.length;const pad=(4-off%4)%4;if(pad){parts.push(new Uint8Array(pad));off+=pad;}return[o,b.length];};
 const emit=(name,P,N,A,I)=>{const nv=P.length/3;
   // drop unused, reorder for the cache
@@ -23,11 +19,7 @@ const emit=(name,P,N,A,I)=>{const nv=P.length/3;
   const vb=MeshoptEncoder.encodeVertexBuffer(new Uint8Array(buf),unique,16),ib=MeshoptEncoder.encodeIndexBuffer(new Uint8Array(I.buffer,I.byteOffset,I.byteLength),I.length,4);
   head[name]={v:unique,i:I.length,c:ce.map(q=>+q.toFixed(6)),e:ex,s:sm,vb:push(vb),ib:push(ib)};return I.length/3;};
 let tot=0;
-for(const k of Object.keys(man)){const P=rd(k+'.p',Float32Array),N=rd(k+'.n',Float32Array),A=rd(k+'.a',Float32Array),I=rd(k+'.i',Uint32Array);const t=emit(k,P,N,A,I.slice());tot+=t;const log=[t];
-  for(const [suf,target,err] of LOD[k]||[]){
-    // weld equal vertices of the same material so that the simplifier can walk over them
-    const key=new Map(),map=new Uint32Array(P.length/3);for(let v=0;v<map.length;v++){const s=[P[v*3],P[v*3+1],P[v*3+2]].map(q=>Math.round(q*2e4)).join()+'|'+A[v*3+2]+'|'+[N[v*3],N[v*3+1],N[v*3+2]].map(q=>Math.round(q*8)).join();if(!key.has(s))key.set(s,v);map[v]=key.get(s);}
-    const J=I.map(v=>map[v]);const [R,e]=MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(J),P,3,N,3,[.35,.35,.35],null,target*3,err,[]);log.push(suf+':'+R.length/3+'@'+e.toFixed(4));tot+=emit(k+suf,P,N,A,new Uint32Array(R));}
-  console.log(k,log.join(' '));}
+// three levels: dense for the still picture, _l for moving frames, _s for shadows, reflections and crowds
+for(const [d,suf] of [['web/raw/',''],['web/raw_l/','_l'],['web/raw_s/','_s']]){dir=d;const man=JSON.parse(fs.readFileSync(d+'raw.json'));let t=0;for(const k of Object.keys(man)){t+=emit(k+suf,rd(k+'.p',Float32Array),rd(k+'.n',Float32Array),rd(k+'.a',Float32Array),rd(k+'.i',Uint32Array).slice());}console.log(d,Math.round(t));tot+=t;}
 const hj=new TextEncoder().encode(JSON.stringify(head)),h=new Uint8Array(4);new DataView(h.buffer).setUint32(0,hj.length,true);const pad=new Uint8Array((4-(hj.length%4))%4);
 const all=Buffer.concat([h,hj,pad,...parts]);const z=zlib.deflateRawSync(all,{level:9});fs.mkdirSync('web/dist',{recursive:true});fs.writeFileSync('web/dist/mesh.bin',z);console.log('tris',tot,'raw',all.length,'packed',z.length);

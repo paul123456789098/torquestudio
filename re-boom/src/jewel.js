@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const NR=6;
 export const U={ // shared uniforms
   uRC:{value:Array.from({length:NR},()=>new THREE.Vector3())},uRU:{value:Array.from({length:NR},()=>new THREE.Vector3(1,0,0))},uRV:{value:Array.from({length:NR},()=>new THREE.Vector3(0,1,0))},
-  uRE:{value:Array.from({length:NR},()=>new THREE.Vector3())},uNR:{value:0},
+  uRE:{value:Array.from({length:NR},()=>new THREE.Vector3())},uRN:{value:Array.from({length:NR},()=>new THREE.Vector4())},uNR:{value:0},
   uEnv:{value:null},uEnvI:{value:1},uEnvTex:{value:new THREE.Vector3(1/768,1/1024,8)},
   uSparkP:{value:new THREE.Vector3(0,99,0)},uSparkE:{value:new THREE.Vector3()},
   uMicro:{value:null},uDust:{value:null},uTime:{value:0},
@@ -12,7 +12,7 @@ export const U={ // shared uniforms
 };
 export const LIGHT=/*glsl*/`
 #define NR ${NR}
-uniform vec3 uRC[NR],uRU[NR],uRV[NR],uRE[NR];uniform int uNR;
+uniform vec3 uRC[NR],uRU[NR],uRV[NR],uRE[NR];uniform vec4 uRN[NR];uniform int uNR;
 uniform samplerCube uEnv;uniform float uEnvI;uniform vec3 uEnvTex;
 uniform vec3 uSparkP,uSparkE;
 uniform sampler2D uMicro,uDust;uniform float uTime;
@@ -35,32 +35,21 @@ float keyVis(vec3 P,vec3 N){
 vec3 rectSpec(vec3 P,vec3 R,float rough,float kv){
   vec3 sum=vec3(0.);float a=max(rough*rough,.0008),s3=min(367.*a*a,1.3);bool wide=a>.006;
   for(int i=0;i<NR;i++){if(i>=uNR)break;
-    vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P;float hu=length(u),hv=length(v);vec3 n=cross(u,v)/(hu*hv);
-    float cn=dot(c,n);if(cn>=0.)continue;            // behind the lamp
+    vec3 c=uRC[i]-P,n=uRN[i].xyz;float cn=dot(c,n);if(cn>=0.)continue;   // behind the lamp
     float dn=dot(R,n);if(dn>.0&&!wide)continue;dn=min(dn,-.02);
-    float t=cn/dn;vec3 h=R*t-c;float x=dot(h,u)/(hu*hu),y=dot(h,v)/(hv*hv),ds=length(c);t=min(t,ds*6.);float sl=2.*a*t/max(-dn,.25);
-    float cv=0.,far=max((abs(x)-1.)*hu,(abs(y)-1.)*hv);
-    if(far<6.2*sl+.3*max(hu,hv)){                    // far lamps never pay for the integral
+    float t=cn/dn;vec3 h=R*t-c;float x=dot(h,uRU[i]),y=dot(h,uRV[i]),ds=length(c);t=min(t,ds*6.);float sl=2.*a*t/max(-dn,.25);
+    float iu=length(uRU[i]),iv=length(uRV[i]),cv=0.,far=max((abs(x)-1.)*iv,(abs(y)-1.)*iu); // both scaled by iu*iv
+    if(far<(6.2*sl+.3*max(1./iu,1./iv))*iu*iv){                    // far lamps never pay for the integral
       float f=mix(1.12,.5,smoothstep(.0,1.45,length(vec2(x,y))));
-      cv=.764*f*edgeC(x,max(.713*sl/hu,.13))*edgeC(y,max(.713*sl/hv,.13));
-      if(wide)cv+=.218*edgeC(x,2.34*sl/hu)*edgeC(y,2.34*sl/hv);else cv*=1.26;}
-    if(wide)cv+=.018*min(4.*hu*hv*-cn/(ds*ds*ds)/(6.283*s3),1.)*exp((dot(R,c)/ds-1.)/s3);
+      cv=.764*f*edgeC(x,max(.713*sl*iu,.13))*edgeC(y,max(.713*sl*iv,.13));
+      if(wide)cv+=.218*edgeC(x,2.34*sl*iu)*edgeC(y,2.34*sl*iv);else cv*=1.26;}
+    if(wide)cv+=.018*min(uRN[i].w*-cn/(ds*ds*ds)/(6.283*s3),1.)*exp((dot(R,c)/ds-1.)/s3);
     sum+=uRE[i]*cv;
   }
   return sum;
 }
-vec3 edgeInt(vec3 a,vec3 b){float x=dot(a,b),y=abs(x);float q=.8543985+(.4965155+.0145206*y)*y,w=3.417594+(4.1616724+y)*y,v=q/w;float th=x>0.?v:.5*inversesqrt(max(1.-x*x,1e-7))-v;return cross(a,b)*th;}
-vec3 rectDiff(vec3 P,vec3 N,float kv,float wrap){
-  vec3 sum=vec3(0.);
-  for(int i=0;i<NR;i++){if(i>=uNR)break;
-    vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P;vec3 n=cross(u,v);if(dot(c,n)>=0.)continue;
-    vec3 a=normalize(c-u-v),b=normalize(c+u-v),d=normalize(c+u+v),e=normalize(c-u+v);
-    vec3 F=edgeInt(a,b)+edgeInt(b,d)+edgeInt(d,e)+edgeInt(e,a);float z=dot(F,N),l=length(F);if(dot(F,c)<0.){z=-z;}
-    float ff=max((l*l+z+wrap*l)/(l+1.),0.);
-    sum+=uRE[i]*ff*(i==0?kv:1.);
-  }
-  return sum*PI;
-}
+// diffuse light of the softboxes
+vec3 softDiff(vec3 P,vec3 N,float kv){vec3 sum=vec3(0.);for(int i=0;i<NR;i++){if(i>=uNR)break;vec3 c=uRC[i]-P;float d2=dot(c,c),id=inversesqrt(d2),A=uRN[i].w,cl=max(-dot(c,uRN[i].xyz)*id,0.);sum+=uRE[i]*(A*cl*max(dot(c,N)*id*.90+.10,0.)/(d2+.32*A))*(i==0?kv:1.);}return sum;}
 // what a mirror sees when it looks down: the lit floor and the lamps reflected in it
 vec3 below(vec3 P,vec3 R,float rough){
   if(uFloor.w<.5||R.y>-.004)return vec3(0.);
@@ -69,7 +58,6 @@ vec3 below(vec3 P,vec3 R,float rough){
 }
 // highlight antialiasing: a curved edge inside one pixel acts as a rougher surface
 float edgeR(float r,vec3 n){vec3 a=dFdx(n),b=dFdy(n);float k=min(.55*(dot(a,a)+dot(b,b)),.22);return sqrt(sqrt(r*r*r*r+k));}
-vec3 softDiff(vec3 P,vec3 N,float kv){vec3 sum=vec3(0.);for(int i=0;i<NR;i++){if(i>=uNR)break;vec3 u=uRU[i],v=uRV[i],c=uRC[i]-P,n=cross(u,v);float d2=dot(c,c),id=inversesqrt(d2);float A=dot(n,n);A=sqrt(A);float cl=max(-dot(c,n)/A*id,0.);sum+=uRE[i]*(4.*A*cl*max(dot(c,N)*id*.85+.15,0.)/(d2+1.27*A))*(i==0?kv:1.);}return sum;}
 float ggxPoint(vec3 N,vec3 V,vec3 L,float rough){float a=max(rough*rough,.012),a2=a*a;vec3 H=normalize(L+V);float nh=sat(dot(N,H)),nl=sat(dot(N,L)),nv=sat(dot(N,V))+1e-3;float d=nh*nh*(a2-1.)+1.;float D=a2/(PI*d*d);float k=a*.5;float G=1./(4.*mix(nl,1.,k)*mix(nv,1.,k));return D*G*nl;}
 vec2 dfg(float rough,float nv){const vec4 c0=vec4(-1.,-.0275,-.572,.022),c1=vec4(1.,.0425,1.04,-.04);vec4 r=rough*c0+c1;float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;return vec2(-1.04,1.04)*a+r.zw;}
 float specOcc(float nv,float ao,float rough){return sat(pow(nv+ao,exp2(-16.*rough-1.))-1.+ao);}
@@ -98,7 +86,7 @@ uniform vec3 uMetal;       // body metal F0
 uniform int uPat;          // guilloche: 0 none, 1 rays from a point in the plane, 2 rays around +Z on a sphere, 3 waves (plaque), 4 plate rose
 uniform vec4 uPatP;        // origin xy, ray count, wave
 uniform sampler2D uMap;uniform float uMapOn;uniform vec4 uMapR; // cover atlas rect
-uniform float uMicroS,uGlow,uCool,uAOk;uniform vec3 uGlowC,uLed;uniform float uClipY;
+uniform float uMicroS,uGlow,uCool,uAOk;uniform vec3 uGlowC,uLed;
 uniform float uFade,uCoat;uniform vec3 uDim;uniform vec4 uRope;
 #ifdef TRAY
 uniform vec3 uLedA[9];
@@ -141,14 +129,14 @@ vec4 guilloche(vec3 p,vec3 n,out float lost){
 uniform mat3 uNM;
 vec3 qrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){
-  if(vW.y<uClipY)discard;
   vec3 V=normalize(uCam-vW),Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;
   int mt=vM;vec3 col=vec3(0.);
   // light of the fuse, of the second fuse and of the blast core
   vec3 Lp=uSparkP-vW;float d2=dot(Lp,Lp);vec3 Ls=Lp/sqrt(d2);vec3 Es=uSparkE/(d2+.02);
   vec3 Lp2=uCore.xyz-vW;float d22=dot(Lp2,Lp2);vec3 Ls2=Lp2/sqrt(d22);vec3 Es2=uCoreC/(d22+uCore.w);
   float kv=keyVis(vW,Ng);
-  if(mt==9){ // cotton cord, three twisted strands
+  #ifdef ROPE
+  { // cotton cord, three twisted strands
     float d=(vS-uRope.x)*uRope.y,R=uRope.w;float a=vA*2.04082;
     vec4 mk=texture(uMicro,vec2(a*.5,vS*1.9));float nz=mk.b-.46;
     float e=d+nz*R*1.6;if(e<0.)discard;
@@ -157,12 +145,13 @@ void main(){
     vec3 alb=mix(vec3(.60,.50,.37),vec3(.86,.78,.64),.5+.5*yarn*.8)*(.88+.24*fib)*(1.+nz*.7);
     float ch=smoothstep(R*7.,R*.6,e);alb=mix(alb,alb*vec3(.42,.24,.13),smoothstep(R*15.,R*4.,e)*.75);alb=mix(alb,vec3(.012,.010,.010),ch);
     vec3 N=normalize(Ng+normalize(cross(Ng,V)+1e-4)*fib*.22);
-    vec3 irr=rectDiff(vW,N,kv,.18)+room(N,1.)*PI;
+    vec3 irr=softDiff(vW,N,kv)+room(N,1.)*PI;
     col=alb*(irr*vAO*vAO+(Es*sat(dot(N,Ls)*.8+.2)+Es2*sat(dot(N,Ls2)*.8+.2))*vAO)*.3183;
     float rim=pow(1.-sat(dot(N,V)),3.);col+=alb*rim*irr*.12*vAO;
     float em=exp(-e/(R*.55))*(.55+.9*sat(nz*3.+.5));col+=vec3(1.,.20,.028)*em*uRope.z*14.+vec3(1.,.5,.16)*exp(-e/(R*.22))*uRope.z*22.;
     o=vec4(max(col,0.)*uFade,abs(vW.y));return;
   }
+  #endif
   vec3 On=normalize(vON);
   // micro surface, triplanar by the dominant axis of the object normal
   vec3 an=abs(On);bool zz=an.z>=an.x&&an.z>=an.y,yy=!zz&&an.y>=an.x;
@@ -177,7 +166,7 @@ void main(){
   bool enamel=mt==1||mt==5||mt==4;
   if(!enamel){
     vec3 F0;float r;
-    if(mt==0){F0=uMetal;r=.19;}
+    if(mt==0||mt==10){F0=uMetal;r=.19;}
     else if(mt==2){F0=vec3(1.,.76,.33);r=.13;}
     else if(mt==3){F0=vec3(1.,.735,.285);r=.16;}
     else if(mt==6){F0=vec3(.02);r=.3;}
@@ -190,6 +179,20 @@ void main(){
         g.xyz=qrot(vIB,g.xyz);gE=qrot(vIB,gE);
       #endif
       tilt=uNM*g.xyz;sp2=uNM*gE*lost*.72;}
+    #ifdef COIN
+      {float rr=length(vO.xy),th=atan(vO.y,vO.x);vec2 er=vO.xy/max(rr,1e-4),et=vec2(-er.y,er.x);vec3 dt=vec3(0.);
+       if(mt==3&&rr>.78&&rr<.85){vec2 q=vec2(rr-.815,(fract(th*11.459156)-.5)*.0711)/.0265;float dd=dot(q,q),fw=length(vec2(dFdx(rr),dFdy(rr)))/.0265;if(dd<1.){dt=vec3(er*q.x+et*q.y,0.)*(1.-smoothstep(.35,1.3,fw))*1.05;}else ao*=mix(.72,1.,smoothstep(1.,1.7,dd));}
+       if(mt==2&&abs(vS-.990)<.002){float f=th*132.,fw=length(vec2(dFdx(vO.z)+dFdx(rr*th),dFdy(vO.z)+dFdy(rr*th)))*134.;dt=vec3(et*cos(f)*.62*(1.-smoothstep(1.2,3.2,min(fw,9.))),0.);r+=.05;}
+       #ifdef INST
+         dt=qrot(vIB,dt);
+       #endif
+       tilt-=uNM*dt;}
+    #endif
+    #ifdef KNURL
+      if(mt==10){float th=atan(-vO.z,vO.x),u=th*16.552114,v=(vO.y-1.014)*40.816;float a1=fract(u+v),a2=fract(u-v),h1=1.-abs(a1*2.-1.),h2=1.-abs(a2*2.-1.);bool f1=h1<h2;float hh=min(h1,h2)*1.55,sg=f1?(a1<.5?1.:-1.):(a2<.5?1.:-1.);
+        float w=length(vec2(length(dFdx(vO)),length(dFdy(vO))))*50.;float k=(1.-smoothstep(.45,1.3,w))*step(hh,.92)*step(1.015,vO.y)*step(vO.y,1.111);vec3 er=normalize(vec3(vO.x,0.,vO.z)),et=vec3(-er.z*0.-0.,0.,0.);et=normalize(vec3(-sin(th),0.,-cos(th)));
+        tilt+=uNM*(et*(sg*.048*16.552114/.33)+vec3(0.,1.,0.)*((f1?1.:-1.)*sg*.048*40.816))*k*.62;ao*=mix(1.,.45+.55*smoothstep(.0,.9,hh),1.-smoothstep(.45,1.3,w));r+=.06*smoothstep(.45,1.3,w);}
+    #endif
     vec3 mm=(Wx*ms.x+Wy*ms.y)*(au?.020:.016);
     r=sqrt(sqrt(r*r*r*r+lost*lost*.25));r=clamp(r+(smudge-.46)*(au?.10:.09),.06,.8);
     r=edgeR(mix(r,.5,(1.-dust)*(au?.2:.4)),Ng);
@@ -205,9 +208,9 @@ void main(){
       #ifdef INST
         alb=vIA.rgb;float a=atan(vO.y,vO.x)/6.28318*8.;float sg=abs(fract(a)-.5);float rr=length(vO.xy);if(sg>.33&&rr>.80)alb=vec3(.82,.79,.76);if(sg>.44&&rr>.80)alb=vIA.rgb;
       #endif
-      vec3 irr=rectDiff(vW,Ng,kv,0.)+room(Ng,1.)*ao*3.14;col=alb*(irr*ao*.3183+(Es*sat(dot(Ng,Ls))+Es2*sat(dot(Ng,Ls2)))*.3183)*(1.-.04)+rad*(.04*ab.x+ab.y);}
+      vec3 irr=softDiff(vW,Ng,kv)+room(Ng,1.)*ao*3.14;col=alb*(irr*ao*.3183+(Es*sat(dot(Ng,Ls))+Es2*sat(dot(Ng,Ls2)))*.3183)*(1.-.04)+rad*(.04*ab.x+ab.y);}
     #ifdef INST
-      if(mt==8&&vIA.w>.5){vec3 irr=rectDiff(vW,Ng,kv,0.)+room(Ng,1.)*ao*3.14;col=vec3(.80,.77,.76)*irr*ao*.3183+rad*(.04*ab.x+ab.y)*.7+vec3(.8,.77,.76)*(Es2*sat(dot(Ng,Ls2)))*.3183;}
+      if(mt==8&&vIA.w>.5){vec3 irr=softDiff(vW,Ng,kv)+room(Ng,1.)*ao*3.14;col=vec3(.80,.77,.76)*irr*ao*.3183+rad*(.04*ab.x+ab.y)*.7+vec3(.8,.77,.76)*(Es2*sat(dot(Ng,Ls2)))*.3183;}
     #endif
     if(mt==6)col+=uLed;
     #ifdef TRAY
@@ -246,7 +249,7 @@ void main(){
           rc=vIA;
         #endif
         alb=texture(uMap,rc.xy+q*rc.zw).rgb;}
-      vec3 irr=(rectDiff(vW,Ng,kv,.12)+room(Ng,1.)*PI*ao)*.3183;
+      vec3 irr=(softDiff(vW,Ng,kv)+room(Ng,1.)*PI*ao)*.3183;
       base=alb*(irr*ao+(Es*sat(dot(Ng,Ls))+Es2*sat(dot(Ng,Ls2)))*.3183*ao);
       if(mt==5)base+=alb*uCool;else base+=alb*.17*ao;
     }
@@ -263,10 +266,10 @@ void main(){
   o=vec4(max(col,0.)*uFade,abs(vW.y));
 }`;
 export function jewel(opts={}){
-  const m=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:vert,fragmentShader:frag,defines:{...(opts.inst?{INST:1}:{}),...(opts.leds?{TRAY:1}:{})},uniforms:{...U,uLedA:{value:Array.from({length:9},()=>new THREE.Vector3())},
+  const m=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:vert,fragmentShader:frag,defines:{...(opts.inst?{INST:1}:{}),...(opts.leds?{TRAY:1}:{}),...(opts.coin?{COIN:1}:{}),...(opts.knurl?{KNURL:1}:{}),...(opts.rope?{ROPE:1}:{})},uniforms:{...U,uLedA:{value:Array.from({length:9},()=>new THREE.Vector3())},
     uCam:{value:new THREE.Vector3()},uTint:{value:new THREE.Vector3(...(opts.tint||[.94,.030,.066]))},uMetal:{value:new THREE.Vector3(...(opts.metal||[.23,.21,.30]))},
     uPat:{value:opts.pat||0},uPatP:{value:new THREE.Vector4(...(opts.patP||[0,0,300,40]))},uMap:{value:opts.map||null},uMapOn:{value:opts.map?1:0},uMapR:{value:new THREE.Vector4(0,0,1,1)},
-    uMicroS:{value:opts.micro||1},uGlow:{value:0},uGlowC:{value:new THREE.Vector3(1,.45,.12)},uCool:{value:0},uAOk:{value:1},uLed:{value:new THREE.Vector3()},uFade:{value:1},uCoat:{value:opts.coat||0},uDim:{value:new THREE.Vector3(0,1,1)},uClipY:{value:-1e9},uRope:{value:new THREE.Vector4(1e9,-1,0,.035)},uNM:{value:new THREE.Matrix3()}}});
+    uMicroS:{value:opts.micro||1},uGlow:{value:0},uGlowC:{value:new THREE.Vector3(1,.45,.12)},uCool:{value:0},uAOk:{value:1},uLed:{value:new THREE.Vector3()},uFade:{value:1},uCoat:{value:opts.coat||0},uDim:{value:new THREE.Vector3(0,1,1)},uRope:{value:new THREE.Vector4(1e9,-1,0,.035)},uNM:{value:new THREE.Matrix3()}}});
   m.side=opts.side??THREE.FrontSide;return m;
 }
 const _m=new THREE.Matrix4();
@@ -275,3 +278,10 @@ export function bindFrame(mesh,cam){ // per draw: camera and rotation of the obj
   _m.extractRotation(mesh.matrixWorld);u.uNM.value.setFromMatrix4(_m);
   mesh.material.uniformsNeedUpdate=true;
 }
+
+// one thing in three levels: dense (still picture), light (moving), small (shadows, reflections, crowds)
+export const lods=(G,k,lv='dls',f)=>[...lv].map(c=>{const g=G[k+(c==='d'?'':'_'+c)];if(!g)throw new Error('mesh '+k+c);if(!f)return g;const q=g.clone();f(q);q.computeBoundingSphere();return q;});
+export function thing(sc,objs,geo,o={},inst=0){const m=jewel(inst?{...o,inst:1}:o),gs=Array.isArray(geo)?geo:[geo];let q,g=gs;
+  if(inst){const A=new THREE.InstancedBufferAttribute(new Float32Array(inst*4),4),B=new THREE.InstancedBufferAttribute(new Float32Array(inst*4),4);A.setUsage(THREE.DynamicDrawUsage);B.setUsage(THREE.DynamicDrawUsage);g=gs.map((x,i)=>{const j=gs.indexOf(x);return j<i?null:(()=>{const c=x.clone();c.setAttribute('iA',A);c.setAttribute('iB',B);return c;})();});g=g.map((x,i)=>x||g[gs.indexOf(gs[i])]);q=new THREE.InstancedMesh(g[0],m,inst);q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.frustumCulled=false;q.userData.A=A;q.userData.B=B;}
+  else q=new THREE.Mesh(g[0],m);
+  if(g.length>1)q.userData.g=g;q.matrixAutoUpdate=false;q.userData.u=m.uniforms;sc.add(q);objs.push(q);return q;}

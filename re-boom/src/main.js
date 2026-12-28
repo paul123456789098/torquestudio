@@ -113,7 +113,7 @@ $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=$(a.getAttr
 // ---------- start
 const idle=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 // touch every material, geometry and texture of a world before it is scrolled to
-function warm(w){const v0=w.objs.map(o=>o.visible);w.objs.forEach(o=>o.visible=true);S.pw=64;S.ph=36;S.jit=[0,0];const rt=S.T.rs;S.region(rt);try{w.prepare(rt,0);S.region(rt);gl.setRenderTarget(rt);w.draw(rt,0);w.done&&w.done();}finally{w.objs.forEach((o,i)=>o.visible=v0[i]);}}
+function warm(w){const v0=w.objs.map(o=>o.visible);w.objs.forEach(o=>o.visible=true);S.pw=64;S.ph=36;S.jit=[0,0];const rt=S.T.rs;S.region(rt);try{w.prepare(rt,0);for(const r of[false,true]){S.rest=r;S.region(rt);gl.setRenderTarget(rt);w.draw(rt,0);}S.rest=false;w.done&&w.done();}finally{w.objs.forEach((o,i)=>o.visible=v0[i]);}}
 (async()=>{
   const meshP=meshes(),ringP=texture('ring.avif',{srgb:true}),smallP=Promise.all([texture('micro.webp',{repeat:true}),texture('dust.webp',{repeat:true}),texture('boom.webp')]),fieldP=texture('field.avif',{srgb:true});
   const [G,ring,[micro,dust,boom]]=await Promise.all([meshP,ringP,smallP]);if(document.fonts)await document.fonts.ready;

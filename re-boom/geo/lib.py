@@ -4,6 +4,8 @@ from shapely.geometry import Polygon, MultiPolygon
 from shapely.ops import unary_union
 import mapbox_earcut as earcut
 
+class Q: arc=1.;ang=1.;len=1.;rev=1.;edge=0;corner=0;rows=1.;lod=False
+def _n(n): return max(1,int(round(n*Q.arc)))
 # ---------- mesh container ----------
 class Mesh:
     def __init__(s): s.P=[];s.N=[];s.G=[];s.A=[];s.I=[];s.n=0
@@ -61,6 +63,7 @@ def soften(sh,convex=0,concave=0,seg=48):
 def polys(sh): return [p for p in (sh.geoms if isinstance(sh,MultiPolygon) else [sh]) if p.area>1e-7]
 def resample(ring,ang=2.5,maxlen=.06,fine=.0012):
     """closed ring -> points + unit normals pointing into the material, denser on curves"""
+    ang*=Q.ang;maxlen*=Q.len
     c=np.asarray(ring.coords)[:-1];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[c,c[:1]],axis=0),axis=1))]
     L=d[-1];n=max(200,int(L/fine));t=np.linspace(0,L,n,endpoint=False);cc=np.r_[c,c[:1]]
     P=np.c_[np.interp(t,d,cc[:,0]),np.interp(t,d,cc[:,1])]
@@ -86,7 +89,7 @@ def line(g,s0,z0,s1,z1,n=1):
     t=np.linspace(0,1,n+1)[:,None];d=np.array([s1-s0,z1-z0]);nn=np.array([-d[1],d[0]])/np.hypot(*d)
     return (g,np.c_[np.array([s0,z0])+t*d,np.repeat(nn[None],n+1,0)])
 def arc(g,cs,cz,r,a0,a1,n,inv=False):
-    a=np.radians(np.linspace(a0,a1,n+1));k=-1 if inv else 1
+    n=_n(n);a=np.radians(np.linspace(a0,a1,n+1));k=-1 if inv else 1
     return (g,np.c_[cs+r*np.cos(a),cz+r*np.sin(a),k*np.cos(a),k*np.sin(a)])
 def sweep(m,P,nx,prof,z0=0,xform=None):
     """sweep profile pieces along the outline; s grows into the material"""
@@ -115,6 +118,7 @@ def emboss(m,sh,prof,capg,caps,z0=0,back=None,xform=None,**k):
         if back: cap(m,rs,back[1],back[2],back[0],-1,z0,xform)
 def revolve(m,prof,n=192,ax='z',z0=0):
     """prof pieces in (r,z) with normals (nr,nz)"""
+    n=max(12,int(round(n*Q.rev)))
     th=np.linspace(0,2*np.pi,n,endpoint=False);c,s=np.cos(th),np.sin(th);i=np.arange(n);j=(i+1)%n
     for g,rows in prof:
         V=np.concatenate([np.c_[r*c,r*s,np.full(n,z0+z)] for r,z,_,_ in rows]);N=np.concatenate([np.c_[nr*c,nr*s,np.full(n,nz)] for _,_,nr,nz in rows])
@@ -127,7 +131,7 @@ def rline(g,r0,z0,r1,z1,n=1):
     t=np.linspace(0,1,n+1)[:,None];d=np.array([r1-r0,z1-z0]);nn=np.array([d[1],-d[0]])/np.hypot(*d)
     return (g,np.c_[np.array([r0,z0])+t*d,np.repeat(nn[None],n+1,0)])
 def rarc(g,cr,cz,r,a0,a1,n,inv=False):
-    a=np.radians(np.linspace(a0,a1,n+1));k=-1 if inv else 1
+    n=_n(n);a=np.radians(np.linspace(a0,a1,n+1));k=-1 if inv else 1
     return (g,np.c_[cr+r*np.cos(a),cz+r*np.sin(a),k*np.cos(a),k*np.sin(a)])
 def rrect(w,h,r,seg=48): return Polygon([(-w/2,-h/2),(w/2,-h/2),(w/2,h/2),(-w/2,h/2)]).buffer(-r).buffer(r,quad_segs=seg)
 def rot(ax,deg):

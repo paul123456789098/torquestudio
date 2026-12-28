@@ -28,8 +28,8 @@ export function makeTable(S){
         if(uRef>0.){float rh=.010+.105*sat(min(textureLod(tR,v,1.5).a,textureLod(tR,v+vec2(0.,.03),3.).a)*.8);vec2 j=vec2(hash12(gl_FragCoord.xy+uSeed),hash12(gl_FragCoord.yx+uSeed+7.))-.5;
           for(int i=0;i<9;i++){float a=float(i)*2.4+j.x*6.28,r=sqrt((float(i)+.5+j.y)/9.);vec2 of=vec2(cos(a),sin(a)*2.2)*r*rough*rh+Nc.xz*.03;rf+=textureLod(tR,v+of,.6+rh*22.*rough).rgb;}rf/=9.;}
         vec3 Rc=reflect(d,Nc);
-        vec3 irr=rectDiff(p,Ng,kv,0.)*.3183*occ+room(Ng,1.)*occ;
-        vec3 plain=vec3(.022,.015,.066)*(.95+.1*sm)*irr+rf*F*uRef+rectSpec(p,Rc,max(rough,.12),kv)*F*.35+room(Rc,.3)*F*(1.-uRef);
+        vec3 irr=softDiff(p,Ng,kv)*.3183*occ+room(Ng,1.)*occ;
+        vec3 plain=vec3(0.);if(uPat<1.)plain=vec3(.022,.015,.066)*(.95+.1*sm)*irr+rf*F*uRef+rectSpec(p,Rc,max(rough,.12),kv)*F*.35+room(Rc,.3)*F*(1.-uRef);
         vec3 fl=plain;
         if(uPat>0.){ // engraved metal under violet lacquer
           vec2 tuv=(p.xz-uTxtR.xy)/uTxtR.zw;float in_=0.;if(tuv.x>0.&&tuv.x<1.&&tuv.y>0.&&tuv.y<1.){float sdv=texture(uTxt,vec2(tuv.x,1.-tuv.y)).r;in_=smoothstep(.5-fwidth(sdv)*.8-.002,.5+fwidth(sdv)*.8+.002,sdv);}

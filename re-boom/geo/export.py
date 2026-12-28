@@ -1,6 +1,6 @@
 """npz -> raw typed buffers grouped by material, with ray traced ambient occlusion per vertex"""
 import numpy as np,json,glob,os,sys
-src=sys.argv[1] if len(sys.argv)>1 else '../assets/mesh';dst='../web/raw';os.makedirs(dst,exist_ok=True)
+src=sys.argv[1] if len(sys.argv)>1 else '../assets/mesh';dst=sys.argv[2] if len(sys.argv)>2 else '../web/raw';os.makedirs(dst,exist_ok=True)
 man={}
 for f in sorted(glob.glob(src+'/*.npz')):
     k=os.path.basename(f)[:-4];d=np.load(f);P,N,G,A,I=d['P'],d['N'],d['G'],d['A'],d['I']
