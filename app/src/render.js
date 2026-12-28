@@ -19,7 +19,9 @@ export class Renderer{
  setMat(m){const gl=this.gl;this.mat=G.tex(gl,m.n,m.n,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,m.data,{mip:1,wrap:1,aniso:8});}
  size(w,h){if(this.w===w&&this.h===h)return;const gl=this.gl;this.w=w;this.h=h;this.cv.width=w;this.cv.height=h;const HF=[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT];
   for(const k of ['A','AT','B1','B2','B3','B4'])if(this[k]){this[k].t.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(this[k].f);}
-  this.A=G.fbo(gl,w,h,[HF,[gl.R16F,gl.RED,gl.HALF_FLOAT,{nearest:1}]]);
+  // some phones cannot draw into one half float channel: take four
+  this.A=G.fbo(gl,w,h,[HF,this.h4?[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,{nearest:1}]:[gl.R16F,gl.RED,gl.HALF_FLOAT,{nearest:1}]]);
+  if(!this.h4&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE&&!gl.isContextLost()){this.h4=1;this.A.t.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(this.A.f);this.A=G.fbo(gl,w,h,[HF,[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,{nearest:1}]]);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE&&window.__why)window.__why('no half float targets');}
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.A.t[0],0);this.A.f2=f;
   const q=(a)=>Math.max(1,Math.round(a));this.B1=G.fbo(gl,q(w/4),q(h/4),[HF]);this.B2=G.fbo(gl,q(w/4),q(h/4),[HF]);this.B3=G.fbo(gl,q(w/16),q(h/16),[HF]);this.B4=G.fbo(gl,q(w/16),q(h/16),[HF]);}
  grid(b,n,x0,yT,w,h){const gl=this.gl;const nx=Math.ceil(w/CELL),ny=Math.ceil(h/CELL);const N=nx*ny*4;if(!this.gA||this.gA.length!==N){this.gA=new Uint16Array(N);this.gB=new Uint16Array(N);if(this.gT){gl.deleteTexture(this.gT);gl.deleteTexture(this.gS);}this.gT=G.tex(gl,nx,ny,gl.RGBA16UI,gl.RGBA_INTEGER,gl.UNSIGNED_SHORT,this.gA,{nearest:1});this.gS=G.tex(gl,nx,ny,gl.RGBA16UI,gl.RGBA_INTEGER,gl.UNSIGNED_SHORT,this.gB,{nearest:1});}

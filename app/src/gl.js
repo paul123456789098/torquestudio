@@ -2,7 +2,7 @@ export function makeGL(cv){const gl=cv.getContext('webgl2',{antialias:false,dept
  if(!gl)return null;gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');return gl;}
 export function prog(gl,vs,fs){const p=gl.createProgram();const s=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([t,src])=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);gl.attachShader(p,o);return o;});
  gl.linkProgram(p);return {p,s,vs,fs,u:null};}
-export function ready(gl,o){if(o.u)return o;if(!gl.getProgramParameter(o.p,gl.LINK_STATUS)){for(const s of o.s){const l=gl.getShaderInfoLog(s);if(l)console.error('SHADER',l);}console.error('LINK',gl.getProgramInfoLog(o.p));}
+export function ready(gl,o){if(o.u)return o;if(!gl.getProgramParameter(o.p,gl.LINK_STATUS)){for(const s of o.s){const l=gl.getShaderInfoLog(s);if(l)console.error('SHADER',l);}console.error('LINK',gl.getProgramInfoLog(o.p));window.__why&&!gl.isContextLost()&&window.__why('shader, '+String(gl.getProgramInfoLog(o.p)).slice(0,160));}
  o.u={};const n=gl.getProgramParameter(o.p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(o.p,i);const nm=a.name.replace(/\[0\]$/,'');o.u[nm]={l:gl.getUniformLocation(o.p,a.name),t:a.type,s:a.size};}return o;}
 export function setU(gl,o,vals,units){for(const k in vals){const u=o.u[k];if(!u)continue;const v=vals[k];switch(u.t){
  case gl.FLOAT:gl.uniform1f(u.l,v);break;case gl.FLOAT_VEC2:gl.uniform2fv(u.l,v);break;case gl.FLOAT_VEC3:gl.uniform3fv(u.l,v);break;case gl.FLOAT_VEC4:gl.uniform4fv(u.l,v);break;
