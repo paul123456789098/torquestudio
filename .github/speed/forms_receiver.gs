@@ -15,19 +15,22 @@ function doPost(e) {
     const n = Number(cache.get(key) || 0);
     if (n >= PER_HOUR) return out(false, 'limit');
     cache.put(key, String(n + 1), 3600);
-    const brief = d.kind === 'brief';
-    const body = [
-      (brief ? 'Website or Instagram: ' : 'Site or ad: ') + link,
-      'Email: ' + email,
-      brief ? '\n' + task + '\n' : '',
-      'Page: ' + page,
-      '',
-      'Reply to this email and the answer goes to ' + email + '.'
-    ].filter((x, i) => x || i > 3).join('\n');
+    const brief = d.kind === 'brief', site = link.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 80);
+    // Gmail ignores Reply-To on mail that comes from the mailbox's own address, so the way to answer is the link in the text
+    const answer = 'mailto:' + encodeURIComponent(email).replace('%40', '@') +
+      '?subject=' + encodeURIComponent(brief ? 'Re: your brief to Torque Studio' : 'Re: free review of ' + site);
+    const esc = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/\n/g, '<br>');
+    const rows = [[brief ? 'Website or Instagram' : 'Site or ad', link], ['Email', email]];
+    if (task) rows.push(['Task', task]);
+    rows.push(['Sent from', page]);
     MailApp.sendEmail({
       to: TO, replyTo: email, name: 'Torque site',
-      subject: (brief ? 'Brief from ' : 'Review request: ') + link.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 80),
-      body: body
+      subject: (brief ? 'Brief from ' : 'Review request: ') + site + ' (' + email + ')',
+      body: rows.map(r => r[0] + ': ' + r[1]).join('\n') + '\n\nAnswer to ' + email + ', not with the Reply button: it writes back to this mailbox.',
+      htmlBody: '<div style="font:15px/1.5 Arial,sans-serif;color:#111">' +
+        '<p style="margin:0 0 18px"><a href="' + esc(answer) + '" style="display:inline-block;padding:10px 18px;border-radius:20px;background:#111;color:#fff;text-decoration:none">Answer ' + esc(email) + '</a></p>' +
+        rows.map(r => '<p style="margin:0 0 10px"><span style="color:#777">' + r[0] + '</span><br>' + esc(r[1]) + '</p>').join('') +
+        '<p style="margin:18px 0 0;color:#777;font-size:13px">Use the button above. Gmail\u2019s own Reply writes back to this mailbox.</p></div>'
     });
     return out(true, 'sent');
   } catch (err) {
