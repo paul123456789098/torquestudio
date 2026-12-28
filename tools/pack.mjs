@@ -1,8 +1,20 @@
-// raw dump -> compact pack: [u32 header length][header json][meshopt streams], gzip on top
-import {MeshoptEncoder} from 'meshoptimizer'; import fs from 'fs'; import zlib from 'zlib'; await MeshoptEncoder.ready;
-const [,,a,b]=process.argv; const H=JSON.parse(fs.readFileSync(a+'.json')); const B=fs.readFileSync(a+'.bin'); const out=[]; let off=0;
-for(const h of H){ const vb=new Uint8Array(B.buffer.slice(B.byteOffset+h.off,B.byteOffset+h.off+h.verts*16)); const ib=new Uint32Array(B.buffer.slice(B.byteOffset+h.off+h.verts*16,B.byteOffset+h.off+h.verts*16+h.tris*12));
-  const [remap,unique]=MeshoptEncoder.reorderMesh(ib,true,true); const vr=new Uint8Array(unique*16); for(let i=0;i<h.verts;i++){const r=remap[i]; if(r!==0xffffffff)vr.set(vb.subarray(i*16,i*16+16),r*16);} h.verts=unique;
+// raw dump -> compact pack: [u32 header length][header json][meshopt streams], gzip on top.
+// Faces that never see the room are dropped; flat areas are thinned within a third of a pixel, shade and normals included.
+import {MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer'; import fs from 'fs'; import zlib from 'zlib'; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
+const [,,a,b,errS,keepS]=process.argv; const ERR=+(errS||0), KEEP=(keepS||'').split(',').filter(Boolean); const H=JSON.parse(fs.readFileSync(a+'.json')); const B=fs.readFileSync(a+'.bin'); const out=[]; let off=0, t0=0, t1=0;
+// every connected piece on its own, so nothing can ever be stitched to a neighbour
+function thin(vb,ib,h){ const n=h.verts, s=new Int16Array(vb.buffer), n8=new Int8Array(vb.buffer); const key=new Map(), w=new Uint32Array(n); for(let i=0;i<n;i++){ const k=s[i*8]+','+s[i*8+1]+','+s[i*8+2]; let v=key.get(k); if(v===undefined){v=i;key.set(k,i);} w[i]=v; }
+  const up=new Uint32Array(n).map((_,i)=>i); const find=i=>{ while(up[i]!==i){up[i]=up[up[i]]; i=up[i];} return i; }; for(let i=0;i<ib.length;i+=3){ const a=find(w[ib[i]]); up[find(w[ib[i+1]])]=a; up[find(w[ib[i+2]])]=find(a); }
+  const G=new Map(); const P3=i=>[s[i*8]/32767*h.scale,s[i*8+1]/32767*h.scale,s[i*8+2]/32767*h.scale]; const d2=(a,b)=>{const p=P3(a),q=P3(b); return (p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;}; const ao=i=>vb[i*16+12];
+  for(let i=0;i<ib.length;i+=3){ const [a,b,c]=[ib[i],ib[i+1],ib[i+2]]; if(Math.max(ao(a),ao(b),ao(c))<4&&Math.max(d2(a,b),d2(b,c),d2(c,a))<.008**2) continue; const g=find(w[a]); let l=G.get(g); if(!l)G.set(g,l=[]); l.push(a,b,c); }
+  const R=[]; for(const l of G.values()){ if(l.length<36){ for(const i of l)R.push(i); continue; } const m=new Map(), id=[]; const ix=Uint32Array.from(l,i=>{ let v=m.get(i); if(v===undefined){v=id.length;m.set(i,v);id.push(i);} return v; }); const P=new Float32Array(id.length*3), A=new Float32Array(id.length*4); id.forEach((i,k)=>{ const p=P3(i); P.set(p,k*3); for(let e=0;e<3;e++)A[k*4+e]=n8[i*16+8+e]/127; A[k*4+3]=vb[i*16+12]/255; });
+    const [ni]=MeshoptSimplifier.simplifyWithAttributes(ix,P,3,A,4,[ERR*22,ERR*22,ERR*22,ERR*9],null,0,ERR,['ErrorAbsolute']); 
+    // a sliver longer than anything the piece had before is a mistake: keep the piece as it was
+    let bad=false,mx=0; for(let i=0;i<l.length;i+=3)mx=Math.max(mx,d2(l[i],l[i+1]),d2(l[i+1],l[i+2]),d2(l[i+2],l[i])); for(let i=0;i<ni.length&&!bad;i+=3){ const [a,b,c]=[id[ni[i]],id[ni[i+1]],id[ni[i+2]]]; const e=Math.max(d2(a,b),d2(b,c),d2(c,a)); if(e>mx*1.02){ const p=P3(a),q=P3(b),r=P3(c); const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]]; const N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]], ar=Math.hypot(...N)||1e-12; const dt=i=>(N[0]*n8[i*16+8]+N[1]*n8[i*16+9]+N[2]*n8[i*16+10])/ar/127; if(Math.min(dt(a),dt(b),dt(c))<.55) bad=true; } } if(bad)thin.kept=(thin.kept||0)+1; for(const i of (bad?l:Array.from(ni,k=>id[k]))) R.push(i); }
+  return Uint32Array.from(R); }
+for(const h of H){ const vb=new Uint8Array(B.buffer.slice(B.byteOffset+h.off,B.byteOffset+h.off+h.verts*16)); let ib=new Uint32Array(B.buffer.slice(B.byteOffset+h.off+h.verts*16,B.byteOffset+h.off+h.verts*16+h.tris*12)); t0+=h.tris;
+  if(ERR&&!KEEP.some(k=>h.name.includes(k))) ib=thin(vb,ib,h);
+  h.tris=ib.length/3; t1+=h.tris; const [remap,unique]=MeshoptEncoder.reorderMesh(ib,true,true); const vr=new Uint8Array(unique*16); for(let i=0;i<h.verts;i++){const r=remap[i]; if(r!==undefined&&r!==0xffffffff)vr.set(vb.subarray(i*16,i*16+16),r*16);} h.verts=unique;
   const ev=MeshoptEncoder.encodeVertexBuffer(vr,unique,16), ei=MeshoptEncoder.encodeIndexBuffer(new Uint8Array(ib.buffer),ib.length,4); h.v=[off,ev.length]; out.push(ev); off+=ev.length; h.i=[off,ei.length]; out.push(ei); off+=ei.length; delete h.off; }
 const hj=Buffer.from(JSON.stringify(H)); const pad=Buffer.alloc((4-hj.length%4)%4,32); const len=Buffer.alloc(4); len.writeUInt32LE(hj.length+pad.length); const all=Buffer.concat([len,hj,pad,...out]); const z=zlib.gzipSync(all,{level:9}); fs.writeFileSync(b,z);
-console.log(b,'raw',all.length,'gz',z.length,'tris',H.reduce((s,h)=>s+h.tris,0));
+console.log(b,'tris',t0,'->',t1,'gz',z.length,'pieces kept',thin.kept||0);

@@ -145,7 +145,7 @@ def build(font):
         a=math.pi/2-(k+.5)*2*math.pi/364; big=k%52==25; r0=.852 if not big else .846; w=.0011 if not big else .0022; c,s=math.cos(a),math.sin(a); t=np.array([-s,c])*w; o=np.array([c,s]); q4=np.array([o*r0-t,o*.863-t,o*.863+t,o*r0+t]); T.add(np.concatenate([q4,np.zeros((4,1))],1),[[0,1,2],[0,2,3]],np.tile([0,0,1.],(4,1)))
     v,f,n=T.get(); v[:,2]=np.array([slope(q) for q in np.hypot(v[:,0],v[:,1])]); D['print'].add(v,f,n)
     # fixed index over the ring, twelve o'clock
-    ix=Polygon([(-.0165,.884),(.0165,.884),(0,.846)]).buffer(.002,4); plate(ix,.096,.104,.002,M['ruby'],M['ruby'],M['ruby'],step=.006,area=None)
+    ix=Polygon([(-.0165,.884),(.0165,.884),(0,.846)]).buffer(.002,4); plate(ix,.096,.104,.002,M['redix'],M['redix'],M['redix'],step=.006,area=None)
     # floor under the day ring, so nothing shows through the gap
     q=geo.Mesh(); geo.revolve(q,[(.8975,.112),(.8860,.104),(.8860,.066),(.8600,.066)],[0,.002,.003,0],360,3); v,f,n=q.get(); M['pol_b'].add(v,f,n)
     # inner wall between ring and movement

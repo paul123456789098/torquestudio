@@ -30,7 +30,8 @@ export function materialsFor(tex = {}) {
     gold: metal({ base: [.86, .70, .48], rough: .10, smudge: .1, inner: [.2, .16, .12] }),
     dayb: metal({ finish: 'turn', base: [.008, .036, .24], rough: .16, fan: .30, grain: .05, pitch: [380, 0, 0], smudge: .15, fans: 9, inner: IN_B }),
     print: metal({ finish: 'frost', base: [.93, .94, .96], rough: .42, grain: .2, smudge: 0, inner: IN_S }),
-    ink: metal({ base: [.012, .045, .26], rough: .25, smudge: 0, inner: IN_B }),
+    ink: metal({ base: [.004, .016, .115], rough: .42, smudge: 0, inner: IN_B }),
+    redix: metal({ base: [.50, .003, .018], rough: .34, smudge: 0, inner: [.17, .03, .04] }),
     dark: metal({ base: [.02, .022, .03], rough: .5, smudge: 0, inner: [.05, .05, .06] }),
     // props
     bez: metal({ finish: 'turn', base: [.80, .82, .86], rough: .13, fan: .34, grain: .08, pitch: [230, 0, 0], smudge: .25, fans: 9, inner: IN_S }),
