@@ -36,7 +36,7 @@ def frozen(raw,k): # the moment stands still: nothing but the camera moves betwe
         return _J[q]
     return g(k) is not None and (g(k)==g(k-1) or g(k)==g(k+1))
 def pack(name,frames=None,clean=0):
-    raw,ax='raw/'+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in (raw,ax) if os.path.isdir(d) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
+    raw,ax='raw/'+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in ([raw] if os.path.isdir(raw) else [ax]) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
     for k in K:
         big=has(raw+'%04d.exr'%k); d=raw if big else ax; m=json.load(open(d+'%04d.json'%k)); z,i=rd(d+('%04d.exr' if big else '%04d_a.exr')%k); cp=A+name+'_c/%04d_c.exr'%k
         if has(cp): zc,ic=rd(cp); si=((i>=12)&(i<=15))|(i==50); si=cv2.dilate(si.astype(np.uint8),np.ones((5,5),np.uint8))>0; z=np.where(si,zc,z); i=np.where(si,ic,i)
