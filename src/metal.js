@@ -1,6 +1,6 @@
 // One physically based shader for everything struck, blued, brushed or enamelled.
 // Finishes are written in object space, so they stay sharp at any distance and need no UVs.
-import { ShaderMaterial, GLSL3, Vector3, Color, Matrix3, FrontSide, DoubleSide } from 'three';
+import { ShaderMaterial, GLSL3, Vector3, Vector4, Color, Matrix3, FrontSide, DoubleSide } from 'three';
 
 const TONE = /* glsl */`
 vec3 agxFit(vec3 x){ vec3 x2=x*x; vec3 x4=x2*x2; return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232; }
@@ -46,9 +46,9 @@ void main(){
 
 const FRAG = /* glsl */`
 precision highp float; precision highp samplerCube;
-uniform samplerCube uEnv; uniform float uEnvLod; uniform mat3 uEnvRot; uniform float uExpo; uniform vec2 uPunch;
+uniform samplerCube uEnv; uniform float uEnvLod; uniform mat3 uEnvRot; uniform float uExpo; uniform vec2 uPunch; uniform float uEyeK; uniform vec4 uSpot; uniform vec3 uSpotC; uniform vec4 uGem[8];
 uniform sampler2D tMicro; uniform vec3 uBase; uniform vec3 uBase2; uniform float uRough; uniform float uFan; uniform float uGrain; uniform vec3 uPitch; uniform float uSmudge; uniform vec3 uInner; uniform float uCoat; uniform float uAO; uniform float uFade;
-#ifdef FACE_AO
+#if defined(FACE_AO) || FINISH==11
 uniform sampler2D tFace;
 #endif
 in vec3 vO; in vec3 vNO; in vec3 vW; in vec3 vN; in vec4 vC; in vec3 vTx; in vec3 vTy; in vec3 vTz;
@@ -64,7 +64,7 @@ float grain(float x,float f0){ float w=fwidth(x); float s=0.,a=1.,t=0.; for(int 
 vec3 env(vec3 d,float r){ r=clamp(r,0.,1.); return textureLod(uEnv,uEnvRot*d,uEnvLod*r*(2.-r)).rgb; }
 mat3 frame(){ return mat3(vTx,vTy,vTz); }
 void main(){
-  vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(cameraPosition-vW); mat3 F=frame();
+  vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(cameraPosition-vW); vec3 Ve=normalize(cameraPosition*uEyeK-vW); mat3 F=frame();
   vec3 nO=normalize(vNO); vec2 p=vO.xy; float rough=uRough; vec3 base=uBase; float ao=mix(1.,vC.r,uAO);
   #ifdef FACE_AO
   vec2 fuv=vec2(p.x*.5+.5,.5-p.y*.5); ao=texture(tFace,fuv).r;
@@ -107,15 +107,21 @@ void main(){
     { float r=length(p), a=atan(p.y,p.x); float k=uPitch.x; float w=r*k+sin(a*uPitch.y)*uPitch.z*k; float fw=fwidth(w); float amp=1.-smoothstep(.35,1.1,fw); float s=sin(w*6.2832); float ds=cos(w*6.2832); vec2 er=normalize(p+1e-5), et=vec2(-er.y,er.x); vec2 g=er+et*cos(a*uPitch.y)*uPitch.y*uPitch.z/max(r,.05);
       Np=normalize(N+F*vec3(-g*ds*uGrain*amp,0.)); rough=mix(rough,rough+.22,1.-amp); }
   #endif
+  #if FINISH==11   // light coin of the year ring: reeds, field and relief are drawn, not modelled
+    { float r=length(p); vec2 er=normalize(p+1e-5), et=vec2(-er.y,er.x);
+      if(abs(nO.z)<.5){ float a=atan(p.y,p.x)*vInst.w; float w=fwidth(vO.x)+fwidth(vO.y); float k=1.-smoothstep(.10,.42,w*vInst.w); float s=sin(a); float band=smoothstep(.030,.038,abs(vO.z)); base=uBase2; Np=normalize(N+F*vec3(et,0.)*s*1.1*k*band); rough+=.20*(1.-k)*band; if(band<.5) base=uBase; ao*=mix(1.,.62+.38*smoothstep(-.9,.2,s),k*band); }
+      else if(r<.897){ float cov=vInst.z>.5?texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).g:0.; vec2 gd=vec2(dFdx(cov),dFdy(cov)); float g=grain(atan(p.y,p.x),180.); T=F*vec3(et,0.); fan=uFan; base=mix(uBase,uBase2,cov); fan*=1.-cov; Np=normalize(N+T*g*uGrain); ao=texture(tFace,vec2(p.x*.5+.5,.5-p.y*.5)).r; }
+      else { base=r>.932?uBase2:uBase; } }
+  #endif
   if(flatTop) Np=normalize(Np+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.10); else Np=normalize(Np+(F[2]*hair.x)*uSmudge*.05);
   rough=clamp(rough+smudge*uSmudge*.16+min(geo*.55,.28),.02,1.);
   // ---- reflection ----
   float nv=clamp(dot(Np,V),1e-3,1.); vec3 spec=vec3(0.);
-  if(fan>0.){ float W=0.; for(int i=0;i<FANS;i++){ float t=(float(i)+uFade)/float(FANS)*2.-1.; float w=exp(-t*t*2.2); float th=t*fan; vec3 Ni=normalize(Np*cos(th)+T*sin(th)); vec3 R=reflect(-V,Ni); spec+=w*env(R,max(rough,fan*1.5/float(FANS))); W+=w; } spec/=W; }
-  else { vec3 R=reflect(-V,Np); spec=env(normalize(mix(R,Np,rough*rough*rough*rough)),rough); }
+  if(fan>0.){ float W=0.; for(int i=0;i<FANS;i++){ float t=(float(i)+uFade)/float(FANS)*2.-1.; float w=exp(-t*t*2.2); float th=t*fan; vec3 Ni=normalize(Np*cos(th)+T*sin(th)); vec3 R=reflect(-Ve,Ni); spec+=w*env(R,max(rough,fan*1.5/float(FANS))); W+=w; } spec/=W; }
+  else { vec3 R=reflect(-Ve,Np); spec=env(normalize(mix(R,Np,rough*rough*rough*rough)),rough); }
   #ifdef FACE_AO
   { // the relief mirrored in the polished field: walk the reflected ray through the height of the relief
-    vec3 Rw=reflect(-V,normalize(mix(N,Np,.35))); vec3 Ro=vec3(dot(Rw,F[0]),dot(Rw,F[1]),dot(Rw,F[2])); vec2 dd=Ro.xy/max(abs(Ro.z),.25); float oc=0.; for(int i=0;i<5;i++){ float h=.004+.0075*float(i); vec2 pp=p+dd*h; oc=max(oc,texture(tFace,vec2(pp.x*.5+.5,.5-pp.y*.5)).g*(1.-.13*float(i))); }
+    vec3 Rw=reflect(-Ve,normalize(mix(N,Np,.35))); vec3 Ro=vec3(dot(Rw,F[0]),dot(Rw,F[1]),dot(Rw,F[2])); vec2 dd=Ro.xy/max(abs(Ro.z),.25); float oc=0.; for(int i=0;i<5;i++){ float h=.004+.0075*float(i); vec2 pp=p+dd*h; oc=max(oc,texture(tFace,vec2(pp.x*.5+.5,.5-pp.y*.5)).g*(1.-.13*float(i))); }
     spec=mix(spec,uInner*(.6+1.2*env(Rw,.6)),oc*.86*smoothstep(.0,.02,.9-length(p))); }
   #endif
   // what is hidden from the room reflects the metal next to it
@@ -126,12 +132,29 @@ void main(){
   #if FINISH==9
   { // ruby: light goes in, comes back red, glass on top
     vec3 Rr=refract(-V,Np,1./1.76); vec3 back=reflect(Rr,-N); vec3 g1=env(normalize(Rr+N*.9),.25), g2=env(back,.12); float Fg=.076+.924*pow(1.-nv,5.);
-    vec3 deep=(g1*.55+g2*.75)*(.35+.65*ao); col=deep*uBase*vec3(1.,.8+.2*nv,1.)+uBase*.10; col=mix(col,spec,Fg*mix(.4,1.,so)); }
+    vec3 deep=(g1*.55+g2*.75)*(.35+.65*ao); float lum=dot(deep,vec3(.3,.5,.2)); col=uBase*(lum*1.5+.05)+vec3(1.,.02,.05)*lum*lum*.10; col+=min(spec,vec3(6.))*Fg*mix(.25,.55,so); }
   #endif
   #ifdef COAT
   { // clear enamel: colour is depth, the surface is glass
-    vec3 Nc=normalize(N+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.035); float nc=clamp(dot(Nc,V),1e-3,1.); float Fc=.045+.955*pow(1.-nc,5.); vec3 Rc=reflect(-V,Nc);
+    vec3 Nc=normalize(N+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.035); float nc=clamp(dot(Nc,V),1e-3,1.); float Fc=.045+.955*pow(1.-nc,5.); vec3 Rc=reflect(-Ve,Nc);
     float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=mix(col*tint,inner*tint,.0)*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
+  #endif
+  if(uSpot.w>0.){ // a small lamp close to the work: only what it touches answers
+    vec3 Lv=uSpot.xyz-vW; float d2=dot(Lv,Lv); vec3 L=Lv/sqrt(d2); vec3 H=normalize(L+V); float at=uSpot.w/(d2+.03); float a2=max(rough,.09); a2*=a2; a2*=a2; float D=0.;
+    if(fan>0.){ float W=0.; for(int i=0;i<13;i++){ float t=float(i)/12.*2.-1.; float w=exp(-t*t*2.2); float th=t*fan*1.5; vec3 Ni=normalize(Np*cos(th)+T*sin(th)); float nh=max(dot(Ni,H),0.); float q=nh*nh*(a2-1.)+1.; D+=w*a2/(q*q); W+=w; } D/=W; } else { float nh=max(dot(Np,H),0.); float q=nh*nh*(a2-1.)+1.; D=a2/(q*q); }
+    float nl=max(dot(N,L),0.); vec3 lit=uSpotC*at*(D*.24+.06)*nl*mix(.4,1.,so);
+    #if FINISH==9
+    col+=uSpotC*at*nl*(uBase*.9+D*.06);
+    #elif defined(COAT)
+    col+=lit*uBase2+uSpotC*at*nl*.0;
+    #else
+    col+=lit*base;
+    #endif
+  }
+  #if FINISH==9
+  { float g=0.; for(int i=0;i<8;i++){ vec2 q=vO.xy-uGem[i].xy; g=max(g,uGem[i].z*smoothstep(.045,.0,length(q)-.012)); } float rr=pow(nv,1.5); col+=vec3(1.,.035,.10)*g*(1.2+2.6*rr); }
+  #else
+  { float g=0.; for(int i=0;i<8;i++){ float q=length(vO.xy-uGem[i].xy); g+=uGem[i].z*exp(-q*q*260.)*.30; } col+=vec3(1.,.05,.12)*g*F0*GEMK; }
   #endif
   outColor=vec4(srgb(agx(col*uExpo)),1.);
 }`;
@@ -139,14 +162,14 @@ void main(){
 let shared = null;
 export function initMetal(env, lod, micro) {
   shared = {
-    uEnv: { value: env }, uEnvLod: { value: lod }, uEnvRot: { value: new Matrix3() }, uExpo: { value: 1.0 }, uPunch: { value: [1.22, 1.14] },
+    uEnv: { value: env }, uEnvLod: { value: lod }, uEnvRot: { value: new Matrix3() }, uExpo: { value: 1.0 }, uPunch: { value: [1.22, 1.14] }, uEyeK: { value: 1 }, uSpot: { value: new Vector4(0, 0, 0, 0) }, uSpotC: { value: new Vector3(1, .97, .93) }, uGem: { value: Array.from({ length: 8 }, () => new Vector4(9, 9, 0, 0)) },
     tMicro: { value: micro }, uFade: { value: .5 }
   };
   return shared;
 }
-const F = { gem: 9, snail: 10, flinque: 8, polish: 0, sun: 1, turn: 2, geneva: 3, perlage: 4, frost: 5, brush: 6, wave: 7 };
+const F = { lod: 11, gem: 9, snail: 10, flinque: 8, polish: 0, sun: 1, turn: 2, geneva: 3, perlage: 4, frost: 5, brush: 6, wave: 7 };
 export function metal(o = {}) {
-  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11 }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face) d.FACE_AO = 1; if (o.spring) d.SPRING = 1;
+  const d = { FINISH: F[o.finish || 'polish'], FANS: o.fans || 11, GEMK: o.gemk ? '1.' : '0.' }; if (o.coat) d.COAT = 1; if (o.inst) d.INST_DATA = 1; if (o.face && o.finish !== 'lod') d.FACE_AO = 1; if (o.spring) d.SPRING = 1;
   const v = (a, b = 0, c = 0) => new Vector3(a, b, c), col = c => c.isColor ? new Vector3(c.r, c.g, c.b) : new Vector3(...c);
   return new ShaderMaterial({
     glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: d, side: o.double ? DoubleSide : FrontSide,

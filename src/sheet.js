@@ -1,11 +1,11 @@
 // contact sheet: several poses of a model under the studio light
 import * as THREE from 'three'; import {readPack} from './pack.js';
-import {initMetal} from './metal.js'; import {Studio,ENV_ROT} from './env.js'; import {materialsFor} from './mats.js';
+import {initMetal} from './metal.js'; import {Studio,ENV_ROT,FRONTAL} from './env.js'; import {materialsFor} from './mats.js';
 const q=new URLSearchParams(location.search); const S=+(q.get('s')||420), spp=+(q.get('spp')||4), file=q.get('f')||'coin'; const V=JSON.parse(q.get('v')||'[[-28,0,7.2]]'); const cols=+(q.get('cols')||3); const lens=+(q.get('lens')||95);
 document.body.style.cssText='margin:0;background:#fff'; const c=document.createElement('canvas');
 const r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(S,S,false); r.outputColorSpace=THREE.LinearSRGBColorSpace;
 (async()=>{
-  const st=new Studio(r,512); const env=st.render();
+  const st=new Studio(r,512); const env=q.get('e')?st.bake(FRONTAL):st.render();
   const bm=await createImageBitmap(await (await fetch('/r/micro.webp')).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); const micro=new THREE.Texture(bm); micro.flipY=false; micro.wrapS=micro.wrapT=THREE.RepeatWrapping; micro.generateMipmaps=true; micro.minFilter=THREE.LinearMipmapLinearFilter; micro.anisotropy=8; micro.needsUpdate=true;
   const sh=initMetal(env,st.lod,micro); sh.uEnvRot.value.copy(ENV_ROT); const tx=async u=>{const b=await createImageBitmap(await (await fetch(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); const t=new THREE.Texture(b); t.flipY=false; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=8; t.needsUpdate=true; return t;}; const mat=materialsFor({eur:await tx('/r/face_eur.png'),usd:await tx('/r/face_usd.png'),gbp:await tx('/r/face_gbp.png'),chf:await tx('/r/face_chf.png')}); const Gp=(q.get('g')||'').split(',').filter(Boolean);
   const pk=await readPack(await (await fetch('/r/'+file+'.spk')).arrayBuffer()); const root=new THREE.Group(); for(const k in pk){ if(Gp.length&&!Gp.includes(pk[k].group))continue; if(Gp.includes('chf')&&pk[k].mat==='edge')pk[k].mat='edge_r'; if(Gp.includes('chf')&&k==='shell.caps')pk[k].mat='redm'; const m=new THREE.Mesh(pk[k].geometry,mat(pk[k])); m.position.fromArray(pk[k].pivot); m.name=k; root.add(m);} const sc=new THREE.Scene(); const piv=new THREE.Group(); piv.add(root); sc.add(piv); root.rotation.x=Math.PI/2; const cam=new THREE.PerspectiveCamera(2*Math.atan(18/lens)*180/Math.PI,1,.05,50); cam.up.set(0,0,1);

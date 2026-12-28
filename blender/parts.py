@@ -39,7 +39,12 @@ def cap(m,loops,z,area=None,up=1.):
         if q: H.append(np.array(Polygon(P).representative_point().coords)[0])
     d=dict(vertices=np.concatenate(V),segments=np.concatenate(S)); 
     if H: d['holes']=np.array(H)
-    t=tri.triangulate(d,'pq20'+(f'a{area:.8f}' if area else '')) if area else tri.triangulate(d,'p')
+    try: t=tri.triangulate(d,'pq20'+(f'a{area:.8f}' if area else '')) if area else tri.triangulate(d,'p')
+    except RuntimeError:  # a degenerate sliver in the outline: clean it and use the robust triangulator
+        from shapely import constrained_delaunay_triangles
+        for g in (lambda q:(q.geoms if hasattr(q,'geoms') else [q]))(Polygon(loops[0],loops[1:]).buffer(0)):
+            for q in constrained_delaunay_triangles(g).geoms: v=np.array(q.exterior.coords)[:3]; m.add(np.concatenate([v,np.full((3,1),z)],1),[[0,1,2]],np.tile([0,0,up],(3,1)))
+        return
     v=np.concatenate([t['vertices'],np.full((len(t['vertices']),1),z)],1); m.add(v,t['triangles'],np.tile([0,0,up],(len(v),1)))
 def plate(poly,z0,z1,ch,top,chm,side,step=.012,area=4e-4,floor=False,groove=None):
     """solid with polished 45 degree chamfer: top/chamfer/side go to separate meshes"""

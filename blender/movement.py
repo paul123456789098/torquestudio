@@ -146,6 +146,8 @@ def build(font):
     v,f,n=T.get(); v[:,2]=np.array([slope(q) for q in np.hypot(v[:,0],v[:,1])]); D['print'].add(v,f,n)
     # fixed index over the ring, twelve o'clock
     ix=Polygon([(-.0165,.884),(.0165,.884),(0,.846)]).buffer(.002,4); plate(ix,.096,.104,.002,M['ruby'],M['ruby'],M['ruby'],step=.006,area=None)
+    # floor under the day ring, so nothing shows through the gap
+    q=geo.Mesh(); geo.revolve(q,[(.8975,.112),(.8860,.104),(.8860,.066),(.8600,.066)],[0,.002,.003,0],720); v,f,n=q.get(); M['pol_b'].add(v,f,n)
     # inner wall between ring and movement
     ringprof(M['pol'],(0,0),[(.768,.058),(.756,.058),(.7535,.050),(.7535,-.01)],[0,.002,.001,0],480)
     return P

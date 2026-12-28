@@ -1,0 +1,26 @@
+// The coin rolls over the news, drops to the table, spins and lies down.
+import * as THREE from 'three'; import { Sprite, Spring, clamp, lerp, smooth, ease, outC, deg } from './engine.js'; import { TableShadow } from './shadow.js'; import { runMovement } from './coin3d.js'; import { $ } from './util.js';
+export function run(X) {
+  const { E, L, hands } = X; const s = E.add(new Sprite({ margin: 1.75, ax: 1, ay: .92, dist: 7.6, lift: .065, z: 7, visible: false, maxAcc: 24, sizeStep: 32 })); const root = new THREE.Group(), f = new THREE.Group(), c = X.kit.make('eur'); f.add(c.group); root.add(f); s.scene.add(root); const sd = new TableShadow({ zp: -1, half: 2.8 }); s.scene.add(sd.plane); sd.caster(X.proxy, c.group); s.pre = (r, n) => { sd.frame(s); if (n === 0) sd.update(r); };
+  // the last seconds of a spinning coin, counted backwards from the moment it lies still
+  const D = 1 / 240; let S = null; const make = (T, th0, up) => { const n = Math.round(T / D), th = new Float32Array(n + 1), ph = new Float32Array(n + 1), ps = new Float32Array(n + 1); ph[n] = 0; ps[n] = up; for (let i = n; i >= 0; i--) { th[i] = th0 * Math.pow(1 - i / n, .62); if (i < n) { const w = Math.min(46, 7.6 / Math.sqrt(Math.sin(Math.max(th[i], .01)))); ph[i] = ph[i + 1] - w * D; ps[i] = ps[i + 1] + w * Math.cos(th[i]) * D; } } return { T, n, th, ph, ps }; };
+  const spin = make(4.4, 80 * deg, 0); const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qz = new THREE.Quaternion(), qy = new THREE.Quaternion(), ex = new THREE.Vector3(1, 0, 0), ey = new THREE.Vector3(0, 1, 0), ez = new THREE.Vector3(0, 0, 1), nn = new THREE.Vector3(); const spinQ = (out, tau) => { const i = clamp(tau / D, 0, spin.n), a = Math.floor(i), b = Math.min(spin.n, a + 1), k = i - a, g = r => lerp(r[a], r[b], k); out.setFromAxisAngle(ez, g(spin.ph)).multiply(qy.setFromAxisAngle(ex, g(spin.th))).multiply(qz.setFromAxisAngle(ez, g(spin.ps))); return out; };
+  let tau = -1, from = new THREE.Quaternion(), key = '', arm = false; const mv = { t: 0, day: 4, rotor: 0, rv: 0, wind: 0 }; const kick = () => { from.copy(root.quaternion); tau = 0; X.wake(); };
+  let sw = 0; hands.add({ hit: (x, y) => s.on && Math.hypot(x - s.x, (y - s.y) * 1.25 - s.R * .25) < s.R * 1.1, down: () => { sw = 0; }, move: dx => { sw += dx; }, up: () => { if (arm) kick(); } });
+  return {
+    sprites: [s],
+    layout() { const y = scrollY, r = e => { const q = $(e).getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top + y, b: q.bottom + y, h: q.height }; }; L.n1 = r('#n1'); L.n2 = r('#n2'); L.fin = r('#fin'); L.foot = r('#foot'); },
+    tick(dt, t, y) {
+      const { vh, vw } = L, A = L.n1, B = L.n2, F = L.fin; const r = Math.min(58, vw * .04), R = Math.min(vh * .215, vw * .13); const ya = A.t - vh * .84, yb = A.t - vh * .40, yc = yb + vh * .08, yd = yc + vh * .27, tab = F.t + F.h * .60, ye = tab - vh * .66, yf = ye + vh * .20; const vis = y > ya - 40 && y < L.foot.t + 40; s.visible = vis; if (!vis) { tau = -1; arm = false; return false; }
+      let x, z, rr = r, lift = .065, roll, busy = false; const x0 = -r * 1.2, xR = vw - 64 - r * .1 < vw - r - 3 ? vw - r - 3 : vw - 64; const cx = vw / 2;
+      if (y < yb) { const q = clamp((y - ya) / (yb - ya)); x = lerp(x0, A.r + r * .35, q); z = A.t - r; } else if (y < yc) { const q = (y - yb) / (yc - yb); x = lerp(A.r + r * .35, B.l + r * .9, q); z = lerp(A.t - r, B.t - r, q * q); } else if (y < yd) { const q = (y - yc) / (yd - yc); x = lerp(B.l + r * .9, xR, q); z = B.t - r; } else if (y < ye) { const q = clamp((y - yd) / (ye - yd)); x = xR; z = lerp(B.t - r, tab - r, q * q * .55 + q * .45); } else { const q = clamp((y - ye) / (yf - ye)), e = smooth(q); rr = lerp(r, R, e); x = lerp(xR, cx, e); z = tab - rr * lerp(1, .87, e); lift = lerp(.065, .56, e); }
+      const dist = (x - x0); roll = -(y < ye ? dist / r : (xR - x0) / r - (xR - x) / lerp(r, R, .6)); arm = y >= yf - 2;
+      s.x = x; s.y = z - y; s.R = rr; s.lift = lift; qz.setFromAxisAngle(ez, -13 * deg); q1.copy(qz).multiply(qy.setFromAxisAngle(ex, Math.PI / 2)).multiply(q0.setFromAxisAngle(ez, roll));
+      if (arm && tau < 0 && y > yf - 2) { from.copy(q1); tau = 0; } if (!arm) tau = -1;
+      if (tau >= 0) { if (tau < spin.T) { tau += dt; busy = true; } spinQ(q0, tau); const k = smooth(tau, 0, .5); q1.copy(from).slerp(q0, k); }
+      root.quaternion.copy(q1); nn.set(0, 0, 1).applyQuaternion(q1); const sn = Math.sqrt(Math.max(0, 1 - nn.z * nn.z)); const hop = tau >= 0 && tau < .5 && from.x === from.x ? 0 : 0; root.position.set(0, 0, -1 + sn + .13 * Math.abs(nn.z) + hop);
+      const vd = -nn.y * Math.cos(lift) + nn.z * Math.sin(lift); c.front.visible = vd > -.17; c.rear.visible = vd < .17; if (c.rear.visible && s.on) { mv.t += dt; runMovement(c, mv); busy = true; s.touch(); }
+      const k = q1.x.toFixed(4) + q1.y.toFixed(4) + q1.z.toFixed(4) + q1.w.toFixed(4) + rr.toFixed(2) + lift.toFixed(3); if (k !== key) { key = k; s.touch(); } return busy;
+    }
+  };
+}

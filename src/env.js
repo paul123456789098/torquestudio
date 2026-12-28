@@ -15,6 +15,32 @@ export const STUDIO = [
   { n: 'blue', p: [1.0, -8.0, -.2], s: [3.4, 1.6], c: [.03, .16, 1.0], k: 1.3, e: .45, g: 0 },
   { n: 'low', p: [4.6, -5.4, -.55], s: [3.0, .8], c: [1, 1, 1], k: 3.0, e: .40, g: 0 },
 ];
+// for things that face the visitor squarely: a graded wall behind the camera, two strips for the bevels
+export const FRONTAL = [
+  { n: 'wall', p: [0, -8.6, 1.4], s: [17, 11], c: [1, 1, 1], k: 1.55, e: .30, g: .70 },
+  { n: 'ceiling', p: [-.6, -1.4, 7.4], s: [9, 6], c: [1, 1, 1], k: 2.2, e: .35, g: 0 },
+  { n: 'key', p: [-3.6, -5.6, 4.6], s: [3.6, 2.6], c: [1, .995, .985], k: 12, e: .30, g: .2 },
+  { n: 'stripL', p: [-6.4, -3.2, .6], s: [1.3, 7.4], c: [.97, .985, 1], k: 12, e: .22, g: .25 },
+  { n: 'stripR', p: [6.2, -3.6, 1.0], s: [.8, 7.0], c: [1, 1, 1], k: 15, e: .22, g: .2 },
+  { n: 'flagL', p: [-2.1, -8.0, .4], s: [.75, 6.8], c: [.10, .13, .20], k: 1, e: .35, g: 0 },
+  { n: 'flagR', p: [2.9, -8.0, .2], s: [1.5, 6.8], c: [.16, .19, .27], k: 1, e: .40, g: 0 },
+  { n: 'blue', p: [.4, -7.6, -2.3], s: [6.4, 1.1], c: [.03, .16, 1.0], k: 1.1, e: .45, g: 0 },
+  { n: 'low', p: [3.6, -5.0, -3.4], s: [4.2, 1.2], c: [1, 1, 1], k: 3.2, e: .40, g: 0 },
+];
+// lights off: two thin strips and the glow of the page
+export const NIGHT = [
+  { n: 'strip', p: [-5.4, 3.4, 3.2], s: [.5, 7.0], c: [.62, .76, 1], k: 5.0, e: .30, g: .2 },
+  { n: 'strip2', p: [5.8, 2.2, 2.6], s: [.35, 6.4], c: [.70, .82, 1], k: 5.0, e: .30, g: .2 },
+  { n: 'top', p: [0, 3.4, 6.6], s: [5.5, 1.2], c: [.30, .46, 1], k: 1.9, e: .45, g: 0 },
+  { n: 'low', p: [0, -7, .4], s: [9, 1.2], c: [.05, .16, .75], k: .9, e: .45, g: 0 },
+];
+export const DUSK = [
+  { n: 'wall', p: [0, -8.6, 2.6], s: [16, 7], c: [.62, .74, 1], k: .55, e: .45, g: .9 },
+  { n: 'ceiling', p: [0, -1.4, 7.4], s: [10, 5], c: [.92, .96, 1], k: 3.4, e: .40, g: 0 },
+  { n: 'stripL', p: [-6.4, -3.0, .6], s: [.9, 7.4], c: [.75, .86, 1], k: 9, e: .25, g: .25 },
+  { n: 'stripR', p: [6.2, -3.4, .8], s: [.6, 7.0], c: [.9, .95, 1], k: 9, e: .25, g: .2 },
+  { n: 'blue', p: [0, -5.0, -5.4], s: [12, 2.6], c: [.05, .24, 1.0], k: 1.6, e: .45, g: 0 },
+];
 const FRAG = /* glsl */`
 precision highp float; in vec3 vD; out vec4 o;
 uniform vec4 uP[${N_CARD}]; uniform vec4 uX[${N_CARD}]; uniform vec4 uY[${N_CARD}]; uniform vec4 uC[${N_CARD}]; uniform vec2 uG[${N_CARD}]; uniform vec3 uFloor; uniform vec3 uWall; uniform vec3 uTop;
@@ -42,6 +68,8 @@ export class Studio {
     });
   }
   render() { if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.scene, 0, .1, 100, { size: this.size }); return this.rt.texture; }
+  // a second light set-up; the caller keeps the texture
+  bake(cards, floor, wall, top) { const u = this.u, o = [u.uFloor.value.clone(), u.uWall.value.clone(), u.uTop.value.clone()]; if (floor) { u.uFloor.value.set(...floor); u.uWall.value.set(...wall); u.uTop.value.set(...top); } this.set(cards); const t = this.pm.fromScene(this.scene, 0, .1, 100, { size: this.size }).texture; this.set(STUDIO); u.uFloor.value.copy(o[0]); u.uWall.value.copy(o[1]); u.uTop.value.copy(o[2]); return t; }
   get lod() { return Math.log2(this.size) - 3; }
 }
 // studio space is Z up; the cube is stored Y up
