@@ -1,0 +1,28 @@
+import * as THREE from 'three';
+// textures that are worked out on the graphics card once, at load
+const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,3,-1,-1,3]),2));tri.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+export class Pass{constructor(fs,uniforms={},opt={}){this.u=uniforms;this.m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,uniforms,depthTest:false,depthWrite:false,vertexShader:'precision highp float;in vec2 position;out vec2 vU;void main(){vU=position*.5+.5;gl_Position=vec4(position,0.,1.);}',fragmentShader:'precision highp float;in vec2 vU;layout(location=0) out vec4 o;\n'+fs,...opt});this.s=new THREE.Scene();const q=new THREE.Mesh(tri,this.m);q.frustumCulled=false;this.s.add(q)}
+  run(R,t){R.setRenderTarget(t);R.render(this.s,cam)}}
+export function tex(bm,{wrap=true,mip=true,aniso=8,linear=true}={}){const t=new THREE.Texture(bm);t.flipY=false;t.wrapS=t.wrapT=wrap?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=aniso;t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true;return t}
+export function rt(w,h,{type=THREE.UnsignedByteType,mip=false,wrap=false,depth=false,samples=0,aniso=1,wy}={}){const t=new THREE.WebGLRenderTarget(w,h,{type,depthBuffer:depth,stencilBuffer:false,samples,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:wrap?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping,wrapT:(wy??wrap)?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping,anisotropy:aniso});t.texture.colorSpace=THREE.NoColorSpace;return t}
+// height map -> slopes (metres per metre) + height + one more channel; mode picks that channel
+export function relief(R,hBm,xBm,w,h,mmX,mmY,amp,mode=0,wy=true){
+  const a=tex(hBm,{wrap:true}),b=xBm?tex(xBm,{wrap:true}):a,t=rt(w,h,{type:THREE.HalfFloatType,mip:true,wrap:true,wy,aniso:12});
+  const p=new Pass(`uniform sampler2D a,b;uniform vec2 px,mm;uniform float amp;void main(){vec2 u=vU;float l=textureLod(a,u-vec2(px.x,0.),0.).r,r=textureLod(a,u+vec2(px.x,0.),0.).r,d=textureLod(a,u-vec2(0.,px.y),0.).r,t=textureLod(a,u+vec2(0.,px.y),0.).r,h=textureLod(a,u,0.).r;
+   vec2 s=vec2(r-l,t-d)*amp/(2.*px*mm);float x=${mode==0?'textureLod(b,u,0.).r':'clamp(1.-1.5*max(textureLod(a,u,3.).r*.6+textureLod(a,u,5.).r*.4-h,0.),0.,1.)'};o=vec4(s,h,x);}`,{a:{value:a},b:{value:b},px:{value:new THREE.Vector2(1/w,1/h)},mm:{value:new THREE.Vector2(mmX,mmY)},amp:{value:amp}});
+  p.run(R,t);a.dispose();if(xBm)b.dispose();hBm.close?.();xBm?.close?.();return t.texture}
+// four grey tiles of an atlas -> one rgba map
+export function gather(R,atlas,rects,w,h){const u={a:{value:atlas},r:{value:rects.map(q=>new THREE.Vector4(...q))},s:{value:new THREE.Vector2(1/atlas.image.width,1/atlas.image.height)}};while(u.r.value.length<4)u.r.value.push(new THREE.Vector4());
+  const t=rt(w,h,{mip:false});new Pass(`uniform sampler2D a;uniform vec4 r[4];uniform vec2 s;float g(vec4 q){vec2 u=vec2(vU.x,1.-vU.y);return q.z>0.?textureLod(a,clamp(q.xy+u*q.zw,q.xy+s*.5,q.xy+q.zw-s*.5),0.).r:0.;}void main(){o=vec4(g(r[0]),g(r[1]),g(r[2]),g(r[3]));}`,u).run(R,t);return t.texture}
+export function envTex(R,u32,w,h,mips){const t=new THREE.DataTexture(u32[0],w,h,THREE.RGBFormat,THREE.UnsignedInt5999Type);t.internalFormat='RGB9_E5';t.mipmaps=u32.map((d,k)=>({data:d,width:w>>k,height:h>>k}));t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true;return t}
+export function tileArray(R,w,h,n){const gl=R.getContext(),id=gl.createTexture(),lv=Math.floor(Math.log2(Math.max(w,h)))+1;gl.bindTexture(gl.TEXTURE_2D_ARRAY,id);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,gl.SRGB8_ALPHA8,w,h,n);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,8);
+  const t=new THREE.DataArrayTexture(null,1,1,1),p=R.properties.get(t);p.__webglTexture=id;p.__webglInit=true;p.__version=0;t.version=0;R.state.reset();
+  t.put=(k,src)=>{gl.bindTexture(gl.TEXTURE_2D_ARRAY,id);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,w,h,1,gl.RGBA,gl.UNSIGNED_BYTE,src)};
+  t.done=()=>{gl.bindTexture(gl.TEXTURE_2D_ARRAY,id);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);R.state.reset()};return t}
+
+export function lutTex(R,u32,n){const gl=R.getContext(),id=gl.createTexture(),T=gl.TEXTURE_3D;gl.bindTexture(T,id);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texStorage3D(T,1,gl.RGB10_A2,n,n,n);gl.texSubImage3D(T,0,0,0,0,n,n,n,gl.RGBA,gl.UNSIGNED_INT_2_10_10_10_REV,u32);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_R,gl.CLAMP_TO_EDGE]])gl.texParameteri(T,k,v);
+  const t=new THREE.Data3DTexture(null,1,1,1),p=R.properties.get(t);p.__webglTexture=id;p.__webglInit=true;p.__version=0;t.version=0;R.state.reset();return t}

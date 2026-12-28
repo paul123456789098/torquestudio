@@ -1,0 +1,16 @@
+import * as THREE from 'three'; import {boot,load,aim,rt,Pass} from './gl/engine.js'; import {pit} from './gl/pit.js'; import {U} from './gl/mat.js'; import {bitmap} from './gl/assets.js';
+const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,cv=document.querySelector('canvas');cv.width=W;cv.height=H;
+const V={d:{yaw:36,dist:3.42,h:.92,tgt:[-.27,0,.47],lens:40,shift:[0,-.022]},f:{yaw:0,dist:2.85,h:.60,tgt:[0,0,.42],lens:40},n:{yaw:52,dist:1.25,h:.62,tgt:[.52,0,.42],lens:50}};
+(async()=>{const R=boot(cv);R.setSize(W,H,false);const A=await load(R),S=pit(A),f=q.get('v')||'d',cov=q.has('cov')||f=='f';
+  const names=cov?null:[['seven','bell','coin','bar','cherry','star'],['seven','gem','cherry','coin','bolt','bar'],['seven','star','bar','bell','fs','cherry']];const all=[...new Set((names||[]).flat())];
+  for(let i=0;i<all.length;i++)A.T.tiles.put(i,await bitmap('s_'+all[i]+'.webp'));if(cov)for(let i=0;i<18;i++)A.T.tiles.put(i,await bitmap('c_'+i+'.webp'));A.T.tiles.done();
+  S.wheels.forEach((w,i)=>{for(let k=0;k<6;k++)w.u.uTile.value[k]=cov?i*6+k:all.indexOf(names[i][k]);w.u.uEm2.value.x=cov?.25:1});
+  if(q.has('off'))S.st.lamps.fill(0);if(q.has('turn'))S.st.turn=q.get('turn').split(',').map(Number);if(q.has('blur'))S.st.blur=q.get('blur').split(',').map(Number);S.sync();if(q.has('g')){const g=q.get('g').split(',').map(Number);U.uG.value.set(g[0],g[1],g[2]*U.uG.value.z);if(!g[2]){S.st.lamps.fill(0);S.sync();U.uG.value.set(g[0],g[1],0)}}if(q.has('e'))U.uExp.value=Math.pow(2,+q.get('e'));
+  const cam=new THREE.PerspectiveCamera();cam.matrixAutoUpdate=true;const N=+(q.get('n')||4),acc=rt(W,H,{type:THREE.HalfFloatType}),bg=rt(W,H,{depth:true}),fg=rt(W,H,{depth:true,samples:4}),rf=rt(W>>1,H>>1,{type:THREE.HalfFloatType,mip:true,depth:true});
+  S.floor.material.uniforms.tRef.value=rf.texture;S.floor.material.uniforms.uRes.value.set(W,H);
+  const add=new Pass('uniform sampler2D a,b;uniform float k;void main(){vec4 c=texture(a,vU),d=texture(b,vU);o=vec4(c.rgb*(1.-d.a)+d.rgb,k);}',{a:{value:bg.texture},b:{value:fg.texture},k:{value:1}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor});
+  const show=new Pass('uniform sampler2D a;void main(){o=vec4(texture(a,vU).rgb+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)-.5)/255.,1.);}',{a:{value:acc.texture}});
+  const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
+  const t0=performance.now();for(let k=0;k<N;k++){aim(cam,V[f],W,H,[hal(k+1,2)-.5,hal(k+1,3)-.5]);U.uCam.value.copy(cam.position);R.setClearColor(0,1);R.setRenderTarget(rf);R.clear();const c2=U.uCam.value.z;U.uCam.value.z=-c2;R.render(S.mr,cam);U.uCam.value.z=c2;
+    R.setRenderTarget(bg);R.clear();R.render(S.bg,cam);R.setClearColor(0,0);R.setRenderTarget(fg);R.clear();R.render(S.fg,cam);add.u.k.value=1/(k+1);add.run(R,acc)}
+  show.run(R,null);console.log('aniso',R.capabilities.getMaxAnisotropy());console.log('done',Math.round(performance.now()-t0),'ms',R.info.render.triangles);window.__ok=1;document.title='ok'})().catch(e=>{console.error(e.stack||e);document.title='ok'});
