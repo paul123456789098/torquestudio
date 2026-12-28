@@ -12,7 +12,7 @@ export function lock(X) {
   hands.add({ hit: (x, y) => s.on && !api.free && Math.hypot(x - s.x, y - s.y) < s.R * 1.02, down: () => { held = true; T.down(); }, move: (dx, dy, dt) => { const open = B.reduce((q, b) => q + b.x, 0) < 1; if (open) T.move(dx / s.R, dt); else jx.v += clamp(dx, -8, 8) * .02; }, up: q => { held = false; closeAt = performance.now() + 60; T.up(q); } });
   return {
     sprites: [s],
-    layout() { const r = $('#lock').getBoundingClientRect(), y = scrollY; L.lock = { top: r.top + y, bottom: r.bottom + y }; api.R = Math.min(L.vh * .212, L.vw * .118); api.cy = L.vh * .565; api.docY = L.lock.bottom - L.vh + api.cy; },
+    layout() { const r = $('#lock').getBoundingClientRect(), y = scrollY; L.lock = { top: r.top + y, bottom: r.bottom + y }; api.R = L.m ? Math.min(L.vw * .235, L.vh * .125) : Math.min(L.vh * .212, L.vw * .118); api.cy = L.vh * (L.m ? .40 : .565); api.docY = L.lock.bottom - L.vh + api.cy; },
     tick(dt, t, y) {
       const { vh, vw } = L, S = L.lock; const pin = y < S.top ? S.top - y : y > S.bottom - vh ? S.bottom - vh - y : 0; const vis = pin < vh * 1.05 && pin > -vh; s.visible = vis; if (!vis) return false; s.x = vw / 2; s.y = pin + api.cy; s.R = api.R; if (s.y + s.half < 0 || s.y - s.half > vh) return false;
       const p = clamp((y - (S.top - vh * .16)) / (S.bottom - vh * 1.10 - (S.top - vh * .16))); const now = performance.now(); const out = api.docY - y < vh * .34; let busy = false, n = 0, went = false;

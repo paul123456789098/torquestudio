@@ -17,7 +17,7 @@ export function feat(X) {
     sprites: [s, r],
     layout() { const q = $('#fl').getBoundingClientRect(), y = scrollY; const R = Math.min(L.vw * .142, L.vh * .262); const top = q.top + y, h = q.height; const n = Math.floor(h / (SEG * R)); L.feat = { top, h, R, n, len: n * SEG * R }; },
     tick(dt, t, y) {
-      const { vh, vw } = L, F = L.feat; const vis = F.top - y < vh * 1.1 && F.top + F.h - y > -vh * .1; s.visible = r.visible = vis; if (!vis) { v = 0; return false; }
+      const { vh, vw } = L, F = L.feat; const vis = !L.m && F.top - y < vh * 1.1 && F.top + F.h - y > -vh * .1; s.visible = r.visible = vis; if (!vis) { v = 0; return false; }
       if (!held && v) { lenis.scrollTo(y + v * dt, { immediate: true, force: true }); v *= Math.exp(-dt * 2.2); if (Math.abs(v) < 8) v = 0; y = scrollY; }
       const R = F.R; const cx = 64 + R * 1.045, cy = clamp(y + vh * .53, F.top + R * 1.16, F.top + F.len - R * 1.16); s.R = R; s.x = cx; s.y = cy - y; const a = (cy - F.top) / R; r.R = R; r.x = cx + R * 1.13; const top = Math.max(F.top - R * .2 - y, -R * .1), bot = Math.min(F.top + F.len + R * .2 - y, vh + R * .1); 
       // the strip covers the window; stretches are laid at their true place on the page

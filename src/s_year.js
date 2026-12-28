@@ -41,7 +41,7 @@ export function year(X) {
     layout() { const r = $('#year').getBoundingClientRect(), y = scrollY; L.year = { top: r.top + y, bottom: r.bottom + y }; },
     tick(dt, t, y) {
       const { vh, vw } = L, S = L.year; const pin = y < S.top ? S.top - y : y > S.bottom - vh ? S.bottom - vh - y : 0; const vis = pin < vh && pin > -vh; s.visible = vis; if (!vis) { for (const k in coins) coins[k].s.visible = false; return false; }
-      const px = Math.min(vw * .0191, vh * .0352); s.R = px; s.x = vw / 2; s.y = pin + vh * .60;
+      const px = Math.min(vw * .0191, vh * .0352); s.R = px; s.x = vw / 2; s.y = pin + vh * (L.m ? .585 : .60);
       const p = clamp((y - (S.top - vh * .30)) / (S.bottom - vh * 1.06 - (S.top - vh * .30))); dS.t = p >= 1 ? N + 8 : p * N; if (Math.abs(dS.t - dS.x) > 200) { dS.x = dS.t; dS.v = 0; } const b1 = dS.step(dt); if (!held) { rot += rv * dt; rv *= Math.exp(-dt * 1.7); if (Math.abs(rv) < .002) rv = 0; }
       const a = hands.a || Math.abs(y - ly) > 1 ? null : polar(hands.x, hands.y); if (a !== null && a !== undefined) { hi = ((-Math.PI / 2 - a + rot) / (2 * Math.PI) % 1 + 1) % 1 * N; hov.t = 1; } else hov.t = 0; const b2 = hov.step(dt); ly = y;
       const spin = rot + (p - .5) * .34; day = dS.x; const k = day.toFixed(2) + spin.toFixed(4) + (hov.x > .002 ? hi.toFixed(1) + hov.x.toFixed(3) : '') + px; if (k !== key) { key = k; u.uDay.value = day; u.uRot.value = spin; place(day, spin, hi, hov.x); s.touch(); show(); }

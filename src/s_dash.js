@@ -20,7 +20,7 @@ export function dash(X) {
     sprites: [plate, c.s],
     layout() { const r = $('#app').getBoundingClientRect(), y = scrollY; L.app = { top: r.top + y, h: r.height, left: r.left, w: r.width }; const q = $('#dash').getBoundingClientRect(); L.dashB = q.bottom + y; L.row = Math.max(44, Math.min(54, L.vh * .063)); box.style.height = L.row * 10 + 'px'; if (shown >= 0) place(); },
     tick(dt, t, y) {
-      const { vh, vw } = L, lk = X.lock; const sy = L.app.top - y, sx = L.app.left + L.app.w * .80, Rs = Math.min(98, vw * .064); const on = sy > -vh * .6 && lk.docY - y < vh; plate.visible = on && sy < vh * 1.2; plate.R = Rs; plate.x = sx; plate.y = sy; c.s.visible = false;
+      const { vh, vw } = L, lk = X.lock; const sy = L.app.top - y, sx = L.app.left + L.app.w * (L.m ? .5 : .80), Rs = L.m ? Math.min(98, vw * .15) : Math.min(98, vw * .064); const on = sy > -vh * .6 && lk.docY - y < vh; plate.visible = on && sy < vh * 1.2; plate.R = Rs; plate.x = sx; plate.y = sy; c.s.visible = false;
       // rows come in as the account reaches the visitor
       const n = clamp(Math.floor((y - (L.app.top - vh * .46)) / (vh * .095)) + 1, 0, 4); if (sy < vh * 1.4) rows(n); if (!on) { lk.free = false; return false; }
       let busy = T.step(dt, false); const a = lk.docY - vh * .27, b = L.app.top - vh * .52; const u = clamp((y - a) / (b - a)); lk.free = u > 0 && u <= 1; const from = { x: vw / 2, y: lk.docY - y, R: lk.R };

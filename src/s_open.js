@@ -6,16 +6,16 @@ export function open(X) {
   hands.add({ hit: (x, y) => main.hit(x, y), down: () => T.down(), move: (dx, dy, dt) => T.move(dx / main.s.R, dt), up: s => T.up(s) });
   // the three neighbours on the shelf
   const side = [0, 2, 3].map(i => { const c = new Coin(X, CUR[i], { z: 5 }), t = new Turn(); hands.add({ hit: (x, y) => c.hit(x, y), down: () => t.down(), move: (dx, dy, dt) => t.move(dx / c.s.R, dt), up: s => t.up(s) }); return { i, c, t, e: new Spring(0, 60, .9) }; }); const mainEdge = new Spring(0, 60, .9);
-  const REST = -11 * deg; let prod = 0; const col = i => 64 + (L.vw - 128) * (i + .5) / 4;
+  const REST = -11 * deg; let prod = 0; const col = i => L.g + (L.vw - 2 * L.g) * (i + .5) / 4;
   // product switch: a coin that is not offered turns its edge to you
   const tabs = $$('#tabs button'), num = $$('#rates b'), lis = $$('#rates li'), ab = $$('#about>div'); const pick = k => { prod = k; tabs.forEach((b, i) => { b.setAttribute('aria-selected', i === k); }); ab.forEach((e, i) => e.classList.toggle('on', i === k)); RATES[k].forEach((v, i) => { const from = parseFloat(num[i].dataset.v ?? num[i].textContent) || 0; lis[i].classList.toggle('no', v === null); if (v !== null) { num[i].dataset.v = v; tween(520, q => num[i].textContent = lerp(from, v, q).toFixed(2) + '%'); } const e = v === null ? 1 : 0; if (i === 1) mainEdge.t = e; else side.find(s => s.i === i).e.t = e; }); X.wake(); }; tabs.forEach((b, i) => b.addEventListener('click', () => pick(i)));
   return {
     sprites: [main.s, ...side.map(s => s.c.s)],
-    layout() { const r = $('#week').getBoundingClientRect(), y = scrollY; L.week = { top: r.top + y, bottom: r.bottom + y }; const h = $('#hero').getBoundingClientRect(); L.heroB = h.bottom + y; L.days = li.map(e => { const q = e.getBoundingClientRect(); return q.top + y + q.height / 2; }); L.rowH = li[0].getBoundingClientRect().height; L.slab = $('#slab').getBoundingClientRect().top + y + 14; const b = $('#ways').getBoundingClientRect(); L.ways = { top: b.top + y, bottom: b.bottom + y }; },
+    layout() { const r = $('#week').getBoundingClientRect(), y = scrollY; L.week = { top: r.top + y, bottom: r.bottom + y }; const h = $('#hero').getBoundingClientRect(); L.heroB = h.bottom + y; const o = $('#spot').getBoundingClientRect(); L.spot = o.top + o.height / 2 + y; L.days = li.map(e => { const q = e.getBoundingClientRect(); return q.top + y + q.height / 2; }); L.rowH = li[0].getBoundingClientRect().height; L.slab = $('#slab').getBoundingClientRect().top + y + 14; const b = $('#ways').getBoundingClientRect(); L.ways = { top: b.top + y, bottom: b.bottom + y }; },
     tick(dt, t, y) {
       const { vh, vw } = L; if (y > L.ways.bottom + vh * .5) { for (const s of [main, ...side.map(q => q.c)]) if (s.s.visible) { s.s.visible = false; } return false; } main.s.visible = true;
-      const R0 = Math.min(vh * .290, vw * .164), R1 = Math.min(vh * .43, vw * .232), R2 = Math.min(vw * .099, vh * .185);
-      const a = clamp(y / (L.week.top + 240 - vh * .42)), k = ease(a, .02, .96); const heroY = L.heroB - R0 - 34, yPin = vh * .515; const x1 = vw * .735;
+      const m = L.m, R0 = m ? Math.min(vh * .17, vw * .34) : Math.min(vh * .290, vw * .164), R1 = m ? vw * .205 : Math.min(vh * .43, vw * .232), R2 = Math.min(vw * (m ? .106 : .099), vh * .185);
+      const a = clamp(y / (L.week.top + 240 - vh * .42)), k = ease(a, .02, .96); const heroY = m ? L.spot : L.heroB - R0 - 34, yPin = vh * .515; const x1 = m ? vw - L.g * .6 - R1 : vw * .735;
       let P = { x: lerp(vw / 2, x1, k), y: lerp(heroY - y, yPin, smooth(a, 0, .8)), R: lerp(R0, R1, k), yaw: lerp(-20, 194, ease(a, 0, .92)) * deg, roll: 0 };
       // from the week down to the shelf
       const y1 = L.slab - vh * .73, y0 = y1 - vh * 1.06, u = clamp((y - y0) / (y1 - y0)), sy = L.slab - y; const uc = clamp(1 - (vh * .95 - vh * .73) / (vh * 1.06)); // the moment the shelf reaches the coin
