@@ -8,4 +8,4 @@ def f(N):
         for i in range(N): o[j,i]=warp((i+.5)/N*MM,(j+.5)/N*MM)
     return o
 w=f(512); print(w.min(),w.max()); u=np.clip((w+16)/32*65535+.5,0,65535).astype(np.uint16); im=np.dstack([np.zeros_like(u),u&255,u>>8]).astype(np.uint8)   # BGR: hi in red, lo in green
-cv2.imwrite('/home/claude/re-lucky/web/data/tex/warp.png',im,[cv2.IMWRITE_PNG_COMPRESSION,9]); import os; print(os.path.getsize('/home/claude/re-lucky/web/data/tex/warp.png')//1024,'KB')
+cv2.imwrite('/home/claude/re-lucky/tex/warp.png',im,[cv2.IMWRITE_PNG_COMPRESSION,9]); import os; print(os.path.getsize('/home/claude/re-lucky/tex/warp.png')//1024,'KB')

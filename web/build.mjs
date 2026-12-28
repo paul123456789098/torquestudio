@@ -1,6 +1,6 @@
 // node build.mjs        -> dist/dev.html (assets over http)      node build.mjs one -> dist/LuckyStreak.html (everything inside)
 import { build } from 'esbuild'; import { readFileSync as R, writeFileSync as W, existsSync, mkdirSync, statSync } from 'fs';
-const perf = ['perf', 'quick', 'look'].includes(process.argv[3]) && process.argv[3], one = process.argv[2] === 'one', DIR = new URL('.', import.meta.url).pathname; process.chdir(DIR); mkdirSync('dist', { recursive: true });
+const perf = ['perf', 'quick', 'look', 'split'].includes(process.argv[3]) && process.argv[3], one = process.argv[2] === 'one', DIR = new URL('.', import.meta.url).pathname; process.chdir(DIR); mkdirSync('dist', { recursive: true });
 const js = (await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: one, write: false, target: 'es2022', logLevel: 'warning' })).outputFiles[0].text;
 let css = R('page/style.css', 'utf8'), html = R('page/page.html', 'utf8'); const mime = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', json: 'application/json', bin: 'application/octet-stream' };
 const url = f => one ? `data:${mime[f.split('.').pop()]};base64,` + R('data/' + f).toString('base64') : '/data/' + f; const poster = existsSync('data/poster.webp') ? url('poster.webp') : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';

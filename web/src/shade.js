@@ -22,6 +22,8 @@ float fbm(vec2 p){return texture(tN,p*.125).b;}
 // skins: slope in x and y, height, openness. Wear: slope of the scratches, grease, dust
 uniform sampler2D tCl,tHide,tVen,tWarp,tFoil,tPow,tSue,tWear;
 vec2 sl(vec4 t){return t.rg*2.-1.;}
+// the photograph of the veneer: light in one picture, colour at half size in the other
+uniform sampler2D tWood,tWoC; vec3 veneer(vec2 m){float y=texture(tWood,m).r;vec2 c=texture(tWoC,m).rg-128./255.;return pow(sat3(vec3(y+1.402*c.y,y-.344136*c.x-.714136*c.y,y+1.772*c.x)),vec3(2.2));}
 // a row of waxed thread: s along the seam, y across it. coverage, slope along, slope across, light and dark of the plies
 vec4 thread(float s,float y,float pitch,float len,float w){ float u=(fract(s/pitch)-.5)*pitch; vec2 q=vec2(sign(u)*max(abs(u)-len*.5+w,0.),y+u*.10)/w; float d=length(q),aa=fwidth(y)/w+.02; float ply=sin((u*.9+y*1.25)*TAU/(w*1.5)),k=smoothstep(1.9,.8,aa*3.); return vec4(smoothstep(1.+aa,1.-aa,d),q*.95+vec2(ply*.30,ply*.36)*k,(.72+.28*sqrt(max(0.,1.-min(1.,d*d))))*(1.-.20*k*(.5-.5*ply))); }
 vec3 decEnv(vec3 c){return pow(c,vec3(2.6))*uEnvK;}
@@ -156,8 +158,15 @@ vT=vec3(aT,0.);
 vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }
 `;
 const HEAD = /* glsl */`
+// solid things are drawn first: what lies flat behind them is not worked out at all
+#ifdef COVER
+uniform sampler2D tCov; uniform vec3 uCov;
+#define COVERED if(uCov.z>0.){vec2 e=uCov.xy*.5,c=gl_FragCoord.xy*uCov.xy;if(min(min(textureLod(tCov,c+e,0.).a,textureLod(tCov,c-e,0.).a),min(textureLod(tCov,c+vec2(e.x,-e.y),0.).a,textureLod(tCov,c+vec2(-e.x,e.y),0.).a))>.9985)discard;}
+#else
+#define COVERED
+#endif
 in vec3 vP,vN,vL; in float vS; out vec4 fragColor;
-uniform sampler2D tWood,tAux,tE; 
+uniform sampler2D tAux,tE; 
 float ln(float d,float w){float a=fwidth(d);return clamp((w*.5-abs(d))/max(a,1e-5)+.5,0.,1.);}
 vec3 bakedE(float s){float a=atan(vP.y-uW.y,vP.x-uW.x)/TAU;a=a<0.?a+1.:a;vec3 c=textureLod(tE,vec2(a,s),0.).rgb;return c*c*5.;}
 // the ball takes light away around itself
@@ -190,13 +199,13 @@ void main(){
 #define PART_G vec3(-sin(th),cos(th),0.)
 #define WEAR_UV vec2(th*13./TAU,vS*.4545+.11)
 #endif
-  vec2 mm=m; m/=320.; vec3 alb=pow(texture(tWood,m).rgb,vec3(2.2)); vec3 ax=texture(tAux,m).rgb;
+  vec2 mm=m; m/=320.; vec3 alb=veneer(m);
   // the veneer up close: fibres and open vessels that follow the wandering grain
   vec4 ve=texture(tVen,vec2(mm.x,mm.y+texture(tWarp,m).r)/64.); alb*=.34+1.36*ve.b*ve.b+.30*ve.b; alb*=mix(.30,1.,ve.a);
   alb=mix(alb,vec3(.0042,.0036,.0040),bl);
   vec3 E=bakedE(vS)*ballShade(vP,N)*uPow; vec3 T=normalize(vec3(-vP.y+uW.y,vP.x-uW.x,0.)),B=cross(N,T);
   // figure: the fibres lean in and out of the sheet, so the light travels across the wood when it turns
-  float lean=ax.g-.5; vec3 gw=PART_G; gw=normalize(gw-N*dot(gw,N)); float sheen=0.; for(int i=0;i<3;i++){ vec3 l=normalize(uLP[i]-vP),H=normalize(l+V); float h=dot(H,gw)-lean*.62; sheen+=uLS[i]*exp(-h*h*26.)*sat(dot(N,l)); }
+  float lean=texture(tAux,m).r-.5; vec3 gw=PART_G; gw=normalize(gw-N*dot(gw,N)); float sheen=0.; for(int i=0;i<3;i++){ vec3 l=normalize(uLP[i]-vP),H=normalize(l+V); float h=dot(H,gw)-lean*.62; sheen+=uLS[i]*exp(-h*h*26.)*sat(dot(N,l)); }
   alb*=1.+lean*.40*dot(normalize(V.xy+1e-4),normalize(vec2(vP.xy-uW.xy))); vec3 c=alb*E*(.70+.0155*sheen*(.55+.9*ve.b)*(1.-bl));
   // lacquer over it: never quite flat, the vessels show through as shallow dents, hairlines and fingers show next to a lamp
   vec4 we=texture(tWear,WEAR_UV); vec2 o12=vnoise2(vP.xy*46.+vP.z*31.)-.5; vec2 ws=sl(we); vec3 Nc=normalize(N+(T*o12.x+B*o12.y)*.0075+(T*ws.x+B*ws.y)*.0020+B*(1.-ve.a)*.009*(1.-bl));
@@ -299,8 +308,12 @@ uniform vec4 uCA[NC],uCB[NC]; uniform int uCN;
 #ifdef CELL
 flat in uint vMask;
 #define EACH for(uint mm=vMask;mm!=0u;mm&=mm-1u){int k=int(log2(float(mm&(~mm+1u)))+.5);
+#define GATHER
 #else
-#define EACH for(int k=0;k<uCN;k++){
+// which of them can be felt at this spot of the table: a small map made once a frame
+uniform highp usampler2D tGr; uniform vec4 uGr; uint gM=0u;
+#define GATHER gM=texelFetch(tGr,clamp(ivec2(floor((vP.xy-uGr.xy)*uGr.zw)),ivec2(0),ivec2(31,47)),0).r;
+#define EACH for(uint mm=gM;mm!=0u;mm&=mm-1u){int k=int(log2(float(mm&(~mm+1u)))+.5);
 #endif
    // things over the table: centre xy, height, corner or -radius | half sizes, cos, sin
 float sdBox2(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
@@ -333,7 +346,7 @@ float seam(vec2 q){ float a=uMat.z,h=uMat.w,r=.016,R=(a*a+h*h)/(2.*h)*1.02; vec2
 #define YARN 10.4
 #define WEAVE .80
 #define DEEP .52
-void main(){
+void main(){ GATHER COVERED
   vec3 V=normalize(uCam-vP); vec2 p=vP.xy; vec3 N=vec3(0.,0.,1.),TX=vec3(1.,0.,0.),TY=vec3(0.,1.,0.);
 #ifdef SIM
   vec2 t=vR; if(abs(t.x)>.6595||t.y>.6195)discard; vec2 cq=abs(vec2(t.x,t.y-.32))-vec2(.36,0.); if(cq.x>0.&&t.y>.32&&length(vec2(cq.x,t.y-.32))>.30)discard; if(uFlat>0.){fragColor=vec4(0.,0.,0.,uFlat);return;} N=normalize(vN); if(!gl_FrontFacing)N=-N; if(dot(N,V)<0.)N=-N; TX=normalize(vec3(1.,.0001,0.)-N*N.x); TY=cross(N,TX);
@@ -392,8 +405,9 @@ void main(){
   if(th>0.){vec3 Nt=normalize(N*.75+(T*s0.y+B*s0.z)*.85); c=mix(c,vec3(.50,.33,.125)*(lampDiffuse(vP,Nt,0.)+ambient(Nt))*s0.w+.035*soft(vP,Nt,V,.40),th);} OUTPUT(c,a,E);
 }`;
 const SKY = /* glsl */`
-uniform sampler2D tBack; uniform vec3 uEye; uniform float uDim; uniform int uBl;
-void main(){ vec3 d=normalize(vP-uCam); vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); float B=float(uBl); vec2 S=vec2(textureSize(tBack,uBl)),x=eqUV(e)*S+(vec2(hash12(gl_FragCoord.xy),hash12(gl_FragCoord.yx+7.))-.5)*(uBl>0?.10:.55)-.5,f=fract(x); x-=f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/S,h1=(x+1.5+w3/g1)/S; vec3 k=(textureLod(tBack,h0,B).rgb*g0.x+textureLod(tBack,vec2(h1.x,h0.y),B).rgb*g1.x)*g0.y+(textureLod(tBack,vec2(h0.x,h1.y),B).rgb*g0.x+textureLod(tBack,h1,B).rgb*g1.x)*g1.y; vec3 c=decEnv(k)*uDim; OUTPUT(c,c,vec3(1.)); }`;
+uniform sampler2D tBack; uniform vec3 uEye; uniform vec4 uTab; uniform float uDim; uniform int uBl;
+void main(){ COVERED vec3 d=normalize(vP-uCam); if(d.z<-1e-4){ float t=-uCam.z/d.z; vec2 g=uCam.xy+d.xy*t,m=vec2(.003+t*.0015); if(all(greaterThan(g,uTab.xy+m))&&all(lessThan(g,uTab.zw-m)))discard; }   // the table is in front of it here
+  vec3 q=uCam-uEye; float R=7.; float b=dot(q,d),c0=dot(q,q)-R*R; vec3 e=normalize(q+d*(-b+sqrt(max(b*b-c0,0.)))); float B=float(uBl); vec2 S=vec2(textureSize(tBack,uBl)),x=eqUV(e)*S+(vec2(hash12(gl_FragCoord.xy),hash12(gl_FragCoord.yx+7.))-.5)*(uBl>0?.10:.55)-.5,f=fract(x); x-=f; vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/S,h1=(x+1.5+w3/g1)/S; vec3 k=(textureLod(tBack,h0,B).rgb*g0.x+textureLod(tBack,vec2(h1.x,h0.y),B).rgb*g1.x)*g0.y+(textureLod(tBack,vec2(h0.x,h1.y),B).rgb*g0.x+textureLod(tBack,h1,B).rgb*g1.x)*g1.y; vec3 c=decEnv(k)*uDim; OUTPUT(c,c,vec3(1.)); }`;
 export const PARTS = { WOOD, LACQ, BRASS, NUM, BALL, CLOTH, LEATHER, SKY, SHADE, METAL };
 export function mat(U, frag, def = {}, uni = {}, opt = {}) {
   const uniforms = { ...U }; for (const k in uni) uniforms[k] = { value: uni[k] };

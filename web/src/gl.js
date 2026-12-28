@@ -18,7 +18,7 @@ export class GL {
     // the taps of the lens stand a little apart, this closes the gaps between them
     this.mSoft = M(`uniform sampler2D a; uniform vec2 r; void main(){ vec4 c=texture(a,uv0); for(int i=0;i<12;i++){float f=sqrt((float(i)+1.)/12.),t=float(i)*2.3999632; c+=texture(a,uv0+vec2(cos(t),sin(t))*f*r);} o=c/13.; }`, { a: null, r: new T.Vector2() });
     this.mCopy = M(`uniform sampler2D a; uniform float k; void main(){ o=texture(a,uv0)*k; }`, { a: null, k: 1 }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
-    this.msaa = Math.min(4, this.gl.getParameter(this.gl.MAX_SAMPLES));
+    this.cov = { tCov: { value: null }, uCov: { value: new T.Vector3() } }; this.msaa = Math.min(4, this.gl.getParameter(this.gl.MAX_SAMPLES));
   }
   rt(w, h, o = {}) { const t = new T.WebGLRenderTarget(w, h, { depthBuffer: false, type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o }); t.texture.colorSpace = T.NoColorSpace; return t; }
   // four-sample target that can be resolved in part
@@ -38,12 +38,13 @@ export class GL {
     this.base = this.rt(w, h); this.obj = this.ms(w, h); this.acc = null; const a = Math.ceil(w / 4), b = Math.ceil(h / 4), c = Math.ceil(w / 16), d = Math.ceil(h / 16); this.q1 = this.rt(a, b); this.q2 = this.rt(a, b); this.s1 = this.rt(c, d); this.s2 = this.rt(c, d);
   }
   pass(m, target, vw, vh) { const r = this.r; this.mesh.material = m; if (target) { target.viewport.set(0, 0, vw ?? target.width, vh ?? target.height); target.scissorTest = false; } r.setRenderTarget(target); if (!target) { r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); } r.render(this.sc, this.cam0); }
-  // draw a scene into base (flat things) and obj (solid things), at a share q of full resolution
+  // draw a scene into base (flat things) and obj (solid things), at a share q of full resolution. Solid things first: the flat ones skip what stands in front of them
   draw(base, m, flat, solid, cam, q, rect) {
-    const r = this.r, w = Math.round(base.width * q), h = Math.round(base.height * q); base.viewport.set(0, 0, w, h); base.scissorTest = false; if (flat) { this.before?.(); r.setRenderTarget(base); r.render(flat, cam); }
-    const x = rect ? Math.max(0, Math.floor(rect[0] * w)) : 0, y = rect ? Math.max(0, Math.floor(rect[1] * h)) : 0, X = rect ? Math.min(w, Math.ceil(rect[2] * w)) : w, Y = rect ? Math.min(h, Math.ceil(rect[3] * h)) : h; this.last = this.last || {};
-    if (!rect || X - x < w || Y - y < h || !solid) { r.setRenderTarget(m.out); r.setClearColor(0, 0); m.out.scissorTest = false; r.clear(true, false, false); }
-    if (solid && X > x && Y > y) { m.p.viewport.set(0, 0, w, h); m.p.scissor.set(x, y, X - x, Y - y); r.setRenderTarget(m.p); r.setClearColor(0, 0); r.clear(true, true, false); r.render(solid, cam); this.resolve(m, x, y, X - x, Y - y); }
+    const r = this.r, w = Math.round(base.width * q), h = Math.round(base.height * q), c = this.cov; if (flat) this.before?.();
+    const x = rect ? Math.max(0, Math.floor(rect[0] * w)) : 0, y = rect ? Math.max(0, Math.floor(rect[1] * h)) : 0, X = rect ? Math.min(w, Math.ceil(rect[2] * w)) : w, Y = rect ? Math.min(h, Math.ceil(rect[3] * h)) : h, any = solid && X > x && Y > y;
+    if (!any || X - x < w || Y - y < h) { r.setRenderTarget(m.out); r.setClearColor(0, 0); m.out.scissorTest = false; r.clear(true, false, false); }
+    if (any) { m.p.viewport.set(0, 0, w, h); m.p.scissor.set(x, y, X - x, Y - y); r.setRenderTarget(m.p); r.setClearColor(0, 0); r.clear(true, true, false); r.render(solid, cam); this.resolve(m, x, y, X - x, Y - y); }
+    if (flat) { c.tCov.value = m.out.texture; c.uCov.value.set(1 / m.out.width, 1 / m.out.height, any ? 1 : 0); base.viewport.set(0, 0, w, h); base.scissorTest = false; r.setRenderTarget(base); r.render(flat, cam); }
     return [w, h];
   }
   glow(a, b, q) {

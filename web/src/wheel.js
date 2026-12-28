@@ -5,16 +5,17 @@ export const BALL_R = .0105;
 const RED = new T.Vector3(.5, .008, .06), BLACK = new T.Vector3(.0062, .0058, .0072), GREEN = new T.Vector3(.006, .165, .085);
 export function makeWheel(U, X, J, buf, mode = 0) {
   const G = decodeWheel(J, buf), D = mode ? { MODE: mode } : { TRACE: 1 }, stat = new T.Group(), rot = new T.Group(), root = new T.Group(); root.add(stat, rot);
-  const wood = p => mat(U, PARTS.WOOD, { ...D, PART: p }, { tWood: X.wood, tAux: X.aux, tE: [X.Econe, X.Eapron, X.Erim][p] });
-  const add = (g, k, m) => { const o = new T.Mesh(G[k], m); o.name = k; o.frustumCulled = false; g.add(o); return o; };
+  const wood = p => mat(U, PARTS.WOOD, { ...D, PART: p }, { tAux: X.aux, tE: [X.Econe, X.Eapron, X.Erim][p] });
+  const all = [], add = (g, k, m) => { const o = new T.Mesh(G[k], m); o.lods = [G[k], G.far[k]]; all.push(o); o.name = k; o.frustumCulled = false; g.add(o); return o; };
   const brass = (r, d = {}, b = 0) => mat(U, PARTS.BRASS, { ...D, PART: 9, TURN: '170.', ...d }, { uRough: r, uBrush: b });
   add(stat, 'rimwood', wood(2)); add(stat, 'apron', wood(1)); add(stat, 'track', mat(U, PARTS.LACQ, { ...D, PART: 3 })); add(stat, 'body', mat(U, PARTS.LACQ, { ...D, PART: 4 })); add(stat, 'stops', brass(.09));
   const num = (p, e, d = {}) => mat(U, PARTS.NUM, { ...D, PART: p, ...d }, { tE: e, uRed: RED, uBlack: BLACK, uGreen: GREEN });
   add(rot, 'cone', wood(0)); add(rot, 'turret', brass(.075, { HAS_U: 1, TURN: '1600.' })); const br = brass(.2, { BRUSH: 1 }, .16); add(rot, 'ring', br); add(rot, 'ring2', br); add(rot, 'ring3', brass(.09));
   add(rot, 'num', num(6, X.Enum)); add(rot, 'digits', num(6, X.Enum, { LEAF: 1 })); add(rot, 'floors', num(5, X.Efl, { HAS_U: 1 })); add(rot, 'frets', brass(.12, { FRET: 1 }));
-  const ball = new T.Mesh(sphere(BALL_R, 96, 64), mat(U, PARTS.BALL, D)); ball.name = 'ball'; ball.frustumCulled = false; root.add(ball);
+  const ball = new T.Mesh(sphere(BALL_R, 96, 64), mat(U, PARTS.BALL, D)); ball.lods = [ball.geometry, sphere(BALL_R, 32, 20)]; all.push(ball); ball.name = 'ball'; ball.frustumCulled = false; root.add(ball);
   let tris = 0; root.traverse(o => { if (o.geometry) tris += o.geometry.index.count / 3; });
-  return { root, stat, rot, ball, tris, G };
+  // 0 next to the ball, 1 the whole wheel from a distance
+  return { root, stat, rot, ball, tris, G, lod: i => { for (const o of all) o.geometry = o.lods[i]; } };
 }
 // padded rail swept round the edge of the table
 export function railGeo(hw, n, s, r, k = 40) {
