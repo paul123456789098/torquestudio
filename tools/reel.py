@@ -6,8 +6,13 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 import OpenImageIO as oi
 G=dict(contrast=1.10,tint=(.94,.985,1.07))
 def rd(p): x=oi.ImageBuf(p).get_pixels(oi.FLOAT); return x
-def dev(p,ev,**k):
-    x=rd(p); g=dict(G); g.update(k); y=post.develop(x[...,:3],ev=ev,raw=True,**g)
+def glass(x,place,ca=.0008,vig=.22):
+    """what the front lens does towards the edge of the plate: red and blue are drawn a hair apart, light falls off. place: (region of the plate, height/width of the plate)"""
+    (l,t,rw,rh),asp=place; h,w=x.shape[:2]; j,i=np.mgrid[0:h,0:w].astype(np.float32); u=l+(i+.5)/w*rw-.5; v=(t+(j+.5)/h*rh-.5)*asp; r2=u*u+v*v; q=ca*4*r2*w/rw; y=x[...,:3].copy()
+    for c,k in ((0,-1.),(2,1.)): y[...,c]=np.maximum(cv2.remap(x[...,c],i+u*q*k,j+v*q*k,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0)
+    return y*(1/(1+r2*vig)**2)[...,None]
+def dev(p,ev,place=None,**k):
+    x=rd(p); g=dict(G); g.update(k); y=post.develop(glass(x,place) if place else x[...,:3],ev=ev,raw=True,**g)
     if x.shape[2]==4: y=np.clip(y+(1-np.clip(x[...,3:],0,1)),0,1) # the picture is premultiplied: white paper goes under it
     return y
 def split_hevc(b):

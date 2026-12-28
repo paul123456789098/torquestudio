@@ -25,7 +25,6 @@ if __name__=='__main__':
         if len(F)<s['n']: continue
         o=f'{a.out}/{k}.reel'
         if os.path.exists(o) and os.path.getmtime(o)>max(os.path.getmtime(f) for f in F) and k in J: continue
-        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)),scale=a.scale)
         x=oi.ImageBuf(F[0]).spec(); c=s.get('crop'); W=x.width if not c else None
         if c: # full plate size from the border
             for W in range(200,5000,2):
@@ -33,6 +32,7 @@ if __name__=='__main__':
                     H=int(round(W*s.get('asp',A)/2)*2)
                     if int(c[3]*H)-int(c[2]*H)==x.height: break
         else: H=x.height
+        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)),scale=a.scale,grade={} if k in('roll','word') else dict(place=(region(c,W,H,x.width,x.height),H/W)))
         J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w']/a.scale,h['h']/a.scale)],n=s['n'],loop=s.get('loop',0),plate=[W,H])
         if k=='gear': # how far the rack goes in one loop, in heights of the plate: the page moves it pixel for pixel
             m=[]
@@ -44,7 +44,8 @@ if __name__=='__main__':
         f=f"{a.src}/{s['p']}.exr"
         if not os.path.exists(f): print('no still',k); continue
         o=f'{a.out}/{k}.webp'
-        if s.get('log'): e=2**s['ev']; x=np.minimum(rd(f)[...,:3]*e,60.)*np.array(G['tint'],np.float32); q=x.shape[1]/1920; g=.6*post.blur(x,6*q)+.3*post.blur(x,24*q)+.1*post.blur(x,90*q); x=x*(1-.035)+g*.035; hh=post.blur(np.maximum(x-1.4,0),9*q); x[:,:,0]+=hh[:,:,0]*.05; x[:,:,1]+=hh[:,:,1]*.05*.35; y=logenc(x/e)
-        else: y=np.clip(dev(f,s['ev']),0,1)
-        cv2.imwrite(o,(y[:,:,::-1]*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90 if s.get('log') else a.q]); h,w=y.shape[:2]; c=s.get('crop'); J['i_'+k]=dict(w=w,h=h,log=s.get('log',0),r=[round(q,6) for q in region(c,3024,int(round(3024*A/2)*2),w,h)] if c else [0,0,1,1]); print(k,f'{w}x{h}',os.path.getsize(o)//1024,'KB')
+        c=s.get('crop'); q_=oi.ImageBuf(f).spec(); PH=int(round(3024*A/2)*2); place=None if k=='word' else (region(c,3024,PH,q_.width,q_.height),A) if c else ([0,0,1,1],q_.height/q_.width)
+        if s.get('log'): e=2**s['ev']; x=np.minimum(glass(rd(f),place)*e,60.)*np.array(G['tint'],np.float32); q=x.shape[1]/1920; g=.6*post.blur(x,6*q)+.3*post.blur(x,24*q)+.1*post.blur(x,90*q); x=x*(1-.035)+g*.035; hh=post.blur(np.maximum(x-1.4,0),9*q); x[:,:,0]+=hh[:,:,0]*.05; x[:,:,1]+=hh[:,:,1]*.05*.35; y=logenc(x/e)
+        else: y=np.clip(dev(f,s['ev'],place=place),0,1)
+        cv2.imwrite(o,(y[:,:,::-1]*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90 if s.get('log') else a.q]); h,w=y.shape[:2]; J['i_'+k]=dict(w=w,h=h,log=s.get('log',0),r=[round(q,6) for q in region(c,3024,int(round(3024*A/2)*2),w,h)] if c else [0,0,1,1]); print(k,f'{w}x{h}',os.path.getsize(o)//1024,'KB')
     J['codec']=CODEC[a.codec]; json.dump(J,open(jp,'w')); print('total',round(sum(os.path.getsize(x) for x in glob.glob(a.out+'/*.reel')+glob.glob(a.out+'/*.webp'))/1e6,2),'MB')

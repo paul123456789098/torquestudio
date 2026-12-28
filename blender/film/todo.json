@@ -140,7 +140,8 @@
 "shot": "drum",
 "f": "0:60",
 "spp": 42,
-"dir": "drum_a"
+"dir": "drum_a",
+"w": 2400
 },
 {
 "shot": "drum",
