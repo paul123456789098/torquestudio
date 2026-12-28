@@ -1,0 +1,26 @@
+const $=(s,c=document)=>c.querySelector(s);
+export const FL=[
+ {n:['Sarsaparilla','and Birch'],t:'Root beer, grown up.',s:3,f:9,c:'#1F6B4C'},
+ {n:['Elderflower','and Sorrel'],t:'Hedgerow, cut grass, lemon.',s:2,f:9,c:'#7FA83C'},
+ {n:['Hibiscus','and Ginger'],t:'Sharp, red, faintly hot.',s:4,f:9,c:'#B3203F'},
+ {n:['Chicory','and Cocoa Husk'],h:['Chicory and','Cocoa Husk'],t:'Dark, dry, almost coffee.',s:2,f:10,c:'#5A3522'},
+ {n:['Juniper','and Meadowsweet'],h:['Juniper and','Meadowsweet'],t:'Pine needles over cold stone.',s:3,f:9,c:'#3F5FC4'}];
+$('#fiveList').innerHTML=FL.map((q,f)=>`<li data-f="${f}"><h3>${(q.h||q.n).join('<br>')}</h3><p>${q.t}</p><p class="n">${q.f} g fibre, ${q.s} g sugar</p><a class="btn" href="#case" data-f="${f}">Fill a case</a></li>`).join('');
+const SHOPS=[[/^08/,'Colmado Verd','Barcelona'],[/^43/,'Botiga del Riu','Tortosa'],[/^25/,'La Despensa Nova','Lleida'],[/^50/,'Mercat del Ebro','Zaragoza'],[/^17/,'Forn Pla','Girona']];
+export function ui(c){
+  const mix=$('#mix'),sum=$('#sum'),box=$('#lids'),dN=$('#dN'),dS=$('#dS'),dP=$('#dP'),dA=$('#dA'),days=$('#sDays'),cas=$('#sCase'),links=[...document.querySelectorAll('.nav nav a')]; const N=[0,1,2,3,4,0,1,2,3,4,0,1];
+  mix.innerHTML=FL.map((q,f)=>`<li data-f="${f}"><span>${q.n.join(' ')}</span><div class="lids" aria-hidden="true">${`<i style="background:${q.c}"></i>`.repeat(12)}</div><button type="button" data-d="-1" aria-label="One ${q.n.join(' ')} less">&minus;</button><b>0</b><button type="button" data-d="1" aria-label="One more ${q.n.join(' ')}">+</button></li>`).join('');
+  box.innerHTML=N.map((_,k)=>`<button type="button" data-k="${k}"></button>`).join('');
+  const show=()=>{ const n=[0,0,0,0,0]; N.forEach(v=>n[v]++); [...mix.children].forEach((e,f)=>{ $('b',e).textContent=n[f]; e.querySelectorAll('i').forEach((q,k)=>q.classList.toggle('on',k<n[f])); e.classList.toggle('no',!n[f]); }); [...box.children].forEach((e,k)=>e.setAttribute('aria-label',`Can ${k+1}: ${FL[N[k]].n.join(' ')}. Press to change`)); const F=n.reduce((a,v,i)=>a+v*FL[i].f,0),S=n.reduce((a,v,i)=>a+v*FL[i].s,0); sum.textContent=`Twelve cans, ${F} grams of fibre, ${S} grams of sugar between them.`; };
+  const set=(k,f)=>{ if(N[k]===f) return; N[k]=f; c.SETS.lid(k,f); show(); c.wake(3); }; show(); N.forEach((f,k)=>c.SETS.lid(k,f,1));
+  const step=(f,d)=>{ const n=[0,0,0,0,0]; N.forEach(v=>n[v]++); if(d>0){ let g=-1; n.forEach((v,i)=>{ if(i!==f&&v>0&&(g<0||v>n[g])) g=i; }); if(g<0) return; set(N.lastIndexOf(g),f); } else { if(!n[f]) return; let g=-1; n.forEach((v,i)=>{ if(i!==f&&(g<0||v<n[g])) g=i; }); set(N.lastIndexOf(f),g); } };
+  mix.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) step(+b.closest('li').dataset.f,+b.dataset.d); });
+  box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) set(+b.dataset.k,(N[+b.dataset.k]+1)%5); });
+  $('#fiveList').addEventListener('click',e=>{ const a=e.target.closest('a'); if(a) N.forEach((_,k)=>set(k,+a.dataset.f)); });
+  const out=$('#shopOut'),pc=$('#pc'); $('#shop').addEventListener('submit',e=>e.preventDefault()); const find=()=>{ const v=pc.value.trim(); if(!/^\d{5}$/.test(v)){ out.textContent='Five digits, the way it is written on an envelope.'; pc.focus({preventScroll:true}); return; } const s=SHOPS.find(q=>q[0].test(v)); out.textContent=s?`${s[1]}, ${s[2]}. They pack mixed cases, so show them this one.`:'No shelf near you yet. Colmado Verd posts cases from Barcelona.'; }; $('#shop button').addEventListener('click',find); pc.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); find(); } });
+  const vis=(e,o)=>{ const h=o<.004; if(e._o===o) return; e._o=o; e.style.visibility=h?'hidden':'visible'; e.style.opacity=o>.996?1:o; }; const ss=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); }; let pd='',cw=''; const cn=$('.count');
+  vis(days,0); vis(cas,0);
+  return { step(m,t,s){ const {B,V}=c,h=V.h; const d=m.shot==='cellar'?ss(B.days-.30*h,B.days-.02*h,s)*(1-ss(B.out,B.out+.16*h,s)):0; vis(days,+d.toFixed(3)); if(d>0){ if(cw!==V.w+'x'+h){ cw=V.w+'x'+h; /* the figure stands on the beam, in line with the chalk */ const C=c.CAM.cellar[12],p=c.project(C,[-322+4*58+22,318,-219]),r=c.project(C,[-322+4*58+22,284,-219]); cn.style.left=p[0]+'px'; cn.style.top=p[1]+'px'; cn.style.fontSize=(r[1]-p[1])/.70+'px'; } const q=Math.max(1,Math.min(21,Math.floor(m.day+.02))),u=(m.day-1)/20,e=1-Math.pow(1-u,1.7),k=q+'|'+u.toFixed(2); if(k!==pd){ pd=k; dN.textContent=q; dS.textContent=(6-3*e).toFixed(1)+' g'; dP.textContent=(4.9-1.7*(1-Math.pow(1-u,2.1))).toFixed(1)+' pH'; dA.textContent=(.27*e).toFixed(2)+' %'; } }
+      const a=m.shot==='tray'&&!m.b?ss(9.6,11.6,t)*(1-ss(B.dusk-.02*h,B.dusk+.22*h,s)):0; vis(cas,+a.toFixed(3)); const on=a>.5; box.style.visibility=on?'visible':'hidden'; if(on){ const C=c.CAM.tray[12]; [...box.children].forEach((e,k)=>{ const [x,z]=c.D.slots[k],p=c.project(C,[x,29.5,z]),r=c.project(C,[x+25,29.5,z]); const R=Math.hypot(r[0]-p[0],r[1]-p[1]); e.style.left=p[0]+'px'; e.style.top=p[1]+'px'; e.style.width=e.style.height=2*R+'px'; }); }
+      const id=s<B.plants+.1*h?'':s<B.fibre-.1*h?'plants':s<B.sink?'fibre':s<B.amber?'water':s<B.out?'days':s<B.rise+.4*h?'five':''; links.forEach(e=>e.classList.toggle('on',e.hash==='#'+id)); } };
+}

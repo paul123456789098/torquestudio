@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0906">
+<title>Undergrove. Botanical soda from the Ebro valley</title>
+<meta name="description" content="A soda brewed from ten plants in the Ebro valley. Nine grams of fibre, three of sugar. Open the can and look.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div class="tq-bar" role="note"><p><b>Concept by Torque Studio</b> – a fictional brand created to show our work.</p><a href="/#beverage" data-torque-back>&larr; Back to Torque</a></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Undergrove, back to the top">Undergrove</a>
+  <nav aria-label="Sections"><a href="#plants">Plants</a><a href="#fibre">Fibre</a><a href="#water">Water</a><a href="#days">Cellar</a><a href="#five">The five</a></nav>
+  <a class="btn" href="#case">Build a case</a>
+</header>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<main id="top">
+<div id="stage" class="stage">
+  <section class="s-hero" aria-label="Undergrove">
+    <h1><span class="h1a" data-a="hero">Nine grams<br>of fibre.</span> <span class="h1b" data-a="hero">Three<br>of sugar.</span></h1>
+    <div class="hero-c" data-a="hero"><p>A soda brewed from roots, barks and flowers in the Ebro valley. Ten plants, two to a can, and chicory root in every one.</p><a class="btn big" href="#case">Build a case</a></div>
+  </section>
+
+  <section class="s-plants" aria-label="Plants">
+    <h2 data-a="plants">Ten plants<br>go in. None<br>of them are<br>syrup.</h2>
+    <p data-a="plants">Six come from the Ebro basin, between the Pyrenees and the delta. Four will not grow here, so we buy them from people who can: birch bark from the Appalachians, hibiscus from Senegal, ginger from Peru, and the cocoa husk a chocolate maker was about to throw away.</p>
+  </section>
+
+  <section class="s-fibre" aria-label="Fibre">
+    <h2 data-a="fibre">Nine slices,<br>nine grams.</h2>
+    <ol id="slices">
+      <li data-s="1"><b>1</b><p><strong>Sixty grams of raw root per can.</strong> Cut it into nine equal parts and each carries a gram of inulin, the fibre the plant puts away for winter.</p></li>
+      <li data-s="2"><b>2</b><p><strong>Kept raw.</strong> Roasting burns the inulin off. The roasted root we use is for taste. This one is for you.</p></li>
+      <li data-s="3"><b>3</b><span>grams</span></li>
+      <li data-s="4"><b>4</b><p><strong>Drawn below 60 °C.</strong> Steeped warm, never boiled, and blended in after the cellar, so the chain reaches you whole.</p></li>
+      <li data-s="5"><b>5</b><span>grams</span></li>
+      <li data-s="6"><b>6</b><p><strong>Over a third of a day.</strong> The European target is 25 grams. The average adult in Spain eats about half of that.</p></li>
+      <li data-s="7"><b>7</b><span>grams</span></li>
+      <li data-s="8"><b>8</b><p><strong>New to fibre?</strong> Have one can and see how it sits. Inulin feeds everything that lives down there, and some of it answers back.</p></li>
+      <li data-s="9"><b>9</b><span>grams</span></li>
+    </ol>
+  </section>
+
+  <section class="s-water" aria-label="Water">
+    <h2 data-a="water">The water<br>was here<br>first.</h2>
+    <p data-a="water">It rises through limestone from forty-two metres down, rain that fell long before the town above it was built. We take the sand out and change nothing else.</p>
+    <dl data-a="water">
+      <div><dt>Bicarbonate</dt><dd>214<small>mg/l</small></dd></div>
+      <div><dt>Calcium</dt><dd>58<small>mg/l</small></dd></div>
+      <div><dt>Acidity</dt><dd>7.4<small>pH</small></dd></div>
+      <div><dt>Depth of the well</dt><dd>42<small>m</small></dd></div>
+    </dl>
+  </section>
+
+  <section class="s-days" id="sDays" aria-label="Cellar">
+    <h2>Twenty-one days<br>in the dark.</h2>
+    <p>The sugar starts as white grape must from Terra Alta. A lactic culture eats half of it and gives back acid, a little gas and a trace of alcohol. We chill it on the last day and add the rest of the bubbles ourselves.</p>
+    <div class="count"><b id="dN">1</b><span>of 21 days</span></div>
+    <dl>
+      <div><dt>Sugar in a can</dt><dd id="dS">6.0 g</dd></div>
+      <div><dt>Acidity</dt><dd id="dP">4.9 pH</dd></div>
+      <div><dt>Alcohol</dt><dd id="dA">0.00 %</dd></div>
+      <div><dt>Cellar</dt><dd>17 °C</dd></div>
+    </dl>
+  </section>
+
+  <section class="s-five" aria-label="The five">
+    <h2 id="fiveH">Five ways out<br>of the ground.</h2>
+    <ul id="fiveList"></ul>
+  </section>
+
+  <section class="s-case" id="sCase" aria-label="Build a case">
+    <h2>Come up<br>for air.</h2>
+    <p>Twelve cans to a case, mixed however you like. Press a lid to change it.</p>
+    <ul id="mix" class="mix"></ul>
+    <p class="sum" id="sum"></p>
+    <form id="shop" novalidate>
+      <label for="pc">Find a shop that packs it</label>
+      <div class="row"><input id="pc" name="pc" type="text" placeholder="Postcode" autocomplete="postal-code" maxlength="10"><button class="btn big" type="button">Find my shop</button></div>
+      <p class="out" id="shopOut" role="status">Used once, to find your shop. No list, no follow-up.</p>
+    </form>
+  </section>
+  <div id="lids" class="lids3" aria-hidden="false"></div>
+</div>
+<div id="track" aria-hidden="true"></div>
+</main>
+
+<section class="tq-end" aria-label="Torque Studio"><h2>Want this level of design every month?</h2><p>This is a concept we built from scratch. We do the same for real brands, on one monthly subscription.</p><a class="btn big inv" href="/#contact" target="_top" data-torque-back>Book a discovery call</a></section>
+
+<footer class="foot">
+  <div class="foot-a"><a class="brand" href="#top">Undergrove</a><p>Botanical soda from the Ebro valley. Roots, barks, bitter flowers, and water that waited a long time.</p></div>
+  <div class="foot-ls"><div class="foot-l"><h3>Drink</h3><a href="#five">All five</a><a href="#case">Mixed case</a><a href="#case">Stockists</a></div>
+  <div class="foot-l"><h3>Know</h3><a href="#plants">Plants</a><a href="#fibre">The fibre</a><a href="#water">The water</a><a href="#days">The cellar</a></div></div>
+  <p class="foot-c">© 2026 Undergrove Beverage Co. A fictional brand, built as a design exercise. Barcelona, Ebro valley.</p>
+</footer>
+<!--DATA-->
+<!--JS-->
+</body>
+</html>
