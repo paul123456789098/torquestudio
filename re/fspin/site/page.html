@@ -48487,7 +48487,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP); vec2 u=vO.xy/vec2(.30,.41
             if (d[k] > 110) a++;
           }
           this.scr[i] = a / b2;
-          if (a / b2 > 0.6) this.fin = i;
+          if (a / b2 > (i ? 0.52 : 0.46)) this.fin = i;
         }
       });
       return hit;
@@ -48522,44 +48522,43 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP); vec2 u=vO.xy/vec2(.30,.41
         u.uTy.value.set(x, Y, 1, 1);
         u.uTa.value.set(1, 0);
       } else u.uTy.value.set(0, 9, 0, 1);
-      const m = this.m, p0 = this.at[0], inP = y + H2 > this.top + this.ha + H2 * 0.25, q2 = seg(y + H2 * 0.62 - (this.top - p0[1] * s), -0.16 * H2, 0.36 * H2);
-      let tx, ty;
-      const zig = [[-0.3, 0.13], [0.2, 0.13], [-0.16, 0.05], [0.17, 0.045], [-0.17, -0.035], [0.19, -0.05], [0.27, -0.27]], f = q2 * (zig.length - 1), i0 = Math.min(zig.length - 2, f | 0), fr = f - i0, za = zig[i0], zb = zig[i0 + 1], zx = lerp3(za[0], zb[0], s2(fr)), zy = lerp3(za[1], zb[1], s2(fr)), cs = Math.cos(p0[2]), sn = Math.sin(p0[2]);
-      const park = [p0[0] + zx * cs - zy * sn, p0[1] + zx * sn + zy * cs];
-      if (this.pt) {
-        tx = this.pt[0];
-        ty = this.pt[1];
-        this.free = 1;
-      } else if (this.free && q2 >= 1) {
-        tx = park[0];
-        ty = park[1];
-      } else {
-        tx = park[0];
-        ty = park[1];
-      }
-      if (inP && S.cards[0].g) {
-        if (!m.on) {
-          m.x = tx;
-          m.y = ty;
-          m.on = 1;
-          m.a = 0;
-        }
-        const n = Math.max(1, Math.ceil(dt / 6e-3));
-        let ox = m.x, oy = m.y;
-        const e = 1 - Math.exp(-dt * (this.pt ? 22 : 16));
-        let nx = m.x + (tx - m.x) * e, ny = m.y + (ty - m.y) * e;
-        const dx = nx - ox, dy = ny - oy, l = Math.hypot(dx, dy);
-        if (l > 1e-5) {
-          mv = true;
-          const h = Math.atan2(dy, dx);
-          let da = ((h - m.a + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
-          m.a += da * Math.min(1, l * 26);
-          m.roll += (dx * Math.cos(m.a) + dy * Math.sin(m.a)) / (TAU2 * TR * 0.2);
-          const c = Math.min(24, Math.ceil(l / 0.012));
-          for (let k = 0; k < c; k++) this.scratch(lerp3(ox, nx, k / c), lerp3(oy, ny, k / c), lerp3(ox, nx, (k + 1) / c), lerp3(oy, ny, (k + 1) / c), m.a);
-        }
+      const m = this.m, p0 = this.at[0], inP = y + H2 > this.top + this.ha + H2 * 0.25, q2 = seg(y + H2 * 0.62 - (this.top - p0[1] * s), -0.16 * H2, 0.3 * H2);
+      const zig = [[-0.3, 0.135], [0.19, 0.135], [-0.17, 0.06], [0.18, 0.055], [-0.17, -0.02], [0.19, -0.03], [-0.16, -0.1], [0.17, -0.115], [0.055, -0.305]], cs = Math.cos(p0[2]), sn = Math.sin(p0[2]), way = (q3) => {
+        const f = q3 * (zig.length - 1), i = Math.min(zig.length - 2, f | 0), u2 = f - i, a = zig[i], b2 = zig[i + 1], e = lerp3(u2, s2(u2), 0.6), x2 = lerp3(a[0], b2[0], e), y2 = lerp3(a[1], b2[1], e);
+        return [p0[0] + x2 * cs - y2 * sn, p0[1] + x2 * sn + y2 * cs];
+      };
+      const move = (nx, ny) => {
+        const ox = m.x, oy = m.y, dx = nx - ox, dy = ny - oy, l = Math.hypot(dx, dy);
+        if (l < 1e-6) return;
+        mv = true;
+        const h = Math.atan2(dy, dx), da = ((h - m.a + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
+        m.a += da * Math.min(1, l * 26);
+        m.roll += (dx * Math.cos(m.a) + dy * Math.sin(m.a)) / (TAU2 * TR * 0.2);
+        const c = Math.min(24, Math.ceil(l / 0.012));
+        for (let k = 0; k < c; k++) this.scratch(lerp3(ox, nx, k / c), lerp3(oy, ny, k / c), lerp3(ox, nx, (k + 1) / c), lerp3(oy, ny, (k + 1) / c), m.a);
         m.x = nx;
         m.y = ny;
+      };
+      if (inP && S.cards[0].g) {
+        if (!m.on) {
+          m.on = 1;
+          m.a = 0;
+          this.qd = 0;
+          [m.x, m.y] = way(0);
+        }
+        const t0 = this.pt || way(this.qd), far = Math.hypot(t0[0] - m.x, t0[1] - m.y);
+        if (this.pt || far > 3e-3) {
+          const e = 1 - Math.exp(-dt * (this.pt ? 22 : 14));
+          move(m.x + (t0[0] - m.x) * e, m.y + (t0[1] - m.y) * e);
+        } else {
+          const d = cl((q2 - this.qd) * (1 - Math.exp(-dt * 11)), -dt * 1.1, dt * 1.1);
+          if (Math.abs(q2 - this.qd) > 2e-4) {
+            const n = Math.max(1, Math.ceil(Math.abs(d) / 6e-3)), q0 = this.qd;
+            for (let i = 1; i <= n; i++) move(...way(q0 + d * i / n));
+            this.qd = q0 + d;
+            mv = true;
+          }
+        }
       } else m.on = 0;
       if (this.fin != null) {
         const i = this.fin;
