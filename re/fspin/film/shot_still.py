@@ -11,9 +11,9 @@ def carbon():
     """carbon-ceramic: grey felt of short fibres under a ground face, tracks of the pads round it"""
     m=M('cc'); g=m.n('ShaderNodeTexCoord').outputs['Object']; s=m.n('ShaderNodeSeparateXYZ',i={0:g}); x,y,z=s.outputs; r=m.math('SQRT',m.math('ADD',m.math('MULTIPLY',y,y),m.math('MULTIPLY',z,z)))
     def fib(rot,sc,seed): v=m.n('ShaderNodeMapping',i={0:g,1:(seed,seed*1.7,0),2:(rot,0,0),3:(sc,sc*.09,sc)}).outputs[0]; return m.n('ShaderNodeTexVoronoi',i={'Vector':v,'Scale':1.}).outputs[1]
-    f1=m.n('ShaderNodeSeparateColor',i={0:fib(.4,260,1.)}).outputs[0]; f2=m.n('ShaderNodeSeparateColor',i={0:fib(1.9,210,3.)}).outputs[0]; f=m.math('MULTIPLY',f1,f2)
+    f1=m.n('ShaderNodeSeparateColor',i={0:fib(.4,520,1.)}).outputs[0]; f2=m.n('ShaderNodeSeparateColor',i={0:fib(1.9,430,3.)}).outputs[0]; f=m.math('MULTIPLY',f1,f2)
     rr=m.n('ShaderNodeCombineXYZ',i={0:m.math('MULTIPLY',r,900.)}).outputs[0]; tr=m.noise(rr,1.,3,.7); tr2=m.noise(m.n('ShaderNodeCombineXYZ',i={0:m.math('MULTIPLY',r,120.)}).outputs[0],1.,2,.5); big=m.noise(g,14,4,.6)
-    col=m.mix(m.ss(f,.05,.6),(.016,.016,.018),(.105,.104,.108)); col=m.mix(m.math('MULTIPLY',m.ss(tr2,.45,.7),.5),col,(.045,.043,.042)); col=m.mix(m.math('MULTIPLY',m.ss(big,.5,.75),.35),col,(.028,.022,.018))
+    col=m.mix(m.ss(f,.05,.6),(.016,.016,.018),(.070,.069,.072)); col=m.mix(m.math('MULTIPLY',m.ss(tr2,.45,.7),.5),col,(.045,.043,.042)); col=m.mix(m.math('MULTIPLY',m.ss(big,.5,.75),.35),col,(.028,.022,.018))
     ro=m.math('ADD',.25,m.math('ADD',m.math('MULTIPLY',tr,.20),m.math('MULTIPLY',f,.16))); h=m.math('ADD',m.math('MULTIPLY',tr,.6),m.math('MULTIPLY',f,.5)); b=m.n('ShaderNodeBump',i={'Strength':.35,'Distance':.00006,'Height':h}).outputs[0]
     m.set(Base_Color=col,Roughness=ro,Normal=b,Specular_IOR_Level=.8,Metallic=.25); t=m.n('ShaderNodeTangent',direction_type='RADIAL',axis='X').outputs[0]; m.L.new(t,m.b.inputs['Tangent']); m.b.inputs['Anisotropic'].default_value=.72; return m
 def gold():
@@ -77,7 +77,7 @@ for sg in(-1,1):
     pts=[(.0795,.2580),(.0980,.2680),(.1230,.2900),(.1330,.2620),(.1200,.2180),(.0900,.1880),(.0660,.1850),(.0560,.1810)]; c=smooth(pts,10); h=hose([(CX+sg*a*math.cos(.10),CY+sg*a*math.sin(.10),z) for a,z in c[::4]],.0052,gd); h.name='handle'; hd.append(h)
 layer('cup',[o1,o2]+hd)
 # reel with covers: a used slick standing on the lane
-TX,TY=F('tx',.93),F('ty',4.55); T=np.load(os.path.join(HERE,'tyre.npz')); rb=rubber(9,'cov_0.png'); inn_=plainrub(); ang=math.radians(F('tyaw',24)); th=F('tr',.36)
+TX,TY=F('tx',.93),F('ty',4.55); T=np.load(os.path.join(HERE,'tyre.npz')); rb=rubber(9,'cov_0.png'); inn_=plainrub(); ang=math.radians(F('tyaw',24)); th=F('tr',.585)
 def tyre(x,y,yaw,rot,mat):
     o=mesh('tyre',T['ov']*.001,T['of'],T['on'],mat,(x,y,.3595)); o.rotation_euler=(rot,0,yaw); i=mesh('inner',T['iv']*.001,T['if_'],T['in_'],inn_,(x,y,.3595)); i.rotation_euler=(rot,0,yaw); return[o,i]
 layer('reel',tyre(TX,TY,ang,th*2*math.pi,rb))
@@ -90,29 +90,40 @@ layer('nut',[no])
 lam=lambda c,n:np.ones(len(c))
 layer('nut',[drops([no],520,.00085,.0034,4,wm)]); layer('cup',[drops([o2],620,.0008,.0030,5,wm,lambda c,n:(c[:,2]>.055)*1.)]); layer('brake',[drops([b[3]],420,.0008,.0028,6,wm)])
 # ---------------------------------------------------------------- lane, wall and air
-bpy.ops.mesh.primitive_plane_add(size=1,location=(0,5,0)); f=bpy.context.object; f.scale=(26,18,1); bpy.ops.object.transform_apply(scale=True); f.name='floor'; gm=wetground([(3.35,.11,-13,13)],F('lvl',.55),0.,[]); f.data.materials.append(gm.m); f.location.x=F('gx',2.6); f.location.y=5+F('gy',.7)
-DY0=9.; door(y=DY0,x0=-1.2,w=6.4,H=3.6,e=30.)
-for o in bpy.data.objects:
-    if o.name.startswith('strip'): o.lightgroup='B' if o.name[5] in '01' else ''
-GROUPS[:]=[]; vl=bpy.context.view_layer
-while len(vl.lightgroups): vl.active_lightgroup_index=0; bpy.ops.scene.view_layer_remove_lightgroup()
-for o in list(bpy.data.objects):
-    if o.name.startswith('strip'):
-        if o.name[5] in '01': grp(o,'B')
-        else: o.hide_render=True
+bpy.ops.mesh.primitive_plane_add(size=1,location=(0,38,0)); f=bpy.context.object; f.scale=(30,86,1); bpy.ops.object.transform_apply(scale=True); f.name='floor'; gm=wetground([(3.35,.11,-13,13)],F('lvl',.55),0.,[]); f.data.materials.append(gm.m); f.location.x=F('gx',2.6); f.location.y=F('gy',.7)
+DY0=70.
+GROUPS[:]=[]
+def lane():
+    """the pit lane down to its end: open garages on the right, the wall on the left, a gantry with five lamps"""
+    wl=M('wall'); g=wl.n('ShaderNodeTexCoord').outputs['Object']; n=wl.noise(g,3,5,.65); wl.set(Base_Color=wl.mix(n,(.030,.030,.032),(.065,.063,.061)),Roughness=.6); st=M('dark'); st.set(Base_Color=(.02,.02,.022),Roughness=.5)
+    X=3.3; rg=np.random.default_rng(12); y=6.0; box('header',(X,y-2,2.85),(X+.5,DY0,4.6),wl); k=0
+    TON=[(1.,.93,.84),(.86,.93,1.),(1.,.88,.72),(1.,.05,.03),(.92,.96,1.)]; E=[1.1,.10,.75,.30,1.0,.55,.12,.9,.6,1.0,.4,.8]; C=[0,1,2,3,4,0,1,2,4,0,3,1]
+    while y<DY0-5:
+        box('pier',(X,y,0),(X+.5,y+.95,2.86),wl); q=emis(f'bay{k}',TON[C[k%12]],E[k%12]*3.4); o=mesh(f'bay{k}',[(X+2.6,y+.6,0),(X+2.6,y+5.6,0),(X+2.6,y+5.6,2.9),(X+2.6,y+.6,2.9)],[(0,1,2,3)],None,q); grp(o,'B'); box('side',(X+.4,y+.90,0),(X+2.7,y+.98,2.9),wl)
+        if k%3!=1: stack(X+.95+rg.uniform(-.2,.3),y+1.9+rg.uniform(0,.8),int(rg.integers(2,5)),plainr_,k)
+        if k%2==0: person(X-.25+rg.uniform(-.3,.1),y+3.6+rg.uniform(-.5,.6),rg.uniform(0,3),st,k)
+        y+=5.6; k+=1
+    ln=emis('line',(1.,.96,.90),5.); o=mesh('line',[(X-.02,4.,2.95),(X-.02,DY0,2.95),(X-.02,DY0,3.01),(X-.02,4.,3.01)],[(0,1,2,3)],None,ln); grp(o,'B')
+    box('pwall',(-4.0,3.,0),(-3.7,DY0,1.12),wl); box('rail',(-3.86,3.,1.9),(-3.82,DY0,1.95),st)
+    for i in range(26): box('post',(-3.86,3.+i*2.6,1.1),(-3.82,3.05+i*2.6,2.6),st)
+    box('end',(-14,DY0,0),(14,DY0+.4,5.),wl); box('gantry',(-3.9,30.3,2.72),(3.3,30.5,3.3),st)
+plainr_=plainrub(); lane()
 def spot(name,at,to,e,col,ang,blend=.55,r=.05):
     l=bpy.data.lights.new(name,'SPOT'); l.energy=e; l.color=col; l.spot_size=math.radians(ang); l.spot_blend=blend; l.shadow_soft_size=r; o=bpy.data.objects.new(name,l); bpy.context.scene.collection.objects.link(o); o.location=at; o.rotation_euler=(Vector(to)-Vector(at)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False; return o
 # every thing has its own lamp: a soft strip that shapes it and a hard one from behind that cuts it out of the dark
 def pair(g,c,h,k=1.,soft=(.5,.16),d=1.):
     x,y=c; grp(area(g+'a',(x-.62*d,y-.10*d,h+.62*d),soft,3.4*k*d*d,(1.,.95,.88),(x,y,h*.5),95.),g); grp(spot(g+'b',(x+.55*d,y+1.15*d,h+1.15*d),(x,y,h*.5),62*k*d*d,(.93,.965,1.),24.,.6,.04),g)
-pair('O0',(DX,DY),.36,1.25,(.55,.14),.9); pair('O1',(TX,TY),.72,1.6,(1.1,.25),1.5); pair('O2',(CX,CY),.35,1.1,(.50,.12),.9); pair('O3',(NX,NY),.116,.55,(.30,.10),.55)
-grp(area('redb',(2.7,3.6,.42),(.16,.70),26,RED,(.35,1.9,.20),110.),'R'); grp(area('reda',(-2.4,5.4,.55),(.14,1.2),40,RED,(.4,2.2,.2),110.),'R')
-grp(area('fill',(-.9,-.5,1.9),(1.6,1.0),2.4,(.86,.92,1.),(.4,2.2,.1)),'K')
+pair('O0',(DX,DY),.36,8.,(.55,.14),.9); grp(area('O0c',(DX+.98,DY-.30,.52),(.07,.50),2.6,(1.,.96,.90),(DX,DY,.20),100.),'O0'); pair('O1',(TX,TY),.72,2.6,(1.1,.25),1.5); grp(area('O1c',(TX-.15,TY-2.1,1.15),(.9,.5),34,(1.,.95,.88),(TX,TY,.36),70.),'O1'); pair('O2',(CX,CY),.35,11.,(.50,.12),.9); pair('O3',(NX,NY),.116,4.5,(.30,.10),.55)
+grp(area('redb',(2.7,3.6,.42),(.16,.70),26,RED,(.35,1.9,.20),110.),'R'); grp(area('reda',(-2.6,5.4,.55),(.14,1.2),22,RED,(.4,2.2,.2),110.),'R')
+grp(area('fill',(-.9,-.5,1.9),(1.6,1.0),40.,(.86,.92,1.),(.4,2.2,.1)),'K')
 # far lamps of the lane: seen by the ground, drawn by the page
-rg=np.random.default_rng(5); LAMPS=[(-3.6,8.2,2.30,WARM,1.),(-2.9,8.6,1.05,RED,.8),(-2.35,8.3,2.55,COOL,.7),(-1.55,8.7,1.75,WARM,1.2),(-1.15,8.1,.55,RED,.9),(-.45,8.7,2.65,WARM,.8),(.10,8.4,1.30,RED,1.),(.62,8.2,2.10,COOL,.8),(1.20,8.6,.85,WARM,1.),(1.75,8.3,2.45,RED,.8),(2.35,8.7,1.55,WARM,1.2),(2.95,8.2,.60,RED,.8),(3.35,8.5,2.75,WARM,.9),(3.9,8.4,1.20,COOL,.7)]
+LAMPS=[(-3.05+.52*j,30.2,3.02,RED,2.6) for j in range(5)]                                   # the start, far down the lane
+LAMPS+=[(-3.84,6.2+i*5.2,2.02+.02*i,(RED if i%3==1 else WARM),(.5 if i%3==1 else .8)) for i in range(9)]          # along the wall
+LAMPS+=[(3.22,9.+i*5.6,3.32,(COOL if i%2 else WARM),1.5) for i in range(9)]                                         # above the garages
+LAMPS+=[(-.55,24.,.52,RED,1.),(.42,24.,.52,RED,1.),(1.9,38.,.7,(1.,.55,.12),1.6),(-1.6,46.,.6,COOL,2.2),(-1.05,46.,.6,COOL,2.2)]   # cars and a beacon
 for i,(x,y,z,c,k) in enumerate(LAMPS):
-    m=emis(f'far{i}',c,260*k); bpy.ops.mesh.primitive_uv_sphere_add(radius=.022,location=(x,y,z),segments=16,ring_count=8); o=bpy.context.object; o.name=f'far{i}'; o.data.materials.append(m.m); o.visible_camera=False; grp(o,'P')
-hz=vol('haze',F('haze',.020),.62,(-12,-3,-.02),(12,DY0-.02,5)); fg=vol('fog',F('fog',.30),.60,(-7,2.6,-.01),(7,DY0-.04,1.8),dict(f=.9,a=.42,b=.76,z0=.02,z1=.9,top=.04)); sc.world.lightgroup=''
+    m=emis(f'far{i}',c,900*k*max(1.,(y/9.)**1.2)); bpy.ops.mesh.primitive_uv_sphere_add(radius=.022,location=(x,y,z),segments=16,ring_count=8); o=bpy.context.object; o.name=f'far{i}'; o.data.materials.append(m.m); o.visible_camera=False; grp(o,'P')
+hz=vol('haze',F('haze',.014),.62,(-12,-3,-.02),(12,DY0-.02,5)); fg=vol('fog',F('fog',.16),.60,(-7,3.2,-.01),(7,22,1.6),dict(f=.8,a=.42,b=.76,z0=.02,z1=.9,top=.04)); sc.world.lightgroup=''
 # ---------------------------------------------------------------- camera: a hand above the ground, no blur here, the page has the lens
 DW,DH=1512,827; OV=[int(q) for q in str(A.get('ov','0,0')).split(',')]; c=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',c); sc.collection.objects.link(cam); sc.camera=cam; HC=F('ch',.200); cam.location=(0,0,HC); cam.rotation_euler=(math.pi/2,0,0); c.lens=F('lens',60.); c.sensor_width=36.*(DW+2*OV[0])/DW; c.shift_y=-(DH/2-F('hor',330.))/(DW+2*OV[0]); c.clip_end=60; c.clip_start=.02
 PV=campv(cam,W,H); fpx=c.lens/36*DW
