@@ -1,10 +1,10 @@
 import {THREE,tex} from './core.js';
 import {SUNFS} from './sun.js'; import {ENVFS} from './canmat.js'; import {RAD} from './can.js';
 /* what a can is packed with: real geometry rendered to maps, pushed back out into relief and lit again here */
-const W=58,HH=142; let grid=null;
+const W=58,HH=142, X=[0,"avif","webp","webp","webp","webp"]; let grid=null;
 function sheet(){ if(grid) return grid; const nx=120,ny=290,n=(nx+1)*(ny+1),q=new Float32Array(n*3),ix=new Uint32Array(nx*ny*6); let k=0; for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){ const s=i/nx*2-1; q[k++]=28.55*Math.sin(s*Math.PI/2*.97)/Math.sin(Math.PI/2*.97); q[k++]=j/ny*HH; q[k++]=0; } k=0; for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){ const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1; ix[k++]=a;ix[k++]=b;ix[k++]=c;ix[k++]=b;ix[k++]=d;ix[k++]=c; } grid=new THREE.BufferGeometry(); grid.setAttribute('position',new THREE.BufferAttribute(q,3)); grid.setIndex(new THREE.BufferAttribute(ix,1)); return grid; }
 export async function makeFill(i,env,sun,o={}){
-  const C=THREE.ClampToEdgeWrapping, p={ws:C,wt:C,an:8}; const [a,l,n,h]=await Promise.all([tex(`fill${i}_a.webp`,p),tex(`fill${i}_l.webp`,p),tex(`fill${i}_n.webp`,p),tex(`fill${i}_h.webp`,{ws:C,wt:C,an:1})]);
+  const C=THREE.ClampToEdgeWrapping, p={ws:C,wt:C,an:8}; const [a,l,n,h]=await Promise.all([tex(`fill${i}_a.${X[i]}`,p),tex(`fill${i}_l.${X[i]}`,p),tex(`fill${i}_n.${X[i]}`,p),tex(`fill${i}_h.${X[i]}`,{ws:C,wt:C,an:1})]);
   const u={tA:{value:a},tL:{value:l},tN:{value:n},tH:{value:h},envMap:{value:env},sSeed:{value:0},gloss:{value:o.gloss===undefined?.5:o.gloss},gain:{value:o.gain||1},...sun.u};
   const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,vertexShader:`uniform sampler2D tH; varying vec2 vU; varying vec3 W; varying vec3 X,Y,Z; void main(){ vec3 p=position; vU=vec2(p.x/${W.toFixed(1)}+.5,1.-p.y/${HH.toFixed(1)}); float z=textureLod(tH,vU,0.).r*26.-18.; float hw=sqrt(max(0.,28.36*28.36-p.x*p.x)); p.z=max(z,-hw+.15); p.x=clamp(p.x,-28.36,28.36); vec4 w=modelMatrix*vec4(p,1.); W=w.xyz; X=normalize(mat3(modelMatrix)*vec3(1.,0.,0.)); Y=normalize(mat3(modelMatrix)*vec3(0.,1.,0.)); Z=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)); gl_Position=projectionMatrix*viewMatrix*w; }`,
    fragmentShader:`#include <common>

@@ -15,6 +15,7 @@ main{position:relative}
 .tq-bar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:60;background:rgba(20,16,12,.985);color:#EDE7DA;display:flex;align-items:center;justify-content:center;gap:14px;font:400 13px/1 var(--t)}
 .tq-bar b{font-weight:600;color:#fff}.tq-bar a{border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:7px 12px;font-weight:500;color:#fff;transition:background .25s,color .25s}.tq-bar a:hover{background:#fff;color:#14100C}
 .nav{position:fixed;top:var(--bar);left:0;right:0;z-index:50;height:72px;padding:0 var(--m);display:flex;align-items:center;justify-content:space-between;color:var(--ink);transition:color .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.nav::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--cream);transform:translateY(-101%);transition:transform .4s cubic-bezier(.2,.8,.2,1),background .3s}.nav.solid::before{transform:none}.nav.lt::before{background:#14100C}
 .nav.up{transform:translateY(-120px)}
 .nav.lt{color:var(--milk)}
 .brand{font:400 23px/1 var(--d);letter-spacing:-.045em}
@@ -73,14 +74,14 @@ dt{font-size:clamp(15px,1.1vw,17px);font-weight:500;margin-bottom:.55em} dd{font
 .case{position:relative;z-index:2;min-height:calc(100vh + 490px);padding:calc(var(--bar) + 9.5vh) var(--m) 8vh;pointer-events:none}
 .case-t{width:min(36vw,520px);pointer-events:auto}.case-3d{display:none}
 .case p{margin-top:18px;max-width:27em}
-.mix{margin:20px 0 0}.mix li{display:flex;align-items:center;gap:12px;height:41px;border-top:1px solid rgba(29,42,34,.16)}.mix li:last-child{border-bottom:1px solid rgba(29,42,34,.16)}
-.mix i{width:14px;height:14px;border-radius:50%}.mix span{flex:1;font-weight:500}.mix b{width:24px;text-align:center;font:400 21px/1 var(--d);letter-spacing:-.04em}.mix .no span{opacity:.55}
+.mix{margin:22px 0 0}.mix li{display:flex;align-items:center;gap:10px;height:42px}
+.mix .lids{display:flex;flex-direction:row-reverse;flex:none;margin-right:6px}.mix i{width:20px;height:20px;flex:none;margin-left:-11px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #D9D3C4,inset 0 0 0 3.5px rgba(29,42,34,.35),0 0 0 1.5px var(--cream);transform:scale(0);transition:transform .32s cubic-bezier(.3,1.6,.5,1)}.mix i.on{transform:none}.mix span{flex:1;font-weight:500}.mix b{width:24px;text-align:center;font:400 21px/1 var(--d);letter-spacing:-.04em}.mix .no span{opacity:.55}
 .mix button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(29,42,34,.09);font:500 19px/1 var(--t);cursor:pointer;transition:background .2s,color .2s}.mix button:hover{background:var(--ink);color:var(--cream)}
 .case .sum{margin-top:16px;font-weight:600}
 form{margin-top:20px}form label{display:block;font-weight:600;margin-bottom:10px}.row{display:flex;gap:10px}
 .row input{width:170px;height:54px;border-radius:27px;border:1.5px solid rgba(29,42,34,.35);background:transparent;padding:0 22px;font-size:17px}.row input::placeholder{color:rgba(29,42,34,.62)}.row input:focus{outline:2px solid var(--blue);outline-offset:2px;border-color:var(--ink)}
 .case .out{margin-top:12px;font-size:15.5px;min-height:3em}
-.tq-end{position:relative;z-index:3;color:var(--milk);padding:19vh var(--m) 13vh}.tq-end h2{font-size:clamp(38px,5.1vw,82px);line-height:.96;letter-spacing:-.058em;max-width:9.6em}.tq-end p{margin:26px 0 32px;max-width:27em;font-weight:500}
+.tq-end{position:relative;z-index:3;color:var(--milk);padding:19vh var(--m) 7.5vh}.tq-end h2{font-size:clamp(38px,5.1vw,82px);line-height:.96;letter-spacing:-.058em;max-width:11.7em}.tq-end p{margin:26px 0 32px;max-width:27em;font-weight:500}
 .foot{position:relative;z-index:3;color:#E4DCCB;padding:0 var(--m) 40px;display:grid;grid-template-columns:minmax(0,24em) auto;column-gap:7vw;row-gap:44px;justify-content:start}.foot h3{font:700 15px/1 var(--t);margin-bottom:12px;color:#fff}.foot-ls{display:flex;gap:5vw}.foot-l a{display:block;padding:4px 0;font-weight:500}.foot-l a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.foot-a p{max-width:30ch;margin-top:12px;font-weight:500}.foot-c{grid-column:1/-1;font-size:14px;max-width:none}
 .nogl #gl{display:none}.nogl .plants,.nogl .fibre{background:#1A110B}.nogl .water{background:#1C3A33}.nogl .days{background:#2B1408}.nogl .tq-end,.nogl .foot{background:#0C0906}
 body.grab,body.grab *{cursor:grabbing!important}

@@ -10,8 +10,8 @@ const SHOPS=[[/^08/,'Colmado Verd','Barcelona'],[/^43/,'Botiga del Riu','Tortosa
 export function ui(world,lenis,L){
   const five=$('#fiveList'), mix=$('#mix'), sum=$('#sum');
   five.innerHTML=ORDER.map(f=>{ const q=FL[f]; return `<li data-f="${f}"><h3>${q.n[0]}<br>${q.n[1]}</h3><p>${q.t}</p><p class="n">${q.f} g fibre, ${q.s} g sugar</p><a href="#case" data-f="${f}">Fill a case</a></li>`; }).join('');
-  mix.innerHTML=FL.map((q,f)=>`<li data-f="${f}"><i style="background:${q.c}"></i><span>${q.n.join(' ')}</span><button type="button" data-d="-1" aria-label="One ${q.n.join(' ')} less">&minus;</button><b>0</b><button type="button" data-d="1" aria-label="One more ${q.n.join(' ')}">+</button></li>`).join('');
-  const show=()=>{ const n=world.crate.counts(); [...mix.children].forEach((e,f)=>{ $('b',e).textContent=n[f]; e.classList.toggle('no',!n[f]); }); const F=n.reduce((a,v,i)=>a+v*FL[i].f,0), S=n.reduce((a,v,i)=>a+v*FL[i].s,0); sum.textContent=`Twelve cans, ${F} grams of fibre, ${S} grams of sugar between them.`; };
+  mix.innerHTML=FL.map((q,f)=>`<li data-f="${f}"><span>${q.n.join(' ')}</span><div class="lids" aria-hidden="true">${`<i style="background:${q.c}"></i>`.repeat(12)}</div><button type="button" data-d="-1" aria-label="One ${q.n.join(' ')} less">&minus;</button><b>0</b><button type="button" data-d="1" aria-label="One more ${q.n.join(' ')}">+</button></li>`).join('');
+  const show=()=>{ const n=world.crate.counts(); [...mix.children].forEach((e,f)=>{ $('b',e).textContent=n[f]; e.querySelectorAll('i').forEach((q,k)=>q.classList.toggle('on',k<n[f])); e.classList.toggle('no',!n[f]); }); const F=n.reduce((a,v,i)=>a+v*FL[i].f,0), S=n.reduce((a,v,i)=>a+v*FL[i].s,0); sum.textContent=`Twelve cans, ${F} grams of fibre, ${S} grams of sugar between them.`; };
   show();
   mix.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; world.crate.step(+b.closest('li').dataset.f,+b.dataset.d); show(); });
   five.addEventListener('click',e=>{ const a=e.target.closest('a'); if(a) world.crate.fill(+a.dataset.f); });
