@@ -111,7 +111,7 @@ export function createA(S,G,T){
     const burn=seg(u,...TL.burn),glow=seg(u,...TL.glow),b=seg(u,...TL.blast),rp=seg(u,...TL.ring);
     const s=y-st.yTray,fall=seg(u,TL.fall[0],TL.fall[1]);A.b=b;A.u=u;A.fall=fall;
     // ---- camera
-    const eb=smooth(smooth(b)),hf=st.hf||2*Math.atan(Math.max(Math.tan(12*D),.3886/asp))/D,px=st.px||0,py=st.py||0;
+    const eb=smooth(smooth(b)),hf=st.hf||2*Math.atan(Math.max(.195,.3886/asp))/D,px=st.px||0,py=st.py||0;
     let pitch,cx=0,cy=HC,cz=CZ,fov=FV;
     const S3=st.yNews-st.yTray,f0=(50*D)-Math.atan(2*TH);
     if(u<TL.fall[0]){cx=mix(.112+px*.16,px*.07,eb);cy=mix(1.35+py*.05,HC+py*.05,eb);cz=mix(6.6-.7*smooth(glow),CZ,eb);pitch=mix(Math.atan((cy-.74)/6.6),0,eb);if(b>0)pitch=mix(Math.atan(.61/6.6),0,smooth(clamp(b*1.6)));fov=mix(hf,FV,smooth(b));}
@@ -217,10 +217,11 @@ export function createA(S,G,T){
     const corner=at(p=>p[2]<N.zn+.02&&p[0]<TRAY.x+.4);if(s<S3){const zt=mix(glP.z+.1,N.zn+.0,smooth(seg(s,H*.12,S3)));return Math.min(corner,at(p=>p[2]<zt&&p[0]<TRAY.x+.4));}
     const q=clamp((y-st.yNews)/st.newsLen);if(q>=.985)return cL2+.16;const cx=q*N.end,xt=cx+mix(TRAY.x+.12,1.35,smooth(clamp(q*5)));if(xt>N.xb-1.5){const s0=at(p=>p[0]<N.xb-1.5);const q0=(N.xb-1.5-1.35)/N.end;return mix(s0,cL2,clamp((q-q0)/(.985-q0)));}return Math.max(corner,at(p=>p[0]<xt&&!(p[0]>N.xb-1.4)));};
   // ---------- drawing
-  const hide=[core,emb,floor,coinFl,chipL];
+  const hide=[core,emb,floor,coinFl,chipL],flying=[coinF,chips,ring,badge.m,...shell.map(s=>s.m),...Object.values(LET).map(l=>l.m)];
   const setCam=(rt,n)=>{const w=S.pw,h=S.ph;let ox=S.jit[0],oy=S.jit[1];cam.position.copy(A.cp);if(n>1&&A.lens>0){const r=Math.sqrt(halton(n,5))*A.lens,a=halton(n,7)*6.283,lx=Math.cos(a)*r,ly=Math.sin(a)*r;cam.position.addScaledVector(V(1,0,0).applyQuaternion(cam.quaternion),lx).addScaledVector(V(0,1,0).applyQuaternion(cam.quaternion),ly);const k=h/2/Math.tan(cam.fov*D/2)/A.focus;ox-=lx*k;oy+=ly*k;}cam.setViewOffset(w,h,ox,oy,w,h);cam.updateMatrixWorld(true);};
   A.prepare=(rt,n)=>{A.cp=A.cp||V();if(!n||n===1)A.cp.copy(cam.position);sc.updateMatrixWorld(true);setCam(rt,n);
-    S.rig(A.rig);S.setRoom(A.room,A.roomK);U.uGold.value=A.gold;U.uShOn.value=A.shOn?1:0;U.uFloor.value.set(...(A.floorC||[.024,.017,.073]),A.pitch>-1&&(A.b<.5||A.fall>0)?1:0);S.level(objs,2);if(A.shOn)S.shadow(sc,A.rig[0],A.shAt,A.shFov,n,hide);
+    S.rig(A.rig);S.setRoom(A.room,A.roomK);U.uGold.value=A.gold;U.uShOn.value=A.shOn?1:0;U.uFloor.value.set(...(A.floorC||[.024,.017,.073]),A.pitch>-1&&(A.b<.5||A.fall>0)?1:0);S.level(objs,2);// what flies close to the lamp would throw a giant shadow on the table
+    if(A.shOn){const h=A.fall>0&&A.fall<1?[...hide,...flying]:[...hide];for(const c of tc)if(c.w&&c.w.y>1.5)h.push(c.a,c.b);S.shadow(sc,A.rig[0],A.shAt,A.shFov,n,h);}
     if(A.mirror){gl.setRenderTarget(S.T.mir);gl.setClearColor(new THREE.Color(.0062,.0043,.0225),1);gl.clear();sc.matrix.makeScale(1,-1,1);sc.matrixWorldNeedsUpdate=true;sc.updateMatrixWorld(true);S.rig(A.rig,-1);U.uSparkP.value.y*=-1;U.uCore.value.y*=-1;const on=U.uShOn.value,fw=U.uFloor.value.w;U.uShOn.value=0;U.uFloor.value.w=0;for(const o of objs)if(o.visible)bindFrame(o,cam);const cv=core.visible,ev=emb.visible;core.visible=emb.visible=floor.visible=false;gl.render(sc,cam);core.visible=cv;emb.visible=ev;floor.visible=true;U.uShOn.value=on;U.uFloor.value.w=fw;U.uSparkP.value.y*=-1;U.uCore.value.y*=-1;S.rig(A.rig);sc.matrix.identity();sc.matrixWorldNeedsUpdate=true;sc.updateMatrixWorld(true);gl.setClearColor(0,1);}
     tu.tR.value=S.T.mir.texture;};
   A.draw=(rt,n)=>{tu.iVP.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);tu.uCam.value.copy(cam.position);tu.uSeed.value=n*13.7;S.level(objs,S.rest?0:1);for(const o of objs)if(o.visible)bindFrame(o,cam);gl.setRenderTarget(rt);gl.render(sc,cam);};
