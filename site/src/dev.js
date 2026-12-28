@@ -1,0 +1,9 @@
+import {Assets,Engine} from './engine.js'; import {gl,V} from './gl.js';
+const q=new URLSearchParams(location.search); window.__keep=1; const lo=+(q.get('sh')||1024);
+const suncol=el=>{ const K=[[0,[1,.42,.16],4.2],[7,[1,.62,.32],5.2],[14,[1,.72,.45],6.0],[22,[1,.78,.55],6.45],[30,[1,.82,.62],6.7],[45,[1,.87,.70],7],[90,[1,.87,.70],7]]; let i=1; while(K[i][0]<el) i++; const a=K[i-1],b=K[i],k=(el-a[0])/(b[0]-a[0]); return {col:V.mix(a[1],b[1],k),pow:a[2]+(b[2]-a[2])*k}; };
+(async()=>{ const A=new Assets(await (await fetch('assets.bin')).arrayBuffer()); window.E=new Engine(document.querySelector('canvas'),{ms:1,sh:lo,nl:+(q.get('nl')||16)}); window.A=A; const names=(q.get('z')||'a1').split(','); await E.base(A); await E.textures(['board','panel','floor','cut','earth','oak','ply','pine','gravel','lime','plaster','rust']); await E.tree(); for(const k of names) await E.zone(k,window.OPT?.[k]||{});
+  if(names.includes('b1')||q.get('m')) for(let i=1;i<=6;i++) await E.model('m'+i);
+  const W=innerWidth,H=innerHeight; E.resize(W,H); const h=(k,b)=>{ let f=1,r=0; while(k>0){ f/=b; r+=f*(k%b); k=Math.floor(k/b); } return r; };
+  window.shot=(nm,cam,sun,n=1,o={})=>{ const s={...sun,...suncol(sun.el),...(o.sun||{})}; E.sun=s; const ls=nm.split(',').map((k,i)=>{ const z=E.Z[k]; Object.assign(z,o[k]||{}); return {z,T:E.shadow(z,i,o.box||z.box,E.sunOf(z),Math.random())}; }); if(o.env){ E.capture(ls[0].z,ls,...o.env); } E.acc=0; for(let i=0;i<n;i++) E.frame(cam,ls,{acc:n>1,jx:n>1?h(i+1,2)-.5:0,jy:n>1?h(i+1,3)-.5:0}); gl.finish(); return gl.getError(); };
+  window.ref=(k,i,n=1,o={})=>{ const r=A.ix.zones[k].refs[i]; const dir=V.norm(V.sub(r.look,r.eye)); return shot(k,{eye:r.eye,dir,fov:r.fov,shift:r.shift||0,ev:r.expo},{az:r.az,el:r.el},n,o); };
+  document.title='ready 0'; })().catch(e=>{ console.error('FAIL',e.message,e.stack); document.title='fail'; });

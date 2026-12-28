@@ -1,0 +1,10 @@
+import {Assets,Engine,plateUni} from './engine.js';
+import {gl} from './gl.js';
+const q=new URLSearchParams(location.search); window.__keep=1; window.__shsize=+(q.get('sh')||1024);
+(async()=>{ const A=new Assets(await (await fetch('assets.bin')).arrayBuffer()); const cv=document.querySelector('canvas'); const E=new Engine(cv); await E.base(A); for(const k in E.P) E.P[k].fin(); for(const k of ['arch','trunk','leaf','sky']) E.bindSky(E.P[k]); E.trees=await E.tree();
+  const K=[[-14,38],[5,60],[14,72]]; const lm=await E.lights('a1',K); const g=await E.mesh('a1'), pl=await E.mesh('a1_plate'); pl.lm={...lm,S:lm.S};
+  const H=6.3,ZW=-5,D0=1.05,CAPD=2.15; const plates=[{s:'hero',o:[0,H,ZW+D0+CAPD],u:[1,0,0],v:[0,0,-1],w:[0,1,0],th:.06}];
+  const z={name:'a1',lm,draw:[g],cast:[g],tree:1,plates,pu:plateUni(A.ix,plates),shadow:{c:[1,2.6,-4],h:[17,9.5,16]},join:[.4,.0,0,0],slab:0,gnd:[.55,.50,.43],treeC:[10.2,3.1,-7.2],refl:[ZW,6.3,7.2,1]}; window.Z=z; window.E=E;
+  const W=+(q.get('w')||756),HH=+(q.get('h')||414); E.q.scale=1; E.q.ms=+(q.get('ms')||1); E.resize(W,HH); const cam={eye:[0,1.84,7.6],dir:[0,0,-1],fov:53.13,shift:.18,ev:+(q.get('ev')||.8)};
+  window.shot=(az,el,n=1,t=0)=>{ E.time=t; E.setSun(az,el); E.shadows(z,[...Array(16).keys()]); E.acc=0; let j=0; for(let i=0;i<n;i++){ const h=(k,b)=>{ let f=1,r=0; while(k>0){ f/=b; r+=f*(k%b); k=Math.floor(k/b); } return r; }; E.frame(cam,[z],{acc:n>1,jx:n>1?h(i+1,2)-.5:0,jy:n>1?h(i+1,3)-.5:0}); } gl.finish(); return gl.getError(); };
+  window.cam=cam; const s=(q.get('sun')||'5,60').split(',').map(Number); const e=shot(s[0],s[1],+(q.get('n')||1)); document.title='ready '+e; })().catch(e=>{ console.error('FAIL',e.message,e.stack); document.title='fail'; });

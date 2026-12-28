@@ -1,0 +1,4 @@
+import re
+S='/home/claude/og/site/src/'; css=open(S+'page.css').read(); h=open(S+'page.html').read()
+f='@font-face{font-family:"Special Gothic";font-weight:400 700;src:url(sg.woff2) format("woff2")}@font-face{font-family:"Special Gothic Expanded One";src:url(sge.woff2) format("woff2")}'
+open('/home/claude/og/site/dev/index.html','w').write('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>dev</title><style>'+f+css+'</style><body>'+h+'<script>window.__dev=/dev/.test(location.search);window.__src=()=>window.__srcP||(window.__srcP=(async()=>{ const b=await (await fetch("assets.bin")).arrayBuffer(),n=new DataView(b).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); for(const k in ix) if(ix[k].n) ix[k].c=1; return {ix,part:async i=>i===1||i===0?b.slice(4+n):new ArrayBuffer(0)}; })())</script><script src="app.js"></script></body></html>')

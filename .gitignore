@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+out/
+*.npz
+*.npy
+*.so
+*.pkl
+tex/*.png
+tex/*.jpg
+bl/geo/
+bl/tex
+site/dist/
+site/dev/app.js
+site/dev/index.html
+site/dev/assets.bin
