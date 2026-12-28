@@ -161,7 +161,21 @@ def curves(a):
     return [c for l in a.layers for s in l.strips for b in s.channelbags for c in b.fcurves]
 def look_matrix(loc,target,roll=0.):
     q=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y'); return Matrix.Translation(loc)@(q.to_matrix()@Matrix.Rotation(roll,3,'Z')).to_4x4()
-def film(frames,out,vector=True,skip=True,limit=0):
+def pack(src,dst,vector=True):
+    """picture as half float exr, motion as quarter size int16 (1/64 px of the full frame): x, y to the next frame, x, y to the previous"""
+    try: import OpenImageIO as oi
+    except Exception: import shutil; shutil.move(src,dst); return
+    f=oi.ImageInput.open(src); P={}; i=0
+    while f.seek_subimage(i,0):
+        sp=f.spec(); x=f.read_image(i,0,0,sp.nchannels,oi.FLOAT); x=np.asarray(x).reshape(sp.height,sp.width,-1)
+        for c,n in enumerate(sp.channelnames): 
+            q=n if '.' in n else (sp.getattribute('oiio:subimagename') or sp.getattribute('name') or '')+'.'+n; P[q.replace('ViewLayer.','')]=x[...,c]
+        i+=1
+    f.close(); pic=np.stack([P['Combined.'+k] for k in 'RGB'],2); h,w=pic.shape[:2]; sp=oi.ImageSpec(w,h,3,oi.HALF); sp.attribute('compression','dwaa:60'); o=oi.ImageOutput.create(dst+'.t.exr'); o.open(dst+'.t.exr',sp); o.write_image(np.ascontiguousarray(pic.astype(np.float32))); o.close()
+    if vector:
+        V=np.stack([-P['Vector.Z'],P['Vector.W'],-P['Vector.X'],P['Vector.Y']],2); H,W=h//4*4,w//4*4; q=V[:H,:W].reshape(H//4,4,W//4,4,4); m=np.hypot(q[...,0],q[...,1]).transpose(0,2,1,3).reshape(H//4,W//4,16); k=m.argmax(2); z=q.transpose(0,2,1,3,4).reshape(H//4,W//4,16,4); z=np.take_along_axis(z,k[...,None,None],2)[:,:,0]; np.savez_compressed(dst[:-4]+'.npz',v=np.clip(np.round(z*64),-32767,32767).astype(np.int16))
+    os.replace(dst+'.t.exr',dst); os.remove(src)
+def film(frames,out,vector=True,skip=True,limit=0,shape=None,steady=False):
     """one multilayer file per frame: picture and motion of every point to the next frame"""
     sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_vector=vector; vl.use_pass_combined=True; r=sc.render
     try: r.image_settings.media_type='MULTI_LAYER_IMAGE'
@@ -171,7 +185,7 @@ def film(frames,out,vector=True,skip=True,limit=0):
         p=out%f
         if skip and os.path.exists(p): continue
         if limit and time.time()-t0>limit: print('time is up at',f); break
-        sc.frame_set(f); sc.cycles.seed=f*7+1; r.filepath=p+'.part.exr'; t=time.time(); bpy.ops.render.render(write_still=True); os.replace(p+'.part.exr',p); print('frame',f,round(time.time()-t,1),'s  total',round(time.time()-t0),flush=True)
+        shape and shape(f); sc.frame_set(f); sc.cycles.seed=11 if steady else f*7+1; tmp=os.path.join(__import__('tempfile').gettempdir(),'spiko_%d.exr'%os.getpid()); r.filepath=tmp; t=time.time(); bpy.ops.render.render(write_still=True); pack(tmp,p,vector); print('frame',f,round(time.time()-t,1),'s  total',round(time.time()-t0),flush=True)
 def merged(name,parts,mats):
     """many finishes in one mesh, so hundreds of copies stay cheap. parts: [(finish,v,f,n)]"""
     V=[];F=[];N=[];I=[];k=0; order=list(dict.fromkeys(p[0] for p in parts))
@@ -181,3 +195,27 @@ def merged(name,parts,mats):
     o.data.polygons.foreach_set('material_index',np.concatenate(I)); return o
 def parts_of(path,only=None):
     z=np.load(path); return [(k.split('.')[-1],z[k+'|v'],z[k+'|f'],z[k+'|n']) for k in dict.fromkeys(q.split('|')[0] for q in z.files) if not only or only(k)]
+
+# ---------------------------------------------------------------- one command line for every shot
+def cli(argv=None):
+    import argparse; p=argparse.ArgumentParser(); A=p.add_argument
+    A('--shot'); A('--w',type=int,default=640); A('--h',type=int,default=0); A('--spp',type=int,default=28); A('--thresh',type=float,default=.03); A('--gpu',type=int,default=0); A('--limit',type=float,default=0); A('--out',default='/home/claude/film/out/%s/%04d.exr'); A('--geo',default='/home/claude/film/geo/'); A('--f',default='0'); A('--crop',default=''); A('--still',type=int,default=0); A('--ev',type=float,default=None); A('--set',default='{}'); A('--vec',type=int,default=1)
+    a=p.parse_args(argv if argv is not None else sys.argv[1:]); import json; a.set=json.loads(a.set); a.frames=[float(x) for x in a.f.split(',')] if ',' in a.f or '.' in a.f else (list(range(*[int(x) for x in a.f.split(':')])) if ':' in a.f else [int(a.f)]); return a
+GRADE=dict(contrast=1.10,tint=(.94,.985,1.07))
+def run(a,objs,pose,ev=lambda f:-1.,aspect=827/1512,crop=None,shape=None,steady=True):
+    """stills for looking (developed to png) or film frames with motion data"""
+    w=a.w; h=a.h or int(round(w*aspect/2)*2); sc=setup(w,h,a.spp,thresh=a.thresh,gpu=bool(a.gpu)); r=sc.render; c=[float(x) for x in a.crop.split(',')] if a.crop else crop
+    if c: r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=c
+    name=lambda f:a.out.replace('%s',a.shot)%int(round(f)); os.makedirs(os.path.dirname(name(0)),exist_ok=True)
+    if a.still:
+        import post
+        for f in a.frames:
+            pose(f); 
+            if shape: shape(f)
+            x=shoot(name(f)); np.save(name(f)[:-4]+'.npy',x.astype(np.float16)); print('levels',f,np.percentile(x,[1,25,50,75,99]).round(3)); post.save(name(f)[:-4]+'.png',post.develop(x,ev=ev(f) if a.ev is None else a.ev,grain=.009,**GRADE))
+        return
+    F=[int(f) for f in a.frames]; todo=[f for f in F if not os.path.exists(name(f))]
+    if not todo: print('nothing left'); return
+    if objs: bake(objs,range(min(F)-1,max(F)+2),pose)
+    else: pose(F[0])
+    film(todo,a.out.replace('%s',a.shot),vector=bool(a.vec and objs),limit=a.limit,shape=shape,steady=steady)

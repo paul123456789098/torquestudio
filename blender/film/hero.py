@@ -23,7 +23,7 @@ def window(name,loc,size,target,k,col=(1,1,1),panes=(2,3),bar=.045,hot=(.5,.6),f
 def stage(M,table='lacquer',mix=None,front=-1.75,seen=(),cut=True,bokeh=True):
     """the studio: window behind left, three lamps on the right, dark blue room behind the camera; returns the lamps by name"""
     K=dict(key=1.15,top=.75,front=.6,right=.27,high=.12,left=.06); K.update(mix or {})
-    sweep(mats.lacquer('table') if table=='lacquer' else mats.paper('table'),front=front,right=(lambda y:max(2.9,.43*(y+3.9)+1.1)) if cut else None); world((.03,.07,.25),.28)
+    sweep(mats.lacquer('table') if table=='lacquer' else mats.paper('table'),front=front,right=(lambda y:max(2.0,.43*(y+3.9)+.25+max(0.,y-5.)*.07)) if cut else None); world((.03,.07,.25),.28)
     G={'key':window('key',(-17,19,15),(32,26),(0,0,.6),15*K['key'],panes=(3,2),bar=.022),
        'front':[silk('front',(16,-8,6.5),(4.2,16),(0,0,1),k=20*K['front'],fall=2.4,hot=(.5,.6))],
        'right':[silk('right',(17,6,8.5),(7,4),(0,0,1),k=20*K['right'],fall=2.4)],
@@ -32,12 +32,12 @@ def stage(M,table='lacquer',mix=None,front=-1.75,seen=(),cut=True,bokeh=True):
        'top':[silk('top',(0,3,26),(26,20),(0,0,0),k=2*K['top'],fall=1.)]}
     if bokeh: # far lamps and windows of the room, only ever seen as soft discs
         r=np.random.default_rng(21); G['far']=[]
-        for i in range(11):
-            az=math.radians(r.uniform(-112,8)); el=math.radians(r.uniform(3,30)); d=r.uniform(26,40); c=(.55,.72,1.) if r.random()<.62 else (1.,.93,.84); q=r.uniform(.10,.34); p=(d*math.cos(az)*math.cos(el),d*math.sin(az)*math.cos(el),1+d*math.sin(el))
-            m=emitter(f'far{i}',lambda t,e,c=c,k=r.uniform(3,16):(setattr(e.inputs[0],'default_value',(*c,1)),setattr(e.inputs[1],'default_value',k))); G['far'].append(quad(f'far{i}',p,(q,q*r.uniform(1,3.2)),(0,0,1),m,cam=True))
+        for i in range(20):
+            az=math.radians(r.uniform(-104,-18)); el=math.radians(r.uniform(-1,20)); d=r.uniform(24,40); c=(.42,.62,1.) if r.random()<.72 else (1.,.90,.80); q=r.uniform(.07,.26); p=(d*math.cos(az)*math.cos(el),d*math.sin(az)*math.cos(el),1+d*math.sin(el))
+            m=emitter(f'far{i}',lambda t,e,c=c,k=r.uniform(2,10):(setattr(e.inputs[0],'default_value',(*c,1)),setattr(e.inputs[1],'default_value',k))); G['far'].append(quad(f'far{i}',p,(q,q*r.uniform(1,3.2)),(0,0,1),m,cam=True))
     for n in seen:
         for o in G[n]: o.visible_camera=True
-    fl=mats.flat('dark',(.004,.008,.03),.9); quad('flag',(0,-46,10),(150,70),(0,0,1),fl,cam=True); quad('flagR',(52,-4,10),(110,70),(0,0,1),fl,cam=True)
+    fl=emitter('dark',lambda t,e:(setattr(e.inputs[0],'default_value',(.018,.085,.42,1)),t.L.new(t.m('MULTIPLY',t.rng(t.xyz(t.n('TexCoord').outputs['UV'])[1],.25,.85,1.,.25),.070),e.inputs[1]))); quad('flag',(0,-46,10),(150,70),(0,0,1),fl,cam=True); quad('flagR',(52,-4,10),(110,70),(0,0,1),fl,cam=True)
     r=np.random.default_rng(11); P,N=dust.disc(r,2600,0,3.4,0.); q=P[:,1]>-2.1; dust.dust('td',P[q],N[q],.0013,M['dust'],5); P,N=dust.disc(r,22,.5,2.,0.); dust.lint('tl',P,N,.10,.00045,M['dust'],6)
     return G
 def materials(): return dict(pol=mats.polished('pol'),satin=mats.satin('satin'),edge=mats.blued('edge',.13),blue=mats.blued('blue',.055),sun=mats.sunray('sun'),dust=mats.dustmat())

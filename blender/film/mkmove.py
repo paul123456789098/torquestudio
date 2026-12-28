@@ -19,9 +19,9 @@ for p in P:
 from shapely import affinity
 from shapely.geometry import box
 for k in ('days.print','mv.redix'): Z.pop(k); PV.pop(k)
-zi,zo=.080,.094; slope=lambda r: zi+(zo-zi)*(r-.768)/(.872-.768)+.0007; g=geo.Mesh(); H=.0262
+zi,zo=.080,.094; slope=lambda r: zi+(zo-zi)*(r-.768)/(.872-.768)+.0007; g=geo.Mesh(); H=.0252
 for k,d in enumerate(('MON','TUE','WED','THU','FRI','SAT','SUN')):
-    th=math.pi-k*2*math.pi/7; G,L=movement.text_poly(font(),d,H,.0034); ex=np.array([-math.cos(th),-math.sin(th)]); ey=np.array([math.sin(th),-math.cos(th)]); r0=.820
+    th=math.pi-k*2*math.pi/7; G,L=movement.text_poly(font(),d,H,.0034); ex=np.array([-math.cos(th),-math.sin(th)]); ey=np.array([math.sin(th),-math.cos(th)]); r0=.8236
     for p,x,w in G:
         for gg,Rg in parts.rings(affinity.translate(p,-L/2,-H/2)):
             m=geo.Mesh(); parts.cap(m,[parts.orient(parts.clean(parts.dens(q,.004),1e-5),i==0) for i,q in enumerate(Rg)],0,2e-6); v,f,n=m.get(); o=np.array([math.cos(th),math.sin(th)])*r0; q=o+v[:,:1]*ex+v[:,1:2]*ey; g.add(np.concatenate([q,slope(np.hypot(q[:,0],q[:,1]))[:,None]],1),f,np.tile([0,0,1.],(len(v),1)))

@@ -9,9 +9,10 @@ def movement(MM,parent,src):
         o=mesh('mv_'+k,z[k+'|v'],z[k+'|f'],z[k+'|n'],MM[fin],G[part])
         if fin=='glass': o.visible_shadow=False
     return G
-def pose(G,beat=0.,amp=2.35,day=0.,rotor=0.,wind=0.):
+def setz(o,a): o.matrix_basis=Matrix.Translation(o.matrix_basis.translation)@Matrix.Rotation(a,4,'Z')
+def pose(G,beat=0.,amp=2.35,day=0.,rotor=0.,wind=0.,train=True):
     """beat: position in half swings of the balance (float)"""
-    ph=beat*math.pi; G['balance'].rotation_euler[2]=math.sin(ph)*amp; k=math.floor(beat+.5); q=beat+.5-k; st=k+(1-(1-q/.10)**3 if q<.10 else 1)-1; tooth=2*math.pi/20; esc=-st*tooth/2; G['w_escape'].rotation_euler[2]=esc
-    side=1 if k%2==0 else -1; e=min(1,q/.09); G['pallet'].rotation_euler[2]=side*(2*(1-(1-e)**3)-1)*math.radians(5.2)
-    for n,r in RATIO.items(): G[n].rotation_euler[2]=-esc*r
-    G['ratchet'].rotation_euler[2]=-wind; G['crown'].rotation_euler[2]=wind*96/52+math.pi/52; G['days'].rotation_euler[2]=day*2*math.pi/7; G['rotor'].rotation_euler[2]=rotor; return math.sin(ph)*amp
+    ph=beat*math.pi; setz(G['balance'],math.sin(ph)*amp); k=math.floor(beat+.5); q=beat+.5-k; st=k+(1-(1-q/.10)**3 if q<.10 else 1)-1; tooth=2*math.pi/20; esc=-st*tooth/2; setz(G['w_escape'],esc)
+    side=1 if k%2==0 else -1; e=min(1,q/.09); setz(G['pallet'],side*(2*(1-(1-e)**3)-1)*math.radians(5.2))
+    for n,r in RATIO.items(): setz(G[n],-esc*r if train else 0.)
+    setz(G['ratchet'],-wind); setz(G['crown'],wind*96/52+math.pi/52); setz(G['days'],day*2*math.pi/7); setz(G['rotor'],rotor); return math.sin(ph)*amp

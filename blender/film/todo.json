@@ -1,0 +1,42 @@
+[
+{
+"shot": "take",
+"f": "0:104",
+"dir": "take_a"
+},
+{
+"shot": "take",
+"f": "0:105:104",
+"w": 3024,
+"spp": 110,
+"thresh": 0.012,
+"dir": "big_take",
+"vec": 0
+},
+{
+"shot": "turn",
+"f": "0:120",
+"dir": "turn_a"
+},
+{
+"shot": "days",
+"f": "0:42",
+"dir": "days_a"
+},
+{
+"shot": "beat",
+"f": "0:24",
+"spp": 64,
+"dir": "beat_a"
+},
+{
+"shot": "days",
+"f": "0:37:6",
+"w": 3024,
+"spp": 110,
+"thresh": 0.012,
+"dir": "big_days",
+"vec": 0,
+"crop": "0.33,0.46,0.38,0.6"
+}
+]

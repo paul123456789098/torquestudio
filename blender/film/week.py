@@ -15,7 +15,10 @@ def at(t): return spline1(ROLLK,t)
 def cam_at(cam,t):
     o=DIR*math.radians(at(t)); az=math.radians(spline1(PATH['az'],t)); d=spline1(PATH['d'],t); loc=Vector((d*math.cos(az),d*math.sin(az),spline1(PATH['z'],t)))+o; m=look_matrix(loc,Vector(spline1(PATH['tgt'],t))+o); cam.matrix_basis=m; cam.data.lens=spline1(PATH['lens'],t); cam.data.shift_x,cam.data.shift_y=spline1(PATH['shift'],t)
     f=Vector(spline1(PATH['foc'],t))+o; cam.data.dof.focus_distance=(f-m.translation).dot(m.to_3x3()@Vector((0,0,-1))); cam.data.dof.aperture_fstop=spline1(PATH['f'],t)
-def coin_at(rig,t): r=at(t); rig.matrix_basis=Matrix.Translation(Vector((0,0,1))+DIR*math.radians(r))@Matrix.Rotation(math.radians(YAW),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(SPIN-r),4,'Z')
+def coin_at(rig,t,G=None):
+    r=at(t)
+    if G: G['rotor'].rotation_euler[2]=math.radians(ROLL-r)          # the heavy half always hangs down
+    rig.matrix_basis=Matrix.Translation(Vector((0,0,1))+DIR*math.radians(r))@Matrix.Rotation(math.radians(YAW),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(SPIN-r),4,'Z')
 def coin2(M,MM,geo,yaw=48.,spin=4.):
     rig=empty('coin'); rig.matrix_basis=Matrix.Translation((0,0,1))@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(spin),4,'Z'); load(geo+'coin.npz',M,rig); G=mount(MM,rig,geo+'move.npz'); G['glass'].parent.matrix_basis=Matrix.Rotation(math.radians(ROLL-SPIN),4,'Z')@Matrix.Rotation(math.pi,4,'Y')
     r=np.random.default_rng(1); dm=M['dust']; P,N=dust.disc(r,150,0,.89,.0985); dust.dust('d1',P,N,.0011,dm,1,rig); P,N=dust.rimpts(r,130,.9995,-.10,.10); dust.dust('d2',P,N,.0011,dm,2,rig); P,N=dust.disc(r,4,.2,.86,.0985); dust.lint('l1',P,N,.075,.00042,dm,3,rig); P,N=dust.rimpts(r,7,1.0,-.10,.10); dust.lint('l2',P,N,.06,.0004,dm,4,rig)
