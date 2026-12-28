@@ -4,7 +4,7 @@ const e=new Engine(cv,{keep:true,envSize:256}); e.size(W,H,D);
 const t0=performance.now(); const T0=(n,f)=>e.image(n,'/tex/'+f);
 await Promise.all([T0('foam','foam.avif'),T0('cell','cell.avif'),T0('rubber','rubber.avif'),T0('carbon','carbon.avif'),T0('mesh','mesh.avif'),T0('knit','knit.avif'),T0('lace','lace.avif'),e.image('zone','/tex/zone.webp',{nomip:true,noflip:true})]);
 { const c=new OffscreenCanvas(1024,410),x=c.getContext('2d'); x.fillStyle='#000';x.fillRect(0,0,1024,410); x.fillStyle='#fff'; x.save(); x.translate(512,205); x.rotate(0); x.font='900 210px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('UMBRA',0,0); x.restore(); const t=new T.Texture(await createImageBitmap(c,{imageOrientation:'flipY'})); t.flipY=false; t.generateMipmaps=true; t.minFilter=T.LinearMipmapLinearFilter; t.anisotropy=8; t.needsUpdate=true; e.tex.print=t; }
-const b=await new Response((await fetch('/out/shoe.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const geo=await e.shoe(new Uint8Array(b));
+const b=await new Response((await fetch('/out/shoe.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const geo=await e.pack(new Uint8Array(b));
 const KIND={lower:'FOAM',upper:'FOAM',insole:'INSOLE',trim:'TRIM',rubber:'RUBBER',plate:'CARBON',shell:'SHELL',tongue:'TONGUE',cagel:'TPU',cagem:'TPU',lace:'LACE',tab:'TAB'};
 const scene=new T.Scene(), shoe=new T.Group(); scene.add(shoe);
 const only=q.get('only'); for(const k in geo){ if(only&&!only.split(',').includes(k)) continue; const m=new T.Mesh(geo[k],e.mat({kind:KIND[k],uv1:!!geo[k].attributes.aUV,uv2:!!geo[k].attributes.aW})); m.frustumCulled=false; m.name=k; shoe.add(m); }

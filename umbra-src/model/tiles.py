@@ -30,10 +30,10 @@ def foam_skin(px=2048,mm=26.):
     """moulded skin: soft pebbles, pin pores and a few creases that fork"""
     r=np.random.default_rng(11); d,_=worley(px,int((mm/.74)**2),r,2); e=d[...,1]-d[...,0]; dome=1-np.exp(-(e/.34)**1.5); amp=.45+.55*np.clip(noise(px,5,r)*.55+.5,0,1.5)
     d2,_=worley(px,int((mm/.31)**2),r,1); fine=1-np.exp(-((d2[...,1]-d2[...,0])/.3)**1.5)
-    h=.036*gf(dome,2.2)*amp+.010*gf(fine,1.4)+.012*noise(px,11,r)*.6+.012*noise(px,5,r)
+    h=.052*gf(dome,2.2)*amp+.012*gf(fine,1.4)+.012*noise(px,11,r)*.6+.012*noise(px,5,r)
     p,_=worley(px,int((mm/1.9)**2),r,0); h-=.030*np.exp(-(p[...,0]/.055)**2)
     # creases: edges of big warped cells, thinned out by a slow mask
-    for sp,am,wd,wp,sd in ((8.5,.060,.050,.030,.25),(4.6,.030,.045,.022,.55)):
+    for sp,am,wd,wp,sd in ((9.0,.018,.050,.030,.35),(5.2,.010,.045,.022,.75)):
         c,_=worley(px,max(int((mm/sp)**2),4),r,1,warp=wp); g=c[...,1]-c[...,0]; m=np.clip(noise(px,2.6,r)*.8-sd+.2*noise(px,9,r),0,1); w=wd*(.7+.5*m); h-=am*gf(np.exp(-(g/w)**1.3)*m,1.5); h+=am*.35*gf(np.exp(-((g-.20)/.13)**2)*m,3)
     return save('foam',normal(h,mm),np.clip(cavity(h,mm,.3)*.55+.45*np.clip(.45+.65*gf(dome,2),0,1),0,1),q=76)
 def foam_cut(px=1024,mm=14.):

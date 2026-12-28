@@ -1,0 +1,6 @@
+import {T} from './engine.js';
+/** words as a texture: white on black, size in texels; draw(ctx,w,h) */
+export function sheet(w,h,draw,{mips=true,aniso=8}={}){ const c=document.createElement('canvas'); c.width=w;c.height=h; const x=c.getContext('2d',{willReadFrequently:false}); x.fillStyle='#000'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.textBaseline='alphabetic'; draw(x,w,h); const t=new T.CanvasTexture(c); t.colorSpace=T.NoColorSpace; t.format=T.RGBAFormat; t.generateMipmaps=mips; t.minFilter=mips?T.LinearMipmapLinearFilter:T.LinearFilter; t.magFilter=T.LinearFilter; t.anisotropy=aniso; t.wrapS=t.wrapT=T.ClampToEdgeWrapping; t.needsUpdate=true; t.redraw=f=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; f(x,w,h); t.needsUpdate=true; }; return t; }
+/** canvas font string for the page face: weight, width in percent */
+const NAMES=[[78,'ultra-condensed'],[80,'extra-condensed']];
+export function face(x,size,weight=800,width=100,track=0){ x.font=`${weight} ${size}px Mona`; const k=[[75,'condensed'],[87.5,'semi-condensed'],[100,'normal'],[112.5,'semi-expanded'],[125,'expanded']].reduce((a,b)=>Math.abs(b[0]-width)<Math.abs(a[0]-width)?b:a); x.fontStretch=k[1]; x.letterSpacing=(track*size).toFixed(2)+'px'; }

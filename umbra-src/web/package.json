@@ -12,10 +12,21 @@
   "dependencies": {
     "@fontsource-variable/anybody": "^6.0.1",
     "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/big-shoulders": "^6.0.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/familjen-grotesk": "^6.0.1",
+    "@fontsource-variable/funnel-display": "^6.0.0",
+    "@fontsource-variable/geologica": "^6.0.1",
+    "@fontsource-variable/host-grotesk": "^6.0.0",
     "@fontsource-variable/hubot-sans": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@fontsource-variable/mona-sans": "^6.0.1",
+    "@fontsource-variable/onest": "^6.0.1",
     "@fontsource-variable/roboto-flex": "^6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "@fontsource-variable/sora": "^6.0.1",
     "esbuild": "^0.28.2",
+    "lenis": "^1.3.32",
     "meshoptimizer": "^1.3.0",
     "three": "^0.188.0"
   }
