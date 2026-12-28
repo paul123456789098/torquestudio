@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Spillehallen.dk | 100% dansk online casino</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="100% dansk online casino. Spil slots live casino hos Spillehallen. Velkomstbonus op til 1.000 kr.. Oplev ægte spillehygge! (18+ | Vilkår gælder)">
+<meta name="description" content="100% dansk online casino. Spil slots live casino hos Spillehallen. Velkomstbonus op til 1.000 kr. Oplev ægte spillehygge! (18+ | Vilkår gælder)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a42ab'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='%23feb900'/%3E%3C/svg%3E">
 <style>
 /*FONTS*/
@@ -41,13 +41,13 @@ h1,h2,h3{font-weight:900;color:transparent}
 
 #top{position:fixed;left:0;right:0;top:0;z-index:5;background:rgba(8,48,127,.998);color:#fff}
 #top .r{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,2.6vw,44px)}
-#top .s{height:26px;background:rgba(6,31,86,.998);font-size:12px;font-weight:600;gap:20px}
+#top .s{height:var(--h1,26px);background:rgba(6,31,86,.998);font-size:12px;font-weight:600;gap:20px}
 #top .s div{display:flex;gap:18px}
 #top a{color:#fff;text-decoration:none}
-#top .n{height:58px}
+#top .n{height:var(--h2,58px)}
 #top nav{display:flex;gap:clamp(16px,2.2vw,34px);font-weight:700;font-size:15.5px}
-#top nav a{padding:17px 0;position:relative}
-#top nav a::after{content:"";position:absolute;left:0;right:0;bottom:11px;height:3px;border-radius:2px;background:var(--yel);transform:scaleX(0);transform-origin:0 50%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#top nav a{padding:calc((var(--h2,58px) - 24px)/2) 0;position:relative}
+#top nav a::after{content:"";position:absolute;left:0;right:0;bottom:calc((var(--h2,58px) - 24px)/2 - 6px);height:3px;border-radius:2px;background:var(--yel);transform:scaleX(0);transform-origin:0 50%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 #top nav a:hover::after,#top nav a.on::after{transform:scaleX(1)}
 #top .lg{display:block;width:118px;height:40px}
 #top .bt{display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px}
@@ -57,13 +57,16 @@ h1,h2,h3{font-weight:900;color:transparent}
 #top .bt a.y:hover{background:#ffd04d}
 #top .bt a:active{transform:translateY(1px)}
 .nogl #clip,.nogl #lay{position:relative;inset:auto;overflow:visible}.nogl #lay{padding-top:84px;transform:none!important}.nogl section{position:relative;top:auto!important;height:auto!important;padding:40px 24px}.nogl section>*{position:static;width:auto;max-width:720px;margin:0 auto 14px}.nogl #gl,.nogl #sp,.nogl section button{display:none}.nogl .ink{color:#e8e5dd!important}.nogl .hd{color:#fff}.nogl .hit{height:auto;font-size:16px;color:#ffb900}
+.mob section>*{left:calc(50% + var(--u)*var(--mx,-40));top:calc(var(--oy,0px) + var(--u)*var(--my,0));width:calc(var(--u)*var(--mw,80))}
+.mob section>.hit{height:calc(var(--u)*var(--mh,10));display:none}.mob section>.hit.mm{display:block}
+.mob section>.hd{height:1px;overflow:hidden}.mob .fl{font-size:14px;line-height:1.75}
 .mob #top nav,.mob #top .s div+div{display:none}
 </style>
 </head>
 <body>
 <header id="top">
-  <div class="r s"><div><span>18+</span><span>Spil med omtanke</span></div><div><a href="https://www.stopspillet.dk" rel="noopener">Stopspillet.dk</a><a href="https://www.rofus.nu" rel="noopener">Udeluk dig via Rofus</a></div></div>
-  <div class="r n"><a class="lg" href="#a-hero" aria-label="Spillehallen.dk"><!--LOGO--></a><nav aria-label="Menu"><a href="#a-slots">Slots</a><a href="#a-danske">Danske Spilleautomater</a><a href="#a-slots" data-do="casino">Casino</a><a href="#a-kamp">Kampagner</a></nav><div class="bt"><a href="https://www.spillehallen.dk" rel="noopener">Log ind</a><a class="y" href="https://www.spillehallen.dk" rel="noopener">Opret konto</a></div></div>
+  <div class="r s"><div><span>18+</span><span>Spil med omtanke</span></div><div><a href="https://www.stopspillet.dk" target="_blank" rel="noopener">Stopspillet.dk</a><a href="https://www.rofus.nu" target="_blank" rel="noopener">Udeluk dig via Rofus</a></div></div>
+  <div class="r n"><a class="lg" href="#a-hero" aria-label="Spillehallen.dk"><!--LOGO--></a><nav aria-label="Menu"><a href="#a-slots">Slots</a><a href="#a-danske">Danske Spilleautomater</a><a href="#a-slots" data-do="casino">Casino</a><a href="#a-kamp">Kampagner</a></nav><div class="bt"><a href="https://www.spillehallen.dk/#/login" target="_blank" rel="noopener">Log ind</a><a class="y" href="https://www.spillehallen.dk/#/opret" target="_blank" rel="noopener">Opret konto</a></div></div>
 </header>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="clip"><main id="lay">

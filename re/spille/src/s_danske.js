@@ -4,7 +4,7 @@ const ITEMS=[['thor','Thors Hammer','Tag kampen op med den nordiske gud Thor, mÃ
 const INTRO='Vi har Thors Hammer, Orienten, Baker Street og mange flere klassiske danske spilleautomater, som du kender fra grillbarer og spillehaller rundt om i Danmark. Du finder dem alle her som online casinospil pÃ¥ Spillehallen.dk.';
 export function wrap(x,s,w){ const o=[]; let l=''; for(const k of s.split(' ')){ const t=l?l+' '+k:k; if(x.measureText(t).width>w&&l){o.push(l);l=k} else l=t } o.push(l); return o }
 const RY=-31,STEP=66,PZ=9.2;
-export default { id:'danske',h:96.2,fit:1,pin:270,heads:[{n:'danske',x:-80,y:13.0,k:.958}],
+export default { id:'danske',h:96.2,fit:1,pin:270,heads:[{n:'danske',x:-80,y:13.0,k:.958},{n:'danske_m',mo:1}],
   light:{sun:[-.8,.20,.44],sc:[1,.66,.35],si:16.5,day:.85,night:0,am:[1.8,1.95,2.55],es:2.2,ex:1.42,look:[1,1.3,1.34],leaf:.42,gx:9,gy:-4},
   async load(c){ const [A,ao,wa]=await Promise.all([model('lbox'),tex('out/lbox_ao.png',{clamp:1}),tex('out/lbox_wall.png',{clamp:1,mip:false})]); const B=c.B=new THREE.Group(); c.g.add(B);
     c.box=V4(0,0,1.6,5.5); c.grid=V4(12.4,15.2,2,1); const bu={uBox:c.box,uGrid:c.grid}; c.lampM=[]; const L=(n,o)=>{const m=mat(n,{...o,def:{...o.def,BULBS:1},u:{tAO:ao,...bu,uLamp:1,...(o.u||{})}});c.lampM.push(m);return m};

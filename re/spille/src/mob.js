@@ -1,0 +1,14 @@
+// the same wall in a narrow window: one column; text is measured, objects take their places after it
+const P=[.82,.81,.77];
+export const MOB={
+ hero(c,k){ c.mp={m:[0,153],b:[19.7,99]}; const t=k.txt('.lead',-38,90.4,36); k.txt('.small',-38,91.5+t,36); k.hit('[data-b=opret]',-.1,89.2,39.6,19.6); [-22,-8.4,5.2,16.8,28.4].forEach((x,i)=>k.hit(`[data-key="${i}"]`,x-4,172,8,9)); return {h:Math.max(k.vh,197),heads:{hero:[-39.4,24.5,1.056]},plaq:[[-41.5,87,40,24]]} },
+ danske(c,k){ const oy=Math.max(48,(k.vh-20-66)/2-6); return {h:Math.max(k.vh,oy+96),oy,heads:{danske_m:[-40,24.5-oy,1]}} },
+ orig(c,k){ c.mp={m:[0,136],pane:68}; const y=184,t=k.txt('.ink',-38,y,76); return {h:Math.max(k.vh,y+t+12),heads:{orig:[-40,25,.953]},plaq:[[-41,y-4,82,t+8]]} },
+ slots(c,k){ c.mp={v:[21,20],g:[-40,33],c:[-40,139]}; for(let i=0;i<30;i++){ const q=i<24,n=q?4:3,j=q?i:i-24,w=q?20:80/3,h=q?12.5:16.667; k.hit(`[data-i="${i}"]`,-40+(j%n)*w,(q?33:139)+Math.floor(j/n)*h,w,h) } return {h:184,heads:{slots:[-40,13,1.02],casino:[-40,121,1.02]},plaq:[[-40,33,80,75,[.02,.021,.024],2],[-40,139,80,33.33,[.02,.021,.024],2]]} },
+ kigger(c,k){ c.mp={p:[0,92]}; k.hit('[data-k=eye]',-30,62,60,60); const y=142,a=k.txt('h3',-38,y,76),b=k.txt('p.ink',-38,y+a+3,76); return {h:y+a+b+18,heads:{kigger:[-40,13,.858]},plaq:[[-41,y-4,82,a+b+11,P]]} },
+ jackpot(c,k){ c.mp={y:96,x:i=>-33.9+i*22.6,k:.86}; for(let i=0;i<4;i++) k.hit(`[data-i="${i}"]`,-33.9+i*22.6-8,108,16,16); const y=134,a=k.txt('h3',-38,y,76),b=k.txt('p.ink',-38,y+a+3,76),d=k.txt('p.ink',-38,y+a+b+8,76,1); return {h:y+a+b+d+22,heads:{jackpot_m:[-40,13,1]},plaq:[[-41,y-4,82,a+b+d+16,P]]} },
+ bonus(c,k){ c.mp={p:[0,84],k:.93}; k.hit('[data-k=wheel]',24,58,18,18); const y=124,a=k.txt('h3',-38,y,76),b=k.txt('p.ink',-38,y+a+3,76),d=k.txt('p.ink',-38,y+a+b+7,76,1),e=k.txt('p.ink',-38,y+a+b+d+11,76,2); return {h:y+a+b+d+e+24,heads:{bonus:[-40,13,1]},plaq:[[-41,y-4,82,a+b+d+e+19,P]]} },
+ kamp(c,k){ c.mp={y:i=>42+i*74,k:2}; for(let i=0;i<8;i++) k.hit(`[data-i="${i}"]`,-37,42+i*74,74,64); return {h:42+8*74+6,heads:{kamp:[-40,14,.8]}} },
+ mobil(c,k){ c.mp={p:[-8,102],d:18,k:.80}; k.hit('[data-k=phone]',-6,74,34,58); const y=150,t=k.txt('p.ink',-38,y,76); return {h:Math.max(k.vh,y+t+14),heads:{mobil:[-40,25,.952]},plaq:[[-41,y-4,82,t+8]]} },
+ omtanke(c,k){ c.mp={p:[0,86],k:.92,l:0}; k.hit('[data-k=sw]',-20,64,40,42); const y=132,a=k.txt('p.ink',-38,y,76),b=k.txt('p.ink',-38,y+a+5,76,1),d=k.txt('p.ink',-38,y+a+b+11,76,2); const y1=y+a+b+d+18; c.mp.l=y1+10; const f=y1+27,g=k.txt('footer',-38,f,76); const q=k.all('p.fl'); let u=f+g+6; const n=q.length-1; for(let i=0;i<n;i+=2){ const h1=k.put(q[i],-38,u,37),h2=q[i+1]&&i+1<n?k.put(q[i+1],1,u,38):0; u+=Math.max(h1,h2)+5 } const z=k.put(q[n],-38,u,76); return {h:u+z+16,heads:{omtanke:[-40,14,1]},plaq:[[-41,y-4,82,a+b+d+19,P],[-41,f-4,82,u+z-f+9,P]]} }
+};

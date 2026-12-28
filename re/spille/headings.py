@@ -12,4 +12,6 @@ H={
  'kamp':dict(lines=[dict(t='Kampagner',fit=100,track=T)]),
  'mobil':dict(lines=[dict(t='Spilleautomater',fit=84,track=-.026),dict(t='på mobilen',fit=84,gap=4.6,track=T)]),
  'omtanke':dict(lines=[dict(t='Spil online',fit=80,track=T),dict(t='med omtanke',fit=80,gap=4.8,track=T)]),
+ 'danske_m':dict(lines=[dict(t='Danske',fit=80,track=T),dict(t='spilleautomater',fit=80,gap=4.8,track=-.026)]),
+ 'jackpot_m':dict(lines=[dict(t='Super',fit=80,track=T),dict(t='Jackpots',fit=80,gap=7.4,track=T)]),
 }

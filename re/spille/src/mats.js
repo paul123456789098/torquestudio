@@ -45,7 +45,7 @@ vec3 lit(S s){
   if(s.an>0.){ vec3 B=normalize(cross(N,s.T)); e=vec3(0.); float w=0.; for(int i=0;i<7;i++){ float k=(float(i)-3.)/3.; float g=exp(-k*k*1.7); vec3 n=normalize(N+B*k*s.an); e+=envW(s.P,reflect(-V,n),s.rough)*g; w+=g; } e/=w; }
   else e=envW(s.P,R,s.rough);
   vec3 c=s.alb*(1.-s.metal)*shIrr(N)*s.ao/PI+e*(F0*ab.x+ab.y)*so;
-  float nl=dot(N,uSunDir); if(nl>0.){ float sm=sunMask(s.P)*shadow(s.P,N); if(sm>.001){ vec3 H=normalize(uSunDir+V); float nh=max(dot(N,H),0.),a=max(s.rough*s.rough,.004);
+  float nl=dot(N,uSunDir); if(nl>0.){ float sm=sunMask(s.P)*shadow(s.P,N)*smoothstep(.005,.15,nl); if(sm>.001){ vec3 H=normalize(uSunDir+V); float nh=max(dot(N,H),0.),a=max(s.rough*s.rough,.004);
       if(s.an>0.){ vec3 B=normalize(cross(N,s.T)); float bh=dot(B,H),th=dot(s.T,H),at=a*.7,ab_=max(s.an*.55,a); float d=th*th/(at*at)+bh*bh/(ab_*ab_)+nh*nh; c+=uSunCol*sm*nl*fresnel(F0,max(dot(V,H),0.))*smithV(nv,nl,ab_)/(PI*at*ab_*d*d); }
       else c+=uSunCol*sm*nl*fresnel(F0,max(dot(V,H),0.))*ggx(nh,a)*smithV(nv,nl,a);
       c+=s.alb*(1.-s.metal)/PI*uSunCol*sm*nl; } }
@@ -83,11 +83,11 @@ void main(){ S s; s.P=vP; s.N=normalize(vN); s.V=normalize(vec3(uCam.xy,uCam.z)-
   s.alb=uCol*mix(1.,.8,sat(crev*1.2)); s.rough=uPar.z+sm.r*.10; s.f0=mix(.04,.004,uPar.w); s.coat=uPar.w; s.coatR=.06+sm.r*.14;
   #ifdef GLAZE
   vec4 gz=texture(tGlaze,vL.xy/32.+uPar.xy); s.N=normalize(s.N+vec3(-(gz.rg-.5)*.2*.34,0.)); s.alb*=1.+(gz.b-.5)*.10; s.alb*=mix(.7,1.,gz.a); s.coatR=.05+uPar.z*.26;
-  #else
+  #elif !defined(SMOOTH)
   s.N=normalize(s.N+vec3(texture(tBrush,vU/9.).b-.5,texture(tBrush,vU.yx/9.).b-.5,0.)*.012);
   #endif
   #ifdef DECAL
-  vec2 du=(vU-uDecalR.xy)/uDecalR.zw; if(du.x>0.&&du.y>0.&&du.x<1.&&du.y<1.){ vec4 d=texture(tDecal,vec2(du.x,1.-du.y)); s.alb=mix(s.alb,d.rgb/max(d.a,.01)*d.rgb/max(d.a,.01),d.a); }
+  vec2 du=(vU-uDecalR.xy)/uDecalR.zw; if(du.x>0.&&du.y>0.&&du.x<1.&&du.y<1.){ vec4 d=texture(tDecal,vec2(du.x,1.-du.y)); s.alb=mix(s.alb,d.rgb/max(d.a,.01)*d.rgb/max(d.a,.01),d.a); s.coat*=1.-.6*d.a; }
   #endif
 #elif defined(LENS)
   // moulded lens: a hot lamp behind a prism grid
@@ -110,7 +110,7 @@ void main(){ S s; s.P=vP; s.N=normalize(vN); s.V=normalize(vec3(uCam.xy,uCam.z)-
   vec2 q=(vU-uDecalR.xy)/uDecalR.zw; vec3 d=texture(tMap,vec2(q.x,1.-q.y)).rgb; s.alb=vec3(.006,.012,.013); s.rough=.05+sm.r*.12; s.coat=1.; s.coatR=.03+sm.r*.10; s.em=d*uEm;
 #elif defined(TILEPIC)
   // a glazed tile with two faces: vA.x tells the face, vA.y is 1 on the flat part
-  float fr=step(vA.x,.5); vec2 q=vec2(fr>.5?vU.x:-vU.x,-vU.y)/vec2(19.36,12.0)+.5; vec3 pic=texture(tPics,vec3(clamp(q,.002,.998),fr>.5?vC.x:30.)).rgb; vec4 gz=texture(tGlaze,vU/32.+vC.yz); vec3 white=vec3(.80,.785,.74); s.alb=mix(white,pow(pic,vec3(2.2))*.93+.004,smoothstep(.55,.95,vA.y)); s.alb*=1.+(gz.b-.5)*.07; s.rough=.5; s.f0=.004; s.coat=1.; s.coatR=.055; s.N=normalize(s.N+(vec4(-(gz.rg-.5)*.2*.34,0.,0.)).xyz*abs(vNl.z)); s.ao=1.-.35*vC.w;
+  float fr=step(vA.x,.5); vec2 q=vec2(fr>.5?vU.x:-vU.x,-vU.y)/vec2(19.36,12.0)+.5; vec3 pic=texture(tPics,vec3(clamp(q,.002,.998),fr>.5?vC.x:30.)).rgb; vec4 gz=texture(tGlaze,vU/32.+vC.yz); vec3 white=vec3(.80,.785,.74); s.alb=mix(white,pow(pic,vec3(2.2))*.93+.004,smoothstep(.55,.95,vA.y)); s.alb*=1.+(gz.b-.5)*.07; s.rough=.5; s.f0=.004; s.coat=.8; s.coatR=.15; s.N=normalize(s.N+(vec4(-(gz.rg-.5)*.2*.34,0.,0.)).xyz*abs(vNl.z)); s.ao=1.-.35*vC.w;
 #elif defined(PAPER)
   vec2 q=(vU-uDecalR.xy)/uDecalR.zw; vec3 d=texture(tMap,vec2(q.x,1.-q.y)).rgb; if(!gl_FrontFacing) d=vec3(.93,.92,.89); s.alb=d*d*.90; s.rough=.62; float bl=max(dot(-s.N,uSunDir),0.); s.em=s.alb/PI*(uSunCol*bl*.22*sunMask(vP)+shIrr(-s.N)*.10); s.N=normalize(s.N+vec3(texture(tBrush,vU/7.).b-.5,texture(tBrush,vU.yx/7.).b-.5,0.)*.03);
 #elif defined(CORD)
