@@ -14,7 +14,7 @@ export class Cords {
     const g = new T.InstancedBufferGeometry(); g.setIndex(I); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aE', new T.Float32BufferAttribute(V, 3));
     this.a = iattr(g, 'iA', 3, max); this.b = iattr(g, 'iB', 3, max); this.p = iattr(g, 'iP', 4, max); this.c = iattr(g, 'iC', 3, max); this.g = g; this.n = 0; this.max = max;
     const vb = CVB + `transformed=cc+(s1*position.x+s2*position.z)*(aE.z>1.?mix(cR*aE.z,iP.x,iP.w):iP.x); vCd=vec4(ct*length(cB-cA),atan(position.z,position.x),iP.x,iP.z); vCc=iC;`, vn = CVB + `objectNormal=normalize(s1*position.x+s2*position.z);`;
-    this.fl = { value: -1e5 }; const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .78, clearcoat: .001 }), { key: 'cord', uniforms: { uFl: this.fl }, vh: CVH, vb: vb.replace(CVB, ''), vn, fh: 'varying vec4 vCd; varying vec3 vCc;', fc: `float ph=vCd.x*1.55/max(vCd.z,.6), tw=sin(ph+vCd.y*2.)*(1.-smoothstep(.9,2.4,fwidth(ph))); diffuseColor.rgb=vCc*(.88+.18*tw);` });
+    this.fl = { value: -1e5 }; const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .78, clearcoat: .001 }), { key: 'cord', lite: 1, uniforms: { uFl: this.fl }, vh: CVH, vb: vb.replace(CVB, ''), vn, fh: 'varying vec4 vCd; varying vec3 vCc;', fc: `float ph=vCd.x*1.55/max(vCd.z,.6), tw=sin(ph+vCd.y*2.)*(1.-smoothstep(.9,2.4,fwidth(ph))); diffuseColor.rgb=vCc*(.88+.18*tw);` });
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; const s = shadowMats({ vh: CVH, vb: vb, vn: '', uniforms: { uFl: this.fl } }); this.mesh.userData.depthMat = s.depthMat; this.mesh.userData.maskMat = s.maskMat;
   }
   begin() { this.n = 0; }
@@ -37,7 +37,7 @@ export class Arms {
     for (const e of [0, 1]) { const t = new T.TorusGeometry(4.6, 1.75, 12, 28), o = P.length / 3, sg = e ? 1 : -1; for (let i = 0; i < t.attributes.position.count; i++) { P.push(0, t.attributes.position.getY(i), t.attributes.position.getZ(i)); N.push(t.attributes.normal.getX(i), t.attributes.normal.getY(i), t.attributes.normal.getZ(i)); R.push(e, 0, t.attributes.position.getX(i), 0); } for (const k of t.index.array) I.push(k + o); }
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aR', new T.Float32BufferAttribute(R, 4)); g.setIndex(I);
     this.a = iattr(g, 'iA', 3, max); this.b = iattr(g, 'iB', 3, max); this.p = iattr(g, 'iP', 4, max); this.c = iattr(g, 'iC', 3, max); this.u = iattr(g, 'iU', 3, max); this.g = g; this.max = max; this.n = 0; this.color = color || PAL[0];
-    const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .42, metalness: 0, clearcoat: .7, clearcoatRoughness: .16 }), { key: 'arm', vh: AVH, vn: AVN, vb: AVB, fh: 'varying vec3 vCc;', fc: 'diffuseColor.rgb=vCc;' });
+    const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .42, metalness: 0, clearcoat: .7, clearcoatRoughness: .16 }), { key: 'arm', lite: 1, vh: AVH, vn: AVN, vb: AVB, fh: 'varying vec3 vCc;', fc: 'diffuseColor.rgb=vCc;' });
     this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; const s = shadowMats({ vh: AVH, vn: AVN, vb: AVB }); this.mesh.userData.depthMat = s.depthMat; this.mesh.userData.maskMat = s.maskMat;
   }
   begin() { this.n = 0; }
