@@ -6,6 +6,7 @@ export class World{
  add(x,y,vx=0,vy=0,tag=0){if(this.n>=this.cap)return -1;const i=this.n++;this.x[i]=x;this.y[i]=y;this.vx[i]=vx;this.vy[i]=vy;this.z[i]=R0;this.sl[i]=0;this.k[i]=0;this.tag[i]=tag;this.cn[i*2]=this.cn[i*2+1]=0;this.ct[i]=0;this.sq[i]=0;this.jm[i]=0;return i;}
  del(i){const j=--this.n;if(i!==j){for(const a of [this.x,this.y,this.vx,this.vy,this.px,this.py,this.ux,this.uy,this.z,this.sl,this.k,this.tag,this.ct,this.sq,this.jm])a[i]=a[j];this.cn[i*2]=this.cn[j*2];this.cn[i*2+1]=this.cn[j*2+1];}}
  wake(){this.sl.fill(0,0,this.n);}
+ burst(X,Y,r,f){for(let i=0;i<this.n;i++){const dx=this.x[i]-X,dy=this.y[i]-Y,d=Math.hypot(dx,dy);if(d>r)continue;const q=f*(1-d/r)/(d+4);this.vx[i]+=dx*q;this.vy[i]+=dy*q-f*.22*(1-d/r);this.sl[i]=0;this.jm[i]=0;}for(const b of this.big){if(b.fixed||b.noGrab||b.hide)continue;const dx=b.x-X,dy=b.y-Y,d=Math.hypot(dx,dy);if(d>r+b.r)continue;const q=f*.55*(1-d/(r+b.r))/(d+4);b.vx+=dx*q;b.vy+=dy*q-f*.3*(1-d/(r+b.r));}}
  quiet(v){const q=v*v;for(let i=0;i<this.n;i++)if(this.sl[i]<=.45&&this.vx[i]*this.vx[i]+this.vy[i]*this.vy[i]>q)return false;for(const b of this.big)if(b.drag||b.held||!b.fixed&&!b.noGrab&&b.vx*b.vx+b.vy*b.vy>q)return false;return true;}
  // combined distance to standing shapes: relief + pins; returns [d,nx,ny] in this._s
  samp(x,y){const s=this.sec,W=s.W;let u=(x-s.lx0)*s.dsn-.5,v=y*s.dsn-.5;if(u<0||v<0||u>=W-1||v>=s.H-1){this._d=99;return 99;}const i=u|0,j=v|0;u-=i;v-=j;const o=j*W+i,C=s.C;const a=C[o],b=C[o+1],c=C[o+W],d=C[o+W+1];this._gx=((b-a)*(1-v)+(d-c)*v)*s.dsn;this._gy=((c-a)*(1-u)+(d-b)*u)*s.dsn;this._o=o;return this._d=(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v;}
@@ -23,7 +24,7 @@ export class World{
   for(let i=0;i<n;i++){const cx=Math.min(nx-2,((x[i]-x0)/cs|0)+1),cy=Math.min(ny-2,((y[i]-y0)/cs|0)+1);const c=cy*nx+cx;ce[i]=c;nxt[i]=hd[c];hd[c]=i;}
   const D=2*R0,D2=D*D;const nb=[0,1,nx-1,nx,nx+1];if(!this.pa)this.pa=new Int32Array(this.cap*8),this.pn=new Float32Array(this.cap*8);let np=0;const pa=this.pa,pn=this.pn;
   for(let it=0;it<3;it++){const first=it===0;
-   for(let i=0;i<n;i++){const c=ce[i];for(let q=0;q<5;q++){let j=hd[c+nb[q]];if(q===0)j=nxt[i];for(;j>=0;j=nxt[j]){const dx=x[j]-x[i],dy=y[j]-y[i];const d2=dx*dx+dy*dy;if(d2>=D2||d2<1e-6)continue;const si=sl[i]>.45,sj=sl[j]>.45;if(si&&sj)continue;const d=Math.sqrt(d2);const nxx=dx/d,nyy=dy/d;const pen=D-d;
+   if(!this.solo)for(let i=0;i<n;i++){const c=ce[i];for(let q=0;q<5;q++){let j=hd[c+nb[q]];if(q===0)j=nxt[i];for(;j>=0;j=nxt[j]){const dx=x[j]-x[i],dy=y[j]-y[i];const d2=dx*dx+dy*dy;if(d2>=D2||d2<1e-6)continue;const si=sl[i]>.45,sj=sl[j]>.45;if(si&&sj)continue;const d=Math.sqrt(d2);const nxx=dx/d,nyy=dy/d;const pen=D-d;
       if(first&&np<pa.length/2-1){const rv=(ux[j]-ux[i])*nxx+(uy[j]-uy[i])*nyy;pa[np*2]=i;pa[np*2+1]=j;pn[np]=rv;np++;if(rv<-46){if(si)sl[i]=0;if(sj)sl[j]=0;}}
       let wi=.5,wj=.5;if(sl[i]>.45){wi=0;wj=1;}else if(sl[j]>.45){wi=1;wj=0;}const m=pen*.92;x[i]-=nxx*m*wi;y[i]-=nyy*m*wi;x[j]+=nxx*m*wj;y[j]+=nyy*m*wj;}}}
    for(const b of this.big){const dm2=2*Math.sqrt(R0*b.r);const dq=dm2*dm2;for(let i=0;i<n;i++){const dx=x[i]-b.x,dy=y[i]-b.y;const d2=dx*dx+dy*dy;if(d2>=dq||d2<1e-6)continue;const d=Math.sqrt(d2),nxx=dx/d,nyy=dy/d,pen=dm2-d;if(first){const rv=(ux[i]-b.ux)*nxx+(uy[i]-b.uy)*nyy;if(rv<0){const jj=-(1+.35)*rv;ux[i]+=nxx*jj;uy[i]+=nyy*jj;}if(rv<-20||b.drag)sl[i]=0;}

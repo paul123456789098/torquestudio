@@ -1,0 +1,8 @@
+// phone walk: node mwalk.mjs outPrefix w h stepUnits from to dpr
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const [,,out,w='390',h='760',stepS='380',from='0',to='1e9',dpr='1',sim='0.6',file='dev.html']=process.argv;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox','--js-flags=--max-old-space-size=1500']});
+const c=await b.newContext({viewport:{width:+w,height:+h},deviceScaleFactor:+dpr,isMobile:true,hasTouch:true});const p=await c.newPage();p.on('console',m=>{const t=m.text();if(!/GPU stall|404/.test(t))console.log(m.type(),t.slice(0,300))});p.on('pageerror',e=>console.log('PE',(e.stack||e.message).slice(0,600)));p.on('crash',()=>console.log('CRASH'));
+await p.goto('http://localhost:8130/'+file+'?manual=1',{waitUntil:'load'});await p.waitForFunction(()=>document.title==='ready',null,{timeout:60000});
+const max=await p.evaluate(()=>__tx.V.max);let i=0;let prev=+from;const L=[];for(let y=+from;y<=Math.min(+to,max+ +stepS-1);y+=+stepS){const Y=Math.min(y,max);const t=await p.evaluate(async([Y,prev,sim])=>{const T=__tx;for(let k=1;k<=20;k++){T.setHold(prev+(Y-prev)*k/20);T.step(1/60,false);T.step(1/60,false);}T.setHold(Y);T.sim(+sim);await T.loaded();T.draw();return T.V.vis.map(s=>s.id+(s.p>0&&s.p<1?':'+s.p.toFixed(2):'')).join('+');},[Y,prev,sim]);prev=Y;const f=`${out}_${String(i++).padStart(3,'0')}.jpg`;await p.screenshot({path:f,type:'jpeg',quality:85,timeout:120000});L.push(`${i-1} ${Math.round(Y)} ${t}`);}
+console.log(L.join('\n'));await b.close();
