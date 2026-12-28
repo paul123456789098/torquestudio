@@ -1,0 +1,4 @@
+// skins of the materials. Grey heights, the slope they reach, how dark the hollows are; made in tex/, finished on the graphics chip by tex.js
+import { relief, wear, grain, decal } from './tex.js';
+const SK = { tCl: ['tex/cloth_h.webp', 2, 2.2], tHide: ['tex/leather_h.webp', 2.4, 2.4], tVen: ['tex/veneer_h.webp', 2, 3], tFoil: ['tex/foil_h.webp', 5, 5], tPow: ['tex/powder_h.webp', 4.5, 4], tSue: ['tex/suede_h.webp', 1.9, 2.6], tChip: ['tex/chip_h.webp', 5, 3.4] };
+export const skins = (G, BM, S) => Promise.all([...Object.entries(SK).map(async ([k, [n, a, d]]) => { S[k] = relief(G, await BM(n), a, d); }), Promise.all(['tex/wear_s.webp', 'tex/wear_m.webp', 'tex/wear_d.webp'].map(BM)).then(b => { S.tWear = wear(G, ...b); }), BM('tex/warp.png').then(b => { S.tWarp = grain(G, b); }), BM('tex/decals.png').then(b => { S.tDec = decal(G, b); })]).then(() => S);

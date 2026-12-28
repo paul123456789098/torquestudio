@@ -56,6 +56,10 @@ export function decodeWheel(J, buf) {
   for (const k in seg) G[k] = lathe(J.prof[k], seg[k]);
   const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   G.turret = lathe(J.prof.turret, 288, (r, zz, th) => { const z = zz - z0; let w = Math.min(1, Math.max(0, (z - 79) / 10)) * Math.min(1, Math.max(0, (118 - z) / 7)); if (!w) return 0; w = w * w * (3 - 2 * w); const k = Math.abs(Math.cos(9 * th)); return -w * 1.75 * (1 - Math.pow(k, .75)) * Math.min(1.1, r / 28); });
+  { // where the turret folds inwards the polish never reaches
+    const P = J.prof.turret, n = P.length / 2, L = [0], C = []; for (let i = 1; i < n; i++) L[i] = L[i - 1] + Math.hypot(P[2 * i] - P[2 * i - 2], P[2 * i + 1] - P[2 * i - 1]); const at = l => { l = Math.max(0, Math.min(L[n - 1], l)); let i = 1; while (i < n - 1 && L[i] < l) i++; const t = (l - L[i - 1]) / (L[i] - L[i - 1] || 1); return [P[2 * i - 2] + (P[2 * i] - P[2 * i - 2]) * t, P[2 * i - 1] + (P[2 * i + 1] - P[2 * i - 1]) * t]; };
+    const g = G.turret, W = 289, N = g.attributes.normal.array; for (let i = 0; i < n; i++) { let c = 0; for (const d of [.7, 1.6, 3.2]) { const a = at(L[i] - d), b = at(L[i] + d), nr = N[3 * i * W] , nz = N[3 * i * W + 2], q = Math.hypot(nr, nz) || 1; c += (((a[0] + b[0]) / 2 - P[2 * i]) * nr + ((a[1] + b[1]) / 2 - P[2 * i + 1]) * nz) / q / d; } C.push(Math.max(0, Math.min(1, c / 3 * 3.2))); }
+    const U = new Float32Array(n * W); for (let i = 0; i < n; i++) U.fill(C[i], i * W, (i + 1) * W); g.setAttribute('aU', new BufferAttribute(U, 1)); }
   G.frets = ring(unit('fret'), 37, -.5); G.floors = ring(unit('floor'), 37, -.5);
   { // eight ball stops, every other one lies along the circle
     const U = unit('canoe'), A = [326, 113], B = [274, 88], al = Math.atan2(A[1] - B[1], A[0] - B[0]), ca = Math.cos(al), sa = Math.sin(al), nv = U.v.length / 3, V = new Float32Array(nv * 24), N = new Float32Array(nv * 24), S = new Float32Array(nv * 8), I = new Uint32Array(U.f.length * 8), r0 = 300.5 * MM, zz = (B[1] + (300.5 - B[0]) / (A[0] - B[0]) * (A[1] - B[1])) * MM;

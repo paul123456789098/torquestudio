@@ -42,6 +42,7 @@ html.gl .ink{color:transparent}.ink{color:var(--gold)}.ink.cream{color:var(--cre
 .cards button{height:28rem;position:relative;border-radius:1rem}.cards b{position:absolute;left:0;right:0;bottom:1.2rem;text-align:center;font-size:1.6rem;font-weight:600}
 .yours{height:58rem;position:relative}.yours .txt{position:absolute;left:5rem;top:4.4rem;width:42rem}.yours h2{width:33rem}.yours p{margin-top:1.8rem;width:34rem}.yours label{display:block;margin-top:2.4rem;font-size:1.3rem}
 .yours input{display:block;margin-top:.7rem;width:26rem;height:4.4rem;border:0;border-radius:.7rem;background:#f6ecd9;color:#3b1050;font:600 1.9rem Jost,sans-serif;padding:0 1.3rem;box-shadow:.12rem .16rem .2rem rgba(16,2,26,.55),.5rem .7rem 1.3rem rgba(16,2,26,.45)}
+.gl .yours input{background:none;box-shadow:none}
 .dye{border:0;margin-top:2.2rem;position:relative;height:12rem}.dye legend{font-size:1.3rem;position:absolute;top:0}.dye button{position:absolute;top:3rem;width:7.6rem;height:7.6rem;border-radius:50%}.dye button:nth-of-type(1){left:0}.dye button:nth-of-type(2){left:8.4rem}.dye button:nth-of-type(3){left:16.8rem}.dye button:nth-of-type(4){left:25.2rem}.dye button:nth-of-type(5){left:33.6rem}
 .mat{position:absolute;right:4rem;top:7rem;width:48rem;height:37rem}
 .over{position:absolute;visibility:hidden}

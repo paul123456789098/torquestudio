@@ -3,20 +3,21 @@ import { Scroll } from './scroll.js';
 import { Print } from './print.js';
 import { World, EYE, FOV, VH, lerp, clamp, sm, seg, quat, CHIP_R, CHIP_H, T } from './world.js';
 import { bitmap, tex } from './tex.js';
+import { skins } from './skins.js';
 import { Flow } from './flow.js';
 import { Pins } from './pins.js';
 import { unpack } from './yank.js';
 import { unrig } from './rig.js';
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], root = document.documentElement, RP = T.RepeatWrapping;
 const get = window.__asset || (n => fetch('/data/' + n)), J = n => get(n).then(r => r.json()), BM = n => get(n).then(r => r.blob()).then(bitmap);
-const TX = { wood: ['tex/wood_alb.webp', { wrap: RP, an: 8 }], aux: ['tex/wood_aux.webp', { wrap: RP, an: 8 }], Econe: ['tex/E_cone.png', { mip: false, ws: RP }], Eapron: ['tex/E_apron.png', { mip: false, ws: RP }], Erim: ['tex/E_rimwood.png', { mip: false, ws: RP }], Enum: ['tex/E_num.png', { mip: false, ws: RP }], Efl: ['tex/E_floors.png', { mip: false }], Ecloth: ['tex/E_cloth.png', { mip: false }], weave: ['tex/weave.webp', { wrap: RP, an: 8 }], env: ['tex/env.webp', { ws: RP }], envb: ['tex/envb.png', { ws: RP }], back: ['tex/back.webp', { ws: RP }], turret: ['tex/turret.png', { mip: false }], top: ['tex/top.webp', {}], stat: ['tex/stat.webp', { mip: false }], ground: ['tex/ground.webp', {}], ground2: ['tex/ground2.webp', {}], ground1b: ['tex/ground1b.webp', {}], leather: ['tex/leather.webp', { wrap: RP, an: 8 }], Erig: ['tex/E_rig.webp', {}], noise: ['tex/noise.png', { wrap: RP }] };
+const TX = { wood: ['tex/wood_alb.webp', { wrap: RP, an: 8 }], aux: ['tex/wood_lean.webp', { wrap: RP, an: 8 }], Econe: ['tex/E_cone.png', { mip: false, ws: RP }], Eapron: ['tex/E_apron.png', { mip: false, ws: RP }], Erim: ['tex/E_rimwood.png', { mip: false, ws: RP }], Enum: ['tex/E_num.png', { mip: false, ws: RP }], Efl: ['tex/E_floors.png', { mip: false }], Ecloth: ['tex/E_cloth.png', { mip: false }], env: ['tex/env.webp', { ws: RP }], envb: ['tex/envb.png', { ws: RP }], back: ['tex/back.webp', { ws: RP }], turret: ['tex/turret.png', { mip: false }], top: ['tex/top.webp', {}], stat: ['tex/stat.webp', { mip: false }], ground: ['tex/ground.webp', {}], ground2: ['tex/ground2.webp', {}], ground1b: ['tex/ground1b.webp', {}], Erig: ['tex/E_rig.webp', {}], noise: ['tex/noise.png', { wrap: RP }] };
 const app = window.app = { t: 0, busy: 0, q: 1, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
 async function boot() {
   // small screens get the same page laid out flat, the table itself needs room
   if (matchMedia('(max-width:820px)').matches || matchMedia('(pointer:coarse) and (max-width:1100px)').matches) return plain();
   mark('start');
-  const G = app.G = new GL($('#gl')); const A = { t: {} }; const ph = ['cec16de3fed1', '80c78c4dcc5e', '9f614dbac8e7', 'd858da561f13', '85ec28e0a427', '37a80bd0d28c', '69d3be65eac6', '85c8f2ee95ed', '91dc2fc5002b'];
-  const [li, wj, wb, photos, yk, cj, rj, rb] = await Promise.all([J('lights.json'), J('wheel.json'), get('wheel.bin').then(r => r.arrayBuffer()), Promise.all(ph.map(n => BM('photo/' + n + '.webp'))), get('yank.bin').then(r => r.arrayBuffer()).then(unpack), J('chase.json'), J('rig.json'), get('rig.bin').then(r => r.arrayBuffer()), document.fonts.load('600 40px Jost'), document.fonts.load('700 40px Jost'), document.fonts.load('400 40px Jost'), document.fonts.load('600 40px Caveat'), ...Object.entries(TX).map(async ([k, [n, o]]) => { A.t[k] = tex(await BM(n), o); })]);
+  const G = app.G = new GL($('#gl')); const A = { t: {}, s: {} }; const ph = ['cec16de3fed1', '80c78c4dcc5e', '9f614dbac8e7', 'd858da561f13', '85ec28e0a427', '37a80bd0d28c', '69d3be65eac6', '85c8f2ee95ed', '91dc2fc5002b'];
+  const [li, wj, wb, photos, yk, cj, rj, rb] = await Promise.all([J('lights.json'), J('wheel.json'), get('wheel.bin').then(r => r.arrayBuffer()), Promise.all(ph.map(n => BM('photo/' + n + '.webp'))), get('yank.bin').then(r => r.arrayBuffer()).then(unpack), J('chase.json'), J('rig.json'), get('rig.bin').then(r => r.arrayBuffer()), document.fonts.load('600 40px Jost'), document.fonts.load('700 40px Jost'), document.fonts.load('400 40px Jost'), document.fonts.load('600 40px Caveat'), ...Object.entries(TX).map(async ([k, [n, o]]) => { A.t[k] = tex(await BM(n), o); }), skins(G, BM, A.s)]);
   // the graphics chip can be taken away from a sleeping tab: open the page again at the same place, or lay it out flat if it happens at once
   $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); app.gone = true; if (performance.now() > 9000) location.reload(); else plain(); });
   mark('files'); A.lights = li; A.yank = yk; A.chase = cj; A.rig = rj; A.rigGeo = await unrig(rj, rb); A.wheel = wj; A.bin = wb; A.photos = [photos[0], photos[1], photos[2], photos[3], [photos[4], photos[5]]]; A.news = photos.slice(6); root.classList.add('gl');

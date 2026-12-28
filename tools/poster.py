@@ -6,5 +6,5 @@ async def main(W=1985,H=827,n=20):
         b=await p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=await b.new_page(viewport=dict(width=W,height=H),device_scale_factor=2); g.set_default_timeout(1800000)
         g.on('pageerror',lambda e: print('E',str(e)[:600])); await g.add_init_script('window.__still=1'); await g.goto('http://localhost:8802/dist/dev.html'); await g.evaluate('app.boot'); await g.add_style_tag(content='header,h1,.lead,#spin{visibility:hidden!important}html{scrollbar-width:none}')
         for i in range(n+1): await g.evaluate('i=>{app.frame(i);return new Promise(r=>requestAnimationFrame(r))}',i)
-        a=cv2.imdecode(np.frombuffer(await g.screenshot(type='png'),np.uint8),1); print(a.shape); cv2.imwrite('/home/claude/w/poster.png',a); cv2.imwrite('/home/claude/re-lucky/web/data/poster.webp',a,[cv2.IMWRITE_WEBP_QUALITY,86]); await b.close()
+        a=cv2.imdecode(np.frombuffer(await g.screenshot(type='png'),np.uint8),1); print(a.shape); cv2.imwrite('/home/claude/w/poster.png',a); cv2.imwrite('/home/claude/re-lucky/web/data/poster.webp',a,[cv2.IMWRITE_WEBP_QUALITY,91]); await b.close()
 asyncio.run(main())
