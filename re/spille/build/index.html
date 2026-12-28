@@ -4635,10 +4635,10 @@ vec2 envAB(float r,float nv){ vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425
 struct S{vec3 P,N,V,alb;float metal,rough,ao,coat,coatR;vec3 em,T;float an,f0;};
 vec3 lit(S s){
   vec3 N=s.N,V=s.V; float nv=max(dot(N,V),.02); vec3 F0=mix(vec3(s.f0),s.alb,s.metal); vec3 R=reflect(-V,N); vec2 ab=envAB(s.rough,nv);
-  float so=sat(pow(nv+s.ao,exp2(-16.*s.rough-1.))-1.+s.ao); vec3 e;
+  float so=sat(pow(nv+s.ao,exp2(-16.*s.rough-1.))-1.+s.ao); so=mix(so,1.,s.metal*.5); vec3 ms=1.+s.metal*F0*(1./max(ab.x+ab.y,.3)-1.); vec3 e; // rough metal keeps the light that bounces between its scratches
   if(s.an>0.){ vec3 B=normalize(cross(N,s.T)); e=vec3(0.); float w=0.; for(int i=0;i<7;i++){ float k=(float(i)-3.)/3.; float g=exp(-k*k*1.7); vec3 n=normalize(N+B*k*s.an); e+=envW(s.P,reflect(-V,n),s.rough)*g; w+=g; } e/=w; }
   else e=envW(s.P,R,s.rough);
-  vec3 c=s.alb*(1.-s.metal)*shIrr(N)*s.ao/PI+e*(F0*ab.x+ab.y)*so;
+  vec3 c=s.alb*(1.-s.metal)*shIrr(N)*s.ao/PI+e*(F0*ab.x+ab.y)*ms*so;
   float nl=dot(N,uSunDir); if(nl>0.){ float sm=sunMask(s.P)*shadow(s.P,N)*smoothstep(.005,.15,nl); if(sm>.001){ vec3 H=normalize(uSunDir+V); float nh=max(dot(N,H),0.),a=max(s.rough*s.rough,.004);
       if(s.an>0.){ vec3 B=normalize(cross(N,s.T)); float bh=dot(B,H),th=dot(s.T,H),at=a*.7,ab_=max(s.an*.55,a); float d=th*th/(at*at)+bh*bh/(ab_*ab_)+nh*nh; c+=uSunCol*sm*nl*fresnel(F0,max(dot(V,H),0.))*smithV(nv,nl,ab_)/(PI*at*ab_*d*d); }
       else c+=uSunCol*sm*nl*fresnel(F0,max(dot(V,H),0.))*ggx(nh,a)*smithV(nv,nl,a);
@@ -4661,7 +4661,7 @@ void main(){ S s; s.P=vP; s.N=normalize(vN); s.V=normalize(vec3(uCam.xy,uCam.z)-
 #if defined(TEAK)
   vec4 t=texture(tTeak,vU/vec2(128.,32.)+uPar.xy); s.alb=t.rgb*t.rgb*uCol; s.alb*=mix(1.,1.22,edge*.8); s.alb*=mix(1.,.62,sat(crev*1.3)); s.rough=mix(.62,.40,t.a)+sm.r*.06; s.coat=.55*t.a; s.coatR=.26+sm.r*.12+(sm.a-.5)*.12; vec3 gx=vec3(dFdx(t.a),dFdy(t.a),0.); s.N=normalize(s.N);
 #elif defined(ALU)
-  vec4 b=texture(tBrush,vU/32.+uPar.xy); s.alb=vec3(.86,.865,.875)*uCol*(.93+.14*b.g); s.metal=1.; s.rough=.20+b.r*.10+sm.r*.16; s.an=.34; vec3 T=normalize(vec3(1.,0.,0.)-s.N*s.N.x+vec3(0.,0.,1e-4)); s.T=T; vec3 B=cross(s.N,T); s.N=normalize(s.N+B*(b.r-.5)*.16); s.alb*=mix(1.,.72,sat(crev*1.2)); s.alb=mix(s.alb,vec3(.95),edge*.4);
+  vec4 b=texture(tBrush,vU/32.+uPar.xy); s.alb=vec3(.92,.925,.935)*uCol*(.93+.14*b.g); s.metal=1.; s.rough=.20+b.r*.10+sm.r*.16; s.an=.34; vec3 T=normalize(vec3(1.,0.,0.)-s.N*s.N.x+vec3(0.,0.,1e-4)); s.T=T; vec3 B=cross(s.N,T); s.N=normalize(s.N+B*(b.r-.5)*.16); s.alb*=mix(1.,.72,sat(crev*1.2)); s.alb=mix(s.alb,vec3(.95),edge*.4);
   #ifdef DECAL
   vec2 du=(vU-uDecalR.xy)/uDecalR.zw; if(du.x>0.&&du.y>0.&&du.x<1.&&du.y<1.){ vec4 d=texture(tDecal,vec2(du.x,1.-du.y)); float k=d.a; vec3 dc=d.rgb/max(k,.01); s.alb=mix(s.alb,dc*dc,k); s.metal=mix(1.,0.,k); s.rough=mix(s.rough,.42,k); s.an*=1.-k; }
   #endif
