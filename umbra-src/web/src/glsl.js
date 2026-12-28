@@ -12,12 +12,18 @@ vec3 oct(vec2 e){vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));if(v.z<0.)v.xy=(1.-abs(v.yx
 export const DEFORM=/*glsl*/`
 uniform vec4 uStep;   // mm of give, centre of pressure x, width, toe bend
 uniform vec4 uSole;   // flatten 0..1, spare
+#ifdef BEND
+uniform vec4 uBend; uniform vec2 uSpan; // amplitude of the first three shapes, where the plate starts, 1/length
+#endif
 float soleB(float x){ // underside on the centre line
   float h=max(0.,(62.-x))/62., t=max(0.,x-206.)/99.;
   return 40.*pow(h,2.55)+57.*pow(t,2.05)+3.0*exp(-sq((x-136.)/20.));
 }
 float footH(float x){ return mix(41.,34.,smoothstep(40.,190.,x))+max(0.,x-200.)*.19; }
 vec3 deform(vec3 p){
+#ifdef BEND
+  float X=(p.x-uSpan.x)*uSpan.y*PI; p.z+=uBend.x*sin(X)+uBend.y*sin(2.*X)+uBend.z*sin(3.*X); return p;
+#else
   float g=uStep.x*exp(-sq((p.x-uStep.y)/uStep.z));
   float b=soleB(p.x), top=footH(p.x), f=sat((p.z-b)/(top-b));
   float s=f*(1.+.35*(1.-f));                              // lower layers give a little more
@@ -28,6 +34,7 @@ vec3 deform(vec3 p){
   p.z-=dz+fl;
   float t=max(0.,p.x-196.); float a=uStep.w*t*.01; p.z+=a*t*.5; p.x-=a*(p.z-14.)*.55*sat(t*.05);
   return p;
+#endif
 }
 `;
 export const SHADOW=/*glsl*/`

@@ -14,10 +14,14 @@ out vec3 vP,vON,vN,vW; out vec4 vA; out vec2 vUV,vUV2; out float vK;
 #ifdef LETTER
 uniform sampler2D uDent; uniform vec4 uLet; uniform vec4 uDR; // letter: x in the strip, width, height, seed ; dent map: x0, 1/len
 vec3 press(vec3 p,out float k){
+#ifdef FACE
+  vec2 q=(vec2(p.x+uLet.x,p.z)-uDR.xy)*uDR.zw; float h=texture(uDent,q).r, f=sat((54.-p.y)/108.); k=h/108.; p.y+=h*f*f*(1.4-.4*f); vec2 e=vec2(8.*uDR.z,8.*uDR.w); vec2 g=vec2(texture(uDent,q+vec2(e.x,0.)).r-texture(uDent,q-vec2(e.x,0.)).r,texture(uDent,q+vec2(0.,e.y)).r-texture(uDent,q-vec2(0.,e.y)).r)/16.; p.xz+=g*4.*f*(1.-f)*4.; k=k*f; return p;
+#else
   float X=p.x+uLet.x, f=sat(p.z/uLet.z); vec4 d=texture(uDent,vec2((X-uDR.x)*uDR.y,.5));
   float h=d.x; k=h/uLet.z; float g=mix(f,f*f*(3.-2.*f),.35)*mix(.72,1.,f);
   p.z-=h*g; float b=sin(PI*pow(f,1.25))*k*.46; p.x+=(p.x-uLet.y*.5)*b*.55+d.y*g*.0; p.y+=p.y*b; k=k*pow(f,1.6);
   return p;
+#endif
 }
 #endif
 void main(){
@@ -38,14 +42,58 @@ void main(){
   q.x+=uLet.x;
 #else
   vec3 q=deform(p);
-  if(uStep.x+abs(uStep.w)>.001){ vec3 t=normalize(cross(n,abs(n.z)<.9?vec3(0.,0.,1.):vec3(1.,0.,0.))),b=cross(n,t); vec3 a=deform(p+t*.7)-q,c=deform(p+b*.7)-q; n=normalize(cross(a,c)); }
+#ifdef BEND
+  {
+#else
+  if(uStep.x+abs(uStep.w)>.001){
+#endif
+  vec3 t=normalize(cross(n,abs(n.z)<.9?vec3(0.,0.,1.):vec3(1.,0.,0.))),b=cross(n,t); vec3 a=deform(p+t*.7)-q,c=deform(p+b*.7)-q; n=normalize(cross(a,c)); }
 #endif
   vec4 w=modelMatrix*vec4(q*.01,1.); vW=w.xyz; vN=mat3(modelMatrix)*n; gl_Position=projectionMatrix*viewMatrix*w;
 }`;
+export const VERTP=/*glsl*/`
+${COMMON}
+in vec3 position, normal;
+#ifdef INST
+in mat4 instanceMatrix; in float aSeed;
+#endif
+#ifdef UVP
+in vec2 uv;
+#endif
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+out vec3 vP,vON,vN,vW; out vec4 vA; out vec2 vUV,vUV2; out float vK; out mat3 vM;
+#ifdef SLAB
+uniform sampler2D tDent; uniform vec4 uDent; uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; // dents: x0,y0,1/w,1/h ; letters: x0,y0,1/w,1/h
+float dentAt(vec2 p){ return texture(tDent,(p-uDent.xy)*uDent.zw).r; }
+float debAt(vec2 p){ vec2 q=(p-uDeb.xy)*uDeb.zw; float d=texture(tDeb,clamp(q,0.,1.)).r; return smoothstep(-.075,.055,-d); }
+#endif
+void main(){ mat4 m=modelMatrix; float sd=0.;
+#ifdef INST
+  m=m*instanceMatrix; sd=aSeed;
+#endif
+  vec3 p=position,n=normal; vK=0.; vA=vec4(1.,1.,1.,0.);
+#ifdef SLAB
+  float top=smoothstep(.5,.95,n.z); if(top>0.){ float h=dentAt(p.xy)*top; const float e=.05; float hx=dentAt(p.xy+vec2(e,0.))*top-h, hy=dentAt(p.xy+vec2(0.,e))*top-h; p.z-=h*.01+debAt(p.xy)*uDeep; n=normalize(n+vec3(hx,hy,0.)*.01/e); vK=clamp(length(vec2(hx,hy))*.06,0.,.2); vA.x=vA.y=1.-.35*smoothstep(0.,22.,h); }
+#endif
+  vec4 w=m*vec4(p,1.); vP=position*100.+sd*vec3(371.,117.,53.); vON=normal; vM=mat3(m); vN=vM*n; vW=w.xyz; vUV2=vec2(sd,0.);
+#ifdef UVP
+  vUV=uv;
+#else
+  vUV=position.xy*100.;
+#endif
+  gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const DEPTHP=VERTP;
 export const FRAG=/*glsl*/`
 ${COMMON}
 uniform vec3 cameraPosition; 
-in vec3 vP,vON,vN,vW; in vec4 vA; in vec2 vUV,vUV2; in float vK; layout(location=0) out vec4 oC;
+in vec3 vP,vON,vN,vW; in vec4 vA; in vec2 vUV,vUV2; in float vK;
+#ifdef PV
+in mat3 vM;
+#endif
+#ifdef SLAB
+uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; uniform vec4 uFace;
+#endif
+layout(location=0) out vec4 oC;
 uniform sampler2D tFoam,tCell,tRub,tCarb,tMesh,tKnit,tLace,tZone,tPrint;
 uniform mat4 modelMatrix; uniform float uApart, uHot, uGlassZ; uniform vec4 uClip; uniform vec3 uLampK; uniform float uSheet;
 ${SHADOW}
@@ -63,7 +111,13 @@ void main(){
 #ifdef CLIP
   if(dot(vec4(vW,1.),uClip)<0.) discard;
 #endif
-  vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; mat3 M=mat3(modelMatrix); vec3 on=normalize(vON);
+  vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; 
+#ifdef PV
+  mat3 M=vM;
+#else
+  mat3 M=mat3(modelMatrix);
+#endif
+  vec3 on=normalize(vON);
   Surf s; s.gn=N; s.n=N; s.ccn=N; s.cc=0.; s.ccr=.1; s.sheen=vec3(0.); s.shr=0.; s.sss=vec3(0.); s.thin=vA.z; s.em=vec3(0.); s.an=0.; s.at=vec3(1.,0.,0.); s.f0=vec3(.04); s.cav=1.; s.rough=.6; s.alb=vec3(.5);
   s.ao=mix(vA.x,vA.y,uApart); s.ao=mix(s.ao,1.,.04); float c=1.;
 #if defined(FOAM)
@@ -73,14 +127,44 @@ void main(){
 #else
   const float fk=.95;
 #endif
-  vec3 q=tri(tFoam,vP,on,26.,fk,c); float c2; vec3 q2=tri(tFoam,vP.yzx*1.0+31.,on,8.5,.42,c2); q=normalize(q+(q2-on)*.8); s.n=normalize(M*q); s.cav=mix(.72,1.,c); s.alb=vec3(.835,.782,.690)*mix(.90,1.02,c); s.rough=mix(.62,.50,c); s.f0=vec3(.042); s.sss=vec3(1.,.70,.46)*.62;
+  vec3 q=tri(tFoam,vP,on,26.,fk,c); float c2; vec3 q2=tri(tFoam,vP.yzx*1.0+31.,on,8.5,.42,c2); q=normalize(q+(q2-on)*.8); s.n=normalize(M*q); s.cav=mix(.72,1.,c); s.alb=vec3(.815,.770,.690)*mix(.88,1.02,c); s.rough=mix(.62,.50,c); s.f0=vec3(.042); s.sss=vec3(1.,.70,.46)*.62;
   if(vK>.003){ float c3; vec3 w=tri(tFoam,vec3(vP.xy*.55,vP.z*1.9)+7.,on,34.,2.6,c3)-on; float kk=smoothstep(.02,.22,vK); s.n=normalize(s.n+M*w*kk*.9); s.cav*=mix(1.,c3*1.05,kk*.8); }
+#ifdef SLAB
+  { float cut=smoothstep(.55,.25,on.z); vec2 qd=(vW.xy-uDeb.xy)*uDeb.zw; if(cut<.5&&all(greaterThan(qd,vec2(0.)))&&all(lessThan(qd,vec2(1.)))){ vec2 tx=1./vec2(textureSize(tDeb,0)); float d=texture(tDeb,qd).r,dx=texture(tDeb,qd+vec2(tx.x*1.5,0.)).r-texture(tDeb,qd-vec2(tx.x*1.5,0.)).r,dy=texture(tDeb,qd+vec2(0.,tx.y*1.5)).r-texture(tDeb,qd-vec2(0.,tx.y*1.5)).r; vec2 gd=vec2(dx*uDeb.z,dy*uDeb.w); gd/=max(length(gd),1e-5); float w=sat((-d+.075)/.13), sl=6.*w*(1.-w)/.13*uDeep; s.n=normalize(s.n-vec3(gd,0.)*sl); s.ao*=mix(1.,mix(.46,1.,smoothstep(.02,.34,-d)),smoothstep(-.02,.05,-d)); s.ao*=mix(1.,.9,smoothstep(.10,.0,abs(d))); }
+    if(cut>.5){ vec2 fu=vec2(vP.x,vP.z); vec3 t=texture(tCell,fu/46.).xyz; vec3 t2=texture(tCell,fu/17.+.3).xyz; vec2 nn=(t.xy*2.-1.)*1.25+(t2.xy*2.-1.)*.5; s.n=normalize(N+vec3(nn.x,0.,nn.y)); s.cav=mix(.30,1.,t.z*mix(.7,1.,t2.z)); s.alb=vec3(.80,.755,.670)*mix(.62,1.04,t.z); s.rough=.72; s.sss*=.35; s.ao*=1.; float ln=abs(vP.z-uFace.x)-uFace.y; float fw=fwidth(vP.z); float b=smoothstep(fw*.5,-fw*.5,ln); s.alb=mix(s.alb,vec3(.006),b); s.sss*=1.-b; s.cav=mix(s.cav,1.,b); s.n=normalize(mix(s.n,N,b)); s.rough=mix(s.rough,.3,b); s.ao*=mix(1.,.62,smoothstep(3.,0.,ln)*(1.-b)); } }
+#endif
+#elif defined(EGG)
+  { vec3 q=tri(tFoam,vP*1.0,on,9.,.10,c); s.n=normalize(M*q); vec3 g=vP; float n1=texture(tFoam,g.xy/61.+g.z/83.).z, n2=texture(tFoam,g.yz/47.+.4+g.x/71.).z; float sp=smoothstep(.62,.80,texture(tCell,g.xz/52.+g.y/90.).x*.5+texture(tCell,g.yx/44.+.2).y*.5+.22*(n1-.6)); vec3 a=mix(vec3(.44,.205,.092),vec3(.56,.305,.155),sat(n1*.7+n2*.5-.2)); s.alb=mix(a,vec3(.20,.070,.028),sp*.55); s.rough=.40+.1*(1.-c); s.f0=vec3(.038); s.sss=vec3(1.,.55,.30)*.45; s.thin=.5; float hgt=vW.z; s.ao*=1.-.42*sat(.5-.5*s.gn.z)*exp(-max(hgt,0.)*3.2); }
+#elif defined(CAP)
+  { vec2 q=vP.yz; N=normalize(vN); s.gn=s.ccn=N; vec3 t1=texture(tCell,q/21.).xyz, t2=texture(tCell,q/9.+.37).xyz; vec3 X=vec3(0.,1.,0.),Z=vec3(0.,0.,1.); vec2 nn=vec2(0.); s.sss=vec3(0.); s.rough=.62;
+#if CAP==0
+    nn=(t1.xy*2.-1.)*.95+(t2.xy*2.-1.)*.45; c=t1.z*mix(.7,1.,t2.z); s.alb=vec3(.86,.815,.735)*mix(.70,1.04,c); s.cav=mix(.45,1.,c); s.rough=.60; s.sss=vec3(1.,.72,.5)*.30; s.thin=.8;
+#elif CAP==1
+    vec3 tt=texture(tFoam,q/7.).xyz; nn=(tt.xy*2.-1.)*.35; s.alb=vec3(.017,.017,.018)*mix(.8,1.2,tt.z); s.rough=.5;
+#elif CAP==2
+    s.alb=vec3(.012); s.rough=.30; s.f0=vec3(.09); nn=vec2(0.,sin(vP.z*42.)*.25);
+#elif CAP==3
+    vec3 tt=texture(tCell,q/4.6).xyz; nn=(tt.xy*2.-1.)*.9; s.alb=vec3(.060,.068,.095)*mix(.45,1.2,tt.z); s.cav=mix(.4,1.,tt.z); s.rough=.85;
+#elif CAP==4
+    vec3 tt=texture(tKnit,q.yx/3.1).xyz; nn=(tt.xy*2.-1.)*.8; float nv_=smoothstep(118.,104.,vP.x+q.y*.12); s.alb=mix(vec3(.60,.595,.59),vec3(.035,.041,.060),nv_)*mix(.5,1.1,tt.z); s.cav=mix(.45,1.,tt.z); s.rough=.85;
+#elif CAP==5
+    vec3 tt=texture(tCell,q/6.).xyz; nn=(tt.xy*2.-1.)*.7; s.alb=vec3(.66,.65,.635)*mix(.6,1.05,tt.z); s.cav=mix(.5,1.,tt.z); s.rough=.75;
+#elif CAP==6
+    s.alb=vec3(.46,.062,.015); s.rough=.35; s.sss=vec3(1.,.3,.12)*.3; s.thin=.6;
+#elif CAP==7
+    vec3 tt=texture(tCell,q/2.4).xyz; nn=(tt.xy*2.-1.); s.alb=vec3(.68,.665,.63)*mix(.5,1.05,tt.z); s.cav=mix(.5,1.,tt.z); s.rough=.8;
+#endif
+    s.n=normalize(N+X*nn.x+Z*nn.y); s.ao=1.; }
+#elif defined(BOARD)
+  { vec3 q=tri(tFoam,vP,on,17.,.22,c); s.n=normalize(M*q); vec2 pp=abs(on.z)>.5?vP.xy:vec2(vP.x,vP.z*1.0+40.); vec2 uvp=(pp+vec2(200.,70.))/vec2(430.,188.); float g=texture(tPrint,fract(uvp)).r*step(.5,max(abs(on.z),abs(on.y))); s.alb=vec3(.50,.066,.0105)*mix(.9,1.04,c); s.rough=mix(.74,.16,g); s.f0=vec3(.04); s.cc=g*.85; s.ccr=.12; s.ccn=N; s.alb*=mix(1.,.80,g); s.ao*=mix(.30,1.,smoothstep(.0,.42,vW.z)); }
+#elif defined(LABEL)
+  { vec3 q=tri(tFoam,vP,on,11.,.10,c); s.n=normalize(M*q); s.alb=vec3(.80,.765,.69); s.rough=.55; s.ao*=mix(.55,1.,smoothstep(.0,.42,vW.z)); }
 #elif defined(RUBBER)
   vec3 q=tri(tRub,vP,on,9.,.55,c); s.n=normalize(M*q); s.cav=c; float top=smoothstep(.45,.05,vA.w); s.alb=mix(vec3(.017,.0175,.019),vec3(.030,.030,.031),top*.8); s.rough=mix(.60,.50,top); s.f0=vec3(.046);
 #elif defined(TRIM)
   { vec2 u=vec2(vP.x+vP.z,vP.x-vP.z)*.7071; vec3 t=texture(tCarb,u/8.).xyz; vec3 X=normalize(M*vec3(1.,0.,0.)-N*dot(M*vec3(1.,0.,0.),N)),Z=cross(N,X); vec2 w=(t.z>.5)?vec2(.7071,-.7071):vec2(.7071,.7071); s.at=normalize(X*w.x+Z*w.y); vec2 nn=(t.xy*2.-1.)*.8; s.n=normalize(N+X*(nn.x+nn.y)*.7071+Z*(nn.x-nn.y)*.7071); s.alb=vec3(.010); s.f0=vec3(.12); s.rough=.38; s.an=.7; s.cc=1.; s.ccr=.07; s.ao=mix(s.ao,1.,.45); }
 #elif defined(CARBON)
-  float ca=.7071; vec2 u=mat2(ca,-ca,ca,ca)*vUV; vec3 t=texture(tCarb,u/8.).xyz; mat3 B=tbn(N,vUV); vec2 w=(t.z>.5)?vec2(0.,1.):vec2(1.,0.); vec2 d=mat2(ca,ca,-ca,ca)*w; s.at=normalize(B[0]*d.x+B[1]*d.y); vec2 nn=mat2(ca,ca,-ca,ca)*((t.xy*2.-1.)*1.05); s.n=normalize(B*vec3(nn,sqrt(max(.05,1.-dot(nn,nn))))); s.at=normalize(s.at-s.n*dot(s.at,s.n)); s.alb=vec3(.010,.0102,.011); s.f0=vec3(.135,.137,.142); s.rough=.36; s.an=.78; s.cc=1.; s.ccr=.045; s.ccn=N;
+  float ca=.7071; vec2 u=mat2(ca,-ca,ca,ca)*vUV; vec3 t=texture(tCarb,u/8.).xyz; mat3 B=tbn(N,vUV); vec2 w=(t.z>.5)?vec2(0.,1.):vec2(1.,0.); vec2 d=mat2(ca,ca,-ca,ca)*w; s.at=normalize(B[0]*d.x+B[1]*d.y); vec2 nn=mat2(ca,ca,-ca,ca)*((t.xy*2.-1.)*1.05); s.n=normalize(B*vec3(nn,sqrt(max(.05,1.-dot(nn,nn))))); s.at=normalize(s.at-s.n*dot(s.at,s.n)); s.alb=vec3(.010,.0102,.011); s.f0=vec3(.150,.152,.158)*mix(.75,1.25,t.z); s.rough=.36; s.an=.78; s.cc=1.; s.ccr=.045; s.ccn=N;
 #elif defined(TPU)
   vec3 q=tri(tFoam,vP*1.0+9.,on,7.5,.16,c); s.n=normalize(M*q); s.alb=vec3(.43,.056,.014); s.rough=.43; s.f0=vec3(.045); s.sss=vec3(1.,.28,.12)*.12; s.thin=.7; s.cav=mix(.9,1.,c);
 #elif defined(LACE)
@@ -112,15 +196,24 @@ void main(){
 #elif defined(PLAIN)
   s.alb=vec3(.5);
 #endif
-  #ifdef LITE
+    { vec3 nx=dFdx(N),ny=dFdy(N); float k=min(.18,.9*(dot(nx,nx)+dot(ny,ny))); s.rough=sqrt(sqrt(sq(sq(s.rough))+k)); s.ccr=sqrt(sqrt(sq(sq(s.ccr))+k)); }
+#ifdef EGG
+  float sh=1.;
+#elif defined(LITE)
   float sh=pcss(uSD,uSM,uSP,vW,s.gn,2,3);
 #else
   float sh=pcss(uSD,uSM,uSP,vW,s.gn,5,9);
+#endif
+#ifdef SLAB
+  s.ao*=pcss(uTD,uTM,uTP,vW,s.gn,5,9);
 #endif
   vec3 o=direct(s,V,uKeyDir,uKeyCol,sh,uKeySize)+ambient(s,V)+s.em;
   o+=direct(s,V,uRimDir,uRimCol,sat(s.ao*1.6-.25)*smoothstep(-.1,.4,dot(s.gn,uRimDir)),.18);
 #ifdef RUBBER
   float gl=smoothstep(.055,.0,vW.z-uGlassZ); o=mix(o,o*.6+uHot*vec3(1.55,.27,.055)*(.35+.65*c),gl*step(.001,uHot));
+#endif
+#ifdef SLAB
+  o*=mix(.50,1.12,exp(-sq(length((vW.xy-vec2(-2.6,-8.))/vec2(8.5,10.)))));
 #endif
   oC=vec4(o,1.);
 }`;
@@ -128,5 +221,7 @@ export const DEPTHV=/*glsl*/`
 ${COMMON}
 in vec4 aP; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uQ; ${DEFORM}
 void main(){ vec3 p=deform(aP.xyz*uQ.w+uQ.xyz); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p*.01,1.); }`;
+export const DEPTHCV=DEPTHV.replace('void main(){','out vec3 vW; void main(){').replace('gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p*.01,1.);','vec4 w=modelMatrix*vec4(p*.01,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;');
+export const DEPTHCF=`precision highp float; in vec3 vW; uniform vec4 uClip; out vec4 o; void main(){ if(dot(vec4(vW,1.),uClip)<0.) discard; o=vec4(1.); }`;
 export const DEPTHL=VERT.slice(0,VERT.indexOf('void main(){'))+`void main(){ vec3 p=aP.xyz*uQ.w+uQ.xyz; float k; vec3 q=press(p,k); q.x+=uLet.x; vP=vON=vN=vW=vec3(0.); vA=aA; vUV=vUV2=aN; vK=0.; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(q*.01,1.); }`;
 export const DEPTHF=/*glsl*/`precision highp float; out vec4 o; void main(){o=vec4(1.);}`;

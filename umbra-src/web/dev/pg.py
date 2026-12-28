@@ -1,7 +1,7 @@
 # page screenshots at given scroll positions: python3 dev/pg.py prefix "query" y1 y2 ... [--w 1512 --h 827 --n 6]
 import asyncio,sys,argparse
 from playwright.async_api import async_playwright
-a=argparse.ArgumentParser(); a.add_argument('pre'); a.add_argument('q'); a.add_argument('y',nargs='*',type=float); a.add_argument('--w',type=int,default=1512); a.add_argument('--h',type=int,default=827); a.add_argument('--n',type=int,default=6); a.add_argument('--js',default=''); A=a.parse_args()
+a=argparse.ArgumentParser(); a.add_argument('pre'); a.add_argument('q'); a.add_argument('y',nargs='*',type=float); a.add_argument('--w',type=int,default=1512); a.add_argument('--h',type=int,default=827); a.add_argument('--n',type=int,default=6); a.add_argument('--js',default=''); a.add_argument('--el',default=''); A=a.parse_args()
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
@@ -12,9 +12,10 @@ async def main():
         try: await pg.wait_for_function('window.READY',timeout=240000,polling=200)
         except Exception as ex: logs.append('TIMEOUT')
         for y in (A.y or [0]):
-            await pg.evaluate(f"window.scrollTo(0,{y})"); 
+            y0=await pg.evaluate(f"document.querySelector('#{A.el}').getBoundingClientRect().top+scrollY") if A.el else 0
+            n0=int(y); y=y+y0; await pg.evaluate(f"window.scrollTo(0,{y})"); y=await pg.evaluate('scrollY')
             t=await pg.evaluate(f"(()=>{{const t=performance.now(); {A.js}; APP.renderAt({y},{A.n}); return [Math.round(performance.now()-t),APP.tris]}})()")
-            await pg.screenshot(path=f"{A.pre}_{int(y)}.jpg",type='jpeg',quality=90,timeout=120000); print(int(y),t)
+            await pg.screenshot(path=f"{A.pre}_{n0}.jpg",type='jpeg',quality=90,timeout=120000); print(n0,int(y),t)
         for l in logs[:8]:
             if 'ReadPixels' not in l: print('LOG',l)
         await b.close()
