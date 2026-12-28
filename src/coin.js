@@ -13,7 +13,7 @@ export class Coin {
   set(p, dt = 0) {
     const s = this.s, c = this.c; s.x = p.x; s.y = p.y; s.R = p.R; if (p.lift !== undefined) s.lift = p.lift; const yw = p.yaw || 0, tl = p.tilt || 0, rl = p.roll || 0; this.yaw.rotation.z = yw; this.tilt.rotation.x = tl; c.group.rotation.z = rl;
     const n = Math.cos(yw) * Math.cos(tl + s.lift); const rear = this.back && n < .17; c.rear.visible = rear; c.front.visible = n > -.17;
-    const run = rear && s.on && !document.hidden && !p.stop; if (run) this.run(dt, yw); else this.m.last = null;
+    const run = rear && this.X.L.seen(s) && !p.stop; if (run) this.run(dt, yw); else this.m.last = null;
     const k = yw.toFixed(4) + tl.toFixed(4) + rl.toFixed(4) + p.R.toFixed(2) + s.lift.toFixed(4) + (p.key || ''); s.pose = k; if (k !== this.key || run) { this.key = k; s.touch(); } s.live = run; if (!s.light || !s.light.env) s.light = rear ? REAR : FACE; return run;
   }
   run(dt, yw) { const m = this.m; m.t += dt; const acc = m.last === null ? 0 : yw - m.last; m.last = yw; m.rv += (-Math.sin(m.rotor) * 34 - m.rv * 1.1) * dt + acc * 7.5; m.rv = clamp(m.rv, -16, 16); m.rotor += m.rv * dt; m.wind += Math.abs(m.rv) * dt * .035 + dt * .012; runMovement(this.c, m); }
