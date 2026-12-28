@@ -2,7 +2,7 @@
 import { clamp, lerp } from './engine.js';
 export class Hands {
   constructor(wake) {
-    this.z = []; this.a = null; this.x = -1e4; this.y = -1e4; this.wake = wake; const root = document.documentElement; const pick = e => { if (e.target.closest?.('a,button,input,label,.up form,header')) return null; for (const z of this.z) if (z.hit(e.clientX, e.clientY)) return z; return null; };
+    this.z = []; this.a = null; this.x = -1e4; this.y = -1e4; this.wake = wake; const root = document.documentElement; const pick = e => { if (e.target.closest?.('a,button,input,label,header,.drop')) return null; for (const z of this.z) if (z.hit(e.clientX, e.clientY)) return z; return null; };
     addEventListener('pointerdown', e => { if (e.button) return; const z = pick(e); if (!z) return; this.a = z; this.px = e.clientX; this.py = e.clientY; this.pt = performance.now(); z.down?.(e.clientX, e.clientY); root.classList.add('drag'); e.preventDefault(); wake(); });
     addEventListener('pointermove', e => { this.x = e.clientX; this.y = e.clientY; if (this.a) { const n = performance.now(), dt = Math.max(.004, (n - this.pt) / 1000); this.a.move?.(e.clientX - this.px, e.clientY - this.py, dt, e.clientX, e.clientY); this.px = e.clientX; this.py = e.clientY; this.pt = n; } else { const h = !!pick(e); if (h !== this.h) { this.h = h; root.classList.toggle('grab', h); } } wake(); }, { passive: true });
     const up = () => { if (!this.a) return; const still = performance.now() - this.pt > 90; const z = this.a; this.a = null; root.classList.remove('drag'); z.up?.(still); wake(); };

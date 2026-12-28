@@ -1,6 +1,6 @@
 // A standing coin with its own picture on the page.
 import * as THREE from 'three'; import { Sprite, deg, clamp } from './engine.js'; import { TableShadow } from './shadow.js'; import { runMovement } from './coin3d.js';
-const FACE = { expo: 1.12 }, REAR = { expo: .96 };
+const FACE = { expo: 1.24 }, REAR = { expo: 1.0 };
 export class Coin {
   constructor(X, face, o = {}) {
     const { shadow = true, back = true, ...sp } = o; const c = this.c = X.kit.make(face, { back }); this.X = X; this.back = back;

@@ -140,7 +140,7 @@ void main(){
   #ifdef COAT
   { // clear enamel: colour is depth, the surface is glass
     vec3 Nc=normalize(N+(F[0]*hair.x+F[1]*hair.y)*uSmudge*.035); float nc=clamp(dot(Nc,V),1e-3,1.); float Fc=.045+.955*pow(1.-nc,5.); vec3 Rc=reflect(-Ve,Nc);
-    float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=min(col,vec3(1.6))*tint*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
+    float path=1./max(.35,sqrt(1.-(1.-nc*nc)/2.25)); vec3 tint=pow(uBase2,vec3(path)); col=min(col*.85,vec3(1.15))*tint*(1.-Fc); col+=env(Rc,.03+smudge*uSmudge*.10)*Fc*uCoat*mix(.35,1.,so); }
   #endif
   if(uSpot.w>0.){ // a small lamp close to the work: only what it touches answers
     vec3 Lv=uSpot.xyz-vW; float d2=dot(Lv,Lv); vec3 L=Lv/sqrt(d2); vec3 H=normalize(L+V); float at=uSpot.w/(d2+.03); float a2=max(rough,fan>0.?.24:.09); a2*=a2; a2*=a2; float D=0.;

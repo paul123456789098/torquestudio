@@ -6,8 +6,8 @@ export function materialsFor(tex = {}) {
     // coin
     ...Object.fromEntries(['eur', 'usd', 'gbp', 'chf'].map(k => ['sun_' + k, metal({ finish: 'flinque', base: SILVER, rough: .10, fan: .25, grain: .17, pitch: [180, 26, 1.1], smudge: .3, fans: 9, inner: k === 'chf' ? [.30, .03, .05] : [.05, .085, .19], face: tex[k] })])),
     flag: metal({ finish: 'brush', base: SILVER, rough: .11, fan: .30, grain: .07, pitch: [260, 1, 0], smudge: .3, fans: 8, inner: IN_S }),
-    en_red: metal({ finish: 'flinque', base: [.80, .80, .82], base2: [.60, .0008, .010], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .35, coat: 1, inner: IN_S }),
-    en_navy: metal({ finish: 'flinque', base: [.80, .82, .86], base2: [.0010, .013, .185], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .35, coat: 1, inner: IN_S }),
+    en_red: metal({ finish: 'flinque', base: [.80, .80, .82], base2: [.50, .0004, .008], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .3, coat: .30, inner: IN_S }),
+    en_navy: metal({ finish: 'flinque', base: [.80, .82, .86], base2: [.0008, .012, .190], rough: .12, fan: .30, grain: .13, pitch: [180, 26, 1.1], smudge: .3, coat: .30, inner: IN_S }),
     redm: metal({ base: [.52, .010, .032], rough: .07, smudge: .35, inner: [.17, .03, .04] }),
     edge_r: metal({ base: [.50, .010, .032], rough: .11, smudge: .5, inner: [.17, .03, .04] }),
     pol: metal({ base: SILVER, rough: .07, smudge: .5, inner: IN_S }),
