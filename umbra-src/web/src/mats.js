@@ -78,19 +78,11 @@ in vec2 uv;
 #endif
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 out vec3 vP,vON,vN,vW; out vec4 vA; out vec2 vUV,vUV2; out float vK; out mat3 vM;
-#ifdef SLAB
-uniform sampler2D tDent; uniform vec4 uDent; uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; // dents: x0,y0,1/w,1/h ; letters: x0,y0,1/w,1/h
-float dentAt(vec2 p){ return texture(tDent,(p-uDent.xy)*uDent.zw).r; }
-float debAt(vec2 p){ vec2 q=(p-uDeb.xy)*uDeb.zw; float d=texture(tDeb,clamp(q,0.,1.)).r; return smoothstep(-.075,.055,-d); }
-#endif
 void main(){ mat4 m=modelMatrix; float sd=0.;
 #ifdef INST
   m=m*instanceMatrix; sd=aSeed;
 #endif
   vec3 p=position,n=normal; vK=0.; vA=vec4(1.,1.,1.,0.);
-#ifdef SLAB
-  float top=smoothstep(.5,.95,n.z); if(top>0.){ float h=dentAt(p.xy)*top; const float e=.05; float hx=dentAt(p.xy+vec2(e,0.))*top-h, hy=dentAt(p.xy+vec2(0.,e))*top-h; p.z-=h*.01+debAt(p.xy)*uDeep; n=normalize(n+vec3(hx,hy,0.)*.01/e); vK=clamp(length(vec2(hx,hy))*.06,0.,.2); vA.x=vA.y=1.-.35*smoothstep(0.,22.,h); }
-#endif
   vec4 w=m*vec4(p,1.); vP=position*100.+sd*vec3(371.,117.,53.); vON=normal; vM=mat3(m); vN=vM*n; vW=w.xyz; vUV2=vec2(sd,0.);
 #ifdef UVP
   vUV=uv;
@@ -109,7 +101,7 @@ in vec3 vP,vON,vN,vW; in vec4 vA; in vec2 vUV,vUV2; in float vK;
 in mat3 vM;
 #endif
 #ifdef SLAB
-uniform sampler2D tDeb; uniform vec4 uDeb; uniform float uDeep; uniform vec4 uFace;
+uniform sampler2D tDeb,tDent; uniform vec4 uDeb,uDent,uDbx,uFace,uEgg[45]; uniform int uEn; uniform float uDeep,uDmax; uniform mat4 projectionMatrix,viewMatrix;
 #endif
 layout(location=0) out vec4 oC;
 uniform sampler2D tFoam,tCell,tRub,tCarb,tMesh,tKnit,tLace,tZone,tPrint,tDec;
@@ -128,11 +120,42 @@ vec3 tri(sampler2D t,vec3 p,vec3 n,float mm,float k,out float c){
 mat3 tbn(vec3 N,vec2 uv){ vec3 a=dFdx(vW),b=dFdy(vW); vec2 c=dFdx(uv),d=dFdy(uv); vec3 p2=cross(b,N),p1=cross(N,a),T=p2*c.x+p1*d.x,B=p2*c.y+p1*d.y; float i=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return mat3(T*i,B*i,N); }
 vec3 nm(vec3 t,float k){ vec2 a=(t.xy*2.-1.)*k; return vec3(a,sqrt(max(.04,1.-dot(a,a)))); }
 vec3 bump(vec3 N,float h){ vec3 a=dFdx(vW),b=dFdy(vW),r1=cross(b,N),r2=cross(N,a); float d=dot(a,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*N-g); }
+#ifdef SLAB
+// what is pressed into the sheet: the ray walks down into the relief, so rims stay sharp at any distance
+vec3 hP,hW,hN,hO; vec4 hA; float hK,hS; bool hF; const float YE=-12.4;
+float debD(vec2 p){ vec2 q=(p-uDeb.xy)*uDeb.zw; return (q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)?texture(tDeb,q).r:1.; }
+float debH(vec2 p){ float x=sat((-debD(p)+.030)/.088); return uDeep*x*x*(3.-2.*x); }
+float denH(vec2 p){ return texture(tDent,(p-uDent.xy)*uDent.zw).r*.01; }
+// every egg darkens the sheet by itself: a round thing in front of a small flash, and the sky it hides
+vec2 eggs(vec3 P,vec3 N){ float s=1.,a=1.; for(int i=0;i<uEn;i++){ vec4 e=uEgg[i]; if(e.w<=0.) continue; vec3 v=e.xyz-P; float h=dot(v,uKeyDir); if(h>0.){ float p=length(v-uKeyDir*h), w=h*.026+.004; if(p<e.w+w) s*=1.-min(1.,sq(e.w/w))*smoothstep(e.w+w,abs(e.w-w),p); } float q=dot(v,v); a*=1.-.72*sat(dot(v,N)/sqrt(q))*min(1.,e.w*e.w/q); } return vec2(s,a); }
+void relief(){ vec3 V=normalize(vW-cameraPosition), P=vW; hF=vON.y<-.5; hA=vec4(1.,1.,1.,0.); hK=0.; hS=1.; hN=hO=hF?vec3(0.,-1.,0.):vec3(0.,0.,1.);
+  float M=uDeep+uDmax, T=(M+P.z)/max(-V.z,.02); vec2 a=P.xy,b=P.xy+V.xy*T, lo=min(a,b), hi=max(a,b), e=uDeb.xy+1./uDeb.zw; bool L=lo.x<e.x&&hi.x>uDeb.x&&lo.y<e.y&&hi.y>uDeb.y, D=uDmax>.0008&&lo.x<uDbx.z&&hi.x>uDbx.x&&lo.y<uDbx.w&&hi.y>uDbx.y;
+  if(L||D){ float h0=(L?debH(P.xy):0.)+(D?denH(P.xy):0.); if(-P.z<h0-1e-5){ // the distance to the rim says how far the ray may go without missing a wall
+      float vx=length(V.xy), t=0., u=0.; for(int i=0;i<48;i++){ vec3 q=P+V*t; float in_=L?-debD(q.xy):-1., x=sat((in_+.030)/.088), g=uDeep*x*x*(3.-2.*x)+(D?denH(q.xy):0.)+q.z; if(g<=0.) break; u=t; float fr=(in_-.058)/vx, k=D?1.3:0.; t+=max(.0065+.0005*float(i),(fr>0.?min(g/(-V.z+vx*k),fr+.003):g/(-V.z+vx*(3.7+k)))); }
+      float w=t; for(int i=0;i<6;i++){ float c=.5*(u+w); vec3 q=P+V*c; if(-q.z>=(L?debH(q.xy):0.)+(D?denH(q.xy):0.)) w=c; else u=c; } P+=V*w; hF=false; }
+    if(!hF){ const float k=.010; vec2 x=vec2(k,0.),y=vec2(0.,k); vec2 gl=vec2(0.),gd=vec2(0.); float dl=0.,dd=0.; if(L){ dl=debH(P.xy); gl=vec2(debH(P.xy+x)-debH(P.xy-x),debH(P.xy+y)-debH(P.xy-y))/(2.*k); } if(D){ const float K=.06; vec2 X=vec2(K,0.),Y=vec2(0.,K); dd=denH(P.xy); gd=vec2(denH(P.xy+X)-denH(P.xy-X),denH(P.xy+Y)-denH(P.xy-Y))/(2.*K); }
+      hN=hO=normalize(vec3(gl+gd,1.)); hK=clamp(length(gd)*.30,0.,.2); float in_=-debD(P.xy); float wall=L?uDeep*(1.-.0)/sqrt(uDeep*uDeep+sq(max(in_-.05,0.)*1.15)):0.; hA.x=hA.y=(1.-.35*smoothstep(0.,.22,dd))*(1.-.50*wall*smoothstep(.0,uDeep*.9,dl)*mix(.72,1.,smoothstep(.0,.9,hN.z)));
+      float dep=-P.z; if(dep>.002){ vec3 l=uKeyDir; float tt=dep/l.z*1.02; const int S=16; float jt=uJit.z>.5?fract(uJit.y+ign(gl_FragCoord.xy+17.)):.5; vec3 o=P+hN*.004; for(int i=0;i<S;i++){ float t=tt*(float(i)+jt)/float(S)+.004; vec3 q=o+l*t; float c=q.z+(L?debH(q.xy):0.)+(D?denH(q.xy):0.); hS=min(hS,sat(.5+.5*c/(t*.10+.002))); } hS=hS*hS*(3.-2.*hS); } } }
+  if(!hF){ vec2 eg=eggs(P,hN); hS*=eg.x; hA.xy*=eg.y; }
+  hW=P; hP=P*100.; vec4 c=projectionMatrix*viewMatrix*vec4(P,1.); gl_FragDepth=c.z/c.w*.5+.5; }
+#define vP hP
+#define vW hW
+#define vN hN
+#define vON hO
+#define vA hA
+#define vK hK
+#endif
 void main(){
+#ifdef SLAB
+  relief();
+#endif
 #ifdef CLIP
   if(dot(vec4(vW,1.),uClip)<0.) discard;
 #endif
-  vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; 
+  vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
+#ifndef SLAB
+  if(!gl_FrontFacing) N=-N;
+#endif
 #ifdef PV
   mat3 M=vM;
 #else
@@ -162,8 +185,9 @@ void main(){
   if(abs(on.y)>.35){ float sd=on.y<0.?1.:-1.; vec2 d=vec2((vP.x-64.)/62.,(vP.z-47.+(vP.x-60.)*.052)/7.75); if(abs(d.x)<.5&&d.y>0.&&d.y<1.){ float hand=determinant(mat3(modelMatrix))<0.?-1.:1.; float k=texture(tDec,vec2(.5+d.x*sd*hand,(d.y+(sd>0.?1.:0.))*.5)).r; s.alb=mix(s.alb,vec3(.40,.050,.012),k*.95); s.rough=mix(s.rough,.42,k); s.sss*=1.-k*.6; } }
 #endif
 #ifdef SLAB
-  { float cut=smoothstep(.55,.25,on.z); vec2 qd=(vW.xy-uDeb.xy)*uDeb.zw; if(cut<.5&&all(greaterThan(qd,vec2(0.)))&&all(lessThan(qd,vec2(1.)))){ vec2 tx=1./vec2(textureSize(tDeb,0)); float d=texture(tDeb,qd).r,dx=texture(tDeb,qd+vec2(tx.x*1.5,0.)).r-texture(tDeb,qd-vec2(tx.x*1.5,0.)).r,dy=texture(tDeb,qd+vec2(0.,tx.y*1.5)).r-texture(tDeb,qd-vec2(0.,tx.y*1.5)).r; vec2 gd=vec2(dx*uDeb.z,dy*uDeb.w); gd/=max(length(gd),1e-5); float w=sat((-d+.075)/.13), sl=6.*w*(1.-w)/.13*uDeep; s.n=normalize(s.n-vec3(gd,0.)*sl); s.ao*=mix(1.,mix(.46,1.,smoothstep(.02,.34,-d)),smoothstep(-.02,.05,-d)); s.ao*=mix(1.,.9,smoothstep(.10,.0,abs(d))); }
-    if(cut>.5){ vec2 fu=vec2(vP.x,vP.z); vec3 t=texture(tCell,fu/46.).xyz; vec3 t2=texture(tCell,fu/17.+.3).xyz; vec2 nn=(t.xy*2.-1.)*1.25+(t2.xy*2.-1.)*.5; s.n=normalize(N+vec3(nn.x,0.,nn.y)); s.cav=mix(.30,1.,t.z*mix(.7,1.,t2.z)); s.alb=vec3(.80,.755,.670)*mix(.62,1.04,t.z); s.rough=.72; s.sss*=.35; s.ao*=1.; float ln=abs(vP.z-uFace.x)-uFace.y; float fw=fwidth(vP.z); float b=smoothstep(fw*.5,-fw*.5,ln); s.alb=mix(s.alb,vec3(.006),b); s.sss*=1.-b; s.cav=mix(s.cav,1.,b); s.n=normalize(mix(s.n,N,b)); s.rough=mix(s.rough,.3,b); s.ao*=mix(1.,.62,smoothstep(3.,0.,ln)*(1.-b)); } }
+  if(hF){ // sawn face: open cells, thin walls that let light through
+    vec2 fu=vec2(vP.x,vP.z); vec3 t=texture(tCell,fu/46.).xyz, t2=texture(tCell,fu/17.+.3).xyz; vec2 nn=(t.xy*2.-1.)*1.55+(t2.xy*2.-1.)*.45; float wl=smoothstep(.35,1.,t.z); s.n=normalize(N+vec3(nn.x,0.,nn.y)); s.cav=mix(.24,1.,pow(t.z,1.35)*mix(.75,1.,t2.z)); s.alb=mix(vec3(.60,.545,.465),vec3(.850,.810,.735),wl); s.rough=.66; s.sss=vec3(1.,.86,.70)*mix(.10,.34,wl); float ln=abs(vP.z-uFace.x)-uFace.y; float fw=fwidth(vP.z); float b=smoothstep(fw*.5,-fw*.5,ln); s.alb=mix(s.alb,vec3(.006),b); s.sss*=1.-b; s.cav=mix(s.cav,1.,b); s.n=normalize(mix(s.n,N,b)); s.rough=mix(s.rough,.3,b); s.ao*=mix(1.,.62,smoothstep(3.,0.,ln)*(1.-b))*mix(1.,1.18,smoothstep(-3.,0.,vP.z)); }
+  else { float ed=smoothstep(.030,.0,vW.y-YE); s.n=normalize(s.n+vec3(0.,-.55,0.)*ed); }
 #endif
 #elif defined(EGG)
   { vec3 q=tri(tFoam,vP*1.0,on,9.,.10,c); s.n=normalize(M*q); vec3 g=vP; float n1=texture(tFoam,g.xy/61.+g.z/83.).z, n2=texture(tFoam,g.yz/47.+.4+g.x/71.).z; float sp=smoothstep(.62,.80,texture(tCell,g.xz/52.+g.y/90.).x*.5+texture(tCell,g.yx/44.+.2).y*.5+.22*(n1-.6)); vec3 a=mix(vec3(.44,.205,.092),vec3(.56,.305,.155),sat(n1*.7+n2*.5-.2)); s.alb=mix(a,vec3(.20,.070,.028),sp*.55); s.rough=.40+.1*(1.-c); s.f0=vec3(.038); s.sss=vec3(1.,.55,.30)*.45; s.thin=.5; float hgt=vW.z; s.ao*=1.-.42*sat(.5-.5*s.gn.z)*exp(-max(hgt,0.)*3.2); }
@@ -196,7 +220,8 @@ void main(){
 #elif defined(TRIM)
   { vec2 u=vec2(vP.x+vP.z,vP.x-vP.z)*.7071; vec3 t=texture(tCarb,u/8.).xyz; vec3 X=normalize(M*vec3(1.,0.,0.)-N*dot(M*vec3(1.,0.,0.),N)),Z=cross(N,X); vec2 w=(t.z>.5)?vec2(.7071,-.7071):vec2(.7071,.7071); s.at=normalize(X*w.x+Z*w.y); vec2 nn=(t.xy*2.-1.)*.8; s.n=normalize(N+X*(nn.x+nn.y)*.7071+Z*(nn.x-nn.y)*.7071); s.alb=vec3(.010); s.f0=vec3(.12); s.rough=.38; s.an=.7; s.cc=1.; s.ccr=.07; s.ao=mix(s.ao,1.,.45); }
 #elif defined(CARBON)
-  float ca=.7071; vec2 u=mat2(ca,-ca,ca,ca)*vUV; vec3 t=texture(tCarb,u/8.).xyz; mat3 B=tbn(N,vUV); vec2 w=(t.z>.5)?vec2(0.,1.):vec2(1.,0.); vec2 d=mat2(ca,ca,-ca,ca)*w; s.at=normalize(B[0]*d.x+B[1]*d.y); vec2 nn=mat2(ca,ca,-ca,ca)*((t.xy*2.-1.)*1.05); s.n=normalize(B*vec3(nn,sqrt(max(.05,1.-dot(nn,nn))))); s.at=normalize(s.at-s.n*dot(s.at,s.n)); s.alb=vec3(.010,.0102,.011); s.f0=vec3(.150,.152,.158)*mix(.75,1.25,t.z); s.rough=.36; s.an=.78; s.cc=1.; s.ccr=.045; s.ccn=N;
+  // tows of fibre under lacquer: every tow mirrors across itself, so warp and weft never catch the same light
+  float ca=.7071; vec2 u=mat2(ca,-ca,ca,ca)*vUV; vec3 t=texture(tCarb,u/8.).xyz; mat3 B=tbn(N,vUV); vec2 w=(t.z>.5)?vec2(1.,0.):vec2(0.,1.); vec2 d=mat2(ca,ca,-ca,ca)*w; s.at=normalize(B[0]*d.x+B[1]*d.y); vec2 nn=mat2(ca,ca,-ca,ca)*((t.xy*2.-1.)*.80); s.n=normalize(B*vec3(nn,sqrt(max(.05,1.-dot(nn,nn))))); s.at=normalize(s.at-s.n*dot(s.at,s.n)); s.alb=vec3(.0065,.0067,.0072); s.f0=vec3(.105,.106,.110); s.rough=.30; s.an=.86; s.cc=1.; s.ccr=.035; s.ccn=N; s.ao=mix(s.ao,1.,.5);
 #elif defined(TPU)
   vec3 q=tri(tFoam,vP*1.0+9.,on,7.5,.16,c); s.n=normalize(M*q); s.alb=vec3(.43,.056,.014); s.rough=.43; s.f0=vec3(.045); s.sss=vec3(1.,.28,.12)*.12; s.thin=.7; s.cav=mix(.9,1.,c);
 #elif defined(LACE)
@@ -237,10 +262,12 @@ void main(){
   float sh=pcss(uSD,uSM,uSP,vW,s.gn,5,9);
 #endif
 #ifdef SLAB
-  s.ao*=pcss(uTD,uTM,uTP,vW,s.gn,5,9);
+  sh*=hS; vec3 rd=hF?normalize(vec3(-.34,-.60,.72)):uRimDir, rc=hF?vec3(5.6,5.45,5.2):uRimCol;
+#else
+  vec3 rd=uRimDir, rc=uRimCol;
 #endif
   vec3 o=direct(s,V,uKeyDir,uKeyCol,sh,uKeySize)+ambient(s,V)+s.em;
-  o+=direct(s,V,uRimDir,uRimCol,sat(s.ao*1.6-.25)*smoothstep(-.1,.4,dot(s.gn,uRimDir)),.18);
+  o+=direct(s,V,rd,rc,sat(s.ao*1.6-.25)*smoothstep(-.1,.4,dot(s.gn,rd)),.18);
 #ifdef RUBBER
   float gl=smoothstep(.055,.0,vW.z-uGlassZ); o=mix(o,o*.6+uHot*vec3(1.55,.27,.055)*(.35+.65*c),gl*step(.001,uHot));
 #endif
