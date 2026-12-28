@@ -27,7 +27,7 @@ export class Mood {
   fx(v) {
     const c = this.c, s = c.s, H = c.H, a = id => { const x = this.by[id]; return (v + H - x.top) / H; }, D = H / s; let t = cl((a('more') - .07) / .92); U.uPour.value.set(t >= 1 ? -1 : c.bk.more, t <= 0 ? -600 : -34 + (D + 190) * t ** 2.05, 34 + 118 * Math.sin(Math.PI * cl(t * 1.12)) ** .6, 0);
     t = cl((a('fee') - .07) / .95); this.roll = t <= 0 ? -200 : (D + 130) * t ** 1.72; U.uRoll.value.set(t >= 1 ? -1 : c.bk.fee, this.by.fee.top + this.roll * s, 0, 0); this.rolling = t > 0 && t < 1;
-    t = cl((a('end') - .13) / .66); U.uTurn.value.set(t >= 1 ? -2 : c.bk.end, t, 63, 0); this.turn = t;
+    t = cl((a('end') - .13) / .66); U.uTurn.value.set(t >= 1 ? -2 : c.bk.end, t, 63, 0); this.turn = t; const sh = t < .42 ? 1 : 0; if (sh !== this.sh) { this.sh = sh; this.by.end.el.classList.toggle('shut', !!sh); }
   }
   set(v) {
     if (v === this.last) return; this.last = v; const K = this.keys; let i = 0; while (i < K.length - 2 && v >= K[i + 1][0]) i++; const p = M[K[i][1]], q = M[K[i + 1][1]]; let t = Math.min(1, Math.max(0, (v - K[i][0]) / (K[i + 1][0] - K[i][0]))); const te = t * t * (3 - 2 * t);

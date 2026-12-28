@@ -68,7 +68,7 @@ vec3 roomAt(vec3 r,float l){ return textureLod(uEnvT,vec2(atan(r.z,r.x)/6.283185
 vec3 wetWall(vec2 p,vec3 old,vec3 alb,vec2 L){ vec2 q=vec2(p.x-uRes.x/uDpr*.5,p.y-uPc[int(uPour.x)].w)/uS; float d=pour(q); float cov=clamp(.5-d*uS*uDpr*.8,0.,1.);
   vec2 so=vec2(uSun.x,-uSun.y)/uSun.z*5.; float sh=d>0.?smoothstep(2.2,-2.2,pour(q+so)):0.; vec3 c0=old*(uSunC*L.r*1.6*(1.-sh)+uAmb*L.g*(1.-.35*exp(-max(d,0.)/7.))); if(cov<=0.) return c0;
   float e=1.1,h0=bead(d,q),hx=bead(pour(q+vec2(e,0.)),q+vec2(e,0.)),hy=bead(pour(q+vec2(0.,e)),q+vec2(0.,e)); vec3 n=normalize(vec3(-(hx-h0)/e,(hy-h0)/e,1.)); vec3 vd=normalize(vec3(p.x-uRes.x/uDpr*.5-uEye.x,-(p.y-uV-uRes.y/uDpr*.5)-uEye.y,-uD));
-  float nl=max(dot(n,uSun),0.)/uSun.z; vec3 c=alb*(uSunC*L.r*1.6*nl+uAmb*L.g*(.86+.14*n.y)*(1.-.18*smoothstep(-9.,0.,d))); vec3 r=reflect(vd,n); float wt=(1.-uPour.w)*exp(-max(-d-30.,0.)/520.); float F=.045+.955*pow(1.-max(dot(n,-vd),0.),5.); c+=roomAt(r,1.5)*F*wt*1.15+uSunC*L.r*1.6*pow(max(dot(r,uSun),0.),340.)*9.*wt; return mix(c0,c,cov); }
+  float nl=max(dot(n,uSun),0.)/uSun.z; vec3 c=alb*(uSunC*L.r*1.6*nl+uAmb*L.g*(.86+.14*n.y)*(1.-.18*smoothstep(-9.,0.,d))); vec3 r=reflect(vd,n); float wt=(1.-uPour.w)*exp(-max(-d-30.,0.)/520.); float F=.045+.955*pow(1.-max(dot(n,-vd),0.),5.); c+=roomAt(r,1.8)*F*wt*mix(.34,1.15,exp(min(d+16.,0.)/46.))+uSunC*L.r*1.6*pow(max(dot(r,uSun),0.),340.)*9.*wt; return mix(c0,c,cov); }
 `;
 const WALL = COMMON + WOUT + `uniform sampler2D uSh,uShA; uniform float uShW; layout(location=0) out highp vec4 o;` + wallMain + TURN + POUR + /* glsl */`
 void main(){ vec2 f=gl_FragCoord.xy/uDpr; vec2 p=vec2(f.x,uRes.y/uDpr-f.y+uV);
@@ -188,7 +188,7 @@ export class Stage {
     const swap = key => { for (const m of list) { const u = m.userData; u._m = m.material; u._g = m.geometry; if (u.lod) m.geometry = u.lod; m.material = u[key] || (m.isInstancedMesh ? this['i' + key] : this[key]) || m.material; } }, back = () => { for (const m of list) { m.material = m.userData._m; m.geometry = m.userData._g; } };
     const hidden = [], gh = list.filter(m => m.userData.ghost), veil = v => { for (const m of gh) m.visible = v; }; this.scene.traverse(o => { if (o.isMesh && o.visible && !this.casters.has(o)) { hidden.push(o); o.visible = false; } });
     this.prof('sky'); r.setClearColor(0xffffff, 1); swap('depthMat'); veil(false);
-    if (full) { const all = this.skM !== 1 || Math.abs(v - this.skV) > 140; for (const j of all ? [0, 1, 2, 3] : this.odd ? [0, 2] : [1, 3]) this.tile(j, SKY.k[j], v); this.skM = 1; this.odd = !this.odd; this.skV = v; U.uSkP.value.set(.0052, 7, 2.6, 0); }
+    if (full) { const all = this.skM !== 1 || Math.abs(v - this.skV) > 140, t = this.odd = ((this.odd || 0) + 1) % 4; for (const j of all ? [0, 1, 2, 3] : this.lv ? [t] : t & 1 ? [0, 2] : [1, 3]) this.tile(j, SKY.k[j], v); this.skM = 1; this.skV = v; U.uSkP.value.set(.0052, 7, 2.6, 0); }
     else { for (let j = 0; j < 4; j++) this.tile(j, SKY.d[(this.nAcc * 4 + j) % 256], v); this.skM = 2; U.uSkP.value.set(0, 1, 2.2, 0); }
     veil(true); this.prof('sun'); sc.position.set(S.x * 1800, cy + S.y * 1800, 90 + S.z * 1800); sc.lookAt(0, cy, 90); sc.updateMatrixWorld(); U.uSM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse); r.setRenderTarget(this.tSun); r.clear(); r.render(this.scene, sc); back();
     if (full) {

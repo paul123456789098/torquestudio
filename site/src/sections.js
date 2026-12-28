@@ -22,7 +22,7 @@ const board = A => BOARD = BOARD || (async () => {
     const [c, nm, o] = A.c_table ? await Promise.all([tex(A.c_table, true, true), tex(A.n_table, false, true), tex(A.o_table, false, true)]) : [null, null, null]; for (const t of [c, nm, o]) if (t) t.wrapS = T.MirroredRepeatWrapping; const m = dress(new T.MeshPhysicalMaterial({ color: c ? 0xffffff : '#b98d58', map: c, normalMap: nm, roughnessMap: o, roughness: c ? 1 : .55, metalness: 0 }), { key: 'table', uniforms: { uCt: CT, uAt: AT, uAk: AK }, vh: 'varying vec3 vBd;', vb: 'vBd=position;', fh: `varying vec3 vBd; uniform vec4 uCt[8],uAt[6],uAk[6];
 float rest(vec2 q){ float oc=1.; for(int i=0;i<8;i++){ if(uCt[i].w<.004) continue; vec2 d=(q-uCt[i].xy)/uCt[i].z; float e=dot(d,d); oc*=1.-uCt[i].w*(.62*exp(-e*1.7)+.38*exp(-e*7.)); }
   for(int i=0;i<6;i++){ if(uAk[i].z<.004) continue; vec2 a=uAt[i].xy,b=uAt[i].zw,ab=b-a; float L=length(ab); vec2 t=ab/L; float u=dot(q-a,t)/L,s=uAk[i].y; float cu=clamp(u,-.02,1.02); float k=cu<s?1.-cu/s:(cu-s)/(1.-s); float o=uAk[i].x*(1.-min(k*k,1.)); float d=length(vec2(dot(q-a,vec2(-t.y,t.x))-o,(u-cu)*L))/uAk[i].w; oc*=1.-uAk[i].z*(.60*exp(-d*d*.42)+.24*exp(-d*d*.045)); }
-  return oc; }`, fo: 'if(vBd.y>-6.) outgoingLight*=rest(vBd.xz);' }); const sg = new T.BoxGeometry(2 * X, Hh, 150); sg.translate(0, -Hh / 2, 75); return { g, m, sg };
+  return oc; }`, fo: 'if(vBd.y>-6.&&abs(vWP.y-uFlr)<40.) outgoingLight*=rest(vBd.xz);' }); const sg = new T.BoxGeometry(2 * X, Hh, 150); sg.translate(0, -Hh / 2, 75); return { g, m, sg };
 })();
 
 // ---------------------------------------------------------------- hero: a table full of life, lifted by one handle
@@ -97,7 +97,7 @@ async function draw(d, x0, y0) {
   void x0; return go(d, y0);
 }
 export class Services extends Sec {
-  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .74 }); this.gk = 3.4; }
+  constructor(c, el) { super(c, el, { cords: 24, arms: 8, cordR: .74 }); this.gk = 2.2; }
   async init() {
     const sp = await draw({ x: 104, y: 250, yaw: -.10, r: { x: 392, load: 'plate', s: 2.0, y: 480, yaw: -.14 }, l: { x: 34, y: 780, h: 34, yaw: .10, l: { x: -366, load: 'acorn', s: 3.0, y: 1050, r: 100 }, r: { x: 124, y: 1190, yaw: -.12, r: { x: 392, load: 'taxes', s: 2.05, y: 1530, yaw: -.22, r: 130 }, l: { x: -6, y: 1740, h: 34, yaw: .12, l: { x: -374, load: 'bobber', s: 3.1, y: 2010, r: 100 }, r: { x: 110, y: 2170, h: 40, yaw: -.08, r: { x: 392, load: 'will', s: 2.25, y: 2480, yaw: -.2, r: 130 }, l: { x: -352, load: 'badge', s: 2.0, y: 2900, yaw: .24, r: 110 } } } } } }, 104, -68);
     this.w.hang(sp, 104, 68, 150); this.w.minZ = 60; await this.loads();
@@ -107,7 +107,7 @@ export class Services extends Sec {
   }
   // every thing comes in from the viewer's side, turned away, and swings back to the wall as it rises
   update(dt) {
-    const w = this.w; let ch = false, mv = false; for (const L of w.loads) { const q = this.proj(L.from.x, L.p.y, L.p.z), e = L.goal ? 1 : ss(0, 1, clamp((1.08 - q.y / this.c.H) / .52)); if (L.e === undefined) { L.e = e; L.sw = (1 - e) * 1.02; } if (Math.abs(e - L.e) > .0006) { L.e = e; ch = true; } L.yaw0 = L.y00 + L.sd * (1 - L.e) * 2.6; const t = (1 - L.e) * 1.02, h = dt / 4; if (Math.abs(t - L.sw) > .0005 || Math.abs(L.sv) > .002) { for (let i = 0; i < 4; i++) { L.sv += ((t - L.sw) * 62 - L.sv * 5.2) * h; L.sw += L.sv * h; } mv = true; } else { L.sw = t; L.sv = 0; } }
+    const w = this.w; let ch = false, mv = false; for (const L of w.loads) { const q = this.proj(L.from.x, L.p.y, L.p.z), e = L.goal ? 1 : ss(0, 1, clamp((1.08 - q.y / this.c.H) / .52)); if (L.e === undefined) { L.e = e; L.sw = (1 - e) * 1.02; } if (Math.abs(e - L.e) > .0006) { L.e = e; ch = true; } L.yaw0 = L.y00 + L.sd * (1 - L.e) * (L.name === 'badge' ? 1.15 : 2.6); const t = (1 - L.e) * 1.02, h = dt / 4; if (Math.abs(t - L.sw) > .0005 || Math.abs(L.sv) > .002) { for (let i = 0; i < 4; i++) { L.sv += ((t - L.sw) * 62 - L.sv * 5.2) * h; L.sw += L.sv * h; } mv = true; } else { L.sw = t; L.sv = 0; } }
     if (ch) w.wake(); return this.step(dt) || mv;
   }
   place(L, o) {
@@ -307,7 +307,8 @@ export class Homes extends Sec {
   }
   puff(d) { for (const s of this.st) { s.vx += d * .46 * (1 - .6 * s.dl); s.vo += (s.k - .5) * 260; } this.live = 1; }
   pick() { return null; } hover() { }
-  breeze(px, py, vx, vy) { const sp = Math.hypot(vx, vy); if (sp < 30) return; for (const s of this.st) { const sx = this.proj(s.x, 0, s.z).x; if (Math.abs(sx - px) > 110) continue; const f = 1 - Math.abs(sx - px) / 110; s.vx += clamp(vx, -1500, 1500) * .00030 * f; s.vz += clamp(vy, -1500, 1500) * .00012 * f; this.live = 1; } for (const h of this.ho) { const s = this.st[h.s], { x: sx, y: sy } = this.proj(s.x, -(h.y + s.o), s.z); if (Math.abs(sx - px) < 90 && Math.abs(sy - py) < 90) h.vy += clamp(vx, -1500, 1500) * .010 * (1 - Math.hypot(sx - px, sy - py) / 128); } }
+  breeze(px, py, vx, vy) { // a hand passing in front moves the strings it touches
+    const sp = Math.hypot(vx, vy); if (sp < 30) return; const p = this.unproj(px, py, 110), X = p.x, Y = -p.y; if (X < 60 || X > 756 || Y < 60 || Y > 940) return; const ux = clamp(vx, -1500, 1500), uy = clamp(vy, -1500, 1500); for (const s of this.st) { const d = Math.abs(s.x - X); if (d > 105) continue; const f = 1 - d / 105; s.vx += ux * .00030 * f; s.vz += uy * .00012 * f; this.live = 1; } for (const h of this.ho) { const s = this.st[h.s], dx = s.x - X, dy = h.y + s.o - Y; if (dx * dx + dy * dy < 7400) h.vy += ux * .010 * (1 - Math.hypot(dx, dy) / 122); } }
   gust(v) { if (Math.abs(v) < 40) return; const k = clamp(v / this.c.s, -2200, 2200), t = performance.now() * .001; this.live = 1; for (const s of this.st) { s.vx += k * .0000062 * Math.sin(s.x * .011 + t * 1.6); s.vz += k * .000005 * Math.cos(s.x * .017 + t); } }
   update(dt) {
     LAMP.value = ss(.62, 1.24, (this.c.v + this.c.H - this.top) / this.c.H) * 1.02; const pr = clamp((this.c.v + this.c.H - this.top) / this.c.H); if (pr !== this.pr0) { this.pr0 = pr; this.live = 1; } if (!this.live) return false; let m = 0;
@@ -315,7 +316,8 @@ export class Homes extends Sec {
     for (const h of this.ho) { h.vy += (-h.dy * 2.2 - h.vy * 1.5) * dt; h.dy += h.vy * dt; m = Math.max(m, (Math.abs(h.vy) + Math.abs(h.dy)) * .06); } if (m < .004) this.live = 0; return true;
   }
   pose() {
-    const o = this.o, A = this.ims.map(m => m.instanceMatrix.array), b = this.th.instanceMatrix.array; for (let i = 0; i < this.N; i++) { const h = this.ho[i], s = this.st[h.s], L = h.y + s.o + 19, sx = Math.sin(s.ax), sz = Math.sin(s.az), cy = Math.cos(s.ax) * Math.cos(s.az), show = h.y + s.o > 14; o.position.set(s.x + sx * L, 19 - 38 - cy * (L - 38), s.z + sz * L); o.rotation.set(s.az, h.yaw + h.dy, s.ax, 'ZXY'); o.scale.setScalar(show ? h.sc : 1e-4); o.updateMatrix(); o.matrix.toArray(A[h.k], h.j * 16); }
+    const o = this.o, A = this.ims.map(m => m.instanceMatrix.array), b = this.th.instanceMatrix.array; for (const s of this.st) { s.b = Math.sin(s.az); s.a_ = Math.cos(s.az); s.f_ = Math.sin(s.ax); s.e = Math.cos(s.ax); }
+    for (let i = 0; i < this.N; i++) { const h = this.ho[i], s = this.st[h.s], L = h.y + s.o + 19, k = h.y + s.o > 14 ? h.sc : 1e-4, w = h.yaw + h.dy, c = Math.cos(w), d = Math.sin(w), a = s.a_, B = s.b, e = s.e, f = s.f_, M = A[h.k], j = h.j * 16; M[j] = (c * e - d * f * B) * k; M[j + 1] = (c * f + d * e * B) * k; M[j + 2] = -a * d * k; M[j + 3] = 0; M[j + 4] = -a * f * k; M[j + 5] = a * e * k; M[j + 6] = B * k; M[j + 7] = 0; M[j + 8] = (d * e + c * f * B) * k; M[j + 9] = (d * f - c * e * B) * k; M[j + 10] = a * c * k; M[j + 11] = 0; M[j + 12] = s.x + f * L; M[j + 13] = -19 - e * a * (L - 38); M[j + 14] = s.z + B * L; M[j + 15] = 1; }
     this.st.forEach((s, i) => { const L = s.hs.at(-1).y + s.o - 8; o.position.set(s.x, -19, s.z); o.rotation.set(s.az, 0, s.ax, 'ZXY'); o.scale.set(.75, Math.max(1, L), .75); o.updateMatrix(); o.matrix.toArray(b, i * 16); }); for (const m of this.ims) m.instanceMatrix.needsUpdate = true; this.th.instanceMatrix.needsUpdate = true;
   }
   sync() { }
