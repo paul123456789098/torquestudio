@@ -15,7 +15,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const p = new T.PMREMGenerator(r), t = p.fromScene(s, .012, .1, 60).texture; return t;
 }
 (async () => {
-  let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
+  if (q.has('bench')) window.__lg = []; let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
   window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
   const bar = $('#hdr'); let ly = 0;
   const [pl] = await Promise.all([tex(A.plaster, false, true), document.fonts.load('300 40px Ivy'), document.fonts.load('italic 400 40px Ivy'), document.fonts.load('400 20px Proxima'), document.fonts.load('600 20px Proxima'), document.fonts.load('700 20px Proxima')]); U.uPl.value = pl;
@@ -48,7 +48,7 @@ function room(r) { // the room the things reflect: tall window on the left, pale
   const loop = t => { requestAnimationFrame(loop); const c0 = performance.now(); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt) || sc.y !== C.y; if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); idle = 0; C.dirty = false; C.cpu = performance.now() - c0; } else if (++idle > 3 && C.st.nAcc < 20) st.still(C.v); };
   requestAnimationFrame(loop); requestAnimationFrame(() => { document.documentElement.classList.add('ready'); setTimeout(() => { document.documentElement.classList.add('painted'); S[0].go = true; }, 520); });
   const rest = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 60 }) : setTimeout(r, 12)));
-  for (const x of S.slice(1)) { try { await x.init(); x.layout(); await st.warm(x.g, rest); x.ready = true; C.dirty = true; } catch (e) { console.error(x.id, e); } }
+  for (const x of S.slice(1)) { try { const q0 = performance.now(); await x.init(); window.__lg && __lg.push(['INIT ' + x.id, Math.round(performance.now() - q0)]); x.layout(); await st.warm(x.g, rest); x.ready = true; C.dirty = true; } catch (e) { console.error(x.id, e); } }
   window.__loaded = Math.round(performance.now());
   if (q.has('bench')) { // drive the page at a steady pace and note the frame times, section by section
     window.__runBench = async (pps = 1800) => { const R = {}, max = document.documentElement.scrollHeight - innerHeight; let y = 0, lt = performance.now(); window.scrollTo(0, 0); sc.y = sc.t = 0; await new Promise(r => setTimeout(r, 600)); lt = performance.now(); return new Promise(res => { const tick = t => { const d = t - lt; lt = t; y += pps * Math.min(d, 50) / 1000; const x = S.filter(x => x.rtop <= y + innerHeight / 2).at(-1); (R[x.id] = R[x.id] || []).push([d, C.cpu || 0]); if (y >= max) { const o = {}; for (const k in R) { const a = R[k].map(v => v[0]).sort((p, q) => p - q), c = R[k].map(v => v[1]).sort((p, q) => p - q); o[k] = { n: a.length, avg: +(a.reduce((p, v) => p + v, 0) / a.length).toFixed(1), p50: +a[a.length >> 1].toFixed(1), p95: +a[Math.floor(a.length * .95)].toFixed(1), max: +a.at(-1).toFixed(0), cpu: +c[c.length >> 1].toFixed(1), cpu95: +c[Math.floor(c.length * .95)].toFixed(1) }; } window.__bench = o; res(o); return; } window.scrollTo(0, y); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }; }
