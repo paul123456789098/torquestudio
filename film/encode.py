@@ -18,8 +18,8 @@ def ivf(b):
     while o<len(b): z=struct.unpack_from('<I',b,o)[0]; n.append(b[o+12:o+12+z]); o+=12+z
     return n
 def av1(gen,w,h,pix,crf,gop,preset=4,fmt='rgb48le',extra=''):
-    vf='scale=out_color_matrix=bt709:out_range=full:flags=accurate_rnd+full_chroma_int+bicubic,format=yuv420p10le' if fmt=='rgb48le' else 'format=yuv420p10le'
-    p=subprocess.Popen(['env','SVT_LOG=1','ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt',fmt,'-s','%dx%d'%(w,h),'-r','24','-color_range','pc','-i','-','-vf',vf,'-c:v','libsvtav1','-preset',str(preset),'-crf',str(crf),'-g',str(gop),'-svtav1-params','tune=0:scd=0:enable-overlays=0:keyint=%d%s'%(gop,extra),'-color_primaries','bt709','-color_trc','iec61966-2-1','-colorspace','bt709','-color_range','pc','-f','ivf','/tmp/_e%d.ivf'%os.getpid()],stdin=subprocess.PIPE)
+    vf='scale=out_color_matrix=bt709:out_range=limited:flags=accurate_rnd+full_chroma_int+bicubic,format=yuv420p10le' if fmt=='rgb48le' else 'format=yuv420p10le'; rg='tv' if fmt=='rgb48le' else 'pc'
+    p=subprocess.Popen(['env','SVT_LOG=1','ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt',fmt,'-s','%dx%d'%(w,h),'-r','24','-color_range','pc','-i','-','-vf',vf,'-c:v','libsvtav1','-preset',str(preset),'-crf',str(crf),'-g',str(gop),'-svtav1-params','tune=0:scd=0:enable-overlays=0:keyint=%d%s'%(gop,extra),'-color_primaries','bt709','-color_trc','iec61966-2-1','-colorspace','bt709','-color_range',rg,'-f','ivf','/tmp/_e%d.ivf'%os.getpid()],stdin=subprocess.PIPE)
     for f in gen: p.stdin.write(f)
     p.stdin.close(); assert p.wait()==0; b=open('/tmp/_e%d.ivf'%os.getpid(),'rb').read(); return ivf(b)
 def plane(k,w,h,y0):
