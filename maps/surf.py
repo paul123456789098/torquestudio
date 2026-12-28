@@ -8,7 +8,7 @@ def wr(n,a,q): Image.fromarray((s(a)*255+.5).astype(np.uint8)).save(A+n+'.webp',
 def rs(a,w): return cv2.resize(a,(w,round(a.shape[0]*w/a.shape[1])),interpolation=cv2.INTER_AREA)
 a=rd('court_alb'); wr('court_c',rs(a,2640),80)
 for n,q in(('grass',70),('sand',72)):
-    m=rd(n+'_amb'); u=rd(n+'_sun'); print(n,m.mean((0,1)),u.mean((0,1)),np.percentile(m,99.5),np.percentile(u,99.5)); w=2580 if n=='grass' else 3600; wr(n+'_a',rs(m,w if n=='grass' else 1800),q); wr(n+'_s',rs(u,w),q)
+    m=rd(n+'_amb'); u=rd(n+'_sun'); print(n,m.mean((0,1)),u.mean((0,1)),np.percentile(m,99.5),np.percentile(u,99.5)); w=2580 if n=='grass' else 3800; wr(n+'_a',rs(m,w if n=='grass' else 1900),q); wr(n+'_s',rs(u,w),q)
 # paint on the maple: key, arc, circle, all in page px (1760x1000, origin -880,-50)
 W,H=1760,1000; k=3; im=Image.new('RGBA',(W*k,H*k),(0,0,0,0)); d=ImageDraw.Draw(im); nv=(0,30,80,255); wh=(244,243,238,255); co=(238,92,70,255)
 X=lambda x:(x+880)*k; Y=lambda y:(y+50)*k; hx=372; lw=15*k

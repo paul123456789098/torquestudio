@@ -1,0 +1,8 @@
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';import fs from 'fs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox']});
+const p=await b.newPage({viewport:{width:1512,height:827},deviceScaleFactor:2});p.on('pageerror',e=>console.log('PE',e.message));
+await p.goto('http://localhost:8130/dev.html?manual=1',{waitUntil:'load'});await p.waitForFunction(()=>document.title==='ready',null,{timeout:200000});
+const j=await p.evaluate(async()=>{const T=window.__tx,S=T.S[0],V=T.V;V.mx=.1;V.my=.1;T.setHold(0);for(let i=0;i<300;i++)T.step(1/60,false);await T.loaded();
+ T.R.common.uLight=1;T.draw();T.still(22);const w=S.w;const f=a=>Array.from(a).map(v=>+v.toFixed(3));
+ return {W:V.W,H:V.H,D:V.D,ex:V.ex,ey:V.ey,org:V.org,h:S.h,lw:S.lw,lx0:S.lx0,sun:T.R.sun,sunC:T.R.sunC,amb:T.R.common.uAmb,plate:S.plate,geo:S.geo.map(g=>({id:g.id,c:g.c.map(c=>c.map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]))})),shapes:S.shapes.map((q,i)=>q&&({...q,color:Array.from(q.color),hn:S.hNow[i]})),pins:S.pins,keys:S.keys.map(k=>({cx:k.cx,cy:k.cy,hw:k.hw,hh:k.hh,r:k.r,h:k.h,col:Array.from(k.col)})),balls:Array.from({length:w.n},(_,i)=>f([w.x[i],w.y[i],w.z[i]])),big:w.big.map(b=>({type:b.type,x:b.x,y:b.y,z:b.z??b.r,r:b.r,q:f(b.q)}))};});
+fs.writeFileSync('/home/claude/work/cmp/hero.json',JSON.stringify(j));await p.screenshot({path:'/home/claude/work/cmp/web.png',timeout:180000});console.log(j.balls.length,j.geo.length,j.big.length,j.ex,j.ey);await b.close();

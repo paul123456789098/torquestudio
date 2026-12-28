@@ -1,11 +1,11 @@
 import {Renderer,KIND,lockedCam,buildSection,dropSection,jobOf,setH} from './render.js';import {loadRoom,powder,loadTex} from './env.js';import {SECTIONS,clamp,C,ease} from './sections.js';import {R0,rotQ} from './phys.js';
 const $=(q,e=document)=>e.querySelector(q);const root=document.documentElement;const cv=$('#gl'),page=$('#page'),track=$('#track');
-const V={R:null,vw:0,vh:0,u:1,W:1512,H:827,dpr:1,off:0,cx:0,idle:0,ex:0,ey:0,mx:0,my:0,time:0,vel:0,acc:0,D:1500,barH:58,px:0,py:-999,pvx:0,pvy:0};
+const V={R:null,vw:0,vh:0,u:1,W:1512,H:827,dpr:1,off:0,cx:0,idle:0,ex:0,ey:60,mx:0,my:0,time:0,vel:0,acc:0,D:1500,barH:58,px:0,py:-999,pvx:0,pvy:0};
 const A=window.__A||{};const Q=new URLSearchParams(location.search);const manual=!!Q.get('manual');
 const S=SECTIONS.map(d=>({def:d,id:d.id,x:0,y:0,h:0,geo:[],shapes:[],pins:[],keys:[],pin:0,stat:[]}));const by=Object.fromEntries(S.map(s=>[s.id,s]));V.by=by;V.S=S;
 let R=null;
 // ------------------------------------------------------------------ layout and the scroll map
-function measure(){V.vw=root.clientWidth||innerWidth;V.vh=innerHeight;V.u=Math.min(V.vw/1512,V.vh/760);if(V.vw<900)V.u=Math.max(V.vw/1512,V.vh/1500);V.W=V.vw/V.u;V.H=V.vh/V.u;V.dpr=Math.min(devicePixelRatio||1,2);root.style.setProperty('--u',V.u+'px');}
+function measure(){V.vw=root.clientWidth||innerWidth;V.vh=innerHeight;V.u=Math.min(V.vw/1512,V.vh/760);V.W=V.vw/V.u;V.H=V.vh/V.u;V.S=Math.min(V.H,1000);V.dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(6.6e6/(V.vw*V.vh)));root.style.setProperty('--u',V.u+'px');}
 function place(){let y=0,x=0;for(const s of S){const d=s.def;s.x=x;x+=d.exitX||0;s.y=y;y+=s.h;if(s.el){const t=(s.y*V.u).toFixed(2)+'px',h=(s.h*V.u).toFixed(2)+'px';if(s._t!==t){s.el.style.top=t;s._t=t;}if(s._h!==h){s.el.style.height=h;s._h=h;}}}V.total=y;
  V.pins=S.filter(s=>s.pin>0).map(s=>({s,at:s.y,len:s.pin}));V.max=V.total-V.H+V.pins.reduce((a,p)=>a+p.len,0);const th=Math.round(V.max*V.u+V.vh)+'px';if(V._th!==th){track.style.height=th;V._th=th;}}
 function layout(){for(const s of S){const d=s.def;s.h=d.h(V,s);s.pin=(d.pin?d.pin(V):0)*V.H;if(d.metrics)d.metrics(s,V);}place();}
@@ -86,7 +86,7 @@ document.addEventListener('focusin',e=>{const s=e.target.closest&&e.target.close
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=root.clientWidth,h=innerHeight;if(!R||(w===V.vw&&h===V.vh))return;if(w===V.vw&&Math.abs(h-V.vh)<120&&V.vw<900)return;const f=V.off/V.total,pp=V.pinned;const k=pp?pp.p:0;measure();rebuild();page.innerHTML='';layout();mountDom();layout();size();const y=pp?scrollOf(pp.y)+k*pp.pin:scrollOf(f*V.total);scrollTo(0,y*V.u);sm=y;wake();},140);});
 function size(){R.size(Math.round(V.vw*V.dpr),Math.round(V.vh*V.dpr));cv.style.width=V.vw+'px';cv.style.height=V.vh+'px';}
 async function main(){measure();layout();mountDom();layout();$('#logo').src=A.logo||'assets/logo.webp';
- R=new Renderer(cv);if(!R.gl){R=null;root.classList.add('nogl');page.style.transform='none';return;}V.R=R;size();V.fast=Q.get('fast')?+Q.get('fast'):0;const room=await loadRoom(A.room||'assets/room.webp');R.setEnv(room);R.setMat(powder());ensure(S[0]);
+ R=new Renderer(cv);if(!R.gl){R=null;root.classList.add('nogl');page.style.transform='none';return;}V.R=R;size();V.fast=Q.get('fast')?+Q.get('fast'):0;const room=await loadRoom(A.room||'assets/room.webp');R.setEnv(room);R.setMat(powder());ensure(S[0]);if(!manual)for(let i=0;i<400&&!R.compiled();i++)await new Promise(r=>setTimeout(r,16));
  window.__tx={loaded:async()=>{while(V.loading)await new Promise(r=>setTimeout(r,60));},V,S,by,R,step,setHold:x=>hold=x,scrollOf,stop(){running=false;},sim(t){for(let i=0;i<t*60;i++)step(1/60,false);},draw(){restN=0;step(1/60,true);R.gl.finish();},still(n){restN=2;for(let i=0;i<n;i++){const k=restN;step(0,true);restN=k+1;}R.gl.finish();}};
- if(manual){running=false;R.lock=1;R.s=1;}V.started=1;sm=clamp(scrollY/V.u,0,V.max);requestAnimationFrame(n=>{last=n;loop(n);});if(manual)document.title='ready';if(location.hash&&by[location.hash.slice(1)])scrollTo(0,scrollOf(by[location.hash.slice(1)].y)*V.u);}
+ if(manual){running=false;R.lock=1;R.s=1;}V.started=1;sm=clamp(scrollY/V.u,0,V.max);for(let i=0;i<120&&V.loading;i++)await new Promise(r=>setTimeout(r,25));requestAnimationFrame(n=>{last=n;loop(n);const p=$('#still');if(p)requestAnimationFrame(()=>p.remove());});if(manual)document.title='ready';if(location.hash&&by[location.hash.slice(1)])scrollTo(0,scrollOf(by[location.hash.slice(1)].y)*V.u);}
 main().catch(e=>{console.error(e.stack||e);if(manual)document.title='ready';});

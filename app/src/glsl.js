@@ -23,7 +23,7 @@ vec4 ballAt(int i){vec4 b=texelFetch(uBalls,ivec2(i&63,i>>6),0);b.w=mod(b.w,64.)
 vec3 tintAt(int i){return uTintA[int(texelFetch(uBalls,ivec2(i&63,i>>6),0).w/64.)];}
 float rbox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
 vec2 suv(vec2 p){return vec2(p.x-uRect.x,uRect.y-p.y)/uRect.zw;}
-float map2(vec2 p,out int id,out float g){vec2 uv=suv(p);if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){id=0;g=90.;return 90.;}vec2 t=texture(uSdf,uv).rg;id=int(texture(uIdt,uv).r*255.+.5);g=t.g;float s=t.r;
+float map2(vec2 p,out int id,out float g){vec2 uv=suv(p);if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){id=0;g=90.;return 90.;}vec2 t=texture(uSdf,uv).rg;id=int(texture(uIdt,uv).r*255.+.5);g=t.g;float s=t.r;if(uShA[id].x<-.5){s=max(s,30.);id=0;}
  for(int i=0;i<uKeyN;i++){float d=rbox(p-uKeyR[i].xy,uKeyR[i].zw,uKeyP[i].x);if(d<s||(d<0.&&uKeyP[i].y>uShA[id].x)){s=d;id=NSH-8+i;}}return s;}
 float map1(vec2 p){int a;float b;return map2(p,a,b);}
 vec2 grad2(vec2 p){const vec2 e=vec2(1.,0.);vec2 g=vec2(map1(p+e.xy)-map1(p-e.xy),map1(p+e.yx)-map1(p-e.yx));return g/(length(g)+1e-5);}
@@ -37,8 +37,8 @@ float sunReliefN(vec3 X,float t0,int n){if(uSunC.r<.001||X.z>uHmax)return barSh(
 float sunRelief(vec3 X,float t0){return sunReliefN(X,t0,30);}
 // buttons and other moving slabs: distance to the slab swept towards the light, convex along the sweep
 float swept(vec2 p,vec2 d,vec2 b,float r){float a=0.,c=1.;for(int i=0;i<7;i++){float m1=mix(a,c,.382),m2=mix(a,c,.618);if(rbox(p+d*m1,b,r)<rbox(p+d*m2,b,r))c=m2;else a=m1;}return rbox(p+d*.5*(a+c),b,r);}
-float keySun(vec2 P){float r=1.;vec2 l=uSun.xy/uSun.z;for(int i=0;i<uKeyN;i++){float h=uKeyP[i].y;if(h<.5)continue;vec2 q=P-uKeyR[i].xy,c=q+l*h*.5;if(any(greaterThan(abs(c),uKeyR[i].zw+abs(l)*h*.5+5.)))continue;float d=swept(q,l*h,uKeyR[i].zw,uKeyP[i].x);r=min(r,smoothstep(-1.1,1.4,d));}return r;}
-float keyAo(vec2 P){float a=1.;for(int i=0;i<uKeyN;i++){float h=uKeyP[i].y;if(h<.5)continue;float s=max(rbox(P-uKeyR[i].xy,uKeyR[i].zw,uKeyP[i].x),0.);if(s>52.)continue;for(int k=1;k<5;k++){float hz=float(k*k)*3.2;float d=ext(s,hz-h);a-=max(hz-d,0.)/hz*(.30/float(k));}}return max(a,.12);}
+float keySun(vec2 P,float z){float r=1.;vec2 l=uSun.xy/uSun.z;for(int i=0;i<uKeyN;i++){float h=uKeyP[i].y-z;if(h<.5)continue;vec2 q=P-uKeyR[i].xy,c=q+l*h*.5;if(any(greaterThan(abs(c),uKeyR[i].zw+abs(l)*h*.5+5.)))continue;float d=swept(q,l*h,uKeyR[i].zw,uKeyP[i].x);r=min(r,smoothstep(-1.1,1.4,d));}return r;}
+float keyAo(vec2 P,float z){float a=1.;for(int i=0;i<uKeyN;i++){float h=uKeyP[i].y-z;if(h<.5)continue;float s=max(rbox(P-uKeyR[i].xy,uKeyR[i].zw,uKeyP[i].x),0.);if(s>52.)continue;for(int k=1;k<5;k++){float hz=float(k*k)*3.2;float d=ext(s,hz-h);a-=max(hz-d,0.)/hz*(.30/float(k));}}return max(a,.12);}
 ivec2 cellOf(vec2 p){return ivec2(floor(vec2(p.x-uGridR.x,uGridR.y-p.y)/uGridR.z));}
 #define EACH3(P,BODY) EACHG(uGrid,P,BODY)
 #define EACHG(GT,P,BODY) {ivec2 c0_=clamp(cellOf(P),ivec2(0),uGridN-1);if((texelFetch(GT,c0_,0).w&0x8000u)!=0u)for(int j_=-1;j_<2;j_++)for(int i_=-1;i_<2;i_++){ivec2 c_=c0_+ivec2(i_,j_);if(c_.x<0||c_.y<0||c_.x>=uGridN.x||c_.y>=uGridN.y)continue;uvec4 g_=texelFetch(GT,c_,0);for(int k_=0;k_<4;k_++){uint q_=g_[k_]&0x7fffu;if(q_==0u)break;int bi=int(q_)-1;vec4 b=ballAt(bi);BODY}}}
@@ -84,23 +84,26 @@ void main(){
  vec3 V=normalize(uEye-vP);vec2 k=V.xy/V.z;vec2 P=vP.xy;
  int id0,id1;float g0,g1;float s0=map2(P,id0,g0);float px=uPx;float cT,cW,zw=0.,H,s1;int idw=id0;vec2 q1;
  if(uSteps<=4){ // the eye is almost above the plate: walls are thin, solve them directly
-  vec2 q=P+k*uHmax;int idt;float gg;map2(q,idt,gg);H=uShA[idt].x;q1=P+k*H;s1=map2(q1,id1,g1);if(id1!=idt){H=uShA[id1].x;q1=P+k*H;s1=map2(q1,id1,g1);}
-  cT=sat(.5-s1/px);cW=sat(.5-s0/px);
-  if(cW<1.){float z=uHmax;for(int i=0;i<4;i++){int id;float g;vec2 pp=P+k*z;float s=map2(pp,id,g);float h=uShA[id].x;if(s<.0&&z<=h+.01){cW=1.;zw=z;idw=id;break;}float kl=length(k)+1e-4;z-=max(s>0.?s/kl:z-h,.6);if(z<=0.)break;}}
-  else{float h=uShA[id0].x;vec2 e=P+k*h;int a;float b;float sh=map2(e,a,b);zw=h*sat(-s0/max(sh-s0,1e-3));}
+  vec2 q=P+k*uHmax;int idt;float gg;map2(q,idt,gg);H=uShA[idt].x;q1=P+k*H;s1=map2(q1,id1,g1);bool side=false;
+  if(id1!=idt){float h1=uShA[id1].x;if(s1<0.&&h1>H+.5&&H>.5){side=true;float a=H,b=min(h1,uHmax);for(int i=0;i<6;i++){float m=.5*(a+b);int im;float gm;float sm=map2(P+k*m,im,gm);if(im==id1&&sm<0.)a=m;else b=m;}zw=a;idw=id1;}else{H=h1;q1=P+k*H;s1=map2(q1,id1,g1);}}
+  cT=side?0.:sat(.5-s1/px);cW=side?1.:0.;float kl=length(k)+1e-5;
+  if(!side&&cT<1.&&s0<uHmax*kl+px){ // the eye meets the side of a shape: walk down the ray, never past an outline
+   float z=uHmax,zo=uHmax;bool hw=false;for(int i=0;i<8;i++){int id;float g;float s=map2(P+k*z,id,g);float h=uShA[id].x;if(z>h+.02){if(s<=.25){if(h<.5)break;z=h;}else{float t=z-s/kl;zo=z;z=t;}}else if(s<=.25){hw=true;idw=id;break;}else{zo=z;z-=max(s/kl,.3);}if(z<=0.)break;}
+   if(hw)zw=z;else if(s0<0.&&uShA[id0].x>.5){float a=0.,b=min(zo,uShA[id0].x);for(int i=0;i<6;i++){float m=.5*(a+b);int id;float g;if(map2(P+k*m,id,g)<0.)a=m;else b=m;}zw=a;hw=true;idw=id0;}
+   cW=hw&&s0>0.?1.:uShA[id0].x>.5?sat(.5-s0/px):0.;if(!hw)zw=.3;}
  }else{ // walking along the plate: trace the relief
   cT=0.;cW=0.;id1=0;s1=0.;q1=P;H=0.;float kl=length(k);float sl=inversesqrt(1.+kl*kl);float z=uHmax,zp=uHmax+1.;
   for(int i=0;i<uSteps;i++){int id;float g;float s=map2(P+k*z,id,g);float h=uShA[id].x;
    if(s<=0.&&z<=h+.02){if(zp>h){float za=h;int ia;float ga;vec2 pa=P+k*za;float sa=map2(pa,ia,ga);if(sa<=0.){cT=1.;H=za;id1=ia;q1=pa;s1=sa;break;}}
     float lo=z,hi=zp;for(int j=0;j<7;j++){float m=.5*(lo+hi);int im;float gm;float sm=map2(P+k*m,im,gm);if(sm<=0.&&m<=uShA[im].x+.02)lo=m;else hi=m;}cW=1.;zw=lo;idw=id;break;}
    zp=z;float up=z-h;if(up>9.)z-=max(abs(s),6.)/max(kl,.35);else if(s<=0.)z-=max(up,.02);else z-=max(s,.5)/max(kl,.35);if(z<=0.)break;}
-  if(cT<.5&&cW<.5&&s0<0.){cW=1.;zw=.5;idw=id0;}
+  if(cT<.5&&cW<.5&&s0<0.){if(uShA[id0].x<1.){cT=1.;H=0.;id1=id0;q1=P;s1=s0;}else{cW=1.;zw=.5;idw=id0;}}
  }
  vec3 c=vec3(0.);float zOut=0.;
  // plate
  if(cW<.999&&cT<.999){vec3 X=vec3(P,0.);vec3 N=vec3(0,0,1);vec3 mn=micro(P,.052);
   float Hw=uShA[id0].x;float s=max(s0,0.);float sv=1.,ao=1.;vec2 bu=suv(P);
-  if(uBk>.5){if(bu.x>0.&&bu.y>0.&&bu.x<1.&&bu.y<1.){vec2 bk=texture(uBake,bu).rg;sv=bk.r;ao=bk.g;}sv*=barSh(X);if(uKeyN>0){sv*=keySun(P);ao*=keyAo(P);}}
+  if(uBk>.5){if(bu.x>0.&&bu.y>0.&&bu.x<1.&&bu.y<1.){vec2 bk=texture(uBake,bu).rg;sv=bk.r;ao=bk.g;}sv*=barSh(X);if(uKeyN>0){sv*=keySun(P,0.);ao*=keyAo(P,0.);}}
   else{sv=sunRelief(X,.4);for(int i=1;i<5;i++){float hz=float(i*i)*3.2;float d=min(ext(s,hz-Hw),ext(max(g0,0.),hz-uPinH));ao-=max(hz-d,0.)/hz*(.30/float(i));}ao=max(ao,.12);}
   sv*=sunBalls(X,-1);ao*=aoBalls(X,N,-1);
   vec3 alb=mix(uPlate.rgb,uPlate2.rgb,uPlate2.a*0.);float dirt=texture(uMat,(P+uOrg)/760.).a;alb*=mix(.93,1.05,dirt);
@@ -118,7 +121,7 @@ void main(){
   vec3 w=lit(X,N,N,uShC[idw].rgb,a.z,a.w,sv,ao*.85,V,bounce);c=mix(c,w,cW);zOut=zw;}
  // top
  if(cT>.001){vec4 a=uShA[id1];float bv=max(a.y,.01);float t=sat(1.+s1/bv)*smoothstep(0.,7.,H);vec2 g=t>0.?grad2(q1):vec2(0.);vec3 N=normalize(vec3(g*t*t*1.15,1.));vec3 mn=micro(q1*1.3,(.02+.05*a.z)*(1.-a.w*.8));vec3 Ns=normalize(N+vec3(mn.xy,0.));
-  vec3 X=vec3(q1,H);float sv=sunBalls(X,-1);float ao=aoBalls(X,N,-1);
+  vec3 X=vec3(q1,H);float sv=sunBalls(X,-1);float ao=aoBalls(X,N,-1);if(H<.6&&uBk>.5){vec2 bu=suv(q1);if(bu.x>0.&&bu.y>0.&&bu.x<1.&&bu.y<1.){vec2 bk=texture(uBake,bu).rg;sv*=bk.r;ao*=bk.g;}}if(uKeyN>0){sv*=keySun(q1,H);ao*=keyAo(q1,H);}sv*=barSh(X);
   vec3 w=lit(X,N,Ns,uShC[id1].rgb,a.z,a.w,sv,ao,V,vec3(0.));c=mix(c,w,cT);zOut=mix(zOut,H,step(.5,cT));}
  o=vec4(c,1.);oT=vec4(zOut,0.,0.,1.);}
 `;
