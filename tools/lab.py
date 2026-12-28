@@ -1,17 +1,17 @@
 """lab.py FRAMES_DIR OUT_DIR [--codec av1] [--only take,turn] : develops and encodes the whole film, writes shots.json with the place of every piece on its plate"""
 import sys,os,json,glob,math,numpy as np,cv2
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from reel import *
-EVT=[(0,-1.0),(.32,-.95),(.60,-1.45),(.78,-2.0),(1,-1.9)]
+EVT=[(0,-1.0),(.14,-.95),(.30,-.55),(.46,-.55),(.62,-1.30),(.78,-1.95),(1,-1.85)]
 def ev_take(f): # same exposure ride as on set
     t=f/104; K=EVT; i=min(max(sum(1 for k in K if k[0]<=t)-1,0),len(K)-2); a,b=K[i],K[i+1]; s=(t-a[0])/(b[0]-a[0]); s=s*s*(3-2*s); return a[1]+(b[1]-a[1])*s
 A=827/1512
 # name: frames, exposure, crop (blender border), aspect, quality
-SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22),turn=dict(d='turn_a',n=80,ev=-1.,crop=(.33,.98,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.9,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.9,crop=(.45,1,0,.60),crf=22,loop=1),
+SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22),turn=dict(d='turn_a',n=80,ev=-1.,crop=(.33,.98,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.85,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.85,crop=(.45,1,0,.60),crf=22,loop=1),
  ways=dict(d='ways_a',n=72,ev=-1.,asp=800/1512,crf=22),lock=dict(d='lock_a',n=14,ev=-.45,crop=(.2,.8,0,1),crf=20,flow=0),porc=dict(d='porc_a',n=44,ev=-1.,crop=(.36,1,0,1),crf=22),year=dict(d='year_a',n=100,ev=-.62,crf=23),gear=dict(d='gear_a',n=40,ev=-1.,crop=(.30,1,0,1),crf=22,loop=1),drum=dict(d='drum_a',n=60,ev=-1.3,asp=900/1512,crf=22,loop=1),night=dict(d='night_a',n=54,ev=-.25,crf=22,flow=0),fin=dict(d='fin_a',n=96,ev=-1.,crop=(.14,.86,.06,1),crf=22),drop=dict(d='drop_a',n=40,ev=-1.,asp=620/1512,crop=(.36,.92,0,1),crf=22),word=dict(d='word_a',n=36,ev=.45,asp=560/1512,crf=22,flow=0),roll=dict(d='roll_a',n=45,ev=-.8,asp=1.,crf=22,loop=1))
 X3=[(i-1.5)*2.75 for i in range(4)]
 for i,w in enumerate(('usd','eur','gbp','chf')): c=.5+X3[i]/11.87; SH['spin_'+w]=dict(d='spin_'+w,n=40,ev=-1.,asp=800/1512,crop=(c-.112,c+.112,.20,.78),crf=21,loop=1)
-ST=dict(hero=dict(p='big_take/0000',ev=-1.,log=1),week=dict(p='big_take/0104',ev=-1.9),ways=dict(p='big_ways/0071',ev=-1.),lock0=dict(p='big_lock/0000',ev=-.45),lock1=dict(p='big_lock/0013',ev=-.45),porc0=dict(p='big_porc/0000',ev=-1.),porc1=dict(p='big_porc/0043',ev=-1.),year0=dict(p='big_year/0000',ev=-.62),year1=dict(p='big_year/0099',ev=-.62),gear=dict(p='big_gear/0000',ev=-1.),drop=dict(p='big_drop/0039',ev=-1.),fin=dict(p='big_fin/0095',ev=-1.),drum=dict(p='big_drum/0000',ev=-1.3),night=dict(p='night_a/0026',ev=-.25),word=dict(p='word_a/0018',ev=.45))
-for k in range(7): ST[f'day{k}']=dict(p=f'big_days/{k*6:04d}',ev=-1.9,crop=(.33,.46,.38,.60))
+ST=dict(hero=dict(p='big_take/0000',ev=-1.,log=1),week=dict(p='big_take/0104',ev=-1.85),ways=dict(p='big_ways/0071',ev=-1.),lock0=dict(p='big_lock/0000',ev=-.45),lock1=dict(p='big_lock/0013',ev=-.45),porc0=dict(p='big_porc/0000',ev=-1.),porc1=dict(p='big_porc/0043',ev=-1.),year0=dict(p='big_year/0000',ev=-.62),year1=dict(p='big_year/0099',ev=-.62),gear=dict(p='big_gear/0000',ev=-1.),drop=dict(p='big_drop/0039',ev=-1.),fin=dict(p='big_fin/0095',ev=-1.),drum=dict(p='big_drum/0000',ev=-1.3),night=dict(p='night_a/0026',ev=-.25),word=dict(p='word_a/0018',ev=.45))
+for k in range(7): ST[f'day{k}']=dict(p=f'big_days/{k*6:04d}',ev=-1.85,crop=(.33,.46,.38,.60))
 def region(crop,W,H,w,h):
     if not crop: return [0,0,w/W,h/H]
     x0,x1,y0,y1=crop; l=int(x0*W); t=H-int(y1*H); return [l/W,t/H,w/W,h/H]

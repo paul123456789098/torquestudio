@@ -20,9 +20,9 @@ export class Library {
 // a plate of a given proportion laid over a window; fx, fy say which side stays when it does not fit
 export const cover = (x, y, w, h, a, fx = .5, fy = .5) => { if (h / w > a) { const W = h / a; return { x: x + (w - W) * fx, y, w: W, h }; } const H = w * a; return { x, y: y + (h - H) * fy, w, h: H }; };
 export const piece = (P, r) => r ? { x: P.x + r[0] * P.w, y: P.y + r[1] * P.h, w: r[2] * P.w, h: r[3] * P.h } : P;
-// a playhead: runs after the hand or runs by itself, knows its speed for the shutter
+// a playhead: runs after the hand or runs by itself, knows its speed for the shutter; when the hand rests it comes to a stop on a whole frame, the way it was shot
 export class Head {
-  constructor(x = 0, k = 14) { this.x = this.t = x; this.k = k; this.v = 0; }
-  step(dt) { const o = this.x; this.x += (this.t - this.x) * (1 - Math.exp(-dt * this.k)); if (Math.abs(this.t - this.x) < .004) this.x = this.t; const v = (this.x - o) / dt; this.v += (v - this.v) * (1 - Math.exp(-dt * 30)); if (this.x === this.t && Math.abs(this.v) < .5) this.v = 0; return this.x !== this.t || this.v !== 0; }
+  constructor(x = 0, k = 14, grid = true) { this.x = this.t = this.l = x; this.k = k; this.v = 0; this.h = 0; this.grid = grid; }
+  step(dt) { const o = this.x; this.h = Math.abs(this.t - this.l) > 1e-4 ? 0 : this.h + dt; this.l = this.t; const q = this.grid && this.h > .1 ? Math.round(this.t) : this.t; this.x += (q - this.x) * (1 - Math.exp(-dt * this.k)); if (Math.abs(q - this.x) < .004) this.x = q; const v = (this.x - o) / dt; this.v += (v - this.v) * (1 - Math.exp(-dt * 30)); if (this.x === q && Math.abs(this.v) < .5) this.v = 0; return this.x !== q || this.v !== 0 || (this.grid && this.h <= .1); }
   get blur() { return Math.abs(this.v) / 64; }
 }
