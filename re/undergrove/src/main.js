@@ -15,8 +15,8 @@ function measure(){
   L.w=w;L.h=h;L.k=w<820?Math.max(w/58.3,h/46):w/58.3; document.documentElement.style.setProperty('--k',L.k+'px'); for(const id of['open','plants','fibre','water','days','close','five','case']) L[id]=top($('#'+id));
   L.foot=top($('.tq-end')); L.lock=L.plants-h;                                   /* the zoom has landed: from here one scrolled pixel is one pixel of the can */
   L.free=L.plants+(MAC.end-MAC.top)*L.k-h;             /* the can's bottom stands on the lower edge of the window */
-  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.201/L.k6; L.cy=w<820?62+h*.27/L.k6:62+Math.max(0,119-(h/2-110*L.k6))/(L.k6*.489);  /* the top lids stay clear of the menu */
-  L.shut=L.five-h*.62;
+  L.k5=Math.min(h*.49/H,w*.184/98); L.k6=w<820?w*.86/250:Math.min(w*.50/250,h*.80/238); L.y5=h*.262/L.k5; L.unpin=L.five+.75*h; L.craneX=w<820?TX:TX-w*.201/L.k6; const tb=$('.case-t').offsetHeight+$('.case-t').offsetTop; document.documentElement.style.setProperty('--tb',tb+'px'); L.cy=w<820?62+(tb+285-h/2)/(L.k6*.489):62+Math.max(0,119-(h/2-110*L.k6))/(L.k6*.489);  /* the top lids stay clear of the menu */
+  L.shut=L.five-h*.62; L.end=document.documentElement.scrollHeight-L.foot;   /* how much ground the page end needs */
   L.kh=w<820?h*.355/235:Math.min(h*.882/235, w/440);                      /* pixels per millimetre on the paper sets */
 }
 const dist=k=>L.h/(2*k*TF);                            /* camera distance that gives k pixels per millimetre at z=0 */
@@ -45,8 +45,9 @@ function dom(o,D){
     heroEl.style.visibility='visible'; heroEl.style.transform=`translate3d(0,${sy.toFixed(2)}px,0) scale(${sc.toFixed(5)})`; heroEl.style.transformOrigin='50% 50%'; heroEl.style.pointerEvents=S<40?'':'none'; }
   else heroEl.style.visibility='hidden';
   /* the captions of the five lie on the paper at the feet of the cans: they leave with them */
-  if(o.phase==='five'){ const D5=dist(L.k5), run=Math.max(0,S-L.unpin), [,y0]=foot(0,L.y5+D5*Math.sin(E5),D5*Math.cos(E5),E5), [x,y]=foot(cam.position.x,cam.position.y,cam.position.z,o.e||0), ty=y-y0, top=.795*L.h+ty; feet=run>0&&ty<-.115*L.h&&top>-120; fiveEl.style.transform=run?`translate3d(${x.toFixed(1)}px,${(ty+run).toFixed(1)}px,0)`:''; fiveEl.style.visibility=top<-180?'hidden':''; } else feet=false;
-  const lt=(S>L.plants+8.5*L.k&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60; nav.classList.toggle('lt',lt); nav.classList.toggle('solid',S>60&&(feet||(S>L.lock*.42&&S<L.free+.16*(L.shut-L.free))||S>L.foot-60||lines.some(q=>q[0]<S+118&&q[1]>S+44))); if(S<60) nav.classList.remove('up'); else if(vel>90) nav.classList.add('up'); else if(vel<-90) nav.classList.remove('up');
+  if(o.phase==='five'){ const D5=dist(L.k5), run=Math.max(0,S-L.unpin), [,y0]=foot(0,L.y5+D5*Math.sin(E5),D5*Math.cos(E5),E5), [x,y]=foot(cam.position.x,cam.position.y,cam.position.z,o.e||0), ty=y-y0, top=.795*L.h+ty; feet=run>0&&ty<-.115*L.h&&top>-120; fiveEl.style.transform=run?`translate3d(${x.toFixed(1)}px,${(ty+run).toFixed(1)}px,0)`:''; fiveEl.style.visibility=top<-180||(L.w<820&&o.t>.84)?'hidden':''; } else feet=false;
+  /* the menu gets a plain slab behind it whenever something other than bare paper passes under it: dark inside the can and in the ground, cream elsewhere */
+  const lt=(S>L.plants+8.5*L.k&&S<L.free+.16*(L.shut-L.free))||S>L.foot-126; nav.classList.toggle('lt',lt); nav.classList.toggle('solid',S>60&&(feet||(S>L.lock*.42&&S<L.free+.69*(L.shut-L.free))||S>L.foot-126-.56*L.h||lines.some(q=>q[0]<S+118&&q[1]>S+44))); if(S<60) nav.classList.remove('up'); else if(vel>90) nav.classList.add('up'); else if(vel<-90) nav.classList.remove('up');
   /* the 21 days */
   const S0=L.days-L.h*.1, S1=L.days+MAC.days*L.k-L.h*1.35; { const d0=MAC.top+(S0-L.plants+L.h/2)/L.k, d1=MAC.top+(S1-L.plants+L.h/2)/L.k; world.dayStep=(d1-d0)/21*5; world.dayTop=d0-MAC.level+(L.h*.175)/L.k/.8-8+1; }
   const p=clamp((S-S0)/(S1-S0)), d=Math.min(21,1+Math.floor(p*20.999)); world.day=p; world.days=S>L.days-L.h*.9?d:0; world.leak=ss(L.days-1.15*L.h,L.days-.5*L.h,S);
