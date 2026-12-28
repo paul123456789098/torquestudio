@@ -3,7 +3,7 @@ import sys,asyncio,time
 from playwright.async_api import async_playwright
 async def main(url,out,w,h,dsf,ys,js,wait):
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-background-networking','--disable-component-update','--disable-sync','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         pg=await b.new_page(viewport={'width':w,'height':h},device_scale_factor=dsf); pg.on('console',lambda m:print('[c]',m.text[:900])); pg.on('pageerror',lambda e:print('[e]',str(e)[:900]))
         t=time.time(); await pg.goto(url); 
         for _ in range(400):
