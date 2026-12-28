@@ -24,6 +24,7 @@ vec3 env(vec3 p,vec3 d,float rg){ vec3 c=dome(d); float w=.10+rg*1.2; float k=do
 `;
 /** ground lit by lamps of real size: every ray to the lamp is tested, so the shadow of a pile is one soft shape */
 const AREA=/*glsl*/`
+uniform ivec3 uN;   // how finely the lamp is looked at: strips, points, steps
 bool hitB(int i,vec3 p,vec3 d){ vec3 k=1./(d+vec3(1.1e-5,1.3e-5,.9e-5)),m=k*(p-uBxC[i].xyz),w=abs(k)*uBxH[i].xyz,a=-m-w,b=w-m; float n=max(max(a.x,a.y),a.z),f=min(min(b.x,b.y),b.z); return n<f&&f>0.; }
 /** one straight strip of the lamp, directions D0+s*D1, s=-1..1: the hidden part is found exactly, box by box, then joined */
 float strip(vec3 p,vec3 D0,vec3 D1,bool on[6]){ vec2 I[6]; int m=0; vec3 n=cross(D0,D1); float a=dot(D0,D0),b=dot(D0,D1),c=dot(D1,D1),q=1./(a*c-b*b);
@@ -39,9 +40,9 @@ float wall(vec3 p,vec3 N,int i){ vec3 C=uBxC[i].xyz-p,h=uBxH[i].xyz; float r=0.;
     float f=0.; for(int e=0;e<4;e++){ vec3 a=V[e],b=V[(e+1)%4],c=cross(a,b); float l=length(c); f+=l>1e-6?dot(N,c)/l*acos(clamp(dot(a,b),-1.,1.)):0.; } r+=abs(f); } return r/(2.*PI); }
 /** lamp seen past the paper body: closest approach of the ray to its outlines, from the lowest sheet to the highest */
 float bodyV(vec3 p,vec3 L,float ta,int n){ float a0=max((uYr.x-p.y)/L.y,0.),b0=(uYr.y-p.y)/L.y; if(b0<=.05)return 1.; vec2 u0=p.xz+L.xz*a0,w0=L.xz*(b0-a0); if(length(u0+w0*clamp(-dot(u0,w0)/max(dot(w0,w0),1e-5),0.,1.))>21.+ta*b0)return 1.;
-  vec3 T=normalize(cross(L,vec3(.31,.9,.2))),B=cross(L,T); float s=0.,m=uNL-1.; for(int k=0;k<n;k++){ float r=ta*sqrt((float(k)+.25)/float(n)),g=float(k)*2.399963; vec3 d=L+r*(T*cos(g)+B*sin(g)); float v=1.,a=max((uYr.x-p.y)/d.y,.05),b=(uYr.y-p.y)/d.y,j=(float(k)+.5)/float(n); if(b<=.05){s+=1.;continue;} for(int i=0;i<20;i++){ float t=mix(a,b,(float(i)+j)/20.); vec3 q=p+d*t; float w=min(t*ta*.5+.05,uSR.y*.96); v=min(v,.5+sdL(int(min(levAt(q.y),m)),q.xz)/(2.*w)); } v=clamp(v,0.,1.); s+=v*v*(3.-2.*v); } return s/float(n); }
+  vec3 T=normalize(cross(L,vec3(.31,.9,.2))),B=cross(L,T); float s=0.,m=uNL-1.; for(int k=0;k<n;k++){ float r=ta*sqrt((float(k)+.25)/float(n)),g=float(k)*2.399963; vec3 d=L+r*(T*cos(g)+B*sin(g)); float v=1.,a=max((uYr.x-p.y)/d.y,.05),b=(uYr.y-p.y)/d.y,j=(float(k)+.5)/float(n); if(b<=.05){s+=1.;continue;} for(int i=0;i<uN.z;i++){ float t=mix(a,b,(float(i)+j)/float(uN.z)); vec3 q=p+d*t; float w=min(t*ta*.5+.05,uSR.y*.96); v=min(v,.5+sdL(int(min(levAt(q.y),m)),q.xz)/(2.*w)); } v=clamp(v,0.,1.); s+=v*v*(3.-2.*v); } return s/float(n); }
 /** share of the light that is left on the ground */
-float left(vec3 p,vec3 N){ const vec3 w=vec3(.3,.6,.1); bool pb=uYr.x<999.; /* a paper body above the boxes */ vec3 L=uToL*uKeyD; float e=dot(uKeyC,w)*max(dot(N,L),0.),v=lamp(p,L,uKeyT,18),b=e; if(pb&&v>.01)v*=bodyV(p,L,uKeyT,9); float a=e*v; L=uToL*uFillD; e=dot(uFillC,w)*max((dot(N,L)+.2)/1.2,0.); a+=e*lamp(p,L,.40,6); b+=e;
+float left(vec3 p,vec3 N){ const vec3 w=vec3(.3,.6,.1); bool pb=uYr.x<999.; /* a paper body above the boxes */ vec3 L=uToL*uKeyD; float e=dot(uKeyC,w)*max(dot(N,L),0.),v=lamp(p,L,uKeyT,uN.x),b=e; if(pb&&v>.01)v*=bodyV(p,L,uKeyT,uN.y); float a=e*v; L=uToL*uFillD; e=dot(uFillC,w)*max((dot(N,L)+.2)/1.2,0.); a+=e*lamp(p,L,.40,uN.x/3); b+=e;
   e=dot(uSkyC,w)*.62+dot(uHorC,w)*.38; float o=0.; for(int i=0;i<uBxN+uBxX;i++)o+=wall(p,N,i); a+=e*(1.-min(o,1.)); b+=e; return a/b; }
 `;
 export const BGF=HEAD+TABLE+TOOLS+LIGHT+BOXES+PLIGHT+AREA+/*glsl*/`
@@ -50,7 +51,7 @@ float irr0(vec3 N){ const vec3 w=vec3(.3,.6,.1); vec3 L=uToL*uKeyD; float e=dot(
 void main(){ vec4 a=uIPV*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(a.xyz/a.w-uEyeW),e=uEyeW; const float Rr=16.; vec3 p,N; float t=d.y<-1e-4?-e.y/d.y:1e6; p=e+d*t; N=vec3(0,1,0);
   if(t>9e5||p.z<uSweep){ vec2 c=vec2(uSweep,Rr),q=e.zy-c,w=d.zy; float A=dot(w,w),B=dot(q,w),C=dot(q,q)-Rr*Rr,D=B*B-A*C; t=D>0.?(-B+sqrt(D))/A:-1.; p=e+d*t; if(t>0.&&p.y<Rr&&p.z<uSweep){N=vec3(0.,normalize(vec2(uSweep-p.z,Rr-p.y)).yx); N=normalize(vec3(0.,(Rr-p.y)/Rr,(uSweep-p.z)/Rr));} else {t=(uSweep-Rr-e.z)/d.z; p=e+d*t; N=vec3(0,0,1);} }
   float ao; if(uFlat>.5){ float t2=d.y<-1e-4?-e.y/d.y:1e6; p=e+d*t2; if(uSplit>-900.&&(t2>9e5||p.z<uSplit)){o=vec4(uGround2,0.);return;} if(t2>9e5||p.z<-60.){o=vec4(uGroundC,0.);return;} vec3 q=uToL*(p-uPos),n=uToL*vec3(0,1,0); if(uArea>.5){ float s=1.-left(q+n*.02,n); s*=smoothstep(-.03,.24,s)*smoothstep(-58.,-26.,p.z); if(uArea<1.5)s*=smoothstep(0.,.15,vUv.y)*smoothstep(0.,.10,1.-vUv.y); /* nothing is cut at the border of the picture */ s=1.-.80*s; o=vec4(uGroundC*pow(vec3(s),vec3(1.10,1.,.86)),0.); return; } vec3 E=irrP(q+n*.03,n,vec3(.6),0,ao); float r=clamp(dot(E,vec3(.3,.6,.1))/irr0(n),0.,1.); r=mix(1.,smoothstep(-.12,.93,r),smoothstep(-58.,-26.,p.z)); o=vec4(uGroundC*pow(vec3(r),vec3(1.10,1.,.86)),0.); return; }
-  vec3 q=uToL*(p-uPos),n=uToL*N; gK=bodyV(q+n*.03,uToL*uKeyD,uKeyT,16); vec3 E=irrP(q+n*.03,n,uWall,0,ao); vec3 kp=uKeyD*64.; float ff=dot(kp,kp)/dot(p-kp,p-kp); E*=mix(1.,clamp(ff,.25,1.5),uFall); o=vec4(uWall*E,1.); }`;
+  vec3 q=uToL*(p-uPos),n=uToL*N; gK=bodyV(q+n*.03,uToL*uKeyD,uKeyT,uN.y); vec3 E=irrP(q+n*.03,n,uWall,0,ao); vec3 kp=uKeyD*64.; float ff=dot(kp,kp)/dot(p-kp,p-kp); E*=mix(1.,clamp(ff,.25,1.5),uFall); o=vec4(uWall*E,1.); }`;
 export const PVERT=HEAD+/*glsl*/`
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec2 aM; uniform mat4 uPV,uM; uniform mat4 uObj; uniform sampler2D uPL; out vec3 vL,vN; out vec2 vU; flat out int vM; out vec4 vE;
 void main(){ vE=texelFetch(uPL,ivec2(gl_VertexID%512,gl_VertexID/512),0); vec4 q=uObj*vec4(aP,1.); vL=q.xyz; mat3 q3=mat3(uObj); vN=normalize(q3*(aN/vec3(dot(q3[0],q3[0]),dot(q3[1],q3[1]),dot(q3[2],q3[2])))); vU=aU; vM=int(aM.x+.5); gl_Position=uPV*(uM*q); }`;
