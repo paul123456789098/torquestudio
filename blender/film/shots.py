@@ -153,7 +153,7 @@ def settle(t):
     T=1.; u=max(1e-4,1-t/T); th=math.radians(56)*u**.62 if t<T else 0.; ph=2*math.pi*(5.4*(1-u**.62)/.62*.62+0.)*1.55; return th,ph,-ph*math.cos(th)
 @shot('fin')
 def fin(a):
-    reset(); M=materials(); rig=coin(M,(0,0,1.),0,0.,src=a.geo+'coin.npz'); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.7,right=.5,top=1.2)); camera((0,-6.4,3.1),(0,0,.42),lens=47,focus=(0,-.45,.35),fstop=.20,shift=(-.205,.030))
+    reset(); M=materials(); rig,G=coin2(M,mats.movement(),a.geo); beat(G,.3,rotor=.6,train=False); stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.7,right=.5,top=1.2)); camera((0,-6.4,3.1),(0,0,.42),lens=47,focus=(0,-.45,.35),fstop=.20,shift=(-.205,.030))
     def pose(f):
         th,ph,own=settle(f/(N12-1)*1.04)
         # contact at azimuth ph on a circle of radius cos(th); the coin leans towards the inside
