@@ -1,0 +1,65 @@
+from dm import *
+from a_paper import steel, imguv, finish_uv
+def oval(rx, rz, n, cx, cz): return [(cx+math.cos(a)*rx, cz+math.sin(a)*rz) for a in np.linspace(0, 2*np.pi, n, endpoint=False)]
+def slot(w, h, cx, cz, n=12): r = h/2; return [(cx+(w/2-r)+math.cos(a)*r, cz+math.sin(a)*r) for a in np.linspace(-np.pi/2, np.pi/2, n)]+[(cx-(w/2-r)+math.cos(a)*r, cz+math.sin(a)*r) for a in np.linspace(np.pi/2, 1.5*np.pi, n)]
+def badge():
+    W, H = 74., 117.5; q = NT('card'); p = q.obj(); s = scratch(q, p, 1.0, .45); sm = smudge(q, p, .05); t = q.img(TX+'badge.png', q.uv('IMG'), True, 'EXTEND'); side = q.uv('IMG'); c = q.mix(q.mul(s, .16), t, (.9, .9, .88)); card = q.done(c, q.add(q.add(.24, q.mul(q.m('SUBTRACT', sm, .5), .18)), q.mul(s, .2)), 0., h=q.add(q.mul(s, -.05), q.mul(q.noise(p, .5, 2, .5), .05)), hd=.3, coat=.6, coat_r=.07)
+    b = slab('card', [rr(W, H, 6.5, 12, 0, 0), slot(19, 5, 0, H/2-7)], 2.0, .55, card, seg=4); imguv(b, lambda c: np.stack([c[:, 0]/W+.5, c[:, 2]/H+.5], 1)); st = steel('nk', (.62, .61, .59), .2); parts = [b]
+    parts.append(tube('ring', [(0, math.cos(a)*7.6, H/2-7+6.2+math.sin(a)*7.6) for a in np.linspace(0, 2*np.pi, 60, endpoint=False)], 1.15, st, 14, True)); z0 = H/2+6.6
+    parts.append(lathe('sw', [(0, z0-.6), (3.1, z0-.6), (3.6, z0), (3.6, z0+2), (3.0, z0+2.6), (3.0, z0+8), (4.2, z0+8.8), (4.2, z0+11), (3.2, z0+11.8), (1.6, z0+12.4), (0, z0+12.4)], 64, st)); parts.append(tube('dr', spline([(-9.4, 0, z0+16), (-9.0, 0, z0+13), (-4, 0, z0+11.6), (4, 0, z0+11.6), (9.0, 0, z0+13), (9.4, 0, z0+16), (9.4, 0, z0+19), (7.6, 0, z0+20.6), (0, 0, z0+20.8), (-7.6, 0, z0+20.6), (-9.4, 0, z0+19)], 120, True)[:-1], 1.2, st, 14, True))
+    k = NT('rib'); X = k.sep(k.uv('IMG')); wv = k.mul(k.m('SINE', k.mul(X[0], 520.)), k.m('SINE', k.mul(X[1], 150.))); rb = k.m('SINE', k.mul(X[1], 300.)); fz = k.noise(k.obj(), 1.4, 4, .7); bd = k.mr(k.m('ABSOLUTE', k.m('SUBTRACT', X[1], .5)), .40, .42, 0., 1.); cc = k.mix(k.mr(fz, .3, .7, 0., .35), (.004, .040, .054), (.0015, .018, .026)); cc = k.mix(bd, cc, (.70, .10, .012)); rib = k.done(cc, .78, 0., h=k.add(k.mul(rb, .5), k.mul(wv, .35)), hd=.18, sheen=.35)
+    zr = z0+20.8; pth = spline([(0, -1.3, zr+37), (0, -1.7, zr+26), (0, -2.1, zr+10), (0, -2.0, zr+2.6), (0, 0, zr-1.5), (0, 2.0, zr+2.6), (0, 2.1, zr+10), (0, 1.5, zr+26), (0, 1.1, zr+37)], 150); t_ = np.gradient(pth, axis=0); t_ /= np.linalg.norm(t_, axis=1)[:, None]; nm = np.cross(t_, [1, 0, 0]); v = []; uv = []; wd = 7.6
+    prof = [(-1, 0), (-.96, .5), (-.5, .55), (0, .56), (.5, .55), (.96, .5), (1, 0), (.96, -.5), (.5, -.55), (0, -.56), (-.5, -.55), (-.96, -.5)]
+    for i in range(len(pth)):
+        for a, c_ in prof: v.append(pth[i]+np.array([a*wd, 0, 0])+nm[i]*c_); uv.append((i/len(pth), a*.5+.5))
+    rb_ = mesh('rib', v, grid(len(pth), len(prof), False, True), uv, rib); rb_.data.uv_layers['UV'].name = 'IMG'; parts.append(rb_); cr = box('crimp', (17.4, 6.0, 9), .9, st, (0, -.1, zr+35.5), 4); parts.append(cr); parts.append(tube('lp', [(math.cos(a)*4.6, -.1, zr+43+math.sin(a)*4.6) for a in np.linspace(0, 2*np.pi, 48, endpoint=False)], 1.25, st, 14, True))
+    for x in parts:
+        if 'IMG' not in x.data.uv_layers: x.data.uv_layers.new(name='IMG')
+    o = join(parts, 'badge'); o.data.transform(Matrix.Translation((0, 0, -20))); return o, dict(top=zr+47.6-20)
+def pennant():
+    L, H = 214., 82.; nu, nv = 150, 60; u = np.linspace(0, 1, nu); w = np.linspace(-1, 1, nv); U, V = np.meshgrid(u, w, indexing='ij'); half = np.maximum((H/2)*(1-U*.965), 1.4); rg = np.random.default_rng(2); jit = np.cumsum(rg.normal(0, .05, (nu, 2)), 0); jit -= jit.mean(0); bend = 5.5*np.sin(U*4.2+.4)*U+3.4*np.sin(U*2.4)*V**2*(1-U)+1.2*np.sin(U*9+V*2)
+    q = NT('felt'); p = q.obj(); t = q.sep(q.img(TX+'pennant.png', q.uv('IMG'), False, 'EXTEND'))[0]; f1 = q.noise(p, .55, 6, .75, .6); f2 = q.noise(q.scale(p, (2.6, 2.6, .5)), 1., 3, .7); sp = q.mr(q.noise(p, 1.3, 2, .7), .62, .72, 0., 1.); lt = q.mr(t, .4, .6, 0., 1., True); band = q.attr('Col'); bs = q.sep(band)
+    base = q.mix(q.mr(f1, .3, .72, 0., .6), (.0055, .052, .066), (.0022, .026, .036)); base = q.mix(q.mul(sp, .25), base, (.05, .16, .18)); cr = q.mix(q.mr(f1, .3, .72, 0., .4), (.84, .78, .66), (.60, .53, .42)); og = q.mix(q.mr(f1, .3, .72, 0., .5), (.88, .125, .012), (.55, .060, .006)); c = q.mix(lt, base, cr); c = q.mix(bs[0], c, og); edge = q.mul(q.mr(t, .10, .5, 0., 1., True), q.m('SUBTRACT', 1., q.mr(t, .5, .9, 0., 1., True))); c = q.mix(q.mul(edge, .5), c, (.02, .03, .03))
+    m = q.done(c, .92, 0., h=q.add(q.add(q.mul(f1, .55), q.mul(f2, .35)), q.add(q.mul(lt, 1.3), q.mul(bs[0], 1.2))), hd=.75, sheen=.6); th = .95; parts = []
+    for s in (1, -1): # hangs from its wide edge, point down
+        x = V*half+np.sign(V)*np.abs(V)**8*jit[:, :1]*(V > 0)-np.abs(V)**8*jit[:, 1:]*(V < 0); vtx = np.stack([x, bend+s*th*np.sqrt(np.clip(1-V**10, 0, 1)), -U*L], -1).reshape(-1, 3); g = grid(nu, nv); o = mesh('p%d' % s, vtx, [f if s > 0 else f[::-1] for f in g], None, m, cols=np.stack([(U < .052).astype(float).ravel()]*3, 1)); l = o.data.uv_layers.new(name='IMG'); n = len(o.data.loops); vi = np.empty(n, np.int32); o.data.loops.foreach_get('vertex_index', vi); iv = np.stack([U, .5+(V*half)/(L*768/2048)*-s if s < 0 else .5+(V*half)/(L*768/2048)], -1).reshape(-1, 2); l.data.foreach_set('uv', iv[vi].astype(np.float32).ravel()); parts.append(o)
+    ok, col, por, fib, late, early = wood('dow', (.66, .46, .25), (.50, .31, .15), (.30, .17, .07), axis='x', ring=5); dw = ok.done(col, .45, 0., h=ok.mul(fib, .2), hd=.2, coat=.2); parts.append(tube('dowel', [(x, 0, 2.6) for x in np.linspace(-H/2-7, H/2+7, 40)], 3.0, dw, 28)); br = brass('pbr', rough=.22)
+    for s in (1, -1): parts.append(lathe('kn', [(0, 0), (3.9, 0), (4.2, .5), (4.2, 3.4), (3.4, 5), (1.6, 6.2), (0, 6.6)], 48, br)); parts[-1].rotation_euler = (0, s*math.pi/2, 0); parts[-1].location = (s*(H/2+5.4), 0, 2.6)
+    tw = NT('tw2'); twm = tw.done((.78, .16, .03), .8, 0., h=tw.noise(tw.obj(), 2.2, 3, .7), hd=.2, sheen=.3); parts.append(tube('cord', spline([(-H/2-3, -2.6, 4), (-H/2-3, 0, 6.2), (-20, 0, 22), (0, 0, 33.5), (20, 0, 22), (H/2+3, 0, 6.2), (H/2+3, -2.6, 4)], 140), .85, twm, 10)); 
+    for s in (1, -1): parts.append(tube('wr', [(s*(H/2+3)+(k/60-.5)*2.6, math.cos(k*.62)*3.7, 2.6+math.sin(k*.62)*3.7) for k in range(61)], .8, twm, 8))
+    for x in parts:
+        if 'IMG' not in x.data.uv_layers: x.data.uv_layers.new(name='IMG')
+    o = join(parts, 'pennant'); o.data.transform(Matrix.Translation((0, 0, 74))); return o, dict(top=74+34.2)
+def plate():
+    W, H, D = 178., 40., 30.; q, col, por, fib, late, early = wood('wal', (.235, .115, .055), (.135, .060, .027), (.055, .024, .011), axis='x', ring=7.5, off=(0, 60, -34), pore=.8); ed = q.edge(1.3); col = q.mix(q.mul(ed, .5), col, (.34, .19, .10)); wl = q.done(col, q.add(.34, q.mul(por, .25)), 0., h=q.add(q.mul(por, -.5), q.mul(fib, .25)), hd=.4, coat=.45, coat_r=.18); y0 = D/2
+    b = slab('wedge', [[(-D/2, 0), (D/2, 0), (D/2-3, H), (-D/2+11, H)][::-1]], W, 1.9, wl, seg=6); b.rotation_euler = (0, 0, math.pi/2); parts = [b]
+    for x in parts: x.data.uv_layers.new(name='IMG')
+    k = NT('pl'); p = k.obj(); t = k.sep(k.img(TX+'plate.png', k.uv('IMG'), False, 'EXTEND'))[0]; br = k.noise(k.scale(p, (.012, 1., 5.2)), 1., 3, .75); sm = smudge(k, p, .05); sc_ = scratch(k, p, .9, .4); c = k.mix(k.mr(sm, .35, .75, 0., .35), (.88, .60, .27), (.55, .34, .13)); c = k.mix(k.mul(t, .92), c, (.018, .016, .014)); m = k.done(c, k.add(k.add(.22, k.mul(br, .16)), k.add(k.mul(sc_, .15), k.mul(t, .4))), k.m('SUBTRACT', 1., k.mul(t, .9)), h=k.add(k.mul(t, -1.), k.add(k.mul(br, .10), k.mul(sc_, -.05))), hd=.5)
+    pw, ph = W-16, H-11.5; pl = slab('plate', [rr(pw, ph, 3.2, 10)], 1.5, .42, m, seg=4); imguv(pl, lambda c: np.stack([c[:, 0]/pw+.5, c[:, 2]/pw*4+.5], 1)); tilt = math.atan2(11, H); pl.rotation_euler = (tilt, 0, 0); pl.location = (0, -D/2+5.5-.55, H/2); pl.rotation_euler = (-tilt, 0, 0); parts.append(pl); bs = brass('nb', rough=.2)
+    for sx in (1, -1): # eyes and the V of cord
+        e = lathe('eb', [(0, 0), (4.2, 0), (4.2, .9), (1.6, 2.2), (1.4, 5)], 40, bs); e.location = (sx*58, 4, H-.6); parts.append(e); parts.append(tube('er', [(sx*58+math.cos(a)*3.8, 4, H+7.6+math.sin(a)*3.8) for a in np.linspace(0, 2*np.pi, 44, endpoint=False)], 1.15, bs, 14, True))
+    tw = NT('tw3'); twm = tw.done((.012, .060, .075), .8, 0., h=tw.noise(tw.obj(), 2.2, 3, .7), hd=.2, sheen=.3); parts.append(tube('v', spline([(-58, 4, H+9), (-29, 4, H+35), (-1.2, 4, H+60), (0, 4, H+62), (1.2, 4, H+60), (29, 4, H+35), (58, 4, H+9)], 160), .95, twm, 10))
+    for x in parts:
+        if 'IMG' not in x.data.uv_layers: x.data.uv_layers.new(name='IMG')
+    o = join(parts, 'plate'); o.data.transform(Matrix.Translation((0, -4, -H/2))); return o, dict(top=H/2+62)
+def umbrella():
+    N, R = 8, 100.; nr, na = 40, 8*22; r = np.linspace(.012, 1, nr); a = np.linspace(0, 2*np.pi, na+1); Rr, A = np.meshgrid(r, a, indexing='ij'); k = np.abs(np.sin(A*N/2)); prof = lambda x: 58*(1-x**2.15)-58; sag = k**1.25; rad = Rr*R*(1-.075*sag*Rr**1.5); z = prof(Rr)+(-7.5*sag*Rr**1.15+9.5*sag*Rr**4.5)*1.0; v = np.stack([rad*np.cos(A), rad*np.sin(A), z], -1).reshape(-1, 3)
+    q = NT('fab'); p = q.obj(); uvp = q.uv(); X = q.sep(uvp); w1 = q.m('SINE', q.mul(q.sep(p)[0], 5.2)); w2 = q.m('SINE', q.mul(q.sep(p)[1], 5.2)); wv = q.m('MAXIMUM', w1, w2); cl = q.noise(p, .035, 4, .6); fd = q.noise(p, .013, 2, .5); seam = q.sep(q.attr('Col')); c = q.mix(q.mr(cl, .3, .75, 0., .5), (.0055, .066, .084), (.0020, .034, .046)); c = q.mix(q.mul(seam[0], .55), c, (.001, .014, .019)); c = q.mix(seam[1], c, (.86, .118, .012)); m = q.done(c, q.add(.46, q.mul(q.m('SUBTRACT', cl, .5), .2)), 0., h=q.add(q.mul(wv, .25), q.add(q.mul(seam[0], 1.1), q.mul(seam[1], .9))), hd=.35, sheen=.22)
+    sm = np.exp(-(np.abs(np.sin(A*N/2))/.028/(.25+1/np.maximum(Rr, .08)*.18))**2); hem = 1/(1+np.exp(-(Rr-.955)*260)); cap = mesh('cap', v, grid(nr, na+1), np.stack([Rr*np.cos(A)*.5+.5, Rr*np.sin(A)*.5+.5], -1).reshape(-1, 2), m, cols=np.stack([sm.ravel(), hem.ravel(), 0*sm.ravel()], 1)); s = cap.modifiers.new('s', 'SOLIDIFY'); s.thickness = .55; s.offset = -1; apply(cap); parts = [cap]
+    st = steel('rb', (.55, .55, .54), .26); br = brass('ub', rough=.2); g, col, por, fib, late, early = wood('hw', (.42, .20, .080), (.27, .115, .042), (.12, .048, .018), axis='z', ring=5., pore=.6); hw = g.done(col, .30, 0., h=g.mul(por, -.3), hd=.3, coat=.7, coat_r=.09)
+    for i in range(N):
+        t = 2*np.pi*i/N; ca, sa = math.cos(t), math.sin(t); x = np.linspace(.02, 1.012, 50); parts.append(tube('rib', [(ca*xx*R, sa*xx*R, prof(xx)-1.75) for xx in x], .95, st, 8)); parts.append(lathe('tp', [(0, 0), (1.5, 0), (1.9, .8), (1.9, 3.2), (1.2, 5), (0, 5.6)], 24, br)); sl = math.atan2(prof(1.0)-prof(.985), .015*R); parts[-1].rotation_euler = Vector((ca*math.cos(sl), sa*math.cos(sl), math.sin(sl))).to_track_quat('Z', 'Y').to_euler(); parts[-1].location = (ca*R*.985, sa*R*.985, prof(.985)-1.4); parts.append(tube('str', [(ca*4.2, sa*4.2, -50), (ca*.52*R, sa*.52*R, prof(.52)-2.4)], .85, st, 8))
+    parts.append(tube('shaft', [(0, 0, 8), (0, 0, -60), (0, 0, -126)], 2.3, st, 28)); parts.append(lathe('fer', [(0, 22), (1.4, 22), (2.1, 20.6), (2.4, 14), (3.2, 4), (6.8, 1.6), (7.4, .2), (7.0, -.6), (0, -.6)], 56, br)); parts.append(lathe('run', [(2.3, -44), (4.2, -44), (4.9, -45), (4.9, -47.6), (3.8, -48.8), (3.8, -56), (4.4, -57), (4.4, -59), (2.3, -59.6)], 48, br))
+    jp = [(0, 0, -118), (0, 0, -140), (0, 0, -156), (1.2, 0, -168), (6.4, 0, -178), (15, 0, -181.5), (23.6, 0, -178), (28.6, 0, -169), (29.4, 0, -160)]; P = spline(jp, 140); parts.append(tube('j', P, np.interp(np.linspace(0, 1, 140), [0, .03, .5, .95, 1], [4.2, 4.9, 5.0, 4.8, 3.4]), hw, 32)); parts.append(lathe('col', [(2.3, -114), (4.9, -114), (5.6, -115), (5.6, -121), (5.0, -122), (4.2, -122)], 48, br)); parts.append(tube('uring', [(math.cos(a_)*4.2, 0, 25.6+math.sin(a_)*4.2) for a_ in np.linspace(0, 2*np.pi, 44, endpoint=False)], 1.15, br, 14, True))
+    for x in parts:
+        if 'Col' not in x.data.color_attributes: x.data.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='POINT')
+    o = join(parts, 'umbrella'); o.data.transform(Matrix.Translation((0, 0, 58))); return o, dict(top=58+29.8)
+ALL = dict(badge=(badge, 2048), pennant=(pennant, 2048), plate=(plate, 2048), umbrella=(umbrella, 2048))
+if __name__ == '__main__':
+    A = sys.argv; look = 'look' in A
+    for n in (os.environ.get('DM_ONLY', '').split(',') if os.environ.get('DM_ONLY') else ALL):
+        reset(); REG.clear(); o, ex = ALL[n][0]()
+        if look: room(o, f'{OUT}/{n}.jpg', (560, 560), 24, tilt=5 if n != 'umbrella' else -6, turn=-22)
+        else:
+            while [l for l in o.data.uv_layers if l.name not in ('IMG',)]: o.data.uv_layers.remove([l for l in o.data.uv_layers if l.name not in ('IMG',)][0])
+            o.data.uv_layers.new(name='UV'); finish_uv(o); bake(o, n, ALL[n][1] if MAC else 256); save(o, n, ex); room(o, f'{OUT}/{n}.jpg', (900, 900), 96, tilt=5 if n != 'umbrella' else -6, turn=-22)

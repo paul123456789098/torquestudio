@@ -1,0 +1,44 @@
+import * as T from 'three';
+import { dress, shadowMats, lin } from './gl.js';
+
+const iattr = (g, n, k, max) => { const a = new T.InstancedBufferAttribute(new Float32Array(max * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; };
+export const PAL = ['#0b3b47', '#FF6B1A', '#F3EEE4', '#B98A45', '#00303C', '#e9e2d6'].map(lin);
+
+// ---- cords: twisted thread, straight when it carries weight, sagging when it does not ----
+const CVH = `attribute vec3 iA; attribute vec3 iB; attribute vec4 iP; attribute vec3 iC; varying vec4 vCd; varying vec3 vCc;`;
+const CVB = `vec3 cA=iA,cB=iB; float ct=position.y; vec3 cc=mix(cA,cB,ct); cc.y-=iP.y*4.*ct*(1.-ct); vec3 td=normalize(cB-cA+vec3(1e-5)); td.y-=iP.y*4.*(1.-2.*ct)/max(length(cB-cA),1.); td=normalize(td); vec3 s1=normalize(cross(td,vec3(.02,.05,1.))); vec3 s2=cross(s1,td);`;
+export class Cords {
+  constructor(max = 80) {
+    const c = new T.CylinderGeometry(1, 1, 1, 9, 22, true); c.translate(0, .5, 0); const g = new T.InstancedBufferGeometry(); g.index = c.index; g.setAttribute('position', c.attributes.position); g.setAttribute('normal', c.attributes.normal); g.setAttribute('uv', c.attributes.uv);
+    this.a = iattr(g, 'iA', 3, max); this.b = iattr(g, 'iB', 3, max); this.p = iattr(g, 'iP', 4, max); this.c = iattr(g, 'iC', 3, max); this.g = g; this.n = 0; this.max = max;
+    const vb = CVB + `transformed=cc+(s1*position.x+s2*position.z)*iP.x; vCd=vec4(ct*length(cB-cA),atan(position.z,position.x),iP.x,iP.z); vCc=iC;`, vn = CVB + `objectNormal=normalize(s1*position.x+s2*position.z);`;
+    const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .72, sheen: .35, sheenRoughness: .6, sheenColor: new T.Color(1, 1, 1) }), { key: 'cord', vh: CVH, vb: vb.replace(CVB, ''), vn, fh: 'varying vec4 vCd; varying vec3 vCc;', fc: `float tw=sin(vCd.x*1.55/max(vCd.z,.6)+vCd.y*2.); diffuseColor.rgb=vCc*(.86+.2*tw);` });
+    this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; const s = shadowMats({ vh: CVH, vb: vb, vn: '' }); this.mesh.userData.depthMat = s.depthMat; this.mesh.userData.maskMat = s.maskMat;
+  }
+  begin() { this.n = 0; }
+  add(ax, ay, az, bx, by, bz, len, r = 1.2, col = PAL[0]) {
+    const i = this.n++; if (i >= this.max) return; this.a.setXYZ(i, ax, ay, az); this.b.setXYZ(i, bx, by, bz); const d = Math.hypot(ax - bx, ay - by, az - bz), sag = len > d * 1.004 ? Math.min(Math.sqrt(.375 * d * (len - d)) || 0, d * .22 + 10) : 0; this.p.setXYZW(i, r, sag, 0, 0); this.c.setXYZ(i, col.x, col.y, col.z);
+  }
+  end() { this.g.instanceCount = Math.min(this.n, this.max); for (const a of [this.a, this.b, this.p, this.c]) a.needsUpdate = true; }
+}
+
+// ---- arms: one bent rod, highest where it hangs, an eye at each end ----
+const AVH = `attribute vec4 aR; attribute vec3 iA; attribute vec3 iB; attribute vec4 iP; attribute vec3 iC; varying vec3 vCc;
+vec3 rodAt(float u,out vec3 t){ vec3 d=iB-iA; float L=length(d); vec3 dx=d/L; vec3 up=normalize(vec3(0.,1.,0.)-dx*dx.y); float s=iP.y,h=iP.x; float k=u<s?(1.-u/max(s,.02)):((u-s)/max(1.-s,.02)); float arch=iP.w; float y=h*(1.-k*k)*arch; float dy=(u<s?2.*k/max(s,.02):-2.*k/max(1.-s,.02))*h*arch/L; t=normalize(dx+up*dy); return iA+d*u+up*y; }`;
+const AVN = `vec3 rt; vec3 rc; { float L=length(iB-iA); float u=aR.x+aR.y/L; rc=rodAt(clamp(u,0.,1.),rt); } vec3 rs=normalize(cross(rt,vec3(0.,1.,.001))); vec3 ru=cross(rs,rt); objectNormal=normalize(rt*normal.x+ru*normal.y+rs*normal.z);`;
+const AVB = `float ex=aR.z; transformed=rc+rt*ex+(ru*position.y+rs*position.z)*mix(1.,iP.z,aR.w); vCc=iC;`;
+export class Arms {
+  constructor(max = 24, color) {
+    const P = [], N = [], R = [], I = []; const SEG = 72, RAD = 14; // rod
+    for (let i = 0; i <= SEG; i++) { const u = i / SEG, taper = .74 + .26 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), .5); for (let j = 0; j <= RAD; j++) { const a = j / RAD * 2 * Math.PI; P.push(0, Math.cos(a) * taper, Math.sin(a) * taper); N.push(0, Math.cos(a), Math.sin(a)); R.push(u, 0, 0, 1); } }
+    for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) { const a = i * (RAD + 1) + j, b = a + RAD + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+    for (const e of [0, 1]) { const t = new T.TorusGeometry(4.6, 1.75, 12, 28), o = P.length / 3, sg = e ? 1 : -1; for (let i = 0; i < t.attributes.position.count; i++) { P.push(0, t.attributes.position.getY(i) - 1.2, t.attributes.position.getZ(i)); N.push(t.attributes.normal.getX(i), t.attributes.normal.getY(i), t.attributes.normal.getZ(i)); R.push(e, 0, t.attributes.position.getX(i) + sg * 5.2, 0); } for (const k of t.index.array) I.push(k + o); }
+    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aR', new T.Float32BufferAttribute(R, 4)); g.setIndex(I);
+    this.a = iattr(g, 'iA', 3, max); this.b = iattr(g, 'iB', 3, max); this.p = iattr(g, 'iP', 4, max); this.c = iattr(g, 'iC', 3, max); this.g = g; this.max = max; this.n = 0; this.color = color || PAL[0];
+    const m = dress(new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .42, metalness: 0, clearcoat: .7, clearcoatRoughness: .16 }), { key: 'arm', vh: AVH, vn: AVN, vb: AVB, fh: 'varying vec3 vCc;', fc: 'diffuseColor.rgb=vCc;' });
+    this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; const s = shadowMats({ vh: AVH, vn: AVN, vb: AVB }); this.mesh.userData.depthMat = s.depthMat; this.mesh.userData.maskMat = s.maskMat;
+  }
+  begin() { this.n = 0; }
+  add(A, B, h, s, r = 2.6, col = this.color, arch = 1) { const i = this.n++; if (i >= this.max) return; this.a.setXYZ(i, A.x, A.y, A.z); this.b.setXYZ(i, B.x, B.y, B.z); this.p.setXYZW(i, h, s, r, arch); this.c.setXYZ(i, col.x, col.y, col.z); }
+  end() { this.g.instanceCount = Math.min(this.n, this.max); for (const a of [this.a, this.b, this.p, this.c]) a.needsUpdate = true; }
+}

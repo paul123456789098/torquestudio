@@ -1,0 +1,51 @@
+import * as T from 'three';
+import { Stage, U, shadowMats, lin, MAXP } from './gl.js';
+import { Scroller } from './scroll.js';
+import { Painter } from './paint.js';
+import { tex } from './obj.js';
+import { Hero, Services, More, Fee, Pricing, How, Advisors, Homes, Press, Faq, End } from './sections.js';
+
+const A = window.__A || {}, q = new URLSearchParams(location.search), DEV = q.has('dev'), $ = s => document.querySelector(s);
+const C = { st: null, W: 0, H: 0, s: 1, v: 0, y: 0, D: 1, A, $, DEV, q, dirty: true };
+const SEC = [['hero', Hero, '#F8F6F2'], ['services', Services, '#F8F6F2'], ['more', More, '#FF6B1A'], ['fee', Fee, '#00303C'], ['pricing', Pricing, '#F8F6F2'], ['how', How, '#F1ECE3'], ['advisors', Advisors, '#F8F6F2'], ['homes', Homes, '#00303C'], ['press', Press, '#F8F6F2'], ['faq', Faq, '#F8F6F2'], ['end', End, '#00303C']];
+
+function room(r) { // the room the things reflect: tall window on the left, pale walls, warm floor
+  const s = new T.Scene(), b = (c, i, x, y, z, a, h, d) => { const m = new T.Mesh(new T.BoxGeometry(a, h, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); return m; };
+  b('#cfc8bc', .5, 0, 0, 4, 20, 12, 24).material.side = T.BackSide; for (const z of [1.6, 4.6, 7.6]) { b('#fff1dc', 13, -9.8, 1.6, z, .1, 7, 2.5); b('#6b6256', .5, -9.7, 1.6, z, .12, .22, 2.6); } b('#dfeaff', 2.4, 1, 5.9, 6, 9, .1, 6); b('#6a4d33', .42, 0, -5.9, 4, 20, .1, 24); b('#16262c', .35, 9.8, -.5, 6, .1, 8, 9); b('#2a2622', .3, 2, -1, 15.6, 9, 8, .2); b('#fff6ea', 2.2, -4, 1.5, 15.7, 3, 6, .2);
+  const p = new T.PMREMGenerator(r), t = p.fromScene(s, .012, .1, 60).texture; return t;
+}
+(async () => {
+  let st; try { st = C.st = new Stage($('#gl')); } catch (e) { document.documentElement.classList.add('no-gl'); return; }
+  window.C = C; window.U = U; const P = C.painter = new Painter(st), sc = C.sc = new Scroller();
+  const bar = $('#hdr'); let ly = 0;
+  const [pl, lv] = await Promise.all([tex(A.plaster, false, true), tex(A.leaves, false, true), document.fonts.load('300 40px Ivy'), document.fonts.load('italic 400 40px Ivy'), document.fonts.load('400 20px Proxima'), document.fonts.load('600 20px Proxima'), document.fonts.load('700 20px Proxima')]); U.uPl.value = pl; U.uLv.value = lv;
+  const sm = shadowMats(); st.depthMat = st.idepthMat = sm.depthMat; st.maskMat = st.imaskMat = sm.maskMat; st.scene.environment = room(st.r);
+  const S = C.S = SEC.map(([id, K, col]) => { const x = new K(C, $('#' + id)); x.col = col; x.id = id; return x; }); let pins = [];
+  const virt = y => { let v = y; for (const p of pins) v -= Math.min(Math.max(y - p.top, 0), p.len); return v; }; C.real = (id) => { const e = $('#' + id); return e ? e.offsetTop : 0; };
+  const layout = () => {
+    const W = C.W = document.documentElement.clientWidth, H = C.H = innerHeight; const s = C.s = Math.max(.5, Math.min(W / 1512, H / 827)); document.documentElement.style.fontSize = 10 * s + 'px'; U.uS.value = s;
+    const dpr = DEV ? +(q.get('dpr') || 1) : Math.min(devicePixelRatio || 1, 2); st.resize(W, H, dpr * (C.q_ || 1)); C.D = st.D; pins = []; let cut = 0;
+    for (const x of S) { const e = x.el, top = e.offsetTop, h = e.offsetHeight; x.rtop = top; x.top = top - cut; if (e.classList.contains('pin')) { const len = h - H; pins.push({ top, len }); x.len = len; cut += len; x.h = H; } else { x.h = h; x.len = 0; } }
+    C.v = virt(C.y = window.scrollY); let k = 0; U.uPc.value.forEach(p => p.set(1, 1, 1, 1e9)); for (const x of S) { if (k && x.col === S[S.indexOf(x) - 1].col) continue; U.uPc.value[k].set(...lin(x.col).toArray(), k ? x.top : -1e6); U.uPg.value[k].set(x.col === '#00303C' ? .74 : x.col === '#FF6B1A' ? .62 : .56, .5, .30, 0); k++; }
+    for (const x of S) x.layout(); P.build(box => { const x = S.find(x => x.el === (box.closest('section'))); return x.top; }); C.dirty = true;
+  };
+  await document.fonts.ready; layout(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
+  C.relayout = layout; C.kick = () => { C.dirty = true; };
+  await Promise.all(S.slice(0, DEV ? 99 : 2).map(x => x.init())); for (const x of S.slice(0, DEV ? 99 : 2)) { x.ready = true; x.layout(); }
+  const prog = x => { x.p = x.len ? Math.min(1, Math.max(0, (C.y - x.rtop) / x.len)) : Math.min(1, Math.max(0, (C.v + C.H - x.top) / (C.H + x.h))); };
+  const frame = dt => { // returns true when something moved
+    let m = false; for (const x of S) { const on = x.ready && x.near(C.v); x.g.visible = on; if (!on) continue; prog(x); x.gust(sc.v); if (x.update(dt)) m = true; } P.cull(C.v, C.H); return m; };
+  if (DEV) { window.__go = (y, n = 60, dt = 1 / 60) => { const y0 = C.y; for (let i = 1; i <= n; i++) { C.y = y0 + (y - y0) * Math.min(1, i / Math.max(1, n * .4)); C.v = virt(C.y); frame(dt); } window.scrollTo(0, y); C.y = y; C.v = virt(y); frame(dt); for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); hdr(); return document.documentElement.scrollHeight; }; __go(+(q.get('y') || 0), +(q.get('n') || 60)); document.documentElement.classList.add('ready'); window.__ready = 1; return; }
+  // pointer: pass a hand through things, take hold of one, let it go
+  const pt = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }; let held = null, hs = null; const at = e => { pt.x = e.clientX; pt.y = e.clientY; };
+  const find = () => { for (const x of S) if (x.g.visible) { const L = x.pick(pt.x, pt.y); if (L) return [x, L]; } return null; };
+  addEventListener('pointermove', e => { const n = performance.now(), d = Math.max(8, n - pt.t) / 1000, vx = (e.clientX - pt.x) / d, vy = (e.clientY - pt.y) / d; pt.vx += (vx - pt.vx) * .5; pt.vy += (vy - pt.vy) * .5; pt.t = n; at(e); if (held) { hs.drag(held, pt, vx); return; } if (e.pointerType !== 'mouse') return; let h = false; for (const x of S) if (x.g.visible) { x.breeze(pt.x, pt.y, pt.vx, pt.vy); x.hover && x.hover(pt.x, pt.y); } const f = !e.target.closest('a,button') && find(); h = !!f; document.body.classList.toggle('grab', h); }, { passive: true });
+  addEventListener('pointerdown', e => { if (e.button || e.target.closest('a,button')) return; at(e); const f = find(); if (!f) return; [hs, held] = f; hs.take(held, pt); document.body.classList.add('grabbing'); if (e.pointerType === 'mouse') e.preventDefault(); });
+  const drop = () => { if (held) { hs.release(held, pt); held = null; document.body.classList.remove('grabbing'); } }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop); addEventListener('blur', drop);
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href').slice(1); e.preventDefault(); sc.to(id === 'top' ? 0 : C.real(id)); }));
+  let last = performance.now(), idle = 0;
+  function hdr() { const y = C.y; if (y < 40) { bar.className = ''; ly = y; } else if (y > ly + 6) { bar.className = 'hide'; ly = y; } else if (y < ly - 6) { bar.className = 'solid'; ly = y; } } C.hdr = hdr;
+  const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.04, (t - last) / 1000); last = t; const mv = sc.step(dt); if (mv) { C.y = sc.y; C.v = virt(C.y); hdr(); } const m = frame(dt); if (mv || m || C.dirty) { for (const x of S) if (x.g.visible) { x.pose(); x.sync(); x.after && x.after(); } st.render(C.v); idle = 0; C.dirty = false; } else idle++; };
+  requestAnimationFrame(loop); document.documentElement.classList.add('ready');
+  for (const x of S.slice(2)) { await x.init(); x.ready = true; x.layout(); C.dirty = true; await new Promise(r => setTimeout(r, 30)); }
+})();
