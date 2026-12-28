@@ -5,12 +5,12 @@ export const NB=8;
 export function makeTable(S){
   const u={...U,tR:{value:null},iVP:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uSeed:{value:0},uBall:{value:new THREE.Vector4(0,-9,0,1)},uTray:{value:new THREE.Vector4(0,0,0,0)},uLeds:{value:0},
     uRef:{value:1},uPat:{value:0},uEdge:{value:1e6},uWall:{value:1},uBox:{value:Array.from({length:NB},()=>new THREE.Vector4(0,0,0,0))},uBoxH:{value:new Array(NB).fill(0)},uNB:{value:0},
-    uCordT:{value:null},uCordR:{value:new THREE.Vector4(0,0,1,1)},uBurn:{value:-1},uEmber:{value:0},uTxt:{value:null},uTxtR:{value:new THREE.Vector4(0,0,1,1)},uCore2:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2(1,1)},uHaze:{value:new THREE.Vector4(.52,.56,1,0)},uHazeC:{value:new THREE.Vector3(.0185,.0110,.062)},uWallC:{value:new THREE.Vector3(.0058,.0040,.0215)}};
+    uSpk:{value:1},uCordT:{value:null},uCordR:{value:new THREE.Vector4(0,0,1,1)},uBurn:{value:-1},uEmber:{value:0},uTxt:{value:null},uTxtR:{value:new THREE.Vector4(0,0,1,1)},uCore2:{value:new THREE.Vector4()},uTan:{value:new THREE.Vector2(1,1)},uHaze:{value:new THREE.Vector4(.52,.56,1,0)},uHazeC:{value:new THREE.Vector3(.0185,.0110,.062)},uWallC:{value:new THREE.Vector3(.0058,.0040,.0215)}};
   const m=S.quadMat(LIGHT+`
-    uniform sampler2D tR,uCordT,uTxt;uniform mat4 iVP;uniform vec3 uCam,uHazeC,uWallC;uniform vec2 uTan;uniform vec4 uBall,uTray,uCordR,uTxtR,uHaze;uniform float uSeed,uRef,uPat,uEdge,uWall,uBurn,uEmber,uLeds;uniform vec4 uBox[${NB}];uniform float uBoxH[${NB}];uniform int uNB;
+    uniform sampler2D tR,uCordT,uTxt;uniform mat4 iVP;uniform vec3 uCam,uHazeC,uWallC;uniform vec2 uTan;uniform vec4 uBall,uTray,uCordR,uTxtR,uHaze;uniform float uSpk,uSeed,uRef,uPat,uEdge,uWall,uBurn,uEmber,uLeds;uniform vec4 uBox[${NB}];uniform float uBoxH[${NB}];uniform int uNB;
     float sdBox(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
     void main(){vec4 q=iVP*vec4(v*2.-1.,1.,1.);vec3 d=normalize(q.xyz/q.w-uCam);
-      float hz=exp(-pow(length((.5+(v-.5)*uTan-uHaze.xy)*vec2(1.15,1.5)*uHaze.z),2.)*5.);
+      float hz=exp(-pow(length((.5+(v+vec2(0.,uHaze.w)-.5)*uTan-uHaze.xy)*vec2(1.15,1.5)*uHaze.z),2.)*5.);
       vec3 wall=mix(uWallC,uHazeC,hz),c=wall;
       if(d.y<-.0005){float t=-uCam.y/d.y;vec3 p=uCam+d*t;
         if(p.z>uEdge)discard;
@@ -29,7 +29,7 @@ export function makeTable(S){
           int nr=uLo>.5?5:9;for(int i=0;i<nr;i++){float a=float(i)*2.4+j.x*6.28,r=sqrt((float(i)+.5+j.y)/float(nr));vec2 of=vec2(cos(a),sin(a)*2.2)*r*rough*rh+Nc.xz*.03;rf+=textureLod(tR,v+of,.6+rh*22.*rough).rgb;}rf/=float(nr);}
         vec3 Rc=reflect(d,Nc);
         vec3 irr=softDiff(p,Ng,kv)*.3183*occ+room(Ng,1.)*occ;
-        vec3 plain=vec3(0.);if(uPat<1.)plain=vec3(.022,.015,.066)*(.95+.1*sm)*irr+rf*F*uRef+rectSpec(p,Rc,max(rough,.12),kv)*F*.35+room(Rc,.3)*F*(1.-uRef);
+        vec3 plain=vec3(0.);if(uPat<1.)plain=vec3(.022,.015,.066)*(.95+.1*sm)*irr+rf*F*uRef+rectSpec(p,Rc,max(rough,.12),kv)*F*.35*uSpk+room(Rc,.3)*F*(1.-uRef);
         vec3 fl=plain;
         if(uPat>0.){ // engraved metal under violet lacquer
           vec2 tuv=(p.xz-uTxtR.xy)/uTxtR.zw;float in_=0.;if(tuv.x>0.&&tuv.x<1.&&tuv.y>0.&&tuv.y<1.){float sdv=texture(uTxt,vec2(tuv.x,1.-tuv.y)).r;in_=smoothstep(.5-fwidth(sdv)*.8-.002,.5+fwidth(sdv)*.8+.002,sdv);}
@@ -53,17 +53,17 @@ export function makeTable(S){
             float hot=exp(min(dd,0.)*2.4)*gone;float sp=smoothstep(.50,.72,texture(uMicro,p.xz*2.7).b+hot*.25);fl+=vec3(1.,.17,.022)*uEmber*gone*exp(-pow(ds/.034,2.))*(hot*hot*3.2*sp+exp(min(dd,0.)*9.)*2.);}
           if(uLeds>0.){float sd=sdBox(p.xz-uTray.xy,vec2(uTray.z-.4))-.4;fl+=vec3(1.,.22,.12)*tint*uLeds*exp(-max(sd,0.)*2.6)*.35;}
         }
-        fl+=plain*0.+(uSparkE/(d2+.04))*(1.-uPat)*(sat(Ls.y)*.3183*vec3(.05,.03,.09)+ggxPoint(Nc,V,Ls,.2)*.05)*occ;
+        fl+=plain*0.+(uSparkE/(d2+.04))*(1.-uPat)*(sat(Ls.y)*.3183*vec3(.05,.03,.09)+ggxPoint(Nc,V,Ls,.2)*.05*uSpk)*occ;
         vec3 Lq=uCore.xyz-p;float dq=dot(Lq,Lq);fl+=uCoreC/(dq+uCore.w)*sat(Lq.y/sqrt(dq))*(vec3(.05,.035,.10)*.3183+F*.03)*occ;
         float k=smoothstep(3.0,11.,length(p.xz-vec2(uCam.x,1.)))*uWall;c=mix(fl,wall,k);}
       o=vec4(c,1.);}`,u);
   return m;
 }
 // distance to the cord and arc length along it, for the burnt trace
-export function cordMap(curve,L,rect,w=2048,h=384,R=.34){
+export function cordMap(curve,L,rect,half=false,w=2048,h=384,R=.34){
   const D=new Float32Array(w*h*2);for(let i=0;i<w*h;i++){D[i*2]=9;D[i*2+1]=1e3;}
   const N=Math.ceil(L/.006),px=rect[2]/w,pz=rect[3]/h,p=new THREE.Vector3(),rx=Math.ceil(R/px),rz=Math.ceil(R/pz);
   for(let n=0;n<=N;n++){const s=n/N;curve.getPointAt(s,p);const cx=(p.x-rect[0])/px,cz=(p.z-rect[1])/pz,up=Math.max(0,p.y-.07)*1.2;/* off the table it leaves no trace */const step=n%14===0?1:0; // full disc now and then, a thin one otherwise
     const ax=step?rx:Math.ceil(.09/px),az=step?rz:Math.ceil(.09/pz);
     for(let j=Math.max(0,Math.floor(cz-az));j<=Math.min(h-1,cz+az);j++)for(let i=Math.max(0,Math.floor(cx-ax));i<=Math.min(w-1,cx+ax);i++){const dx=(i+.5-cx)*px,dz=(j+.5-cz)*pz,d=Math.hypot(dx,dz,up),o=(j*w+i)*2;if(d<D[o]){D[o]=d;D[o+1]=s*L;}}}
-  const t=new THREE.DataTexture(D,w,h,THREE.RGFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}
+  const t=half?new THREE.DataTexture(Uint16Array.from(D,THREE.DataUtils.toHalfFloat),w,h,THREE.RGFormat,THREE.HalfFloatType):new THREE.DataTexture(D,w,h,THREE.RGFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
+<i id="vh" aria-hidden="true"></i><i id="vb" aria-hidden="true"></i>
 <canvas id="gl" aria-hidden="true"></canvas>
 <!--POSTER-->
 <header class="hdr" id="hdr">
@@ -22,7 +23,11 @@
     <a href="https://booming-games.com/about-us" target="_blank" rel="noopener">About Us</a>
   </nav>
   <a class="btn btn--s" href="https://booming-games.com/contact-us" target="_blank" rel="noopener">Contact Us</a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
 </header>
+<nav class="menu" id="menu" aria-label="Menu" hidden>
+  <a href="#games">Games</a><a href="#products">Products</a><a href="#news">News</a><a href="https://booming-games.com/ronaldinho" target="_blank" rel="noopener">Ronaldinho</a><a href="https://booming-games.com/promotional-tools" target="_blank" rel="noopener">Promotional Tools</a><a href="https://booming-games.com/about-us" target="_blank" rel="noopener">About Us</a>
+</nav>
 <main id="top">
 <section class="s1" id="s1">
   <div class="pin">
@@ -46,6 +51,7 @@
     <p class="lead">As a leading provider of online casino games, Booming Games is your gateway to the best video slots in the iGaming business, accessible right from the palm of your hand.</p>
     <div class="ben" id="ben" aria-live="polite"><h3 class="h3" id="benT"></h3><p id="benP"></p></div>
   </div>
+  <div class="tray-s" id="trayS"></div>
   <div class="tray-k" id="trayK"></div>
 </section>
 <section class="s3" id="news">

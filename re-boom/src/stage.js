@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import {U,LIGHT} from './jewel.js';
 export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,seg=(p,a,b)=>clamp((p-a)/(b-a)),smooth=t=>t*t*(3-2*t),easeOut=(t,k=3)=>1-Math.pow(1-t,k),easeIn=(t,k=3)=>Math.pow(t,k),easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+// height of the page window with the browser bar folded: does not change while scrolling
+export const viewH=()=>{const p=document.getElementById('vh');return p&&p.offsetHeight||innerHeight;};
 export const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b);}return r;};
 const VQ='out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}';
 const HF=THREE.HalfFloatType;
@@ -15,11 +17,13 @@ export function createStage(canvas,opt={}){
   S.backdrop=m=>{m.fragmentShader=m.fragmentShader.replace(/o=vec4\(c,1\.\);\}\s*$/,'c*=1.+(hash12(gl_FragCoord.xy+uJit*61.)-.5)*.045;o=vec4(c,1.);}');m.depthTest=true;m.depthFunc=THREE.LessEqualDepth;const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;q.renderOrder=2;q.matrixAutoUpdate=false;return q;};
   const mk=(w,h,o={})=>new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),{type:HF,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o});
   let T={};
+  // the compact float format is not a render target everywhere
+  const FM=(()=>{const f={format:THREE.RGBFormat,type:THREE.UnsignedInt101111Type},t=new THREE.WebGLRenderTarget(4,4,{samples:4,depthBuffer:true,...f}),c=gl.getContext();let ok=false;try{gl.setRenderTarget(t);ok=c.checkFramebufferStatus(c.FRAMEBUFFER)===c.FRAMEBUFFER_COMPLETE;}catch(e){}gl.setRenderTarget(null);t.dispose();return ok?f:{};})();
   S.size=()=>{
-    const W=S.W=innerWidth,H=S.H=innerHeight;const d=Math.min(opt.dpr||devicePixelRatio||1,2);S.dprRest=d;S.dprMove=opt.move||Math.min(d,1.4);
+    const W=S.W=innerWidth,H=S.H=viewH();const ph=W<700&&W<H,d=Math.min(opt.dpr||devicePixelRatio||1,ph?2.5:2);S.dprRest=d;S.dprMove=opt.move||Math.min(d,ph?1.8:1.4);
     gl.setSize(Math.round(W*d),Math.round(H*d),false);canvas.style.width=W+'px';canvas.style.height=H+'px';alloc();};
   const alloc=()=>{Object.values(T).forEach(t=>t&&t.dispose());const W=S.W,H=S.H,m=S.dprMove,r=S.dprRest;
-    T={ms:mk(W*m,H*m,{samples:4,depthBuffer:true,resolveDepthBuffer:false,format:THREE.RGBFormat,type:THREE.UnsignedInt101111Type}),rs:mk(W*r,H*r,{depthBuffer:true}),acc:mk(W*r,H*r),b1:mk(W/4*m,H/4*m),b2:mk(W/4*m,H/4*m),b3:mk(W/8*m,H/8*m),b4:mk(W/8*m,H/8*m),b5:mk(W/16*m,H/16*m),b6:mk(W/16*m,H/16*m),mir:mk(W*m/2,H*m/2,{depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter})};S.T=T;};
+    T={ms:mk(W*m,H*m,{samples:4,depthBuffer:true,resolveDepthBuffer:false,...FM}),rs:mk(W*r,H*r,{depthBuffer:true}),acc:mk(W*r,H*r),b1:mk(W/4*m,H/4*m),b2:mk(W/4*m,H/4*m),b3:mk(W/8*m,H/8*m),b4:mk(W/8*m,H/8*m),b5:mk(W/16*m,H/16*m),b6:mk(W/16*m,H/16*m),mir:mk(W*m/2,H*m/2,{depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter})};S.T=T;};
   // active part of a target; horizontal band of the window in CSS px, everything outside is left alone
   S.region=(rt,y0=0,y1=S.H)=>{const w=S.pw,h=S.ph,k=h/S.H,a=Math.max(0,Math.floor(h-y1*k)),b=Math.min(h,Math.ceil(h-y0*k));rt.viewport.set(0,0,w,h);rt.scissor.set(0,a,w,Math.max(0,b-a));rt.scissorTest=true;};
   const shM2=S.quadMat('uniform float y,k,a;void main(){float d=y-gl_FragCoord.y;if(d<0.)discard;o=vec4(0.,0.,0.,a*exp(-d*k)*(.55+.45*exp(-d*k*3.)));}',{y:{value:0},k:{value:.01},a:{value:.9}},{transparent:true,blending:THREE.NormalBlending});
@@ -47,7 +51,7 @@ export function createStage(canvas,opt={}){
     void main(){vec3 c=texture(t,min(v*kk.xy,kk.xy-kk.zw)).rgb;
       vec3 b=texture(b1,v).rgb*.5+texture(b2,v).rgb*.32+texture(b3,v).rgb*.3;
       if(rays.z>0.){vec2 d=(rays.xy-v);vec3 r=vec3(0.);float h=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<20;i++){float k=(float(i)+h)/20.;r+=texture(b1,v+d*k*.72).rgb*(1.-k)*(1.-k);}c+=r/20.*rays.z*5.;}
-      c+=b*bloom;if(flash>.001){vec2 sz=vec2(textureSize(t,0)),q=(v-rays.xy)*vec2(sz.x/sz.y,1.);float d2=dot(q,q);c+=mix(vec3(1.,.085,.055),flashC,exp(-d2*2.6))*flash*(.55+1.9*exp(-d2*3.4));}c=agx(c*ev);float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));o=vec4(c+(n-.5)/255.,1.);}`,
+      c+=b*bloom;if(flash>.001){vec2 sz=vec2(textureSize(t,0)),q=(v-rays.xy)*vec2(sz.x/sz.y,1.)*(sz.x<sz.y?1.9:1.);float d2=dot(q,q);c+=mix(vec3(1.,.085,.055),flashC,exp(-d2*2.6))*flash*(.55+1.9*exp(-d2*3.4));}c=agx(c*ev);float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));o=vec4(c+(n-.5)/255.,1.);}`,
     {kk:{value:new THREE.Vector4(1,1,0,0)},t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},bloom:{value:.28},flash:{value:0},flashC:{value:new THREE.Vector3(1,.66,.36)},rays:{value:new THREE.Vector4()},ev:{value:1}});
   S.out=out.uniforms;
   const add=S.quadMat('uniform sampler2D t;uniform float k;void main(){vec3 c=texture(t,v).rgb;if(!(c.r>=0.&&c.r<1e4&&c.g>=0.&&c.g<1e4&&c.b>=0.&&c.b<1e4))c=vec3(0.);o=vec4(c,k);}',{t:{value:null},k:{value:1}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
