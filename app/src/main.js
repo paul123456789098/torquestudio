@@ -5,7 +5,7 @@ const A=window.__A||{};const Q=new URLSearchParams(location.search);const manual
 const S=SECTIONS.map(d=>({def:d,id:d.id,x:0,y:0,h:0,geo:[],shapes:[],pins:[],keys:[],pin:0,stat:[]}));const by=Object.fromEntries(S.map(s=>[s.id,s]));V.by=by;V.S=S;
 let R=null;
 // ------------------------------------------------------------------ layout and the scroll map
-function measure(){V.vw=root.clientWidth||innerWidth;V.vh=innerHeight;V.u=Math.min(V.vw/1512,V.vh/760);V.W=V.vw/V.u;V.H=V.vh/V.u;V.S=Math.min(V.H,1000);V.dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(6.6e6/(V.vw*V.vh)));root.style.setProperty('--u',V.u+'px');}
+function measure(){V.vw=root.clientWidth||innerWidth;V.vh=innerHeight;V.u=Math.min(V.vw/1512,V.vh/760);V.W=V.vw/V.u;V.H=V.vh/V.u;V.S=Math.min(V.H,1000);V.T=V.H>1300?V.H:V.S;V.dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(6.6e6/(V.vw*V.vh)));root.style.setProperty('--u',V.u+'px');}
 function place(){let y=0,x=0;for(const s of S){const d=s.def;s.x=x;x+=d.exitX||0;s.y=y;y+=s.h;if(s.el){const t=(s.y*V.u).toFixed(2)+'px',h=(s.h*V.u).toFixed(2)+'px';if(s._t!==t){s.el.style.top=t;s._t=t;}if(s._h!==h){s.el.style.height=h;s._h=h;}}}V.total=y;
  V.pins=S.filter(s=>s.pin>0).map(s=>({s,at:s.y,len:s.pin}));V.max=V.total-V.H+V.pins.reduce((a,p)=>a+p.len,0);const th=Math.round(V.max*V.u+V.vh)+'px';if(V._th!==th){track.style.height=th;V._th=th;}}
 function layout(){for(const s of S){const d=s.def;s.h=d.h(V,s);s.pin=(d.pin?d.pin(V):0)*V.H;if(d.metrics)d.metrics(s,V);}place();}
@@ -82,7 +82,10 @@ let go=null;function flyTo(y){const to=clamp(Math.round(y*V.u),0,V.max*V.u),from
 for(const ev of ['wheel','touchstart','keydown','mousedown'])addEventListener(ev,()=>{go=null;},{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const s=by[a.getAttribute('href').slice(1)];if(!s)return;e.preventDefault();const y=s.def.anchor?s.def.anchor(s,V):s.y;flyTo(scrollOf(y));history.replaceState(null,'',a.getAttribute('href'));});
 // keyboard focus brings its place into view
-document.addEventListener('focusin',e=>{const s=e.target.closest&&e.target.closest('.sec');if(!s||!e.target.matches(':focus-visible'))return;const sec=by[s.id];const b=e.target.getBoundingClientRect();if(b.top<V.barH*V.u||b.bottom>V.vh){const y=sec.y+(b.top-s.getBoundingClientRect().top)/V.u-V.H*.4;flyTo(scrollOf(y));}});
+const view=$('#view');let kb=0;
+// the browser may scroll the clipped layer by itself (tab key, find in page): hand that move to the page
+view.addEventListener('scroll',()=>{const st=view.scrollTop;if(!st&&!view.scrollLeft)return;view.scrollTop=view.scrollLeft=0;if(Math.abs(st)>30&&performance.now()-kb>400)flyTo(scrollOf(V.off+st/V.u));});
+document.addEventListener('focusin',e=>{if(view.scrollTop||view.scrollLeft)view.scrollTop=view.scrollLeft=0;const s=e.target.closest&&e.target.closest('.sec');if(!s||!e.target.matches(':focus-visible'))return;const sec=by[s.id];const b=e.target.getBoundingClientRect();if(b.top<V.barH*V.u||b.bottom>V.vh){const y=sec.y+(b.top-s.getBoundingClientRect().top)/V.u-V.H*.4;kb=performance.now();flyTo(scrollOf(y));}});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=root.clientWidth,h=innerHeight;if(!R||(w===V.vw&&h===V.vh))return;if(w===V.vw&&Math.abs(h-V.vh)<120&&V.vw<900)return;const f=V.off/V.total,pp=V.pinned;const k=pp?pp.p:0;measure();rebuild();page.innerHTML='';layout();mountDom();layout();size();const y=pp?scrollOf(pp.y)+k*pp.pin:scrollOf(f*V.total);scrollTo(0,y*V.u);sm=y;wake();},140);});
 function size(){R.size(Math.round(V.vw*V.dpr),Math.round(V.vh*V.dpr));cv.style.width=V.vw+'px';cv.style.height=V.vh+'px';}
 async function main(){measure();layout();mountDom();layout();$('#logo').src=A.logo||'assets/logo.webp';

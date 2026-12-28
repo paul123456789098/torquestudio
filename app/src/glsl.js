@@ -86,7 +86,7 @@ void main(){
  int id0,id1;float g0,g1;float s0=map2(P,id0,g0);float px=uPx;float cT,cW,zw=0.,H,s1;int idw=id0;vec2 q1;
  if(uSteps<=4){ // the eye is almost above the plate: walls are thin, solve them directly
   vec2 q=P+k*uHmax;int idt;float gg;map2(q,idt,gg);H=uShA[idt].x;q1=P+k*H;s1=map2(q1,id1,g1);bool side=false;
-  if(id1!=idt){float h1=uShA[id1].x;if(s1<0.&&h1>H+.5&&H>.5){side=true;float a=H,b=min(h1,uHmax);for(int i=0;i<6;i++){float m=.5*(a+b);int im;float gm;float sm=map2(P+k*m,im,gm);if(im==id1&&sm<0.)a=m;else b=m;}zw=a;idw=id1;}else{H=h1;q1=P+k*H;s1=map2(q1,id1,g1);}}
+  if(id1!=idt){float h1=uShA[id1].x;if(s1<0.&&h1>H+.5&&H>.5){side=true;float a=H,b=min(h1,uHmax);for(int i=0;i<6;i++){float m=.5*(a+b);int im;float gm;float sm=map2(P+k*m,im,gm);if(im==id1&&sm<0.)a=m;else b=m;}zw=a;idw=id1;}else{H=h1;q1=P+k*H;s1=map2(q1,id1,g1);if(uShA[id1].x<H-.5)s1=1e3;}}
   cT=side?0.:sat(.5-s1/px);cW=side?1.:0.;float kl=length(k)+1e-5;
   if(!side&&cT<1.&&s0<uHmax*kl+px){ // the eye meets the side of a shape: walk down the ray, never past an outline
    float z=uHmax,zo=uHmax;bool hw=false;for(int i=0;i<8;i++){int id;float g;float s=map2(P+k*z,id,g);float h=uShA[id].x;if(z>h+.02){if(s<=.25){if(h<.5)break;z=h;}else{float t=z-s/kl;zo=z;z=t;}}else if(s<=.25){hw=true;idw=id;break;}else{zo=z;z-=max(s/kl,.3);}if(z<=0.)break;}

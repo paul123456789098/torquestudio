@@ -72,7 +72,7 @@ export const history={id:'history',h:V=>Math.max(V.S*1.06,860),
  dom:(S,V)=>`<h3 class="sr">Tx HISTORICAL ODDS</h3><div class="plq" ${at(-660,S.h-286,436)}><b>Tx HISTORICAL ODDS</b><p>Five million fixtures. Three decades of betting model intelligence. The historical data archive serious quants actually use.</p><a href="https://txodds.net/our-products/tx-lab/">Find out more</a></div>`};
 // ---------------------------------------------------------------- 7 the race: scroll drives six runners in the trap colours
 const RL=4300,LANE=74;
-export const racing={id:'racing',need:['sand_a','sand_s','race_c'],h:V=>Math.max(V.S,760),pin:()=>1.9,exitX:RL,
+export const racing={id:'racing',need:['sand_a','sand_s','race_c'],h:V=>Math.max(V.T,760),pin:()=>1.9,exitX:RL,
  build(S,V){S.lx0=-900;S.lw=RL+1800;S.lh=S.h;S.ds=.9;S.plate=[.36,.225,.13,.95];S.mid=S.h*.5+40;const y0=S.mid-3*LANE,y1=S.mid+3*LANE;{const h=Math.max(860,S.h+16);S.tex={a:'sand_a',b:'sand_s',k:2,x:-900,y:(S.h-h)/2,w:3100*h/860,h,m:[2.7,1.18,1,1]};}
   S.shapes=[null,{h:34,bev:4,rough:.25,color:C.white},{h:0,bev:2.8,rough:.24,color:C.white},{h:46,bev:3,rough:.26,color:C.navyP},{h:52,bev:2,rough:.25,color:C.white},{h:0,bev:2.6,rough:.24,color:C.white},{h:30,bev:2,rough:.25,color:C.coral}];
   for(const y of [y0-26,y1+26])S.geo.push({id:1,c:rrPath(-880,y-6,RL+1760,12,6)});
