@@ -20,6 +20,6 @@ const emit=(name,P,N,A,I)=>{const nv=P.length/3;
   head[name]={v:unique,i:I.length,c:ce.map(q=>+q.toFixed(6)),e:ex,s:sm,vb:push(vb),ib:push(ib)};return I.length/3;};
 let tot=0;
 // three levels: dense for the still picture, _l for moving frames, _s for shadows, reflections and crowds
-for(const [d,suf] of [['web/raw/',''],['web/raw_l/','_l'],['web/raw_s/','_s']]){dir=d;const man=JSON.parse(fs.readFileSync(d+'raw.json'));let t=0;for(const k of Object.keys(man)){t+=emit(k+suf,rd(k+'.p',Float32Array),rd(k+'.n',Float32Array),rd(k+'.a',Float32Array),rd(k+'.i',Uint32Array).slice());}console.log(d,Math.round(t));tot+=t;}
+for(const [d,suf] of [['web/raw/',''],['web/raw_l/','_l'],['web/raw_s/','_s'],['web/raw_x/','_x']]){dir=d;const man=JSON.parse(fs.readFileSync(d+'raw.json'));let t=0;for(const k of Object.keys(man)){t+=emit(k+suf,rd(k+'.p',Float32Array),rd(k+'.n',Float32Array),rd(k+'.a',Float32Array),rd(k+'.i',Uint32Array).slice());}console.log(d,Math.round(t));tot+=t;}
 const hj=new TextEncoder().encode(JSON.stringify(head)),h=new Uint8Array(4);new DataView(h.buffer).setUint32(0,hj.length,true);const pad=new Uint8Array((4-(hj.length%4))%4);
 const all=Buffer.concat([h,hj,pad,...parts]);const z=zlib.deflateRawSync(all,{level:9});fs.mkdirSync('web/dist',{recursive:true});fs.writeFileSync('web/dist/mesh.bin',z);console.log('tris',tot,'raw',all.length,'packed',z.length);

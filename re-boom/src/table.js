@@ -19,14 +19,14 @@ export function makeTable(S){
         // occlusion by what stands on the floor
         vec3 b=uBall.xyz-p;float bl=length(b);float occ=1.-sat(b.y/bl)*sat(uBall.w*uBall.w/(bl*bl));occ*=occ;
         float shS=1.;vec3 Lp=uSparkP-p;float d2=dot(Lp,Lp);vec3 Ls=Lp/sqrt(d2);
-        for(int i=0;i<${NB};i++){if(i>=uNB)break;vec4 bx=uBox[i];float h=uBoxH[i];float sd=sdBox(p.xz-bx.xy,bx.zw-.05)-.05;occ*=1.-.72*exp(-max(sd,0.)*7.)*exp(-h*5.);
-          if(h<.1){vec2 ro=p.xz-bx.xy,rd=uSparkP.xz-p.xz;vec2 iv=1./(rd+vec2(1e-5));vec2 t0=(-bx.zw-ro)*iv,t1=(bx.zw-ro)*iv;vec2 tn=min(t0,t1),tx=max(t0,t1);float a=max(max(tn.x,tn.y),0.),e=min(min(tx.x,tx.y),1.);float hh=.10/max(uSparkP.y,.02);if(e>a)shS*=1.-smoothstep(0.,.22,(e-a)*4.)*smoothstep(0.,.25,hh-a);}}
+        for(int i=0;i<${NB};i++){if(i>=uNB)break;vec4 bx=uBox[i];float h=uBoxH[i];float sd=sdBox(p.xz-bx.xy,bx.zw-.05)-.05;if(sd<1.1)occ*=1.-.72*exp(-max(sd,0.)*7.)*exp(-h*5.);
+          if(h<.1&&d2<16.){vec2 ro=p.xz-bx.xy,rd=uSparkP.xz-p.xz;vec2 iv=1./(rd+vec2(1e-5));vec2 t0=(-bx.zw-ro)*iv,t1=(bx.zw-ro)*iv;vec2 tn=min(t0,t1),tx=max(t0,t1);float a=max(max(tn.x,tn.y),0.),e=min(min(tx.x,tx.y),1.);float hh=.10/max(uSparkP.y,.02);if(e>a)shS*=1.-smoothstep(0.,.22,(e-a)*4.)*smoothstep(0.,.25,hh-a);}}
         if(uTray.w>0.){float sd=sdBox(p.xz-uTray.xy,vec2(uTray.z-.4))-.4;occ*=1.-.85*exp(-max(sd,0.)*3.2)*uTray.w;}
         float kv=keyVis(p,Ng);
         // reflection of the standing things
         float rough=.11+(sm-.46)*.07;float F=.04+.96*pow(1.-nv,5.);vec3 rf=vec3(0.);
         if(uRef>0.){float rh=.010+.105*sat(min(textureLod(tR,v,1.5).a,textureLod(tR,v+vec2(0.,.03),3.).a)*.8);vec2 j=vec2(hash12(gl_FragCoord.xy+uSeed),hash12(gl_FragCoord.yx+uSeed+7.))-.5;
-          for(int i=0;i<9;i++){float a=float(i)*2.4+j.x*6.28,r=sqrt((float(i)+.5+j.y)/9.);vec2 of=vec2(cos(a),sin(a)*2.2)*r*rough*rh+Nc.xz*.03;rf+=textureLod(tR,v+of,.6+rh*22.*rough).rgb;}rf/=9.;}
+          int nr=uLo>.5?5:9;for(int i=0;i<nr;i++){float a=float(i)*2.4+j.x*6.28,r=sqrt((float(i)+.5+j.y)/float(nr));vec2 of=vec2(cos(a),sin(a)*2.2)*r*rough*rh+Nc.xz*.03;rf+=textureLod(tR,v+of,.6+rh*22.*rough).rgb;}rf/=float(nr);}
         vec3 Rc=reflect(d,Nc);
         vec3 irr=softDiff(p,Ng,kv)*.3183*occ+room(Ng,1.)*occ;
         vec3 plain=vec3(0.);if(uPat<1.)plain=vec3(.022,.015,.066)*(.95+.1*sm)*irr+rf*F*uRef+rectSpec(p,Rc,max(rough,.12),kv)*F*.35+room(Rc,.3)*F*(1.-uRef);

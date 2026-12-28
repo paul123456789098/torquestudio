@@ -202,3 +202,19 @@ def panel(W=3.3,H=2.25):
     RC,h=.13,.075;sh=rrect(W,H,RC,32);m=Mesh();rb=.016
     pr=[line(GOLD,0,-.06,0,h-rb),arc(GOLD,rb,h-rb,rb,180,90,6),line(GOLD,rb,h,.042,h),arc(GOLD,.042,h-.006,.006,90,0,3),line(GOLD,.048,h-.006,.0485,h-.020)]
     mr=.030;e=arc(ENAMEL,.0485+mr*.86,h-.020-mr*.52,mr,149,91,8);emboss(m,sh,pr+[e],ENAMEL,(e[1][-1][0],e[1][-1][1]),ang=4,maxlen=.25);m.save(OUT+'panel.npz')
+def plaque_far():
+    """a plaque a few dozen pixels wide: rim, face, sign on the back"""
+    W,H,RC,h=1.5,1.0,.085,.038;m=Mesh();sh=rrect(W,H,RC,2);P=np.array(sh.exterior.coords)[:-1];
+    from shapely.geometry.polygon import orient
+    P=np.array(orient(sh,1.).exterior.coords)[:-1];n=len(P);c=P/np.linalg.norm(P,axis=1,keepdims=True);nx=-c;i=np.arange(n);j=(i+1)%n
+    def side(f,z):
+        M=Mesh();a=P;b=P*[1-.030/.75,1-.030/.5];o=.62
+        V=np.r_[np.c_[a,np.full(n,z*0.)],np.c_[a,np.full(n,h-.004)],np.c_[b,np.full(n,h)]];N=np.r_[np.c_[c,np.zeros(n)],np.c_[c*.55,np.full(n,.83)],np.c_[np.zeros((n,2)),np.ones(n)]]
+        I=[];
+        for r in(0,1): p,q=r*n,(r+1)*n;I+=[np.c_[p+i,p+j,q+j],np.c_[p+i,q+j,q+i]]
+        M.add(V,N,np.concatenate(I),GOLD,np.tile([0.,h],(3*n,1)))
+        T=earcut.triangulate_float64(b,np.array([n],np.uint32)).reshape(-1,3);M.add(np.c_[b,np.full(n,h-.012)],np.tile([0,0,1.],(n,1)),T,f,np.tile([.08,h],(n,1)));return M
+    F=side(COVER,1);B=side(ENAMEL,1);lo=af.scale(shapes.loop(),.62,.62,origin=(0,0)).simplify(.012)
+    for p in polys(lo):
+        rs=[np.array(orient(p,1.).exterior.coords)[:-1]]+[np.array(r.coords)[:-1] for r in p.interiors];V=np.concatenate(rs);T=earcut.triangulate_float64(V,np.cumsum([len(r) for r in rs]).astype(np.uint32)).reshape(-1,3);B.add(np.c_[V,np.full(len(V),h-.006)],np.tile([0,0,1.],(len(V),1)),T,GOLD,np.tile([.1,h],(len(V),1)))
+    m.merge(F);m.merge(B,rot('y',180));m.save(OUT+'plaque.npz')

@@ -9,7 +9,7 @@ import {createC} from './worldC.js';
 import {createSpark} from './spark.js';
 import {GAMES,BENEFITS,NEWS,FIELD} from './data.js';
 const Q=new URLSearchParams(location.search),TEST=Q.has('test')||!!window.__boomTest;const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const D=Math.PI/180,TH=Math.tan(18*D),HC=5.2;
+const D=Math.PI/180,HC=5.2;let TH=Math.tan(18*D);
 const S=createStage($('#gl'),{keep:TEST,dpr:+Q.get('dpr')||0,move:+Q.get('move')||0});
 const st={y:0,H:innerHeight,W:innerWidth,t:0,px:0,py:0,hx:0,hy:0,moving:false};
 let A=null,B=null,C=null,spark=null,lenis=null,need=true,restN=0;const v={};const REST=+Q.get('spp')||24;
@@ -19,16 +19,16 @@ const allNews=document.createElement('a');allNews.className='btn btn--l';allNews
 const trayK=$('#trayK'),coinB=BENEFITS.map(([t],i)=>{const b=document.createElement('button');b.setAttribute('aria-label',t);trayK.appendChild(b);return b;});
 // ---------- layout
 function layout(){
-  const H=st.H=innerHeight,W=st.W=innerWidth;st.ppu=H/(2*HC*TH);
+  const H=st.H=innerHeight,W=st.W=innerWidth;st.pt=W/H<1.05;document.documentElement.classList.toggle('pt',st.pt);TH=Math.max(Math.tan(18*D),st.pt?.268*H/W:0);if(A)A.setTH(TH);st.ppu=H/(2*HC*TH);
   $('#s1').style.height=(TL.pin+1)*H+'px';$('#games').style.top=(TL.ring[0]+.02)*H+'px';
-  const s2=$('#products'),s3=$('#news');st.newsLen=Math.round((A?A.N.end:14)*st.ppu*.80);s3.style.height=H+st.newsLen+'px';
+  const s2=$('#products'),s3=$('#news');if(A)A.N.fit(TH*HC*W/H);st.newsLen=Math.round((A?A.N.end:14)*st.ppu*.80);s3.style.height=H+st.newsLen+'px';
   st.yTray=s2.offsetTop+s2.offsetHeight/2-H/2;st.yNews=s3.offsetTop;
   if(A){const S3=st.yNews-st.yTray,al=Math.PI/2-Math.atan(2*TH*S3/H),zn=TRAY.z+4.9/Math.tan(al);A.layoutNews(zn,zn+HC*TH);
     // captions stand on the other side of the cord
     const pp=st.ppu,X=x=>W/2+x*pp,Y=z=>H/2+z*pp;A.ns.forEach((n,i)=>{const c=cards[i],w=.9*A.N.k*1.5*pp;c.style.width=w+'px';c.style.left=X(n.x)-.75*A.N.k*pp+'px';if(n.up){c.style.top=Y(.46)+'px';c.style.bottom='auto';}else{c.style.top='auto';c.style.bottom=H-Y(-.16)+'px';}});
     $$('.news-c .arr').forEach(b=>b.style.top=Y(.14)+'px');allNews.style.left=X(A.N.xb-1.95)+'px';allNews.style.top=Y(1.02)+'px';}
   const s4=$('#about'),s5=$('#s5');st.y4=s4.offsetTop;st.h4=s4.offsetHeight;st.y5=s5.offsetTop;st.h5=s5.offsetHeight;st.docH=document.documentElement.scrollHeight;
-  if(B){const m=W*.0516,bw=Math.min(W*.47,H*.86);let k=B.place(W,H,m+bw/2,H*.52);const pw=3.3*k;k=B.place(W,H,m+pw/2,H*.52);const bd=$('#board');st.bw=3.3*.955*k;st.bh=2.25*.93*k*.93;bd.style.width=st.bw+'px';bd.style.height=st.bh+'px';bd.style.padding=`0 ${st.bw*.065}px`;}
+  if(B){const m=W*.0516,bw=Math.min(W*.47,H*.86);let k=B.place(W,H,st.pt?W/2:m+bw/2,H*.52);const pw=3.3*k;k=B.place(W,H,st.pt?W/2:m+pw/2,H*.52);const bd=$('#board');st.bw=3.3*.955*k;st.bh=2.25*.93*k*.93;bd.style.width=st.bw+'px';bd.style.height=st.bh+'px';bd.style.padding=`0 ${st.bw*.065}px`;}
 }
 // ---------- hero words fly apart with the blast
 const words=$$('.s1 .w').map((el,i)=>({el,i}));
@@ -49,7 +49,7 @@ function dom(){
   if(A.stage==='tray'||A.stage==='news'){tcPos();}
   // news
   const q=clamp((st.y-st.yNews)/st.newsLen);track.style.transform=`translate3d(${-q*A.N.end*st.ppu}px,0,0)`;A.ns.forEach((n,i)=>{const on=n.f>.45;if(cards[i]._on!==on){cards[i]._on=on;cards[i].classList.toggle('on',on);}});
-  $('#newsPrev').disabled=q<=.001;$('#newsNext').disabled=q>=.999;
+  $('#newsPrev').disabled=q<=.001;$('#newsNext').disabled=q*A.N.end>=(A.N.n-1)*A.N.dx-.05;
 }
 const stats=$$('.stat').map(el=>({el,k:el.dataset.k})),fldH=$('#fldH'),board=$('#board');
 // maps a w x h box onto four screen points
@@ -74,6 +74,7 @@ function step(dt){st.t+=dt;const H=st.H,y=st.y;st.px+=((st.tx||0)-st.px)*Math.mi
   if(v.A||!A.booted){A.booted=1;busy=A.update(st,dt)||busy;flash=A.flash;rays=A.rays;}else A.spark.on=0;
   const d=y-(st.y4-H);if(d>-H*.1||B.bombOn){const hd=A.hand(st);if(B.update({p:(y-st.y4)/(st.h4-H),d,H,W:st.W,off:y<st.y4?y-st.y4:y>st.y5-H?y-(st.y5-H):0,handOn:d>=hd.d,hand:hd},dt,st)&&v.B)busy=true;if(v.B){if(B.flash>.002)flash=B.flash;if(B.rays[2]>.002)rays=B.rays;fieldDom();}}
   if(v.C||C.started){const b=C.update({vis:H-v.y5,off:y-(st.docH-H),H,W:st.W},dt);if(v.C&&b)busy=true;}
+  let th=v.A?A.th:1.75;if(v.B){const tb=mix(1.3,1.75,B.c||0);th=v.A?mix(tb,th,clamp(v.y4/H)):tb;}if(v.C)th=mix(th,1.3,clamp((H-v.y5)/H));S.th=th;
   S.out.flash.value=flash;S.out.rays.value.set(...rays,0);dom();header();const s=A.spark;spark.set(s.x,s.y,s.on,s.a);return busy;}
 function frame(moving){if(moving){S.frameMove(draw);done();restN=0;}else if(restN<REST){S.frameRest(draw,restN>=5||REST<6);done();restN++;}}
 // ---------- the picture gets lighter when the machine is busy, never slower

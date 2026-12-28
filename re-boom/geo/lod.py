@@ -24,3 +24,4 @@ if __name__=='__main__':
     # l: moving frames, m: small or many
     build('../assets/lod_l/',lod=True,arc=.36,ang=2.9,len=6.,rev=.40,edge=15,corner=3,rows=.40)
     build('../assets/lod_s/',lod=True,arc=.22,ang=6.5,len=8.,rev=.18,edge=8,corner=2,rows=.25)
+    import objects;objects.OUT='../assets/lod_x/';os.makedirs(objects.OUT,exist_ok=True);objects.plaque_far();ao(objects.OUT)
