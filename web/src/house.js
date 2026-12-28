@@ -21,15 +21,15 @@ void main(){ vec3 N=normalize(vN),V=normalize(uCam-vP); if(dot(N,V)<0.)N=-N; vec
     float open=mix(.40,.72,smoothstep(.002,.019,vL.z)); float nx=smoothstep(0.,.016,vL.x-fl)*smoothstep(0.,.014,uLen*.5-vL.x+.001); E+=ambient(vec3(0.,0.,1.))*1.6*open; E*=mix(.42,1.,nx); E+=E.g*vec3(.10,.075,.05)*open; float g=fbm(vL.xy*420.)*.5+vnoise(vL.yx*2600.)*.5; vec3 alb=vec3(.50,.385,.275)*(.80+.40*g); vec3 c=alb*E; c+=vec3(1.,.9,.75)*E*.05*pow(1.-sat(dot(N,V)),2.); OUTPUT(c,alb,E); return; }
   vec3 alb=pow(texture(tWood,vec2(q.x+30.,q.y*.9+q.z+140.)/320.).rgb,vec3(2.2))*.86;
   vec3 E=(lit(vP,N,-9.)+ambient(N)*1.2); vec3 R=reflect(-V,N); float F=fresnel(.043,dot(N,V)); vec3 c=alb*E*(1.-F)+F*(studio(vP,R,.05)+lamps(vP,R,.03)*(R.z>0.?1.:0.)); OUTPUT(c,alb,E); }`;
-const PEARL = PARTS.SHADE + `uniform sampler2D tTxt; uniform vec2 uHalf; uniform float uSeed,uSelf,uLine; uniform vec3 uTone; in vec3 vP,vN,vL; in float vS; out vec4 fragColor;
+const PEARL = PARTS.SHADE + `uniform sampler2D tTxt; uniform vec2 uHalf; uniform float uSeed,uSelf,uLine,uCoat; uniform vec3 uTone; in vec3 vP,vN,vL; in float vS; out vec4 fragColor;
 void main(){ vec3 N=normalize(vN),V=normalize(uCam-vP); float top=step(.9,N.z); vec2 p=vL.xy*30.+uSeed*7.3; if(top<.5)p+=vL.z*40.;
   // flakes laid down in folds: every fold leans its own way, so the light runs over them when anything moves
   vec2 w=vec2(fbm(p*.50+3.),fbm(p*.50+11.))-.5, w2=vec2(fbm(p*1.15+w*4.+5.),fbm(p*1.15+w*4.+17.))-.5; float s=fbm(p*vec2(1.2,.85)+w*3.4+w2*1.8),fine=fbm(p*5.5+w2*9.)-.5; vec2 lean=w2*1.25+w*.6+fine*.42;
   vec3 n1=normalize(N+vec3(lean,0.)*.62); vec3 E=vec3(0.),S=vec3(0.); for(int i=0;i<3;i++){ vec3 e=lampOne(i,vP,N,.05)*(i<2?reach(vP,i,uSelf):1.); E+=e; vec3 l=normalize(uLP[i]-vP),H=normalize(l+V); float nh=sat(dot(n1,H)); S+=e*(pow(nh,46.)*2.4+pow(nh,9.)*.55); } vec3 A=ambient(N)*1.3; E+=A;
-  float turn=dot(n1,V)*2.2+s*1.5; vec3 ir=.5+.5*cos(TAU*(turn+vec3(0.,.30,.62))); vec3 c=uTone*E*(.50+.75*smoothstep(.22,.78,s)); vec3 flake=mix(uTone*2.1+.05,ir*(.25+uTone),.34); c+=flake*S*.62;
+  float turn=dot(n1,V)*2.2+s*1.5; vec3 ir=.5+.5*cos(TAU*(turn+vec3(0.,.30,.62))); vec3 c=uTone*E*(.50+.75*smoothstep(.22,.78,s)); vec3 flake=mix(uTone*2.1+.05,ir*(.25+uTone),.34); c+=flake*S*.62*mix(.35,1.,uCoat);
   // gold: a band round the edge and a fine line inside it
   vec2 q=abs(vL.xy)-uHalf+.011; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.011; float px=fwidth(d); float rim=(smoothstep(-.0050-px,-.0050+px,d)*smoothstep(-.0024+px,-.0024-px,d)+smoothstep(-.0068-px,-.0068+px,d)*smoothstep(-.0061+px,-.0061-px,d)*uLine)*top; vec4 k=texture(tTxt,vec2(vL.x/uHalf.x*.5+.5,.5-vL.y/uHalf.y*.5)); vec3 R=reflect(-V,N); vec3 m=vec3(.93,.64,.25)*(studio(vP,R,.32)*1.3+ggx(vP,normalize(N+vec3(fine,s-.5,0.)*.10),V,.36)*1.15+E*.42);
-  c=mix(c,m,max(rim,k.g*top)); c=mix(c,vec3(.90,.80,.63)*E,k.r*top); float F=fresnel(.045,dot(N,V)); c=c*(1.-F)+F*(studio(vP,R,.03)+lamps(vP,R,.02)*(R.z>0.?1.:0.)); OUTPUT(c,uTone,E); }`;
+  c=mix(c,m,max(rim,k.g*top)); c=mix(c,vec3(.90,.80,.63)*E,k.r*top); float F=fresnel(.045,dot(N,V)); c=c*(1.-F)+F*(studio(vP,R,.03)+lamps(vP,R,.02)*(R.z>0.?1.:0.)*mix(.10,.62,uCoat)); OUTPUT(c,uTone,E); }`;
 // chips in a channel, colour, when the first one drops, how much later the next
 const ROWS = [[12, 3, .40, .003], [35, 0, .60, .0052], [12, 3, .46, .003], [38, 1, .68, .0052]];
 const TONES = [[.070, .010, .155], [.42, .008, .085], [.010, .115, .125]];
@@ -53,7 +53,7 @@ export class House {
   handles() { const L = this.L; if (!L || !this.fp) return; this.bank.forEach((c, i) => { const h = this.hp[i], f = this.fp[c.f]; c.e.style.transform = f ? `translate(${((f.x - h.x) / L.pxm).toFixed(1)}px,${((h.y - h.h / 2 - f.y + f.h * .6074) / L.pxm).toFixed(1)}px)` : ''; }); }
   carry(k, on) { for (const o of this.fields) if (o.k === k && o.on !== on) this.toggle(o, on); }
   mail() { const n = { live: 'Live dealer', connect: 'LuckyConnect', smart: 'SmartStudio', jackpot: 'LuckyJackpot', land: 'Land-based streaming' }, L = this.fields.filter(o => o.on).map(o => n[o.k]); const a = this.app.$('#mail'); a.href = 'mailto:Hello@luckystreaklive.com' + (L.length ? '?subject=' + encodeURIComponent('LuckyStreak: ' + L.join(', ')) + '&body=' + encodeURIComponent('Hello, I would like to hear more about ' + L.join(', ') + '.') : ''); }
-  pearl(c, seed, line = 1) { return this.M(PEARL, { tTxt: { value: null }, uHalf: { value: new T.Vector2() }, uSeed: { value: seed }, uSelf: { value: -9 }, uLine: { value: line }, uTone: { value: new T.Vector3(...c) } }); }
+  pearl(c, seed, line = 1) { return this.M(PEARL, { tTxt: { value: null }, uHalf: { value: new T.Vector2() }, uSeed: { value: seed }, uSelf: { value: -9 }, uLine: { value: line }, uCoat: { value: line }, uTone: { value: new T.Vector3(...c) } }); }
   // words let into a plaque: cream, and gold for names
   inlay(e, u) { const r = e.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), W = Math.round(r.width * k), H = Math.round(r.height * k), c = new OffscreenCanvas(W, H), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.setTransform(k, 0, 0, k, 0, 0); e.classList.add('ink'); for (const o of runs(e)) drawRun(x, o, /^(STRONG|B)$/.test(o.el.tagName) ? '#0f0' : '#f00'); e.classList.remove('ink'); u.tTxt.value?.dispose(); u.tTxt.value = tex(c, { an: 8 }); }
   paper(w, h) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.fillStyle = '#f7f2e8'; x.fillRect(0, 0, w, h); return c; }

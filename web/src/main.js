@@ -39,7 +39,7 @@ async function layout(first) {
   L.y1 = -.755; L.y1b = L.y1 - L.f[0][1] * pxm; L.y2 = L.y1b + S; L.y2b = L.y2 - L.f[1][1] * pxm; L.yW2 = L.y2b - .585; L.y3 = L.yW2 - .44; L.y3b = L.y3 - L.f[2][1] * pxm; L.yLea = L.y3b + 34 * rem * pxm; L.yEnd = L.y3b - .5;
   const need = first || app.lw !== innerWidth || app.lr !== rem; app.lw = innerWidth; app.lr = rem; if (need) { const P = app.prints || (app.prints = {}); const k = Math.min(devicePixelRatio || 1, 2); let i = 0; for (const n of ['live', 'connect', 'house']) { const e = f[i++], q = P[n] || (P[n] = new Print(app.G, e, k)); q.k = k; await q.make(); } } L.prints = app.prints; app.W.layout(L); app.flow.layout(L); app.pins.layout(L); app.dirty = true;
 }
-function where(t) { const L = app.L, r = t.getBoundingClientRect(), y = r.top + scrollY; if (t.id === 'week') return L.p[2][0] + L.vh * .55; if (t.id === 'hero') return 0; return Math.max(0, y); }
+function where(t) { const L = app.L, r = t.getBoundingClientRect(), y = r.top + scrollY; if (t.id === 'week') return L.p[2][0] + (L.f[2][0] - L.p[2][0]) * .108; if (t.id === 'hero') return 0; return Math.max(0, y); }
 app.wake = () => { app.rest = 0; };
 // keeps the refresh rate: the picture in motion gets as many pixels as the graphics chip can deliver right now. At rest it is always full size
 const tune = { q: 1, cost: [], ref: 8.33, seen: [], qs: [], ex: null, dt: 8.33 };
@@ -57,6 +57,7 @@ function tick(dt) {
 // n = 0: a frame in motion; n > 0: one more sample while the picture stands still
 const HX = i => { let f = 1, r = 0, b = 2; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, HY = i => { let f = 1, r = 0, b = 3; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 app.frame = n => { const s = scrollY, L = app.L, G = app.G, W = app.W, jx = n > 1 ? HX(n) - .5 : 0, jy = n > 1 ? HY(n) - .5 : 0; W.mouse[0] = app.smx || 0; W.mouse[1] = app.smy || 0; G.r.info.reset(); app.pins.frame(s, n, jx, jy); };
+app.tick = tick;
 app.end = (n, glow, fade) => { const G = app.G; if (n) { G.accumulate(G.base.texture, G.obj.out.texture, n); if (n === 1 || n === 20) G.glow(G.acc.texture, app.none || (app.none = blank()), 1); G.present(G.acc.texture, app.none || (app.none = blank()), 1, glow, fade); } else { G.glow(G.base.texture, G.obj.out.texture, app.q); G.present(G.base.texture, G.obj.out.texture, app.q, glow, fade); } };
 function blank() { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; }
 // workshop only: lit cloth seen from above, for what the wheel mirrors
