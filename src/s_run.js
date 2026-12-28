@@ -19,7 +19,7 @@ export function run(X) {
       const roll = y < a6 ? -(x - x0) / r : -(x6 - x0) / r - (x - x6) / lerp(r, R, .6); arm = y >= a7 - 2; const yf = a7;
       s.x = x; s.y = z - y + rr * .32 * Math.cos(lift); s.R = rr; s.lift = lift; { const w = sd.plane.material.uniforms; w.uX.value.set((el - x) / rr, (er - x) / rr); w.uS.value = .62 * (!air ? 1 : air < .5 ? 1 - smooth(air, 0, .16) : smooth(air, .88, 1)); } qz.setFromAxisAngle(ez, -13 * deg); q1.copy(qz).multiply(qy.setFromAxisAngle(ex, Math.PI / 2)).multiply(q0.setFromAxisAngle(ez, roll));
       if (arm && tau < 0 && y > yf - 2) { from.copy(q1); tau = 0; } if (!arm) tau = -1;
-      if (tau >= 0) { if (X.hold !== undefined) tau = X.hold; if (tau < spin.T) { tau += dt; busy = true; } spinQ(q0, tau); const k = smooth(tau, 0, .5); q1.copy(from).slerp(q0, k); }
+      if (tau >= 0) { if (X.hold !== undefined) tau = X.hold; if (tau < spin.T && s.on) { tau += dt; busy = true; } spinQ(q0, tau); const k = smooth(tau, 0, .5); q1.copy(from).slerp(q0, k); }
       root.quaternion.copy(q1); nn.set(0, 0, 1).applyQuaternion(q1); const sn = Math.sqrt(Math.max(0, 1 - nn.z * nn.z)); root.position.set(0, 0, -1 + sn + .13 * Math.abs(nn.z));
       const vd = -nn.y * Math.cos(lift) + nn.z * Math.sin(lift); c.front.visible = vd > -.17; c.rear.visible = vd < .17; s.light.expo = lerp(1.05, .74, smooth(-vd, -.05, .25)); if (c.rear.visible && s.on) { mv.t += dt; runMovement(c, mv); busy = true; s.touch(); }
       const k = q1.x.toFixed(4) + q1.y.toFixed(4) + q1.z.toFixed(4) + q1.w.toFixed(4) + rr.toFixed(2) + lift.toFixed(3) + (el - x).toFixed(1); s.pose = k; if (k !== key) { key = k; s.touch(); } return busy;
