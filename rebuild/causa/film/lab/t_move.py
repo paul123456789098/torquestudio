@@ -9,6 +9,7 @@ out,L,st=sys.argv[1],sys.argv[2].split(','),float(sys.argv[3]); d=float(sys.argv
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport={'width':1512,'height':827},device_scale_factor=d); g.on('console',lambda m:print('·',m.text[:600]) if 'Driver Message' not in m.text and 'favicon' not in m.text else None); g.on('pageerror',lambda e:print('!',e)); g.goto(f'http://127.0.0.1:{port}/dev.html'); g.wait_for_function('document.documentElement.dataset.ready',timeout=60000); g.wait_for_function('document.documentElement.classList.contains("on")',timeout=60000)
     g.evaluate('info.free=1')
+    if os.environ.get('DEEP'): g.evaluate('v=>{L.deep=v}',float(os.environ['DEEP']))
     for n,x in enumerate(L):
         v=g.evaluate('([s,k])=>F.vhOf(s,k)',[x.split(':')[0],float(x.split(':')[1])]) if ':' in x else float(x); g.evaluate('v=>go(v,900)',v)
         for _ in range(120):

@@ -72,7 +72,7 @@ def pack(name,frames=None,clean=0):
         H,W=z.shape
         thick=None
         if clean: # the spray: how much of it is in every tile, how far it is on the average, and what stands behind it
-            spf=((ii==0)&(Z_<clean)&(Z_>LO)).astype(np.float32); cov=cv2.resize(spf,(W,H),interpolation=cv2.INTER_AREA); lgz=cv2.resize(spf*np.log(np.clip(Z_,.1,1e4)).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); n_=cv2.GaussianBlur(cov,(0,0),2.6); lz=np.exp(cv2.GaussianBlur(lgz,(0,0),2.6)/np.maximum(n_,1e-5)); thick=ss_(.10,.60,n_)
+            spf=((ii==0)&(Z_<clean)&(Z_>LO)).astype(np.float32); cov=cv2.resize(spf,(W,H),interpolation=cv2.INTER_AREA); lgz=cv2.resize(spf*np.log(np.clip(Z_,.1,1e4)).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); n_=cv2.GaussianBlur(cov,(0,0),2.6); lz=np.exp(cv2.GaussianBlur(lgz,(0,0),2.6)/np.maximum(n_,1e-5)); thick=ss_(.34,.86,n_) if AV and k<12 else ss_(.10,.60,n_)
         s2=(i==50)|(((i==0)&(z<clean)) if clean else False)
         if s2.any(): # what is behind the rods and the spray
             z2,i2=z.copy(),i.copy()
@@ -91,7 +91,7 @@ def pack(name,frames=None,clean=0):
         if thick is not None: # the same spray in the mirror of the water
             sb=((ib==0)&(zb<clean)&(zb>LO)).astype(np.float32); nb=cv2.GaussianBlur(sb,(0,0),3.); tb=ss_(.03,.40,nb)*((cls&64)>0); lb=np.exp(cv2.GaussianBlur(sb*np.log(np.clip(zb,1.,1e4)).astype(np.float32),(0,0),3.)/np.maximum(nb,1e-5)); bg=np.where((cls&63)==0,3900.,np.where((cls&31)==1,20.,zz)); t=tb>.05; zz=np.where(t,1./(tb/lb+(1-tb)/bg),zz); cls=np.where(t,SM,cls).astype(np.uint8)
         if thick is not None: # the spray lies over everything without a seam: class 31 is a cloth, its tiles hold each other by the corners
-            bgz=np.where((cls&31)==0,4000.,np.where((cls&31)==1,np.minimum(zg,4000.),zz)); bgz=np.where((cls&64)>0,np.minimum(zg,4000.),bgz); tk=np.where((cls&95)==0,ss_(.010,.085,n_),thick); mixed=1./(tk/lz+(1-tk)/bgz); thick=np.where((cls&95)==0,np.maximum(thick,np.where(n_>.010,.02,0)),thick); ob=(cls==3)|(cls==4)|((cls<32)&(cls>4))|((cls==2)&(zz<500)); t=np.where(ob|cv2.dilate(ob.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),thick>.55,thick>.015); zz=np.where(t,mixed,zz); cls=np.where(t,31,cls).astype(np.uint8)
+            bgz=np.where((cls&31)==0,4000.,np.where((cls&31)==1,np.minimum(zg,4000.),zz)); bgz=np.where((cls&64)>0,np.minimum(zg,4000.),bgz); tk=np.where((cls&95)==0,ss_(.34,.86,n_) if AV and k<12 else ss_(.010,.085,n_),thick); mixed=1./(tk/lz+(1-tk)/bgz); thick=np.where((cls&95)==0,np.maximum(thick,np.where(n_>.010,.02,0)),thick); ob=(cls==3)|(cls==4)|((cls<32)&(cls>4))|((cls==2)&(zz<500)); t=np.where(ob|cv2.dilate(ob.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),thick>.55,thick>.015); zz=np.where(t,mixed,zz); cls=np.where(t,31,cls).astype(np.uint8)
         zf=np.where((cls&31)==0,1e9,np.where((cls&31)==1,zg,zz)); zn,cn=zf.copy(),cls.copy() # whatever stands in front takes a thin rim of what is behind it along, so that no edge is ever cut
         for dy in (-1,0,1):
             for dx in (-1,0,1):
