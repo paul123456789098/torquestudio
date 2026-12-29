@@ -10,15 +10,16 @@
 </head>
 <body>
 <div id="film" aria-hidden="true"><img id="pre" alt="" src="data:image/avif;base64,/*PRE*/"><canvas id="gl"></canvas></div>
+<canvas id="over" aria-hidden="true"></canvas>
 <header class="hdr">
   <a class="logo" href="#top">Sonde</a>
   <nav aria-label="Main"><a href="#detect">Last night</a><a href="#report">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#pricing">Pricing</a></nav>
   <a class="btn btn-s" href="#contact">Book a demo</a>
 </header>
 <main id="top">
-<div id="reel"><div id="clock" aria-hidden="true"><b>03:14:07</b></div>
+<div id="reel"><div id="clock"><button id="run" aria-label="Play the film"><svg viewBox="0 0 14 16" aria-hidden="true"><path class="go" d="M1 .8 13.6 8 1 15.2z"/><path class="no" d="M1 1h4.4v14H1zM8.6 1H13v14H8.6z"/></svg><b aria-hidden="true">03:14:07</b></button></div>
 <section id="s-night" class="sc" style="--n:4" aria-label="Last night">
-  <div class="hero"><h1>The outage <br>ended before <br>you woke up.</h1><div class="foot"><p>Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own.</p><div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" href="#detect">See last night</a></div></div></div>
+  <div class="hero"><h1>The outage <br>ended before <br>you woke up.</h1><div class="foot"><p>Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own.</p><div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" id="roll" href="#detect">Play last night</a></div></div></div>
   <span id="detect" class="at" style="--at:1.02"></span>
   <div class="t t-detect"><h2>Checkout <br>gets slow.</h2><p>At 03:14:08 p99 latency on checkout-api jumps from 180 ms to 4.2 s. Sonde opens an incident on the second slow request, not the thousandth.</p></div>
   <div class="rail"><div class="st"><div class="t t-trace"><h2>One request, followed <br>all the way down.</h2><p>Each unit slides out by the time it took. Four of them answer in milliseconds. ledger-db spends 3,912 ms waiting for a connection.</p><p id="ms" aria-hidden="true"><b>ledger-db</b> 3,912 ms</p></div></div></div>
@@ -56,12 +57,12 @@
   <div class="st"><div id="plans"><div><h3>Watch</h3><p>&euro;0. Up to 5M spans, traces and metrics, cause analysis, 3-day retention.</p><a href="#contact">Start free</a></div><div><h3>Respond</h3><p>&euro;490 a month. Up to 250M spans, everything in Watch, automatic rollback, 30-day retention, reports to Slack and Linear.</p><a href="#contact">Book a demo</a></div><div><h3>Fleet</h3><p>Custom. Unlimited spans, everything in Respond, your cloud or ours, SSO and audit log, a named engineer.</p><a href="#contact">Talk to us</a></div></div>
   <div class="t t-price"><h2>Pay for what you watch.</h2><div class="sp"><label for="spr"><b id="sp">40M</b> spans a month</label><input id="spr" type="range" min="0" max="1000" step="1" value="520"></div></div></div>
 </section>
-</div>
 <section id="s-final" class="sc" style="--n:2.2" aria-label="Good night">
   <span id="contact" class="at" style="--at:.35"></span>
   <div class="st"><div class="t t-final"><h2>Sleep through <br>the next one.</h2><p>Thirty minutes. We replay one of your own incidents and show you where it would have ended.</p><a class="btn" href="mailto:hello@sonde.example?subject=Demo">Book a demo</a></div>
   <footer><nav aria-label="Footer"><a href="#detect">Last night</a><a href="#report">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="mailto:hello@sonde.example">hello@sonde.example</a></nav><p>Sonde is a concept brand. Design and build by Pavlo Lobodiuk.</p></footer></div>
 </section>
+</div>
 </main>
 /*ASSETS*/
 <script>/*JS*/</script>

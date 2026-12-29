@@ -42,7 +42,7 @@ def desk(p,parent=None):
 def pedestal():
     G=Group('ped'); c=math.radians(90-TILT); G.add(box(880,360,DZ-190,10,3,(0,DY+170,(DZ-190)/2)),'deskb'); G.add(box(930,300,22,5,2,(0,DY+80,DZ-190)),'deskb'); G.add(box(900,420,60,8,2,(0,DY+170,30)),'bake')
     G.add(tube(racks.cat([(300,DY+350,120),(340,DY+430,20),(600,DY+700,12),(1300,DY+900,12),(2300,DY+1500,12)],14),16,12),'cblack')
-    for sx in(-1,1): G.add(plate([[(DY-60,DZ-190),(DY+345,DZ-190),(DY+345,DZ+180),(DY+155,DZ+165),(DY-150,DZ-168)]],8,1.,1,'YZ',(sx*455,0,0)),'deskb')
+    for sx in(-1,1): G.add(plate([[(DY-60,DZ-190),(DY+345,DZ-190),(DY+345,DZ+96),(DY+175,DZ+88),(DY-60,DZ-168)]],8,1.,1,'YZ',(sx*455,0,0)),'deskb')
     return G.build(angle=30)
 if RUN1:
     lite=g_.get('LITE',0); reset(); clear('glass'); hall.mats(); racks.mats(); bedset.mats(); surf('print',(.82,.81,.76),.6); dmats(); hall.shell(CLOSED); P=hall.rows(variants=3 if lite else 6); hall.props(); D.objects['coil'].location=(-1700*U,9900*U,0); pedestal(); day(**g_.get('DAY_',{}))
