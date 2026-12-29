@@ -12,7 +12,7 @@ if 'F' in which:
     a=lay(D,'amb'); m=mist(D); h=a.shape[0]; y0=int(.094*h); far=(m>.995)[...,None]; sky=a[int(.05*h):int(.085*h)].mean((0,1)); yy=np.arange(h)[:,None,None]; hz=np.exp(-np.maximum(yy-y0,0)/(.030*h))*(yy>=y0-1); up=np.exp(-np.maximum(y0-yy,0)/(.05*h))*(yy<y0)
     a=a+far*(hz*sky*np.array([1.05,.95,.90],'f')*1.0+up*sky*np.array([.55,.36,.22],'f')*.9+hz*sky*np.array([.55,.36,.22],'f')*.9); PL.put(a.astype('f'),OUT+'f_amb.webp',2592,84); PL.depth(m,20,320,OUT+'f_d.webp',1152,40)
 if 'Q' in which:
-    D='/home/claude/work/film/full/q'; PL.put(lay(D,'amb'),OUT+'q_amb.webp',None,86); PL.put(lay(D,'on')*.055*20,OUT+'q_on.webp',2160,82); PL.depth(mist(D),1,60,OUT+'q_d.webp',1440,5)
+    D='/home/claude/work/film/full/q2'; PL.put(lay(D,'amb'),OUT+'q_amb.webp',None,86); PL.put(lay(D,'on')*.055*20,OUT+'q_on.webp',2160,82); PL.depth(mist(D),1,60,OUT+'q_d.webp',1440,5)
     meta['lamps']=json.loads(re.search(r'LAMPS (\[\[.*\]\])',open(D+'.log').read()).group(1)); save()
 if 'L' in which:
     D='/home/claude/work/film/full/l'; PL.put(lay(D,'amb'),OUT+'l_amb.webp',None,84); PL.put(lay(D,'led'),OUT+'l_led.webp',None,86); PL.depth(mist(D),.5,200,OUT+'l_d.webp',1440,.6)
