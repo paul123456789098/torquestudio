@@ -8,7 +8,7 @@ def yuv(e):
 def mono(y): h,w=y.shape; c=np.full((h//2,w//2),512,'<u2'); return np.clip(np.rint(y*1023),0,1023).astype('<u2'),c,c
 def av1(frames,crf,gop=1,cpu=4,still=False,extra=()):
     h,w=frames[0][0].shape; t=tempfile.mktemp('.ivf'); a=['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','yuv420p10le','-s','%dx%d'%(w,h),'-r','24','-color_range','pc','-i','-','-c:v','libaom-av1','-crf',str(crf),'-b:v','0','-cpu-used',str(cpu),'-row-mt','1','-tiles','2x1' if w>1000 else '1x1','-threads','2','-color_range','pc','-pix_fmt','yuv420p10le']
-    a+=['-still-picture','1'] if still else ['-g',str(gop),'-keyint_min',str(gop),'-lag-in-frames','19' if gop>4 else '0','-aom-params','sb-size=64:enable-fwd-kf=0'+''.join(':'+x for x in extra)]
+    a+=['-still-picture','1'] if still else ['-g',str(gop),'-keyint_min',str(gop),'-lag-in-frames','19' if gop>4 else '0','-aom-params','sb-size=64'+''.join(':'+x for x in extra)]
     p=subprocess.run(a+['-f','ivf',t],input=b''.join(q.tobytes() for f in frames for q in f),capture_output=True); 
     if p.returncode: raise RuntimeError(p.stderr.decode()[-800:])
     d=open(t,'rb').read(); os.remove(t); o=32; F=[]

@@ -1,7 +1,7 @@
 # shoots what is still missing, as long as there is time. Called by every slot of the queue
 import os,sys,time,json,traceback
-def go(P,O,limit=560,gpu=True,only=None,scale=1.0,spp=None,cpu_tex=None):
-    T0=time.time(); H=os.path.join(P,'film'); D=os.path.join(O,'film'); os.makedirs(D,exist_ok=True); sys.path.insert(0,H); os.environ['LL_TEX']=cpu_tex or 't2k'
+def _go(P,O,T0,limit=560,gpu=True,only=None,scale=1.0,spp=None,cpu_tex=None):
+    H=os.path.join(P,'film'); D=os.path.join(O,'film'); os.makedirs(D,exist_ok=True); sys.path.insert(0,H); os.environ['LL_TEX']=cpu_tex or 't2k'
     log=lambda *a:(print(*a,flush=True),open(D+'/log.txt','a').write(time.strftime('%d %H:%M:%S ')+' '.join(str(x) for x in a)+'\n'))
     cfg=json.load(open(H+'/plan.json')); L=[x for x in cfg['takes'] if not only or x[0] in only]; W,Hh,S=cfg['plate']; w,h,s=cfg['frame']
     name=lambda x: dict(p='pl_%s',b='bare_%s',k='coin_%s').get(x[0],'')%x[1] if x[0] in 'pbk' else 'arm_%s_%d'%(x[1],x[2]) if x[0]=='a' else 'cl_%s_%02d'%(x[1],x[2]); left=[x for x in L if not os.path.exists(D+'/'+name(x)+'.json')]
@@ -29,3 +29,18 @@ def go(P,O,limit=560,gpu=True,only=None,scale=1.0,spp=None,cpu_tex=None):
         if not first: est[k]=d if k in 'pbk' else est[k]*.5+d*.5; json.dump(est,open(D+'/est.json','w'))
         first=False; log(n,'%.1fs'%d)
     log('stop %.0fs'%(time.time()-T0))
+
+def go(P,O,limit=560,**k):
+    """if something breaks, say so and wait for the scripts to be mended while the slot lasts"""
+    T0=time.time(); H=os.path.join(P,'film'); D=os.path.join(O,'film'); os.makedirs(D,exist_ok=True)
+    while True:
+        try: _mod()._go(P,O,T0,limit,**k); return
+        except Exception:
+            t=time.time(); open(D+'/log.txt','a').write(time.strftime('%d %H:%M:%S ')+'BROKEN '+traceback.format_exc()[-1800:]+'\n'); traceback.print_exc()
+            while time.time()-T0<limit-100:
+                time.sleep(3)
+                if any(os.path.getmtime(os.path.join(H,f))>t for f in os.listdir(H) if f.endswith('.py')): time.sleep(2); break
+            else: return
+            for m in ('run','film','takes','moves','set','shoot','dress','faq','coins','table','mats','kit','lantern'): sys.modules.pop(m,None)
+def _mod():
+    import importlib; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H] if sys.path[0]!=H else []; sys.modules.pop('run',None); return importlib.import_module('run')

@@ -77,7 +77,8 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); float Y=float(texelFetch(y,p,0).r)/
 // ---- to the screen: place or move or both, shade under the words, a breath of dither against banding
 const SHOW=`${V4} uniform sampler2D a,b; uniform float uX,uK; uniform vec4 uSh[3]; uniform vec3 uShK; uniform vec2 uR; uniform float uSeed; 
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-void main(){ vec3 c=uX<=0.?texture(a,v).rgb:uX>=1.?texture(b,v).rgb:mix(texture(a,v).rgb,texture(b,v).rgb,uX); float k=1.; vec2 p=vec2(v.x,1.-v.y); for(int i=0;i<3;i++) if(uShK[i]>0.){ vec2 d=(p-uSh[i].xy)/uSh[i].zw; k*=1.-uShK[i]*exp(-dot(d,d)*1.4); } k*=uK; c*=pow(k,.4545); vec2 f=gl_FragCoord.xy+uSeed; o=vec4(c+(h(f)+h(f+17.31)-1.)/255.,1.); }`;
+vec3 see(vec2 p){ return uX<=0.?texture(a,p).rgb:uX>=1.?texture(b,p).rgb:mix(texture(a,p).rgb,texture(b,p).rgb,uX); }
+void main(){ vec2 e=v-.5; float r=dot(e,e); vec3 c=see(v); if(r>.05){ vec2 s=e*(r-.05)*.0042; c.r=see(v+s).r; c.b=see(v-s).b; } float k=1.; vec2 p=vec2(v.x,1.-v.y); for(int i=0;i<3;i++) if(uShK[i]>0.){ vec2 d=(p-uSh[i].xy)/uSh[i].zw; k*=1.-uShK[i]*exp(-dot(d,d)*1.4); } k*=uK; c*=pow(k,.4545); vec2 f=gl_FragCoord.xy+uSeed; o=vec4(c+(h(f)+h(f+17.31)-1.)/255.,1.); }`;
 export class Look{
   constructor(){ const p=(f,n)=>program(FSV,f,n); this.p={low:p(LOWF,'low'),shaft:p(SHAFT,'shaft'),final:p(FINAL,'final'),down:p(DOWN,'down'),fogged:p(FOGGED,'fogged'),gauss:p(GAUSS,'gauss'),halo:p(HALO,'halo'),join:p(JOIN,'join'),clip:p(CLIP,'clip'),yuv:p(YUV,'yuv'),show:p(SHOW,'show')};
     const m=(w,h,f='rgba16f')=>fbo(tex(w,h,{fmt:f})); this.b={low:m(W0,H0),sh:m(480,270),sh2:m(480,270),d1:m(480,270),d2:m(240,135),d3:m(120,68),d4:m(60,34),f:m(60,34),f2:m(60,34),x1:m(480,270),x2:m(240,135),x3:m(120,68),x4:m(60,34),fg:m(W0,H0),h:m(480,270),h2:m(480,270),glow:m(480,270)} }

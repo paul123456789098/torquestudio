@@ -8,9 +8,9 @@ SH=dict(
  H=dict(az=30.6,r=5.11,h=1.20,aim=24.2,pit=0,mm=23,sx=0,sy=.155,f=5.0,N=2.0),
  V=dict(az=-12,r=4.80,h=1.40,aim=-15,pit=0,mm=25,sx=0,sy=.13,f=4.7,N=2.2),
  C=dict(az=-60,r=4.83,h=1.40,aim=0,pit=0,mm=25,sx=.12,sy=.13,f=4.7,N=2.2),
- G=dict(az=-135,r=4.90,h=.42,aim=-14,pit=0,mm=22,sx=0,sy=.08,f=4.2,N=2.8),
+ G=dict(az=-135,r=4.90,h=.42,aim=-14,pit=0,mm=22,sx=0,sy=.112,f=4.2,N=2.8),
  R=dict(az=-195,r=5.75,h=3.3,aim=15,pit=0,mm=21,sx=0,sy=-.045,f=5.8,N=2.8),
- F=dict(p=(-18.06,-7.81,4.9),yaw=213.5,pit=0,mm=22.5,sx=-.1087,sy=-.104,f=9.0,N=2.8),
+ F=dict(p=(-18.06,-7.81,4.9),yaw=213.5,pit=0,mm=20,sx=-.0966,sy=-.050,f=9.0,N=2.8),
  X=dict(p=(-9.5,-24,15),yaw=122,pit=-28,mm=22,sx=0,sy=0,f=18,N=4),
 )
 import table as _T; SH['T']=dict(_T.CAM)
@@ -30,13 +30,13 @@ def local(k,v,s=1.6):
 def look(p,t): d=Vector(t)-Vector(p); return dict(p=tuple(p),yaw=math.degrees(math.atan2(d.y,d.x)),pit=math.degrees(math.atan2(d.z,math.hypot(d.x,d.y))))
 _a,_b=local('M',(.95,-.80,.80)),local('M',(.27,-.02,.63)); SH['M']=dict(look(_a,_b),mm=42,sx=.13,sy=0,f=(Vector(_a)-Vector(_b)).length,N=2.8)
 # ---- what the lantern throws: yaw and pitch of the picture, half width (tangent), strength
-AIM=dict(H=(100,17,.55,0),V=(-50,20,.50,8),C=(-110.8,12.7,.62,4),G=(170.8,17,.55,5),R=(-132.2,19.6,.60,4),M=(-132.2,19.6,.60,0),T=(-132.2,19.6,.60,0),F=(-132.2,19.6,.60,0),X=(59,22,.40,12))
-FOUR=[(59,22,.40,3),(110,9,.30,0),(-24,38,.50,1),(-62,-12,.60,2)]   # the last place: four pictures at once (yaw, pitch, half width, game)
+AIM=dict(H=(100,17,.55,0),V=(-50,20,.50,8),C=(-110.8,12.7,.62,4),G=(170.8,17,.55,7),R=(-132.2,15.6,.56,4.6),M=(-132.2,15.6,.56,0),T=(-132.2,15.6,.56,0),F=(-132.2,15.6,.56,0),X=(59,22,.40,11))
+FOUR=[(87,29,.36,1),(135,11,.18,0),(0,36,.42,3),(-60,-20,.60,2)]   # the last place: four pictures at once (yaw, pitch, half width, game)
 CELL=dict(H=0,V=0,C=1,G=2,R=3,M=0,T=0,F=0,X=0)
 # ---- light of every place, on top of the base strength
 MIX=dict(
  H=dict(sky=1,lamps=1,shop=1,sign=1,drums=1),V=dict(sky=.62,lamps=.60,shop=.90,sign=.5,drums=1),C=dict(sky=.60,lamps=.55,shop=.90,sign=.45,drums=1),G=dict(sky=.58,lamps=.62,shop=1,sign=.45,drums=1.1),R=dict(sky=.58,lamps=.60,shop=1,sign=.45,drums=1),
- M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.50,lamps=1.2,shop=1.2,sign=1,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.50,lamps=2.0,shop=1.7,sign=.7,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.95,lamps=1.15,shop=1.2,sign=1,drums=1.2,**{'w%d'%i:.7 for i in range(8)}))
+ M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.50,lamps=1.2,shop=1.2,sign=1,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.50,lamps=2.0,shop=1.7,sign=.7,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.34,lamps=.80,shop=.72,sign=1.4,drums=2.2,**{'w%d'%i:.7 for i in range(8)}))
 BASE=dict(sky=1.0,lamps=1.0,shop=1.0,sign=1.0,drums=1.0,beam=1.0)
 class Film: mode=''
 def atlas_skin(i):
@@ -118,7 +118,7 @@ def open_set(tex=None,kill_more=(),rain=9000,inside=False,sign=True,coins=False,
     F.foot=dress.foot((LC.x,LC.y,.16)); F.sign=dress.sign([-18.05,-5.4],[-.577,-.817],3.9,L=6.6) if sign else []
     for o in bpy.data.objects:
         if o.type=='MESH' and not o.lightgroup: o.lightgroup='shop'
-    F.beam=projector([o for k,o in F.P.items()]+[beads]); F.tint={}
+    F.beam=projector([o for k,o in F.P.items()]+[beads]+list(F.sign if isinstance(F.sign,(list,tuple)) else [F.sign])+F.seen); F.tint={}
     # strengths by group, so that a place can have its own light
     G={g:[] for g in GR+['skin','kg','kl']}; mg={}
     for o in bpy.data.objects:

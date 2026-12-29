@@ -1,5 +1,5 @@
 # takes -> what the page carries. mk.py px|real [H V .. HV VC ..]
-import sys,os,json,time,glob,numpy as np,cv2
+import sys,os,json,time,glob,math,numpy as np,cv2
 sys.path[:0]=['/home/claude/work/film','/home/claude/film']; import enc
 from devlab import Lab
 import OpenEXR
@@ -13,18 +13,19 @@ def layers(p):
         if x=='R' and n+'.G' in c: o[n.split('.')[-1] if '.' in n else n]=np.nan_to_num(np.stack([c[n+'.'+q] for q in 'RGB'],-1).astype(np.float32),posinf=1e3,neginf=0)
         if k in('z.V','z') or k.startswith('z.'): o['z']=c[k].astype(np.float32)
     return o
+def near(z,r=3): return cv2.erode(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(r,r)))   # things in front keep their soft edge when the camera shifts
 def pick(z,w,h): H,W=z.shape; return np.minimum(z,250)[H//h//2::H//h,W//w//2::W//w][:h,:w] if H%h==0 else cv2.resize(np.minimum(z,250),(w,h),interpolation=cv2.INTER_NEAREST)
 BASE=['sky','lamps','shop','sign','drums']
 SP=dict(H=dict(base=['sky','lamps','shop','drums'],sign=['sign'],skin=['skin']),V=dict(base=BASE,bounce=['beam'],skin=['skin'],white=['white']),M=dict(base=['sky','lamps','shop','sign'],drums=['drums'],kg=['kg'],kl=['kl'],skin=['skin']),T=dict(base=BASE,candle=['candle']),F=dict(base=BASE,win=['w%d'%i for i in range(8)]),X=dict(base=['sky','lamps','shop','drums'],sign=['sign'],win=['w'],white=['white']))
 for k in 'CGR': SP[k]=SP['V']
 ORDER=dict(H=['base','sign'],V=['base','bounce'],C=['base','bounce'],G=['base','bounce'],R=['base','bounce'],M=['base','drums','kg','kl'],T=['base','candle'],F=['base','win'],X=['base','sign','win'])
 SC=dict(base=1,sign=1,win=1,drums=1,kg=.5,kl=.5,candle=.5,bounce=.5,skin=.5,white=.6667)
-CRF=dict(base=22,sign=24,win=24,drums=24,kg=26,kl=26,candle=26,bounce=28,skin=26,white=26)
-MIST=dict(H=0,V=.030,C=.030,G=.030,R=.030,M=0,T=0,F=0,X=.05)
+CRF=dict(base=8,sign=10,win=10,drums=10,kg=12,kl=12,candle=14,bounce=18,skin=14,white=14)
+MIST=dict(H=0,V=.030,C=.030,G=.030,R=.030,M=0,T=0,F=0,X=.02); LEAK=dict(X=.1)
 def beams(k,a,on=1): return [dict(yaw=y,pit=p,hw=h,k=1,th=q/4) for y,p,h,q in C['four']] if k=='X' else [dict(yaw=a[0],pit=a[1],hw=a[2],k=1)] if a[3]>0 else []
 def even(n): return int(round(n/2))*2
 def plate(k):
-    t=time.time(); L=layers(SRC+'pl_%s.exr'%k); z=layers(ZS+'zp_%s.exr'%k)['z']; H,W=next(iter(L.values())).shape[:2]; m=C['pl'][k]; o=dict(w=W,h=H,cam=m,focus=m['focus'],order=ORDER[k],layers=[],extra=[],mist=MIST[k],beams=beams(k,m['aim'])); zw,zh=(1440,810) if k in 'VCGRX' else (960,540); d,zn=enc.far(pick(z,zw,zh),14); open(R+k+'_z.bin','wb').write(d); o['z']=dict(f=k+'_z.bin',w=zw,h=zh,bits=14,zn=zn); tot=len(d); rep='z %d'%(len(d)/1e3)
+    t=time.time(); L=layers(SRC+'pl_%s.exr'%k); z=layers(ZS+'zp_%s.exr'%k)['z']; H,W=next(iter(L.values())).shape[:2]; m=C['pl'][k]; o=dict(w=W,h=H,cam=m,focus=m['focus'],order=ORDER[k],layers=[],extra=[],mist=MIST[k],leak=LEAK.get(k,1),beams=beams(k,m['aim'])); zw,zh=(1440,810) if k in 'VCGRX' else (960,540); d,zn=enc.far(near(pick(z,zw,zh)),14); open(R+k+'_z.bin','wb').write(d); o['z']=dict(f=k+'_z.bin',w=zw,h=zh,bits=14,zn=zn); tot=len(d); rep='z %d'%(len(d)/1e3)
     for n,g in SP[k].items():
         x=sum(L[q] for q in g); s=SC[n]; w,h=even(W*s),even(H*s); 
         if s<1: x=cv2.resize(x,(w,h),interpolation=cv2.INTER_AREA)
@@ -32,14 +33,29 @@ def plate(k):
     if k=='F':
         W8=np.stack([L['w%d'%i].sum(-1) for i in range(8)],-1); W8=cv2.resize(W8,(480,270),interpolation=cv2.INTER_AREA); f=W8/np.maximum(W8.sum(-1,keepdims=True),1e-6); f=np.dstack([f,np.zeros((270,480,1),np.float32)]); im=np.vstack([f[...,i*3:i*3+3] for i in range(3)]); cv2.imwrite('/tmp/fr.png',(im[...,::-1]*255+.5).astype(np.uint8)); from PIL import Image; Image.open('/tmp/fr.png').save(R+'F_fr.webp',quality=92,method=6); o['extra'].append(dict(n='fr',f='F_fr.webp')); rep+=' fr %d'%(os.path.getsize(R+'F_fr.webp')/1e3)
     F['pl'][k]=o; print(k,'%.0f KB'%(tot/1e3),rep,'%.0fs'%(time.time()-t),flush=True)
+LCx=np.array([-18.9,-12.6,.62])
+def rays(m,W,H): s=36/m['mm']; X,Y=np.meshgrid(((np.arange(W)+.5)/W-.5+m['sx'])*s,(.5-(np.arange(H)+.5)/H)*s*H/W+m['sy']*s); return np.stack([X,Y,-np.ones_like(X)],-1).astype(np.float32)@np.array(m['m'],np.float32).T
+def calm(i,X,Z,M,span=2,sg=.028):
+    """what stays where it is in the street must not flicker from frame to frame: every frame is averaged with its neighbours, each bent to its own view"""
+    H,W=Z[i].shape; m=M[i]; P=np.array(m['p'],np.float32)+rays(m,W,H)*Z[i][...,None]; d=P-LCx.astype(np.float32); lan=((d[...,0]**2+d[...,1]**2)<1.05)&(P[...,2]>.64)&(P[...,2]<3.7); out=X[i].copy(); ws=np.ones((H,W,1),np.float32)
+    for j in range(max(0,i-span),min(len(M),i+span+1)):
+        if j==i or X[j] is None: continue
+        n=M[j]; Q=P.copy(); a=math.radians(n['turn']-m['turn'])
+        if abs(a)>1e-5: c,s=math.cos(a),math.sin(a); x,y=d[lan,0],d[lan,1]; Q[lan,0]=LCx[0]+x*c-y*s; Q[lan,1]=LCx[1]+x*s+y*c
+        q=(Q-np.array(n['p'],np.float32))@np.array(n['m'],np.float32); z=np.maximum(-q[...,2],1e-3); s=36/n['mm']; u=((q[...,0]/z/s+.5-n['sx'])*W-.5).astype(np.float32); v=((.5-(q[...,1]/z/s-n['sy'])*W/H)*H-.5).astype(np.float32); zj=cv2.remap(Z[j],u,v,cv2.INTER_NEAREST,borderValue=-9); ok=(np.abs(zj-z)<.02*z+.01)[...,None]; c=cv2.remap(X[j],u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); w=ok*np.exp(-(np.abs(cv2.blur(c,(5,5))-cv2.blur(X[i],(5,5))).max(-1,keepdims=True)/sg)**2)*(.85 if abs(j-i)==1 else .55); out+=c*w; ws+=w
+    return out/ws
 def move(k,B):
-    t=time.time(); M=C['mv'][k]; n=len(M); fr=[];df=[]; w,h=(960,540) if PX else (1920,1080)
+    t=time.time(); M=C['mv'][k]; n=len(M); fr=[None]*n; df=[None]*n; w,h=(960,540) if PX else (1920,1080); cu_=lambda x:cv2.resize(x,(w,h),interpolation=cv2.INTER_CUBIC).clip(0) if x.shape[0]!=h else x; RE={};BE={};WH={};ZZ={}
+    def load(i):
+        if i in RE or i<0 or i>=n: return
+        L=layers(SRC+'cl_%s_%02d.exr'%(k,i)); z=layers(ZS+'zc_%s_%02d.exr'%(k,i))['z']; RE[i]=enc.E(cu_(L['rest'])); BE[i]=enc.E(cu_(L['beam'])) if 'beam' in L else None; WH[i]=cu_(L['white']) if 'white' in L else None; ZZ[i]=pick(z,1920,1080); df[i]=enc.mono(np.clip((np.log2(np.clip(near(pick(z,480,270)),.25,220))+2)/9.8,0,1))
+    un=lambda e:(2**(e*enc.LG)-1)/enc.K
     for i in range(n):
-        L=layers(SRC+'cl_%s_%02d.exr'%(k,i)); z=layers(ZS+'zc_%s_%02d.exr'%(k,i))['z']; a=M[i]['aim']; on='white' in L and a[3]>0; mi=lambda q:MIST[q] or MIST[k[1] if q==k[0] else k[0]]; bm=beams('X' if k=='FX' else k,a) if on else []; lay=[('rest',L['rest'])]+([('beam',L['beam'])] if 'beam' in L else []); s=pick(z,1920,1080)
-        if L['rest'].shape[0]<h: lay=[(q,cv2.resize(x,(w,h),interpolation=cv2.INTER_CUBIC).clip(0)) for q,x in lay]; wh=cv2.resize(L['white'],(w,h),interpolation=cv2.INTER_CUBIC).clip(0) if on else None
-        else: wh=L['white'] if on else None
-        x=B.dev(k+str(i),lay,s,M[i],beams=bm,white=wh,out=(w,h),mist=(.05 if k=='FX' else .030) if on else 0); fr.append(enc.yuv(np.clip(x,0,1))); df.append(enc.mono(np.clip((np.log2(np.clip(pick(z,480,270),.25,220))+2)/9.8,0,1)))
-    c=enc.av1(fr,30 if PX else 27,gop=12,cpu=5 if PX else 4); d=enc.av1(df,24,gop=12,cpu=5); open(R+k+'.obu','wb').write(b''.join(c)); open(R+k+'_z.obu','wb').write(b''.join(d)); F['mv'][k]=dict(n=n,w=w,h=h,gop=12,f=k+'.obu',sizes=[len(q) for q in c],df=k+'_z.obu',dsizes=[len(q) for q in d],dw=480,dh=270,cams=M); print(k,'%d frames %.0f KB + %.0f KB'%(n,sum(map(len,c))/1e3,sum(map(len,d))/1e3),'%.0fs'%(time.time()-t),flush=True)
+        for j in range(i-2,i+3): load(j)
+        for D in(RE,BE,WH,ZZ):
+            for j in [q for q in D if q<i-2]: del D[j]
+        zl={j:ZZ[j] if ZZ[j].shape[0]==h else pick(ZZ[j],w,h) for j in ZZ}; f=lambda D:un(calm(i,[D.get(j) for j in range(n)],[zl.get(j) for j in range(n)],M)); a=M[i]['aim']; on=WH[i] is not None and a[3]>0; lay=[('rest',f(RE))]+([('beam',f(BE))] if BE[i] is not None else []); x=B.dev(k+str(i),lay,ZZ[i],M[i],beams=beams('X' if k=='FX' else k,a) if on else [],white=WH[i] if on else None,out=(w,h),mist=(MIST['X'] if k=='FX' else .030) if on else 0,leak=LEAK['X'] if k=='FX' else 1); fr[i]=enc.yuv(np.clip(x,0,1))
+    c=enc.av1(fr,30 if PX else 24,gop=12,cpu=5 if PX else 4); d=enc.av1(df,24,gop=12,cpu=5); open(R+k+'.obu','wb').write(b''.join(c)); open(R+k+'_z.obu','wb').write(b''.join(d)); F['mv'][k]=dict(n=n,w=w,h=h,gop=12,f=k+'.obu',sizes=[len(q) for q in c],df=k+'_z.obu',dsizes=[len(q) for q in d],dw=480,dh=270,cams=M); print(k,'%d frames %.0f KB + %.0f KB'%(n,sum(map(len,c))/1e3,sum(map(len,d))/1e3),'%.0fs'%(time.time()-t),flush=True)
 XS='/tmp/rt/O2/film/' if PX else SRC
 def rgba(p):
     f=OpenEXR.File(p,separate_channels=True); c={k:v.pixels for q in f.parts for k,v in q.channels.items()}; k=[q[:-2] for q in c if q.endswith('.A') and 'all' in q][0]; return np.nan_to_num(np.stack([c[k+'.'+q] for q in 'RGBA'],-1).astype(np.float32))
@@ -50,7 +66,7 @@ def extras(k):
     from PIL import Image
     o=F['pl'][k]
     if k=='T' and os.path.exists(XS+'bare_T.json'):
-        b=json.load(open(XS+'bare_T.json'))['box']; L=layers(XS+'bare_T.exr'); x=sum(L[q] for q in L if q!='z'); H,W=x.shape[:2]; x0,y0,w,h=cutout(b,W,H); d=enc.av1([enc.yuv(enc.E(x[y0:y0+h,x0:x0+w]))],16,still=True)[0]; open(R+'T_rev.obu','wb').write(d); o['layers']=[q for q in o['layers'] if q['n']!='rev']+[dict(n='rev',f='T_rev.obu',w=w,h=h,mono=False)]; o['rev']=[x0/W,y0/H,w/W,h/H]; print('rev %d KB'%(len(d)/1e3),w,h)
+        b=json.load(open(XS+'bare_T.json'))['box']; L=layers(XS+'bare_T.exr'); x=sum(L[q] for q in L if q!='z'); H,W=x.shape[:2]; x0,y0,w,h=cutout(b,W,H); d=enc.av1([enc.yuv(enc.E(x[y0:y0+h,x0:x0+w]))],8,still=True)[0]; open(R+'T_rev.obu','wb').write(d); o['layers']=[q for q in o['layers'] if q['n']!='rev']+[dict(n='rev',f='T_rev.obu',w=w,h=h,mono=False)]; o['rev']=[x0/W,y0/H,w/W,h/H]; print('rev %d KB'%(len(d)/1e3),w,h)
     if k=='T' and os.path.exists(XS+'coin_T.json'):
         import lab as LB
         b=json.load(open(XS+'coin_T.json'))['box']; a=solid(rgba(XS+'coin_T.exr')); H,W=a.shape[:2]; x0,y0,w,h=cutout(b,W,H); a=a[y0:y0+h,x0:x0+w]; al=np.clip(a[...,3:],0,1); c=LB.film(a[...,:3]/np.maximum(al,1e-3),2.45,(1,1,1),(1.0,1.28,1.38),0); im=Image.fromarray((np.dstack([np.clip(c,0,1),al])*255+.5).astype(np.uint8),'RGBA'); im.save(R+'coin.webp',quality=92,method=6); F['coinw']=w/W; print('coin %d KB'%(os.path.getsize(R+'coin.webp')/1e3),w,h)
