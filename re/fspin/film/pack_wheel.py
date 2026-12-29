@@ -28,6 +28,9 @@ R['rim'].update(atlas(A+'_rim[0-9][0-9].exr','rim',CH,70,70)); ho=layers(A+'_hol
 X=cleaned(A+'_air.exr'); X={g:cv2.resize(X[g],(480,int(round(480*X[g].shape[0]/X[g].shape[1]))),interpolation=cv2.INTER_AREA) for g in X if g!='_z'}; R['lay']['f']=layer(X,[g for g in X if g in G0],'f',72,2e-5,ts=1.)
 # the brake
 L=cleaned(Bs+'_bbase.exr'); GB=[k for k in L if k!='_z']; R['lay']['k']=layer(L,GB,'k',q); D=disp2(L['_z'],480); m=float(D.max()); png(D/m,tag+'_kd'); R['kinv']=m; X=cleaned(Bs+'_bair.exr'); X={g:cv2.resize(X[g],(400,int(round(400*X[g].shape[0]/X[g].shape[1]))),interpolation=cv2.INTER_AREA) for g in X if g!='_z'}; R['lay']['e']=layer(X,list(X),'e',72,2e-5,ts=1.)
+if os.path.exists(Bs+'_bwide.exr'):      # the whole view once the wheel is gone: picture, depth, mist
+    L=cleaned(Bs+'_bwide.exr'); R['lay']['n']=layer(L,[k for k in L if k in G0],'n',q); D=disp2(L['_z'],480); m=float(D.max()); png(D/m,tag+'_nd'); R['ninv']=m
+    X=cleaned(Bs+'_bairw.exr'); X={g:cv2.resize(X[g],(480,int(round(480*X[g].shape[0]/X[g].shape[1]))),interpolation=cv2.INTER_AREA) for g in X if g!='_z'}; R['lay']['m']=layer(X,[g for g in X if g in G0],'m',72,2e-5,ts=1.)
 mk=layers(Bs+'_bmask.exr')['Combined'][:,:,0]; u=(mk>.5).astype(np.uint8); u=cv2.morphologyEx(np.pad(u,40),cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); f=u.copy(); fm=np.zeros((f.shape[0]+2,f.shape[1]+2),np.uint8); cv2.floodFill(f,fm,(0,0),2); full=(f!=2).astype(np.float32)[40:-40,40:-40]; mk=np.maximum(mk,cv2.erode(full,np.ones((3,3)))); add('km',sv(mk,tag+'_km',75))
 R['brk']=dict(win=BJ['win'],box=BJ['disc']); R['brk'].update(atlas(Bs+'_bfr[0-9][0-9].exr','kf',CH,68,70,4))
 json.dump(R,open(OUT+tag+'.json','w')); print({k:round(v/1e3) for k,v in tot.items()},'KB, total',round(sum(tot.values())/1e6,2),'MB')

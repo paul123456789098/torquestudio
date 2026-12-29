@@ -77,13 +77,18 @@ if 'hole' in what: show(); maskpass(O+'_hole.exr',W,H,[D['rim'],D['nut']],C['rim
 # without the wheel: the lens goes in, so a small window of the same camera at more pixels
 BZ=[566,183,1454,685]; bc=[int(BZ[0]*W/DW),int(BZ[1]*H/DH),int(BZ[2]*W/DW),int(BZ[3]*H/DH)]
 if any(k.startswith('b') and k!='base' for k in what):
+    # the pegs that carry the wheel repeat five times a turn, the arms seven: without the wheel they are left out
+    a=P['axle']; v=np.asarray(a[1]); pin=(np.hypot(v[:,1],v[:,2])>.066)&(v[:,0]>.05); f=np.asarray(a[3]).reshape(-1,3); keep=np.where(~pin)[0]; mp=np.full(len(v),-1); mp[keep]=np.arange(len(keep)); f=mp[f]; f=f[(f>=0).all(1)]; D['axle'].hide_render=True; old=D['axle']; D['axle']=on(mesh('axle2',v[keep],f,np.asarray(a[2])[keep] if a[2] is not None else None,st,(0,0,0),0.,np.asarray(a[4])[keep] if a[4] is not None else None)); allm=[q for q in allm if q is not old]+[D['axle']]
     cam.data.dof.focus_distance=WY-.02; cam.data.dof.aperture_fstop=F('bfst',3.2); GO=tuple(WHEEL); show(hide=GO); dc=boxof(PV,W,H,[D[q] for q in('disc','bell','bobbins','axle')],16); json.dump(dict(win=BZ,disc=[q/s for q,s in zip(dc,(W,H,W,H))]),open(O+'_bcam.json','w'))
     if 'bbase' in what: passes(O+'_bbase.exr',W,H,S,bc)
+    if 'bwide' in what: passes(O+'_bwide.exr',int(W*.46),int(H*.46),S)      # the whole frame without the wheel
     if 'bfr' in what:
         N=int(F('bn',12))
         for k in range(N): turn(2*math.pi*k/N/7,[D[q] for q in('disc','bell','bobbins','axle')]); passes(O+f'_bfr{k:02d}.exr',W,H,max(32,int(S*.4)),dc)
         turn(0)
     if 'bmask' in what: maskpass(O+'_bmask.exr',W,H,[D[q] for q in('disc','bell','bobbins','axle')],dc)
-    if 'bair' in what: show(vols=True,hide=GO); blackall(); passes(O+'_bair.exr',W//2,H//2,S,[q//2 for q in bc])
+    if 'bair' in what:
+        show(vols=True,hide=GO); blackall(); passes(O+'_bair.exr',W//2,H//2,S,[q//2 for q in bc])
+        if 'bwide' in what: passes(O+'_bairw.exr',int(W*.23),int(H*.23),S)
 if 'air' in what:
     show(vols=True); BA=blackall(); passes(O+'_air.exr',W//2,H//2,S)

@@ -12,7 +12,7 @@ export class Prog{
   ready(){return!PSC||gl.getProgramParameter(this.p,PSC.COMPLETION_STATUS_KHR)}
   reflect(){const p=this.p;if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const e=(gl.getShaderInfoLog(this.v)||'')+'\n'+(gl.getShaderInfoLog(this.f)||'')+'\n'+(gl.getProgramInfoLog(p)||'');throw new Error(e+'\n'+this.fs.slice(0,200))}
     this.u={};let unit=0;const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS),S=new Set([gl.SAMPLER_2D,gl.SAMPLER_2D_ARRAY,gl.SAMPLER_3D]);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace(/\[0\]$/,''),l=gl.getUniformLocation(p,a.name);if(S.has(a.type)){this.u[k]={s:1,l,n:unit};unit+=a.size}else this.u[k]={l,t:a.type,z:a.size}}
-    gl.useProgram(p);for(const k in this.u)if(this.u[k].s)gl.uniform1i(this.u[k].l,this.u[k].n)}
+    if(unit>15)console.error('too many textures: '+unit);gl.useProgram(p);for(const k in this.u)if(this.u[k].s)gl.uniform1i(this.u[k].l,this.u[k].n)}
   use(v={}){if(!this.u)this.reflect();gl.useProgram(this.p);return this.set(v)}
   set(v){for(const k in v){const q=this.u[k];if(!q)continue;const x=v[k];if(q.s){gl.activeTexture(gl.TEXTURE0+q.n);gl.bindTexture(x.k||gl.TEXTURE_2D,x.t);continue}
     switch(q.t){case gl.FLOAT:q.z>1?gl.uniform1fv(q.l,x):gl.uniform1f(q.l,x);break;case gl.FLOAT_VEC2:gl.uniform2fv(q.l,x);break;case gl.FLOAT_VEC3:gl.uniform3fv(q.l,x);break;case gl.FLOAT_VEC4:gl.uniform4fv(q.l,x);break;case gl.INT:case gl.BOOL:q.z>1?gl.uniform1iv(q.l,x):gl.uniform1i(q.l,x);break;case gl.FLOAT_MAT4:gl.uniformMatrix4fv(q.l,false,x);break;case gl.FLOAT_MAT3:gl.uniformMatrix3fv(q.l,false,x);break}}return this}

@@ -7,6 +7,7 @@ export class ContactM{
   held(y){return y<=this.top}
   layout(W,H,Hs=H){this.W=W;this.H=H;this.Hs=Hs;const n=this.wrap.previousElementSibling;this.top=n.offsetTop+n.offsetHeight;this.h=this.el.offsetHeight+H;this.cut=null;this.out();const G=this.G,J=this.g.J;G.W=W;G.H=H;G.Hs=Hs;G.top=0;G.h=9e9;G.s0=G.s1=9e9;const[dw,dh]=J.design,p=J.plate;G.k0=Math.max(Math.min(W/dw,H/dh),W/(p[2]-p[0]),H/(p[3]-p[1]));G.vis=false}
   out(v=this.H){if(v!==this.cut){this.cut=v;this.el.style.clipPath=v>0?`inset(${v}px 0 0 0)`:'none'}}
+  drop(){this.G.P?.drop()}
   marks(){return[this.top]}
   rest(){this.out(this.H)}
   touch(){const E=this.el;let d=null,mv=0;const pick=e=>this.G.vw&&!e.target.closest('form,a,button,footer')?this.G.hit(e.clientX,e.clientY):null;E.addEventListener('pointerdown',e=>{if(e.button)return;const h=pick(e);if(h)d={i:h.i,x:e.clientX,a:this.a[h.i],t:performance.now(),on:0,id:e.pointerId}});

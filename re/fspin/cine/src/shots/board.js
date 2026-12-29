@@ -21,6 +21,7 @@ export class Board{
   layout(W,H){this.W=W;this.H=H;const small=this.small=document.documentElement.classList.contains('m');if(!this.J)return;const[BW,BH]=this.J.board,s=this.s=small?W*.82/BW:W/2.62,rem=parseFloat(getComputedStyle(document.documentElement).fontSize),ct=this.ct=Math.cos(this.J.tilt*Math.PI/180);const T=this.T=(small?17:26.8)*rem;if(small)this.el.style.height=Math.round(T+4*(BH+.115)*s*ct+90)+'px';this.top=this.el.offsetTop;this.h=this.el.offsetHeight;
     const m=(this.el.querySelector('h2').offsetLeft||48)/s,gap=(W/s-2*m-4*BW)/3,x0=-W/2/s+m+BW/2;this.pos=N.map((_,i)=>small?[0,.12+i*(BH+.115)]:[x0+i*(BW+gap),[.18,.09,.25,.13][i]]);
     this.links.forEach((a,i)=>{const[x,L]=this.pos[i],k=a.style;k.left=(x-BW/2)*s+W/2+'px';k.top=T+L*s*ct+'px';k.width=BW*s+'px';k.height=BH*s*ct+'px'})}
+  drop(){for(const k in this.L)this.L[k].drop()}
   marks(){return[this.top]}
   rest(){this.ly=null;this.sv=0;this.st.forEach(b=>{b.x=b.vx=b.t=b.vt=0})}
   push(i,dx,off){const b=this.st[i];b.vx+=cl(dx,-40,40)*.030/(1+4*this.pos[i][1]);b.vt+=cl(dx,-40,40)*off*.014}

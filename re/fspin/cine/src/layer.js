@@ -2,12 +2,20 @@ import {gl,Prog,rt,into,quad,free,tex} from './gl.js'; import {bitmap} from './a
 /* One thing or one place, filmed once for every lamp: grey pictures, the colour they share, and where it ends. Light adds up. */
 const MIX=`in vec2 vU;out vec4 o;uniform sampler2D a,t,m;uniform vec3 c;uniform float s,tn,al;void main(){vec2 u=vec2(vU.x,1.-vU.y);vec3 v=pow(tn>1.5?texture(a,u).rgb:texture(a,u).rrr,vec3(2.2))*s;o=vec4(v*c*(tn>.5&&tn<1.5?texture(t,u).rgb:vec3(1.)),al*texture(m,u).r);}`;
 let P=null,one=null;const white=()=>one||=tex(new Uint8Array([255,255,255,255]),{w:1,h:1});
+/* up to four grey pictures of one size become the channels of one: a graphics chip may only offer sixteen textures to a shader */
+const JN=`in vec2 vU;out vec4 o;uniform sampler2D a;void main(){o=vec4(texture(a,vU).r);}`;let J4=null;
+export const join=L=>{const a=L.find(Boolean),o=rt(a.w,a.h,'rgba8');J4||=new Prog(JN);into(o);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);L.forEach((t,i)=>{if(!t)return;gl.colorMask(i===0,i===1,i===2,i===3);J4.use({a:t});quad()});gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return o};
+/* a small screen does not need every pixel that was filmed */
+const LS=`in vec2 vU;out vec4 o;uniform sampler2D a;void main(){o=texture(a,vU);}`;let L4=null;
+export const less=(t,k,f='rgba8')=>{const o=rt(Math.round(t.w*k),Math.round(t.h*k),f);L4||=new Prog(LS);into(o);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);L4.use({a:t});quad();free(t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return o};
 export const pic=async(n,o)=>{const b=await bitmap(n),t=tex(b,o);b.close?.();return t};
 export class Layer{
   constructor(tag,n,J,o={}){this.tag=tag;this.n=n;this.J=J;this.o=o;this.T={};this.key='';P||=new Prog(MIX)}
-  async load(){const f=this.tag+'_'+this.n;await Promise.all([...Object.keys(this.J.g).map(async g=>{this.T[g]=await pic(f+g+'.avif',this.J.g[g].t===2?{}:{f:'r8'})}),(async()=>{this.t=this.J.nt?white():await pic(f+'t.avif')})(),this.J.a&&(async()=>{this.m=await pic(f+'a.avif',{f:'r8'})})()])}
+  async load(){const f=this.tag+'_'+this.n;await Promise.all([...Object.keys(this.J.g).map(async g=>{const c2=this.J.g[g].t===2,t=await pic(f+g+'.avif',c2?{}:{f:'r8'});this.T[g]=this.o.k?less(t,this.o.k,c2?'rgba8':'r8'):t}),(async()=>{this.t=this.J.nt?white():await pic(f+'t.avif')})(),this.J.a&&(async()=>{this.m=await pic(f+'a.avif',{f:'r8'})})()])}
+  // what was mixed can be mixed again
+  drop(){free(this.out);this.out=null;this.key='';this.mp=0}
   // w: weights by lamp; cl: colours that differ from the filmed ones
-  mix(w,cl){const T=this.T,k=Object.keys(T).map(g=>(w[g]||0).toFixed(3)).join()+(cl?JSON.stringify(cl):'');if(this.key===k)return this.out;this.key=k;this.fresh=(this.fresh||0)+1;const o=this.out||=rt(this.J.w,this.J.h);into(o);gl.disable(gl.BLEND);P.use({a:white(),t:this.t,m:this.m||white(),c:[0,0,0],s:0,tn:0,al:1});quad();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  mix(w,cl){const T=this.T,k=Object.keys(T).map(g=>(w[g]||0).toFixed(3)).join()+(cl?JSON.stringify(cl):'');if(this.key===k)return this.out;this.key=k;this.fresh=(this.fresh||0)+1;const o=this.out||=rt(this.J.w*(this.o.k||1),this.J.h*(this.o.k||1));into(o);gl.disable(gl.BLEND);P.use({a:white(),t:this.t,m:this.m||white(),c:[0,0,0],s:0,tn:0,al:1});quad();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     for(const g in T){const x=w[g]||0;if(x<.0006)continue;const q=this.J.g[g];P.use({a:T[g],c:cl?.[g]||q.c,s:q.s*x,tn:q.t,al:0});quad()}gl.disable(gl.BLEND);
     if(this.o.mip){gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.generateMipmap(gl.TEXTURE_2D);if(!this.mp){this.mp=1;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}}return o}
 }
