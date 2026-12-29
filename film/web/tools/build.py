@@ -4,14 +4,14 @@ from PIL import Image
 R='/home/claude/og/film/web/'; OUT=sys.argv[1] if len(sys.argv)>1 else R+'dist/obra-gris.html'; os.makedirs(os.path.dirname(OUT),exist_ok=True)
 b=open(R+'dev/assets.bin','rb').read(); n=int.from_bytes(b[:4],'little'); ix=json.loads(b[4:4+n]); D=b[4+n:]
 def part(k):
-    p=k.split(':')
-    if k in('mesh:hall','sdf:hall','pud','mesh:man','mesh:manI') or p[0]=='hall_a' or k[:6]=='hall_i': return 0
-    if p[0] in('hall_d',): return 1
-    if k=='mesh:slit' or p[0]=='slit': return 2
-    if k in('mesh:well','sky:eve'): return 3
-    if p[0]=='well': return 3 if float(p[1])<.45 else 4
-    if k in('mesh:court',) or p[0]=='court' and p[1] not in('o','t'): return 5
-    if p[0]=='bay': return 6 if int(p[1])<9 else 7
+    p=k.split(':'); s=p[1] if len(p)>1 else ''
+    if k in('mesh:hall','sdf:hall','pud') or (p[0]=='mesh' and s[0]=='w' and s!='well') or p[0]=='hall_a' or k[:6]=='hall_i' or (p[0]=='sheet' and s in('micro','lw_tall','lg','bw','fin','floor','g8')): return 0
+    if p[0]=='hall_d': return 1
+    if k in('mesh:slit','sheet:sl','sheet:sf') or p[0]=='slit': return 2
+    if k in('mesh:well','sky:eve','sheet:rib','sheet:ceil','sheet:sfw'): return 3
+    if p[0]=='well': return 3 if float(s)<.45 else 4
+    if k in('mesh:court','sheet:fa','sheet:bk','sheet:cf') or p[0]=='court' and s not in('o','t'): return 5
+    if p[0] in('bay','mask'): return 6 if int(s)<9 else 7
     if k in('mesh:lantern','sdf:lantern','tile') or k[:3]=='bay': return 8
     return 9
 NP=10; parts=[bytearray() for _ in range(NP)]; idx={}

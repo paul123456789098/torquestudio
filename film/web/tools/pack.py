@@ -118,14 +118,15 @@ import subprocess
 if not os.path.exists(CACHE+'eve.npy'):
     open(CACHE+'eve.py','w').write("import bpy,numpy as np\ni=bpy.data.images.load('/home/claude/og/film/scans/EveningSkyHDRI022B_2K_HDR.exr'); W,H=i.size; np.save('%seve.npy',np.array(i.pixels[:],np.float32).reshape(H,W,-1)[...,:3])"%CACHE); subprocess.run(['python3.13',CACHE+'eve.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 a=np.load(CACHE+'eve.npy'); H,W=a.shape[:2]; a=a[H//2:]   # upper half, horizon first
-# the photographed sky is small: enlarged, its edges are frayed again by fine noise, then stored like the frames, with a margin so that it closes round the horizon
-if not os.path.exists(CACHE+'eve4.npy'):
+# the photographed sky is small: enlarged, its edges are frayed again by fine noise. it is kept as a round map with the zenith in the middle, so it has neither a seam nor a pinch overhead
+if not os.path.exists(CACHE+'eve6.npy'):
     sys.path.insert(0,F+'tex'); from conc import noise
-    x=np.roll(a,-W//4,1).astype(np.float32); hh,ww=x.shape[0]*2,x.shape[1]*2; pad=lambda q: np.concatenate([q[:,-32:],q,q[:,:32]],1); X=cv2.resize(pad(x),(ww+128,hh),interpolation=cv2.INTER_CUBIC); hh_,ww_=X.shape[:2]; tile=lambda q: (lambda w_: q[:,:ww]*(1-w_)+q[:,ww:]*w_)(np.clip((np.arange(ww)[None]-ww+400)/400.,0,1).astype(np.float32)*0) if q.shape[1]>=2*ww else q
-    n=lambda s,sd,o: noise(hh_,ww_,s*.55,s*1.5,sd,o,.62); yy,xx=np.mgrid[:hh_,:ww_].astype(np.float32); dx=7.*n(60,3,5); dy=4.*n(60,4,5); X=cv2.remap(X,xx+dx,yy+dy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); X=np.maximum(X,1e-4)
-    l=lum(X); bl=cv2.GaussianBlur(l,(0,0),60); cl=np.clip((l/bl-1)*3+.35,0,1); X*=(1+cl*.10*n(90,7,6))[...,None]
-    w_=np.clip((np.arange(64)+.5)/64,0,1)[None,:,None]; core=X[:,64:64+ww].copy(); core[:,-64:]=core[:,-64:]*(1-w_)+X[:,:64]*w_; np.save(CACHE+'eve4.npy',core.astype(np.float32))
-x=np.load(CACHE+'eve4.npy'); g=.35; x=np.concatenate([x[:,-32:],x,x[:,:32]],1)[::-1]; x=x[:x.shape[0]//2*2]; put('sky:eve',light(x*g,int(os.environ.get('SKQ','90'))),w=x.shape[1],h=x.shape[0],e=g,pad=32/x.shape[1])
+    x=np.roll(a,-W//4,1).astype(np.float32); hh=x.shape[0]; N_=2048; K_=.985; c=((np.arange(N_)+.5)/N_*2-1).astype(np.float32)/K_; X,Y=np.meshgrid(c,-c); n=lambda s,sd,o: noise(N_,N_,s,s,sd,o,.62)
+    X=X+.0052*n(56,3,5); Y=Y+.0052*n(56,4,5); r=np.hypot(X,Y); el=np.clip(1-r,0,1); u=np.mod(np.arctan2(X,Y)/(2*np.pi),1)
+    q=np.concatenate([x[:,-8:],x,x[:,:8]],1); S=cv2.remap(q,(u*W-.5+8).astype(np.float32),np.clip(el*hh-.5,0,hh-1).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); S=np.maximum(S,1e-4)
+    # the source itself is pulled out along the last degrees under the zenith: there it is smoothed round the ring
+    l=lum(S); bl=cv2.GaussianBlur(l,(0,0),50); cl=np.clip((l/bl-1)*3+.35,0,1); S*=(1+cl*.10*n(80,7,6))[...,None]; np.save(CACHE+'eve6.npy',S.astype(np.float32))
+x=np.load(CACHE+'eve6.npy'); g=.35; put('sky:eve',light(x*g,int(os.environ.get('SKQ','90'))),w=x.shape[1],h=x.shape[0],e=g,pad=.985)
 # ---- frames
 L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
 for it in L:
