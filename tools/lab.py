@@ -17,7 +17,7 @@ SH=dict(take=dict(d='take_b',n=104,ev=ev_take,crf=22,slide=slide),turn=dict(d='t
 X3=[(i-1.5)*2.75 for i in range(4)]
 for i,w in enumerate(('usd','eur','gbp','chf')): c=.5+X3[i]/11.87; SH['spin_'+w]=dict(d='spin_'+w,n=40,ev=-1.,asp=800/1512,crop=(c-.112,c+.140,0.,.76),crf=21,loop=1)
 ST=dict(hero=dict(p='big_take_b/0000',ev=-1.,log=1),week=dict(p='big_take_b/0104',ev=-1.85),ways=dict(p='big_ways/0071',ev=-1.),lock0=dict(p='big_lock/0000',ev=-.45),lock1=dict(p='big_lock/0013',ev=-.45),porc0=dict(p='big_porc/0000',ev=-1.),porc1=dict(p='big_porc/0043',ev=-1.),year0=dict(p='big_year/0000',ev=-.62),year1=dict(p='big_year/0099',ev=-.62),gear=dict(p='big_gear/0000',ev=-1.),drop=dict(p='big_drop/0039',ev=-1.),fin=dict(p='big_fin/0095',ev=-1.),drum=dict(p='big_drum/0000',ev=-1.3),night=dict(p='night_a/0026',ev=-.25),word=dict(p='word_a/0018',ev=.45))
-for k in range(7): ST[f'day{k}']=dict(p=f'big_days/{k*6:04d}',ev=-1.85,crop=(.33,.46,.38,.60))
+for k in range(7): ST[f'day{k}']=dict(p=f'big_days_b/{k*6:04d}',ev=-1.85,crop=(.33,.46,.38,.60))
 def region(crop,W,H,w,h):
     if not crop: return [0,0,w/W,h/H]
     x0,x1,y0,y1=crop; l=int(x0*W); t=H-int(y1*H); return [l/W,t/H,w/W,h/H]
