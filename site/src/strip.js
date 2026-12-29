@@ -33,7 +33,7 @@ uniform vec3 Tp,Tx,Ty;uniform vec4 Tc;uniform float Tn,Td;
 `+READ;
 // every ball has a place now and in both frames next to it (the middle of the open shutter) and the way it went while the shutter was open: rows of a small table
 const TABLE=`
-uniform sampler2D tile,bt;uniform vec4 roll;uniform float mv_,halo;uniform vec2 gw;float ring_,soft_;ivec4 kA,kB,kC;int who(int k){return (k<4?kA[k]:k<8?kB[k-4]:kC[k-8])-1;}
+uniform sampler2D tile,bt;uniform vec4 roll;uniform float mv_,halo,mir;uniform vec2 gw;float ring_,soft_;ivec4 kA,kB,kC;int who(int k){return (k<4?kA[k]:k<8?kB[k-4]:kC[k-8])-1;}
 vec4 bN(int i){return texelFetch(bt,ivec2(i,0),0);}vec4 bA(int i){return texelFetch(bt,ivec2(i,1),0);}vec4 bB(int i){return texelFetch(bt,ivec2(i,2),0);}
 vec3 mA(int i){return mv_>.5?texelFetch(bt,ivec2(i,3),0).xyz:vec3(0);}vec3 mB(int i){return mv_>.5?texelFetch(bt,ivec2(i,4),0).xyz:vec3(0);}
 // does a ball stand on this line of sight in a frame, with the soft edge it left while the shutter was open. s: its place, mv: its way
@@ -52,6 +52,8 @@ export const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float 
  {vec2 g=1.5/dn;float n=raw(s,a.xy);vec2 at=a.xy;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-g.x:g.x):0.,i<2?0.:(i==2?-g.y:g.y));float v=raw(s,a.xy+o);if(v>n){n=v;at=a.xy+o;}}float Dn=Df(s,at);vec3 dd=rayAt(a.xy,R,tx,as);
   ${LOOP}{int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;/* it stands now where it stood then: the frame is right as it is */{vec3 e_=si.xyz-bN(i).xyz;if(dot(e_,e_)<1.6e-4*si.w*si.w)continue;}float l,w,mm;vec3 h;soft_=0.;bool on_=on(si,${Z}(i),C,dd,1.05,l,h,w,mm);if(soft_>0.&&Dn>l-si.w)a.z=max(a.z,8.*soft_*min(1.,9.*mixT*(1.-mixT)));if(on_&&Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w)&&(ring_<.5||Dn<l+.4)){
     // the stand repeats every seat: step along the row until the ball is out of the way
+    // a ball on the ground hides only a thin rim more than it covers now: the place next to it, turned inwards, goes on without a seam
+    if(mir>.5){vec3 r_=dd-h*dot(dd,h);float n_=length(r_),g_=min(2.*w-n_,.98);a=vec4(clamp(seen(C+(h*sqrt(1.-g_*g_)+r_/max(n_,1e-5)*g_)*40.,C,R,tx,as),vec2(.001),vec2(.999)),/* right at the edge it is as good as what lies outside, deeper the other frame knows better */1.7+9.*smoothstep(.02,.17,1.-n_/w),0.);a.w=D2(raw(s,a.xy));break;}
     w+=.5*sqrt(mm);vec3 k=dd*R;h=h*R;vec2 tc=h.xy/max(-h.z,1e-3),dt=k.xy/max(-k.z,1e-3)-tc;float W=w/sqrt(max(1.-w*w,.05))*sqrt(1.+dot(tc,tc))*1.05,q0=length(dt);vec2 uv=a.xy;if(q0<W){float sx=(dt.x<0.?-1.:1.)*(2.*sqrt(max(W*W-dt.y*dt.y,0.))-abs(dt.x));vec2 ub=clamp(vec2(.5+.5*(tc.x+sx)/tx,.5-.5*(tc.y+dt.y)/tx*as),vec2(.001),vec2(.999));
      vec3 Q=C+dd*D2(raw(s,ub)),T=abs(Q.x)<42.2?vec3(1,0,0):normalize(vec3(-Q.y,Q.x-sign(Q.x)*42.2,1e-4));vec3 l0=Q*R-C*R,l1=(Q+T*.52)*R-C*R;vec2 st=l1.xy/max(-l1.z,1e-3)-l0.xy/max(-l0.z,1e-3);float n1=max(length(st),1e-5);vec2 sd=st/n1;float bb=dot(dt,sd),rt=sqrt(max(bb*bb-q0*q0+W*W,0.)),s1=ceil((rt-bb)/n1),s2=ceil((rt+bb)/n1);uv=clamp(seen(Q+T*.52*(s1<s2?s1:-s2),C,R,tx,as),vec2(.001),vec2(.999));}
     a=vec4(uv,12.-1.5*min(q0/W,1.),D2(raw(s,uv)));break;}}}
@@ -164,7 +166,7 @@ export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title,o.hand);
  let q=null;if(o.balls){q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(!q.n)q=null;}
- if(q){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.halo=q.halo||0;u.gw=q.gw||[1,1];u.tile=tiles(q,o.cam,ca,cb,o.vw);const e=pour.mirrored();u.hasE=e?1:0;if(e)u.Ev=e;}
+ if(q){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.halo=q.halo||0;u.mir=q.mir||0;u.gw=q.gw||[1,1];u.tile=tiles(q,o.cam,ca,cb,o.vw);const e=pour.mirrored();u.hasE=e?1:0;if(e)u.Ev=e;}
  // two rounds over the patches: the ones with balls, then the rest
  const two_=(a,b)=>{if(q){u.want=1;use(b,u);patches();}u.want=q?0:-1;use(a,u);patches();};
  if(o.plate){u.Pl=o.plate;u.hq=m.hq?1:0;two_(P.s0,P.s1);return true;}
