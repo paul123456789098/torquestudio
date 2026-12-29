@@ -29,10 +29,11 @@ CR=int(os.environ.get('CRF','24')); JOBS=[]; POOL=ThreadPoolExecutor(2)
 def gain(a,cap,top=11.6,pc=99.99): t=float(np.percentile(a.max(-1),pc)); return min(cap,max(.2,top/max(t,1e-4)))
 def put(name,a,g,crf,k=1.):
     h,w=a.shape[:2]; f=f'{name}.avif'; JOBS.append((name,POOL.submit(avif,a*np.float32(g),AS+f,crf,None if k==1. or w<1500 else (round(w*k/2)*2,round(h*k/2)*2)))); return f
-def base(n,src,fog=True,ids=False,mesh=960):
+def base(n,src,fog=True,ids=False,mesh=960,torn=False):
     J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); z=__import__('mend').finz(z) if src=='f1_desk0' else z; I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(lines(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
     if ids=='m' and I.any(): cv2.imwrite(AS+n+'_m.png',matte(cv2.medianBlur(I,3),2 if fog else 1),[cv2.IMWRITE_PNG_COMPRESSION,9]); J['m']=n+'_m.png'
     if fog: air(n,z,J)
+    if torn: import cut; open(AS+n+'.e','wb').write(cut.pack_(cut.cut(z,I if I.any() else np.zeros(z.shape,np.uint8),J))); J['e']=n+'.e'
     return J
 def air(n,z,J):
     """how far the air reaches in every point, seen through the same lens as the picture: soft where the picture is soft"""
@@ -54,7 +55,7 @@ def key(n,src,kind,**o):
         L=parts(src); A=L['Alpha'].reshape(next(iter(L.values())).shape[:2]); a,b=(add(L,'sun'),add(L,'sky','phone')) if kind=='sheet' else (L['top'],L['low']); J={'gain':{},'w':A.shape[1],'h':A.shape[0],'t':[]}
         for i,(q,k) in enumerate(((a,1.),(b,o.get('k',1.)))): g=gain(q,40.,pc=99.97 if kind=='sheet' else 99.9); J['gain'][i]=1/g; J['t'].append(put(f'{n}_{i}',q,g,o.get('crf',CR)+(3 if i else 0),k))
         gray(A if A.shape[1]<3000 else cv2.resize(A,(A.shape[1]//2,A.shape[0]//2),interpolation=cv2.INTER_AREA),AS+n+'_a.avif',30); J['a']=n+'_a.avif'; return J
-    L=parts(src); J=base(n,src,fog=kind in('hall','board','lamps'),ids='m' if kind in('hall','units') else kind=='screen'); t=J['t']=[]
+    L=parts(src); J=base(n,src,fog=kind in('hall','board','lamps'),ids='m' if kind in('hall','units') else kind=='screen',torn=kind=='hall'); t=J['t']=[]
     def lay(a,crf,k=1.,cap=8.): i=len(t); g=gain(a,cap); J['gain'][i]=1/g; t.append(put(f'{n}_{i}',a,g,crf,k)); return g
     if kind=='hall':
         lay(L['night'],CR); lay(L['lamp'],CR+3,.6667,64.); lay(L['led'],CR+3,.6667,64.); lay(L['glow'],CR+3,.6667,64.); Z=[L[f'z{i}'] for i in range(6)]; s=sum(q.reshape(-1,3).sum(0) for q in Z); J['zt']=[round(float(v),4) for v in s/s[0]]
@@ -86,6 +87,6 @@ def first(*c):
     return c[-1]
 def shots():
     b=first('f1_board','bb'); bp='f1_boardp' if os.path.exists(OUT+'f1_boardp100.exr') and b=='f1_board' else 'bq'; d=first('f1_desk0','c_desk0','dq0')[:-1]; zc='f1_zc_' if os.path.exists(OUT+'f1_zc_060.exr') else 'zc_'; n=61 if zc=='f1_zc_' else 4
-    mid={n:('f1_'+n,'hall',{}) for n in('h05','h15','h25','h35') if os.path.exists(OUT+f'f1_{n}_z.exr')}
+    mid={n:(first('f1_'+n,'c_'+n),'hall',{}) for n in('h05','h15','h25','h35') if any(os.path.exists(OUT+f'{t}_{n}{e}') and os.path.exists(OUT+f'{t}_{n}.exr') for t,e in(('f1','_z.exr'),('c','_z.exr')))}
     return {**mid,'h0':('f1_h0','hall',{}),'h1':('f1_h1','hall',{}),'h2':('f1_h2','hall',{}),'h3':('f1_h3','hall',{}),'h4':('f1_h4','hall',{}),'o4':('f1_o4','hall',{}),'zero':('f1_zero','clip',dict(b=B_Z,frames=[f'{zc}{i:03d}' for i in range(n)])),'fix':('f1_fix','fix',{}),'morn':(first('f4_morn','f3_morn','mh'),'sheet',{}),'tray':(first('f1_tray','tr1'),'tray',dict(crf=26)),'beam':(first('f1_beam','bm0'),'tray',dict(crf=26)),'rail':(first('f1_rail','rl0'),'tray',dict(crf=26)),'board':(b,'board',dict(sky=1.35,b=B_B,frames=ph(bp))),'wall1':(first('f1_wall1','wa'),'wall',dict(sky=2.2)),'wall2':(first('f1_wall2','wb'),'wall',dict(sky=2.2)),'desk':(d+'0','desk',dict(b=B_D,frames=[d+k for k in'123'])),'cart':(first('f1_cart','c_cart','cd'),'screen',{}),'price1':(first('f1_price1','c_price1','pp1'),'units',{}),'price0':(first('f1_price0','c_price0','pp0'),'units',{}),'final':(first('f1_final','c_final','ff'),'lamps',{})}
 if __name__=='__main__': run({k:v for k,v in shots().items() if len(sys.argv)<2 or k in sys.argv[1:]})

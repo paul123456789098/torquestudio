@@ -1,7 +1,7 @@
 import{build}from'esbuild';import fs from'fs';
 const r=await build({entryPoints:['src/main.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2022',legalComments:'none',loader:{'.json':'json'}}),b64=f=>fs.readFileSync(f).toString('base64');
 let h=fs.readFileSync('src/index.html','utf8'),css=fs.readFileSync('src/style.css','utf8');css=css.replace('/*FONT*/',b64('assets/sg.woff2')).replace('/*FONTX*/',b64('assets/sgx.woff2'));
-const X=JSON.parse(fs.readFileSync('assets/index.json')),use=new Set();for(const k in X){const j=X[k];for(const f of[...(j.t||[]),j.z,j.z0,j.z1,j.fog,j.a,j.m,...(j.pa||[]),...(j.clip||[])])if(f)use.add(f);delete j.src;delete j.kind;delete j.bytes}
+const X=JSON.parse(fs.readFileSync('assets/index.json')),use=new Set();for(const k in X){const j=X[k];for(const f of[...(j.t||[]),j.z,j.z0,j.z1,j.fog,j.a,j.m,j.e,...(j.pa||[]),...(j.clip||[])])if(f)use.add(f);delete j.src;delete j.kind;delete j.bytes}
 let raw=0;const as=[`<script type="application/json" id="a-index.json">${JSON.stringify(X)}</script>`,...[...use].map(f=>{raw+=fs.statSync('assets/'+f).size;return`<script type="text/plain" id="a-${f}">${b64('assets/'+f)}</script>`})].join('\n');
 h=h.replace('/*PRE*/',()=>fs.existsSync('assets/pre.avif')?b64('assets/pre.avif'):'').replace('/*CSS*/',()=>css.replace(/\n/g,'')).replace('/*ASSETS*/',()=>as).replace('/*JS*/',()=>r.outputFiles[0].text.replace(/<\/script/g,'<\\/script'));
 fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/sonde.html',h);console.log('sonde.html',(h.length/1e6).toFixed(2),'MB, raw',(raw/1e6).toFixed(2),'MB,',use.size,'files, js',(r.outputFiles[0].text.length/1024|0),'KB');

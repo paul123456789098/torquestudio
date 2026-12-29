@@ -9,3 +9,5 @@ export const qnlerp=(a,b,t)=>{const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?
 export const compose=(q,p)=>{const[x,y,z,w]=q;return new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,p[0],p[1],p[2],1])};
 export const unpackz=async(buf)=>{const d=new DataView(buf),w=d.getUint16(0,true),h=d.getUint16(2,true),n=d.getUint16(4,true),mx=d.getFloat32(8,true);const s=new Response(new Blob([buf.slice(12)]).stream().pipeThrough(new DecompressionStream('deflate-raw')));const a=new Uint8Array(await s.arrayBuffer());const ex=new Uint16Array(a.buffer.slice(0,n*2)),lo=a.subarray(n*2),q=new Int32Array(w*h);let e=0;
   for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){let u=lo[i];if(u===255)u=ex[e++];const r=u&1?-(u+1>>1):u>>1;const p=x&&y?q[i-1]+q[i-w]-q[i-w-1]:x?q[i-1]:y?q[i-w]:0;q[i]=p+r}const id=d.getUint16(6,true)?a.subarray(n*2+w*h,n*2+w*h*2):null;return{w,h,q,mx,id}};
+
+export const unpacke=async b=>({h:new Uint32Array(b.slice(0,20)),a:new Uint8Array(await new Response(new Blob([b.slice(20)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())});

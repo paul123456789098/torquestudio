@@ -101,7 +101,14 @@ def shoot(path,w,h,spp,exr=True,bounces=8,vol=1,thr=.012,time_limit=0,go=True):
     if exr: f.file_format='OPEN_EXR'; f.color_depth='16'; f.exr_codec='DWAA'; f.color_mode='RGB'
     else: f.file_format='PNG'
     s.render.filepath=path; import time; t=time.time(); bpy.ops.render.render(write_still=True); print('SHOT',os.path.basename(path),w,h,spp,round(time.time()-t,1),'s',flush=True)
+def slim(s):
+    """a distance map needs no pictures and no second copy of the scene"""
+    s.render.use_persistent_data=False; s.render.use_simplify=True; y=s.cycles
+    for k,v in(('texture_limit_render','256'),('debug_use_compact_bvh',True),('debug_use_spatial_splits',False)):
+        try: setattr(y,k,v)
+        except Exception as e: print('slim',k,e)
 def group(name,objs):
+    if os.environ.get('ZONLY'): return
     vl=bpy.context.view_layer
     if name not in [l.name for l in vl.lightgroups]: vl.lightgroups.add(name=name)
     for o in objs: o.lightgroup=name
@@ -114,7 +121,7 @@ def expose(path,w,h,spp,dw=2880,bounces=8,thr=.01,depth=True,color=True,limit=0)
         else: comp(path,[l.name for l in vl.lightgroups]); bpy.ops.render.render(write_still=False); s.render.use_compositing=False
         print('PLATE',os.path.basename(path),w,h,spp,round(time.time()-t,1),'s',flush=True)
     if depth and not(os.environ.get('RAW') and os.path.exists(path+'_z.exr')):
-        t=time.time(); g=[l.name for l in vl.lightgroups]; k=(cam.data.dof.use_dof,s.render.film_transparent,y.pixel_filter_type,y.filter_width); cam.data.dof.use_dof=False; y.samples=1; y.time_limit=0; y.pixel_filter_type='BOX'; y.filter_width=.01; vl.cycles.denoising_store_passes=False; vl.use_pass_z=True; vl.use_pass_object_index=True; y.max_bounces=0; s.render.resolution_x=dw; s.render.resolution_y=round(dw*h/w); f.media_type='MULTI_LAYER_IMAGE'; f.color_depth='32'; f.exr_codec='ZIP'; comp_z(path+'_z'); bpy.ops.render.render(write_still=False); s.render.use_compositing=False; cam.data.dof.use_dof=k[0]; y.pixel_filter_type=k[2]; y.filter_width=k[3]; vl.use_pass_z=False; vl.use_pass_object_index=False
+        t=time.time(); g=[l.name for l in vl.lightgroups]; k=(cam.data.dof.use_dof,s.render.film_transparent,y.pixel_filter_type,y.filter_width); cam.data.dof.use_dof=False; y.samples=1; y.time_limit=0; y.pixel_filter_type='BOX'; y.filter_width=.01; vl.cycles.denoising_store_passes=False; vl.use_pass_z=True; vl.use_pass_object_index=True; y.max_bounces=0; os.environ.get('ZONLY') and slim(s); s.render.resolution_x=dw; s.render.resolution_y=round(dw*h/w); f.media_type='MULTI_LAYER_IMAGE'; f.color_depth='32'; f.exr_codec='ZIP'; (setattr(s.render,'use_compositing',False),setattr(s.render,'filepath',path+'_z.exr'),bpy.ops.render.render(write_still=True)) if os.environ.get('ZONLY') else (comp_z(path+'_z'),bpy.ops.render.render(write_still=False)); s.render.use_compositing=False; cam.data.dof.use_dof=k[0]; y.pixel_filter_type=k[2]; y.filter_width=k[3]; vl.use_pass_z=False; vl.use_pass_object_index=False
         print('DEPTH',round(time.time()-t,1),'s',flush=True)
     import json; M=cam.matrix_world; json.dump({'pos':list(cam.location),'mat':[list(r) for r in M],'lens':cam.data.lens,'sensor':cam.data.sensor_width,'shift':[cam.data.shift_x,cam.data.shift_y],'w':w,'h':h,'focus':cam.data.dof.focus_distance,'f':cam.data.dof.aperture_fstop},open(path+'.json','w'))
 
