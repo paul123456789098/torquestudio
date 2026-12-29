@@ -54,7 +54,7 @@ uniform sampler2D tNz;
 #define ZP(u) (1./max(tell(tZ,at(u),-.10),1e-4))
 vec3 lookFor(vec3 d,vec2 uv,vec2 cs,float z,out float ok,out float t){ vec3 e=vec3(uv,1.); vec2 q=clamp(uv,0.,1.); t=max(-dot(spun(uS.p+rayOf(uS,q)*z,cs)-uT.p,uT.R[2]),.02); for(int i=0;i<3;i++){ e=seen(uS,spun(uT.p+d*t,vec2(cs.x,-cs.y))); z=ZP(e.xy); if(i<2) t=max(-dot(spun(uS.p+rayOf(uS,e.xy)*z,cs)-uT.p,uT.R[2]),.02); } ok=trust(z,e.z)*inside(e.xy); return vec3(e.xy,z); }
 // where a pixel of the moved camera lies in the still. What nobody has seen is taken from beside the thing that hid it
-vec3 warpP(vec2 uv,vec2 cs,out float ok){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv,0.,1.); float n=1./max(textureLod(tNz,at(q),0.).r,1e-4),o1,o2,t1,t2; vec3 a=lookFor(d,uv,cs,ZP(q),o1,t1),b=lookFor(d,uv,cs,n,o2,t2); if(o2>.3&&(o1<=.3||t2<t1)){ ok=o2; return b; } if(o1>.3){ ok=o1; return a; } ok=0.; vec2 e=seen(uS,spun(uT.p+d*n,vec2(cs.x,-cs.y))).xy; return vec3(e,ZP(e)); }
+vec3 warpP(vec2 uv,vec2 cs,out float ok){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv,0.,1.); float n=1./max(textureLod(tNz,at(q),0.).r,1e-4),z0=ZP(q),o1,o2,t1,t2; vec3 a=lookFor(d,uv,cs,z0,o1,t1); if(o1>.3&&n>z0*.93){ ok=o1; return a; } vec3 b=lookFor(d,uv,cs,n,o2,t2); if(o2>.3&&(o1<=.3||t2<t1)){ ok=o2; return b; } if(o1>.3){ ok=o1; return a; } ok=0.; vec2 e=seen(uS,spun(uT.p+d*n,vec2(cs.x,-cs.y))).xy; return vec3(e,ZP(e)); }
 uniform sampler2D tWhite,tF0; uniform vec4 uWa,uWb;
 vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 w=warpP(uv,uSpunS,OK); vec2 q=clamp(w.xy,0.,1.); z=w.z; P=uS.p+rayOf(uS,q)*z;
  vec3 c=TX(t0)*uG[0]; if(uN>1){ vec3 s=TX(t1)*uG[1]; if(uWave.y>0.) s*=pulse(P); if(uWa.x>=0.){ vec2 r=vec2(q.x,clamp(q.y,.003,.997)/3.); s*=dot(textureLod(tF0,r,0.).rgb,uWa.xyz)+dot(textureLod(tF0,r+vec2(0.,1./3.),0.).rgb,vec3(uWa.w,uWb.xy))+dot(textureLod(tF0,r+vec2(0.,2./3.),0.).rg,uWb.zw); } c+=s; }
@@ -91,7 +91,7 @@ vec2 find(Cam S,sampler2D D,vec3 d,vec2 uv,vec2 cs,float z){ float t=back(S,uv,z
 float peep(sampler2D t,vec4 k,vec2 e){ e=(e-k.xy)/k.zw; if(e.x<=0.||e.y<=0.||e.x>=1.||e.y>=1.) return 0.; float m=textureLod(t,e,0.).r; return m*m*1.2; }
 // A is the frame nearer in time: it says what stands where; B fills in what A could not see
 vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv,0.,1.); 
- vec2 A=find(uA,d0,d,uv,uCa,ZZ(d0,q)),C=find(uA,d0,d,uv,uCa,Z1(n0,q)); float t=1e6; if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x); 
+ float z0=ZZ(d0,q),nn=Z1(n0,q); vec2 A=find(uA,d0,d,uv,uCa,z0),C=vec2(0.); if(A.y<=.3||nn<z0*.93) C=find(uA,d0,d,uv,uCa,nn); float t=1e6; if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x);   // a second look only where something nearer is about 
  if(t>9e5){ A=find(uB,d1,d,uv,uCb,ZZ(d1,q)); C=find(uB,d1,d,uv,uCb,Z1(n1,q)); if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x); if(t>9e5) t=A.x; }
  z=t; P=uT.p+d*t; vec3 a=seen(uA,spun(P,vec2(uCa.x,-uCa.y))),b=seen(uB,spun(P,vec2(uCb.x,-uCb.y))); float va=trust(ZZ(d0,a.xy),a.z)*inside(a.xy),vb=trust(ZZ(d1,b.xy),b.z)*inside(b.xy),f=smoothstep(0.,1.,uF); 
  float k0=(1.-f)*va+.0005,k1=max(f,.5*(1.-va))*vb+.0001,w=0.; float ts=va>=.3||va>=vb?back(uA,a.xy,Z2(d0,a.xy),uCa):back(uB,b.xy,Z2(d1,b.xy),uCb); vec3 c=vec3(0.),Ps=uT.p+d*ts; float cy=carry(Ps); vec2 g=fine(Ps,ts,uT.k.x),m=vec2(0.); int n=1; OK=1.;

@@ -53,7 +53,8 @@ function turnReels(t,dt){ const o=reel.on; if(!o){ reel.v.fill(0); return } cons
   if(t-o.t0>1.12&&o.then&&!o.gone){ o.gone=true; const i=PL.indexOf(o.k); if(i<5) fly(yOf(i+1),2.6) }
   if(done){ reel.off.fill(0); reel.v.fill(0); reel.on=null; flash=1; say(GAMES[Math.round(HOME[o.k]*4)%4].replace('-',' ')) } }
 // how the lantern stands at a moment of the film: turn of the drums, direction of the throw, thickness of the haze
-function lightAt(s){ const i=Math.min(Math.floor(s),N-2),c=MF.mv[MV[i]].path,f=clamp(s-i)*(c.length-1),a=Math.min(c.length-2,Math.floor(f)),t=f-a,A=c[a],B=c[a+1],l=(p,q)=>p+(q-p)*t; const four=A.four; let L=[]; if(four) L=MF.pl.X.beams; else if(A.aim[3]>0||B.aim[3]>0) L=[{yaw:l(A.aim[0],B.aim[0]),pit:l(A.aim[1],B.aim[1]),hw:l(A.aim[2],B.aim[2]),k:1}];
+const THROW=window.__throw||{V:1.35,C:1.1,G:1.25,R:1.15};
+function lightAt(s){ const i=Math.min(Math.floor(s),N-2),c=MF.mv[MV[i]].path,f=clamp(s-i)*(c.length-1),a=Math.min(c.length-2,Math.floor(f)),t=f-a,A=c[a],B=c[a+1],l=(p,q)=>p+(q-p)*t; const four=A.four; let L=[]; if(four) L=MF.pl.X.beams; else if(A.aim[3]>0||B.aim[3]>0) L=[{yaw:l(A.aim[0],B.aim[0]),pit:l(A.aim[1],B.aim[1]),hw:l(A.aim[2],B.aim[2]),k:l(THROW[PL[i]]||1,THROW[PL[i+1]]||1)}];
   return {th:[0,1,2].map(c=>l(A.th[c],B.th[c])),turn:l(A.turn,B.turn),mist:l(A.mist,B.mist),four,L} }
 function throwU(s,back){ const o=lightAt(s),p=back===undefined?o:lightAt(back); // a lamp is alive: the picture drifts a little on the houses, over the roofs all four of them wander
   const t=now()%900,on=calm.matches?0:1,dy=on*(o.four?9*Math.sin(t*.23):1.3*Math.sin(t*.47)+.5*Math.sin(t*1.09)),dp=on*(o.four?.8:.45)*Math.sin(t*.38+1),fl=1+on*.022*Math.sin(t*11.7)*Math.sin(t*3.3);
