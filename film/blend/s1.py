@@ -44,7 +44,7 @@ if what == 'near': # ears right in front of the lens, thrown out of focus
     for i in range(int(A.get('n', 46))):
         y = g.uniform(.75, 3.4); e = g.random() ** 1.6; x = (1 if g.random() < .5 else -1) * (1.06 - e * .62) * th * y; o = bpy.data.objects.new('n', T[g.integers(9)]); z = land(x, y); o.location = (x, y, z + g.uniform(-.10, .10) - .10 * (1 - abs(x) / (th * y))); o.rotation_euler = (g.normal(0, .05), g.normal(0, .05), g.integers(4) * math.pi / 2); C.objects.link(o)
 obs = {}
-PATH = [(0., (8.2, 43., 0.), (-27, 0, 0)), (.30, (8., 42., 5.6), (-24, -4, 3)), (.5, (7., 33., 8.), (-20, -9, 4)), (.66, (5., 23., 9.5), (-14, -10, 3)), (.8, (3., 13.5, 9.5), (-8, -8, 1)), (1., (0., 0., 7.), (0, 0, 0))]
+PATH = [(0., (8.2, 43., 0.), (-27, 0, 0)), (.30, (8., 42., 5.6), (-24, -4, 3)), (.5, (7., 33., 8.), (-20, -9, 4)), (.66, (5., 23., 9.5), (-14, -10, 3)), (.8, (3., 13.5, 9.5), (-8, -8, 1)), (.9, (1.438, 6.594, 8.425), (-3.875, -4., .438)), (1., (0., 0., 7.), (0, 0, 0))]
 if what == 'holo': # the house alone from where the lens will see it
     from mathutils import Matrix, Vector
     k = A['k']; obs = house.build(lamps=1.); hc = Vector((0, -.8, 4.2))

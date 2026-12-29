@@ -7,6 +7,11 @@ def smooth(z, w=300, h=None, k=1.): # one over distance, holes filled, soft
     for _ in range(9): bq, bw = cv2.GaussianBlur(q, (0, 0), s), cv2.GaussianBlur(W, (0, 0), s); a = np.clip(1 - W, 0, 1); q = q + a * bq * (bw > 1e-5); W = W + a * bw; s *= 1.5
     return q / np.maximum(W, 1e-7)
 def sky_(k, name, w=1500, h=820, crf=18): q = skies2.Q[k]; return dict(az=[q['az'][0], q['az'][0] + (q['az'][1] - q['az'][0]) * .8], el=list(q['el']), g=light(skies2.make(k, w, h), name, crf, None, 6.))
+def near_soft(x, v0, s): # the ground right before the lens is out of focus
+    h, w = x.shape[:2]; v = np.clip((np.arange(h) / h - v0) / (1 - v0), 0, 1); sig = s * v ** 1.3; L = [0, .8, 1.6, 3.2, 6.4]; B = [x] + [cv2.GaussianBlur(x, (0, 0), q) for q in L[1:]]; o = np.zeros_like(x)
+    for i in range(len(L)):
+        a = L[i - 1] if i else -1; b = L[i + 1] if i + 1 < len(L) else 99; t = np.where(sig <= L[i], np.clip((sig - a) / (L[i] - a), 0, 1), np.clip((b - sig) / (b - L[i]), 0, 1)).astype('f4'); o += B[i] * t.reshape(-1, *([1] * (x.ndim - 1)))
+    return o
 def s3(D, keys, W=2400, back='back', flag='flag'):
     n = None; ks = []
     for i, f in enumerate(keys):
@@ -16,7 +21,7 @@ def s3(D, keys, W=2400, back='back', flag='flag'):
 def s4(D, up='up', cut='cut', wall='wall', W=2400):
     U, C, Q = layers(D + up), layers(D + cut), layers(D + wall); n = json.load(open(D + up + '.json')); g = [light(U['sun'], 's4_us', 20, W), light(U['sky'], 's4_uk', 22, round(W * .75)), light(C['sun'], 's4_cs', 20, W), light(C['sky'], 's4_ck', 22, round(W * .75))]; mask(U['a'], 's4_ua', 22, W); mask(C['a'], 's4_ca', 22, W); gw = [light(Q['sun'], 's4_ws', 22), light(Q['sky'], 's4_wk', 24)]; return dict(plate=camn(n), g=g, gw=gw, sun=n['sun'], sky=sky_('s4', 's4_sky'))
 def s5(D, f='ridge', W=2400):
-    L = layers(D + f); z = dist(D + f); n = json.load(open(D + f + '.json')); g = [light(L['sun'], 's5_s', 20, W), light(L['sky'], 's5_k', 21, W)]; mask(L['a'], 's5_a', 22, W); lm = np.stack([L['l%d' % i].mean(-1) for i in range(3)], -1); gl = light(lm, 's5_l', 22, round(W * .75)); q = smooth(z, 400); packz(q / q.max(), 's5_q', 15); return dict(g=g, gl=gl, q=float(q.max()), tan=n['tan'], xs=n['xs'], d=n['d'], sun=n['sun'], sky=sky_('s5', 's5_sky', 2000, 700))
+    L = layers(D + f); z = dist(D + f); n = json.load(open(D + f + '.json')); g = [light(near_soft(L['sun'], .33, 3.4), 's5_s', 24, W), light(near_soft(L['sky'], .33, 3.4), 's5_k', 25, W)]; mask(L['a'], 's5_a', 22, W); lm = np.stack([L['l%d' % i].mean(-1) for i in range(3)], -1); gl = light(lm, 's5_l', 22, round(W * .75)); q = smooth(z, 400); packz(q / q.max(), 's5_q', 15); return dict(g=g, gl=gl, q=float(q.max()), tan=n['tan'], xs=n['xs'], d=n['d'], sun=n['sun'], sky=sky_('s5', 's5_sky', 2000, 900))
 def s6(D, W=2400, pre=''):
     r = {}
     for k in ('spring', 'summer', 'autumn', 'winter'): L = layers(D + pre + k); n = json.load(open(D + pre + k + '.json')); r[k] = dict(g=[light(L['sun'], f's6_{k}_s', 20, W), light(L['sky'], f's6_{k}_k', 22, W)], gl=light(L['lamp'], f's6_{k}_l', 26, W // 2), gy=sky_(k, f's6_{k}_y')['g']); mask(L['a'], f's6_{k}_a', 22, W); r['plate'] = camn(n)
@@ -35,5 +40,5 @@ if __name__ == '__main__':
     A = sys.argv[1:]; draft = 'draft' in A
     for k in A:
         if k == 'draft': continue
-        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 640, 's6') if draft else s6(O + 's6/'), s7=lambda: s7('/tmp/', '/tmp/s6spring', 's7c0', 's7b') if draft else s7(O + 's7/', O + 's6/spring'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
+        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12) if os.path.exists(O + 's3/r%d.json' % i) and os.path.exists(O + 's3/r%d_z.exr' % i)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 640, 's6') if draft else s6(O + 's6/'), s7=lambda: s7('/tmp/', '/tmp/s6spring', 's7c0', 's7b') if draft else s7(O + 's7/', O + 's6/spring'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
     report()
