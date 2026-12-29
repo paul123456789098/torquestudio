@@ -167,10 +167,7 @@ def grown():
     b=m.n('ShaderNodeBsdfPrincipled'); m.l(r.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.48; b.inputs['Specular IOR Level'].default_value=.4; t=m.n('ShaderNodeBsdfTranslucent'); h=m.n('ShaderNodeHueSaturation'); h.inputs['Value'].default_value=1.7; m.l(r.outputs[0],h.inputs['Color']); m.l(h.outputs[0],t.inputs[0]); k=m.n('ShaderNodeMixShader'); k.inputs[0].default_value=.38; m.l(b.outputs[0],k.inputs[1]); m.l(t.outputs[0],k.inputs[2]); m.l(k.outputs[0],m.o.inputs['Surface'])
     one=m.n('ShaderNodeValue'); one.outputs[0].default_value=1.
     for nm,src in (('tau',x.outputs[1]),('cov',one.outputs[0])):
-        v=bpy.context.view_layer; a=v.aovs.add(); a.name=nm; a.type='VALUE'; o=m.n('ShaderNodeOutputAOV')
-        try: o.aov_name=nm
-        except Exception: o.name=nm
-        m.l(src,[i for i in o.inputs if i.name=='Value'][0])
+        aov(nm,'VALUE'); aout(m,nm,src)
     obj('ivy',mesh('ivy',d['V'],d['F'],d['U']),m.m)
     for n in ('fa','fas'):
         w=_mt[n]; T=w.node_tree; p=[q for q in T.nodes if q.type=='BSDF_PRINCIPLED'][0]; L=p.inputs['Base Color'].links[0].from_socket; g=T.nodes.new('ShaderNodeNewGeometry'); mp=T.nodes.new('ShaderNodeMapping'); T.links.new(g.outputs['Position'],mp.inputs[0]); mp.inputs['Scale'].default_value=(3.1,3.1,.16); z=T.nodes.new('ShaderNodeTexNoise'); T.links.new(mp.outputs[0],z.inputs['Vector']); z.inputs['Scale'].default_value=1.; z.inputs['Detail'].default_value=5.; c=T.nodes.new('ShaderNodeValToRGB'); T.links.new(z.outputs[0],c.inputs[0]); c.color_ramp.elements[0].position=.40; c.color_ramp.elements[0].color=(1.25,1.24,1.21,1); c.color_ramp.elements[1].position=.66; c.color_ramp.elements[1].color=(.72,.71,.67,1); y=T.nodes.new('ShaderNodeMix'); y.data_type='RGBA'; y.blend_type='MULTIPLY'; y.inputs[0].default_value=1.; T.links.new(L,y.inputs[6]); T.links.new(c.outputs[0],y.inputs[7]); T.links.new(y.outputs[2],p.inputs['Base Color'])

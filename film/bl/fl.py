@@ -48,12 +48,24 @@ class M:
     def uv(s,scale=(1,1),off=(0,0),rot=0.):
         a=s.n('ShaderNodeUVMap',uv_map='UV'); m=s.n('ShaderNodeMapping'); s.l(a.outputs[0],m.inputs[0]); m.inputs['Scale'].default_value=(scale[0],scale[1],1); m.inputs['Location'].default_value=(off[0],off[1],0); m.inputs['Rotation'].default_value=(0,0,rot); return m.outputs[0]
     def tex(s,i,vec,interp='Cubic',ext='REPEAT'): n=s.n('ShaderNodeTexImage',image=i,interpolation=interp,extension=ext); s.l(vec,n.inputs[0]); return n.outputs[0]
+_mean={}
+def aov(name,kind):
+    v=bpy.context.view_layer
+    if name not in [a.name for a in v.aovs]: a=v.aovs.add(); a.name=name; a.type=kind
+def aout(m,name,src,kind='Value'):
+    o=m.n('ShaderNodeOutputAOV')
+    try: o.aov_name=name
+    except Exception: o.name=name
+    m.v([i for i in o.inputs if i.name==kind][0],src)
 def concrete(name,sheet,W,H,off=(0,0),mirror=False,micro=1.,hscale=.024,ext='MIRROR',tint=(1,1,1),water=False,rscale=1.,rmin=0.):
     """sheet: name of the maps made by conc.py that cover W x H metres"""
     m=M(name); sx=-1/W if mirror else 1/W; uv=m.uv((sx,1/H),(off[0]/W,off[1]/H)); a=m.tex(img(sheet+'_a.jpg'),uv,ext=ext); h=m.tex(img(sheet+'_h.png',True),uv,ext=ext); r=m.tex(img(sheet+'_r.jpg',True),uv,ext=ext)
     # near the lens the photo of a real surface takes over
     u2=m.uv((1/1.7,1/1.7),(.13,.41)); p=m.tex(img('painted_plaster_wall_diff.jpg',False,SCAN),u2); g=m.n('ShaderNodeHueSaturation'); m.l(p,g.inputs['Color']); g.inputs['Saturation'].default_value=.4; u3=m.uv((1/1.1,1/1.1),(.63,.17),.2); q=m.tex(img('grey_plaster_03_disp_2k.jpg',True,SCAN),u3)
     k=m.mix(.55*micro,(1,1,1,1),m.mix(1.,g.outputs[0],(1/.40,1/.385,1/.355,1),'MULTIPLY')); col=m.mix(1.,a,k,'MULTIPLY')
+    # the skin of the wall as a ratio to its own mean, so that the page can take the light off the frame and lay it on the sheet itself
+    if not _mean: _mean.update(json.load(open(TEX+'means.json')))
+    aov('tex','COLOR'); aov('con','VALUE'); aout(m,'tex',m.mix(1.,m.mix(1.,a,(*[1/c for c in _mean[sheet]],1),'MULTIPLY'),k,'MULTIPLY'),'Color'); aout(m,'con',1.)
     if tint!=(1,1,1): col=m.mix(1.,col,(*tint,1),'MULTIPLY')
     nz=m.n('ShaderNodeTexNoise',noise_dimensions='3D'); m.l(m.uv((1,1)),nz.inputs['Vector']); nz.inputs['Scale'].default_value=260.; nz.inputs['Detail'].default_value=3.
     b0=m.n('ShaderNodeBump'); b0.inputs['Strength'].default_value=1.; b0.inputs['Distance'].default_value=.00045*micro; m.l(nz.outputs[0],b0.inputs['Height'])
