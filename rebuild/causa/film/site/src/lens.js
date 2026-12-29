@@ -31,13 +31,15 @@ void main(){
   vec2 T=crop.xy+vec2(w.x,1.-w.y)*crop.zw; ivec2 g=ivec2(gl_FragCoord.xy);
   if(still>.5){ uint r=texelFetch(Di,ivec2(clamp(T,0.,.9999)*S),0).r; o0=vec4(0.); o1=vec4(still>1.5?1.-t:1.,0.,0.,(r&64u)>0u?1.:(r&31u)==0u?2.:(r&31u)==1u?3.:0.); return; }
   vec4 a=texelFetch(Fi,g,0),b=texelFetch(Fj,g,0); vec2 sa=T+a.xy,sb=T+b.xy; if(a.w<.5&&b.w<.5){ // nobody saw what is there: take the next thing behind the one that has just moved away, as close as it can be found
-    vec2 sz=vec2(textureSize(Fi,0)); float zn=1e9,bz=1e9; vec4 fa=vec4(0.),fb=vec4(0.),xa=fa,xb=fb; for(int r=1;r<8;r++){ vec4 X[8],Y[8]; vec2 Q[8]; for(int k=0;k<8;k++){ float an=float(k)*.7854; ivec2 o=ivec2(round(vec2(cos(an),sin(an))*float(r*r+1)*rs)); if(r==1)o=ivec2(sign(vec2(cos(an),sin(an))*step(vec2(.1),abs(vec2(cos(an),sin(an))))));
-        ivec2 h=g+o; X[k]=Y[k]=vec4(0.); if(any(lessThan(h,ivec2(0)))||any(greaterThanEqual(h,ivec2(sz))))continue; vec2 dt=vec2(o)/sz*crop.zw; X[k]=texelFetch(Fi,h,0); Y[k]=texelFetch(Fj,h,0); X[k].xy+=dt; Y[k].xy+=dt; X[k].z=min(X[k].z,6e4); Y[k].z=min(Y[k].z,6e4); if(X[k].w>.5)zn=min(zn,X[k].z); if(Y[k].w>.5)zn=min(zn,Y[k].z); }
-      for(int k=0;k<8;k++){ if(X[k].w>.5&&xa.w<.5&&xb.w<.5)xa=X[k]; if(Y[k].w>.5&&xb.w<.5&&xa.w<.5)xb=Y[k]; if(X[k].w>.5&&X[k].z>zn*1.008&&X[k].z<bz*.995){bz=X[k].z;fa=X[k];fb=vec4(0.);} if(Y[k].w>.5&&Y[k].z>zn*1.008&&Y[k].z<bz*.995){bz=Y[k].z;fb=Y[k];fa=vec4(0.);} }
+    vec2 sz=vec2(textureSize(Fi,0)); float zn=1e9,bz=1e9,cn=0.; vec4 fa=vec4(0.),fb=vec4(0.),xa=fa,xb=fb; for(int r=1;r<8;r++){ vec4 X[8],Y[8]; vec2 Q[8]; for(int k=0;k<8;k++){ float an=float(k)*.7854; ivec2 o=ivec2(round(vec2(cos(an),sin(an))*float(r*r+1)*rs)); if(r==1)o=ivec2(sign(vec2(cos(an),sin(an))*step(vec2(.1),abs(vec2(cos(an),sin(an))))));
+        ivec2 h=g+o; X[k]=Y[k]=vec4(0.); if(any(lessThan(h,ivec2(0)))||any(greaterThanEqual(h,ivec2(sz))))continue; vec2 dt=vec2(o)/sz*crop.zw; X[k]=texelFetch(Fi,h,0); Y[k]=texelFetch(Fj,h,0); X[k].xy+=dt; Y[k].xy+=dt; X[k].z=min(X[k].z,6e4); Y[k].z=min(Y[k].z,6e4); if(X[k].w>.5&&X[k].z<zn){zn=X[k].z;cn=X[k].w;} if(Y[k].w>.5&&Y[k].z<zn){zn=Y[k].z;cn=Y[k].w;} }
+      bool mv=(uint(max(cn-1.,0.)+.5)&31u)>2u; // a moving thing does not hide itself: look for something else behind it
+      for(int k=0;k<8;k++){ if(X[k].w>.5&&xa.w<.5&&xb.w<.5)xa=X[k]; if(Y[k].w>.5&&xb.w<.5&&xa.w<.5)xb=Y[k]; if(X[k].w>.5&&X[k].z>zn*1.008&&X[k].z<bz*.995&&!(mv&&abs(X[k].w-cn)<.5)){bz=X[k].z;fa=X[k];fb=vec4(0.);} if(Y[k].w>.5&&Y[k].z>zn*1.008&&Y[k].z<bz*.995&&!(mv&&abs(Y[k].w-cn)<.5)){bz=Y[k].z;fb=Y[k];fa=vec4(0.);} }
       if(bz<9e8)break; }
     if(bz>9e8){fa=xa;fb=xb;} a=fa;b=fb;sa=T+a.xy;sb=T+b.xy; }
   float va=a.w>.5&&sa.x>=0.&&sa.y>=0.&&sa.x<=1.&&sa.y<=1.?1.:0.,vb=b.w>.5&&sb.x>=0.&&sb.y>=0.&&sb.x<=1.&&sb.y<=1.?1.:0.;
   uint ra=uint(max(a.w-1.,0.)+.5),rb=uint(max(b.w-1.,0.)+.5); float tol=(ra&191u)==(rb&191u)?1.10:1.004; float ka=1.,kb=1.; if(va*vb>0.&&(ra&rb&64u)==0u&&(ra&95u)!=31u&&(rb&95u)!=31u){ if(a.z>b.z*tol)ka=1.-smoothstep(.02,.35,t); else if(b.z>a.z*tol)kb=1.-smoothstep(.02,.35,1.-t); } // next to a real picture that picture is right
+  if(va*vb>0.){ vec2 qa=min(sa,1.-sa),qb=min(sb,1.-sb); ka*=clamp(min(qa.x,qa.y)*26.,.002,1.); kb*=clamp(min(qb.x,qb.y)*26.,.002,1.); } // no seam where one of the pictures ends
   float wa=(1.-t)*va*ka,wb=t*vb*kb; if(va+vb<.5){wa=1.-t;wb=t;a.xy=b.xy=vec2(0.);} vec2 v=vec2(0.);
   if(wa>=wb){ if(va>0.){uvec4 e=texelFetch(Di,ivec2(clamp(sa,0.,.9999)*S),0);vec3 p=mm(2,int(ra&63u),mv(2,e,back(e,Li,Gi,sa)));if(p.z>.02)v=p.xy/p.z-sa;} } else {uvec4 e=texelFetch(Dj,ivec2(clamp(sb,0.,.9999)*S),0);vec3 p=mm(3,int(rb&63u),mv(3,e,back(e,Lj,Gj,sb)));if(p.z>.02)v=sb-p.xy/p.z;}
   uint r=wa>wb?ra:rb; o0=vec4(a.xy,b.xy); float zz=wa>wb?a.z:b.z; o1=vec4(wa/max(wa+wb,1e-5),clamp(v,-1.,1.),((r&64u)>0u?1.:(r&31u)==0u?2.:(r&31u)==1u||(r&31u)==2u&&abs(zz*-dot(vec3((T.x-.5+Lh.y)*Lh.x,((.5-T.y)*HW+Lh.z)*Lh.x,-1.),Gh.xyz)/Gh.w-1.)<.2?3.:0.)+clamp(log2(max(zz,1.))/20.,0.,.96)); }`;
@@ -55,10 +57,12 @@ vec3 tx(sampler2D C,vec2 u){ if(!crisp)return textureLod(C,u,0.).rgb; // a sharp
   vec3 m=textureLod(C,q,0.).rgb; vec3 o=(m*k+textureLod(C,vec2(a.x,q.y),0.).rgb*l+textureLod(C,vec2(b.x,q.y),0.).rgb*r+textureLod(C,vec2(q.x,a.y),0.).rgb*t+textureLod(C,vec2(q.x,b.y),0.).rgb*d)/(k+l+r+t+d); return clamp(o,0.,1.); }
 vec2 sgA(mat3 h,vec2 s){ vec3 q=h*vec3(s,1.); vec2 u=(q.xy/q.z-sgr.xy)/sgr.zw; return min(u.x,u.y)<=0.||max(u.x,u.y)>=1.?vec2(0.):textureLod(Sg,u,0.).rg; }
 float inI(vec2 s){ return max(sgA(I2R,s).r,sgA(bI2R,s).g); } float inJ(vec2 s){ return max(sgA(J2R,s).r,sgA(bJ2R,s).g); }
+float vi(vec2 s){ s=(s*2.-1.)*vec2(${AR>1?(1/AR).toFixed(6):'1.'},${AR>1?'1.':AR.toFixed(6)}); float r=dot(s,s); return 1.-.22*r/(1.+.25*r); }
+vec3 vg(vec3 c,vec2 s,float o){ float m=pow(o/vi(s),1.486); return c*m/(1.-c+c*m); } // the corners of a picture are darker: when it is carried elsewhere that must not travel with it
 vec3 bk(vec2 p,vec2 d){ ivec2 g=ivec2(min(p,.99999)*vec2(textureSize(A0,0))); vec4 a=texelFetch(A0,g,0); float k=texelFetch(A1,g,0).x; vec2 T0=crop.xy+p*crop.zw,T=T0+d,si=T+a.xy,sj=T+a.zw;
-  if(sgn<.5){ vec3 c=k>.004?tx(Ci,si)*k:vec3(0.); return k<.996?c+tx(Cj,sj)*(1.-k):c; }
+  float vo=vi(T0); if(sgn<.5){ vec3 c=k>.004?vg(tx(Ci,si),si,vo)*k:vec3(0.); return k<.996?c+vg(tx(Cj,sj),sj,vo)*(1.-k):c; }
   // the sign is a layer of its own: behind it goes what is behind it, and it lies on top
-  float wi=k>.004?k*(1.-smoothstep(.03,.30,inI(si))):0.,wj=k<.996?(1.-k)*(1.-smoothstep(.03,.30,inJ(sj))):0.; vec3 c=vec3(0.); if(wi+wj>.02)c=((wi>.004?tx(Ci,si)*wi:vec3(0.))+(wj>.004?tx(Cj,sj)*wj:vec3(0.)))/(wi+wj);
+  float wi=k>.004?k*(1.-smoothstep(.03,.30,inI(si))):0.,wj=k<.996?(1.-k)*(1.-smoothstep(.03,.30,inJ(sj))):0.; vec3 c=vec3(0.); if(wi+wj>.02)c=((wi>.004?vg(tx(Ci,si),si,vo)*wi:vec3(0.))+(wj>.004?vg(tx(Cj,sj),sj,vo)*wj:vec3(0.)))/(wi+wj);
   else { float n=0.; for(int q=0;q<14;q++){ float an=float(q)*2.4,r=.0022+.0010*float(q); vec2 o=vec2(cos(an),sin(an)*1.83)*r; if(inI(si+o)<.04){c+=textureLod(Ci,si+o,0.).rgb;n+=1.;} if(inJ(sj+o)<.04){c+=textureLod(Cj,sj+o,0.).rgb;n+=1.;} } c=n>0.?c/n:textureLod(Ci,si,0.).rgb; }
   return c; }
 vec4 ly(mat3 R,mat3 A,mat3 B,vec2 T0,vec2 ch){ float al=dot(sgA(R,T0),ch); if(al<=.004)return vec4(0.); vec2 t=T0; if(al<.99){ vec2 e=vec2(.0007,.0013),G=vec2(dot(sgA(R,T0+vec2(e.x,0.))-sgA(R,T0-vec2(e.x,0.)),ch),dot(sgA(R,T0+vec2(0.,e.y))-sgA(R,T0-vec2(0.,e.y)),ch)); t+=G/max(length(G),.02)*e*(1.-al)*1.3; } vec3 q1=A*vec3(t,1.),q2=B*vec3(t,1.); return vec4((tx(Ci,q1.xy/q1.z)*(1.-tt)+tx(Cj,q2.xy/q2.z)*tt)*al,al); }

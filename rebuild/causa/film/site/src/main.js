@@ -4,6 +4,7 @@ const bytes=id=>async()=>{ if(DEV&&!document.getElementById('a-'+id))return new 
 let L,R,H,ps=null,down=false,raf=0,last=0,awake=0,vhs=0,len=0,lp=0,lk=null,still=0,shown=false,T0=performance.now(),mx=0,my=0,sx=0,sy=0,dir=1,tim=0; let ice=0,lampA=0,lampT=0,lampR=null; export const info={};
 const vh=()=>innerHeight/100;
 export function wake(ms=300){ awake=Math.max(awake,performance.now()+ms); if(!raf){clearTimeout(tim);raf=requestAnimationFrame(tick)} }
+const AN={hero:0,fall:.1,avenue:.08,domino:.08,bowl:1,sun:1,gates:.45,sand:.6,dusk:.2,final:0}; let anch=-1; // what a short phone keeps of the tall picture
 const N=(a,b,c,d,t)=>Math.sin(t*a+b)*.62+Math.sin(t*c+d)*.38;
 function tick(now){ raf=0; const dt=clamp((now-last)/1000,.001,.05); last=now; const time=(now-T0)/1000; const mv=stepScroll(dt); const v=S.y/vh(); if(S.v)dir=Math.sign(S.v);
   sx+=(mx-sx)*(1-Math.exp(-dt*4)); sy+=(my-sy)*(1-Math.exp(-dt*4)); let live=false,p=F.where(v),pr,e=null;
@@ -15,6 +16,7 @@ function tick(now){ raf=0; const dt=clamp((now-last)/1000,.001,.05); last=now; c
   if(!pr){ if(st.orb&&F.inZone('orbit',v))p=clamp(p+st.orb,F.place('fall',14),F.place('fall',37)); if(Z.day&&v>Z.day[0]+1&&v<Z.day[1]+1){if(st.dayTo!=null&&st.hand!=='day'){st.dayH+=(st.dayTo-st.dayH)*(1-Math.exp(-dt*1.9));live=Math.abs(st.dayTo-st.dayH)>.02} else if(st.hand!=='day'&&Math.abs(S.v)>8)st.dayH*=Math.exp(-dt*2.2); if(Math.abs(S.v)>30&&st.dayTo!=null&&st.hand!=='day'){st.dayTo=null;st.dayGo=0} p=clamp(p+st.dayH,F.place('sun',16),F.place('sun',59))}
     const q=(p-lp)/dt; still=Math.abs(q)<.4&&!mv?Math.min(1,still+dt*2.2):0; const r=Math.round(p); pr=F.pair(mix(p,r,ss(0,1,still))); if(pr.t<.002)pr.t=0; if(pr.t>.998){pr.t=1} info.spd=clamp(q/48,-1,1); lp=p } else { info.spd=lk?clamp(((e-(info.e??e))/dt)/48,-1,1):0; info.e=e; lp=p; still=0 }
   const extra=v<Z.hero[1]+8?F.near(-1,1,[pr.i,pr.j,...Array.from({length:31},(_,i)=>i).sort((a,b)=>Math.abs(a-14)-Math.abs(b-14))].filter(g=>g<31)).slice(0,31):F.inZone('bowl',v)||Z.bowl&&v>Z.bowl[0]-30&&v<Z.bowl[0]?[pr.i,pr.j,...F.ids('bowl',9,37)]:Z.end&&v>=Z.end[0]-20?[pr.i,pr.j,...F.ids('final',9,39).sort((a,b)=>Math.abs(a-pr.i)-Math.abs(b-pr.i))].slice(0,33):[pr.i,pr.j];
+  if(PT){ const o=R.F[pr.t<.5?pr.i:pr.j],g=AN[o.s.name]??.5; anch=anch<0||pr.cut||lk&&R.F[lk.i].s!==o.s&&R.F[lk.i].s!==R.F[pr.i].s?g:anch+(g-anch)*(1-Math.exp(-dt*3)); L.anchor(anch); if(Math.abs(anch-g)>.004&&L.crop[3]<.95)awake=Math.max(awake,now+60) }
   R.want(F.near(F.where(v),dir,[...new Set(extra)]).slice(0,43));
   let a=R.has(pr.i),b=R.has(pr.j); if(!a&&!b){ const n=nearest(pr); if(n!==null&&(!shown||R.F[n].s===R.F[pr.i].s&&Math.abs(n-pr.i)<4)){pr={...pr,i:n,j:n,t:0};a=b=true} } else if(!a)pr={...pr,i:pr.j,t:0}; else if(!b)pr={...pr,j:pr.i,t:0};
   if(a||b){ const P=R.F[pr.i].m,Q=R.F[pr.j].m; const par=info.par??.10; const cut=pr.cut; const cam=cut?(pr.t<.5?P:Q):Lens.mid(P,Q,pr.t); const h=N(.71,0,1.93,2,time),g=N(.83,4,2.21,1,time); const hold=held(h*.0009-sx*.0022*par*10*.2,g*.0007,N(.37,1,.9,3,time)*.0008,(h*.12+sx)*par,(g*.10-sy*.45)*par*.6,0);

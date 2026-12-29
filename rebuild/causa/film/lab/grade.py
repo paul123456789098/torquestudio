@@ -25,7 +25,7 @@ def film(c,ev=0.,con=1.0,sat=1.0,mix=.42):
     l=(out@np.array([.2126,.7152,.0722],f32))[...,None]; out=l+(out-l)*sat*1.10; return np.clip(out,0,1)
 def lens(rgb,s=1.,bloom=.055,hal=.035): # s: pixels per 1512 px of width
     hot=np.maximum(rgb-1.1,0); hot=hot/(1+hot*.12); W=rgb.shape[1]/1512*s; o=rgb+bloom*(.5*wide(hot,5*W)+.32*wide(hot,22*W)+.22*wide(hot,90*W)); r=wide(hot,3.2*W); o[...,0]+=hal*r.mean(-1)*1.6; o[...,1]+=hal*r.mean(-1)*.45; return o
-def vig(c,k=.22): h,w=c.shape[:2]; x=np.linspace(-1,1,w)[None]; y=np.linspace(-1,1,h)[:,None]*h/w; r=(x*x+y*y); return c*(1-k*r/(1+.25*r))[...,None].astype(f32)
+def vig(c,k=.22): h,w=c.shape[:2]; q=max(h,w); x=np.linspace(-1,1,w)[None]*w/q; y=np.linspace(-1,1,h)[:,None]*h/q; r=(x*x+y*y); return c*(1-k*r/(1+.25*r))[...,None].astype(f32)
 def grain(y,k=.022,seed=1,s=1.):
     r=np.random.default_rng(seed); h,w=y.shape[:2]; n=r.normal(size=(h,w,3)).astype(f32); n=.55*n+.45*n.mean(-1,keepdims=True)*1.7; n=blur(n,.62*s); n/=n.std(); l=y.mean(-1,keepdims=True); return np.clip(y+n*k*(.35+1.3*np.sqrt(np.clip(l*(1-l),0,1))),0,1)
 def save(p,y,q=92): cv2.imwrite(p,(np.clip(y,0,1)[...,::-1]*255+.5).astype(np.uint8),[1,q])

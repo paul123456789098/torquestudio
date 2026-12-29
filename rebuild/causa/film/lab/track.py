@@ -18,11 +18,21 @@ _N={}
 def tide_near(m,X,Y): # 1 on the edge of the water, less and less on both sides of it
     if not _N: src=open('lib.py').read(); a=src.index('def _h('); b=src.index('def fbm('); exec('import numpy as np\nf32=np.float32\n'+src[a:b],_N)
     n=_N['noise']; Y0=m['tide']; x=X.astype(np.float64); fr=Y0+1.5*n(x/9.,x*0+Y0*.045,97)+.55*n(x/2.9,x*0+Y0*.09,98)+.12*n(x/.7,x*0+Y0*.2,99); r=Y-fr; s=lambda a,b,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b-a),0,1)); return s(-.75,-.25,r)*s(1.9,.45,r)
+_G={}
+def bed(name): # how high the sand stands at a place, the same functions that made it
+    if not _G:
+        src=open('lib.py').read(); a=src.index('def _h('); b=src.index('# ---------------------------------------------------------------- meshes'); exec('import numpy as np\nf32=np.float32\n'+src[a:b],_G)
+        for fn,k,e in (('world.py','def land(','def ground('),('journey.py','BO=','COLS='),('s_sand.py','def shore(','def dug('),('s_dusk.py','def flats(','c_=CFG')): q=open(fn).read(); a=q.index(k); exec(q[a:q.index(e,a)],_G)
+    n=name.replace('pt_',''); return _G['land2'] if n in('bowl','sun','gates') else _G['shore'] if n=='sand' else _G['flats'] if n=='dusk' else _G['land']
+def film_(name,X,Y,eye): # a thin sheet of water on the sand, seen from far enough, is a mirror and moves like one
+    d=np.hypot(X-eye[0],Y-eye[1]); ok=(d>4*eye[2])&(d<600)&np.isfinite(X); o=np.zeros(X.shape,np.float32)
+    if ok.any(): h=bed(name)(X[ok].astype(np.float64),Y[ok].astype(np.float64)); o[ok]=(1-ss_(.0015,.018,h))*ss_(4*eye[2],9*eye[2],d[ok])
+    return o
 def drift(name,m,X,Y):
     if 'sun' in m and name.endswith('sun') and m.get('s_',0)>0: return shade(m,X,Y)
     if 'tide' in m: return tide_near(m,X,Y)
     return None
-TALL=False
+TALL=False; WET=not os.environ.get('NOWET')
 STEP=2 # 1/64 of an octave is enough
 BEAM=('hero2','final','pt_hero','pt_final')
 ROD={'hero2':4,'hero':4,'fall':4,'final':4} # thin rods go with what they are welded to
@@ -46,6 +56,8 @@ def pack(name,frames=None,clean=0):
     for k in K:
         big=has(raw+'%04d.exr'%k); d=raw if big else ax; m=json.load(open(d+'%04d.json'%k)); z,i=rd(d+('%04d.exr' if big else '%04d_a.exr')%k); cp=A+name+'_c/%04d_c.exr'%k
         if has(cp): zc,ic=rd(cp); si=((i>=12)&(i<=15))|(i==50); si=cv2.dilate(si.astype(np.uint8),np.ones((5,5),np.uint8))>0; z=np.where(si,zc,z); i=np.where(si,ic,i)
+        if big and name=='fall' and not (i==2).any() and k<=10: # the first pictures of the fall did not number the water yet
+            h_,w_=z.shape; C=np.array(m['cam']); a=36/m['lens']; xx=((np.arange(w_)+.5)/w_-.5+m['shift'][0])*a; yy=(.5-(np.arange(h_)+.5)/h_)*a*h_/w_+m['shift'][1]*a; X_,Y_=np.meshgrid(xx,yy); dz=X_*C[2][0]+Y_*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); i=np.where((i==0)&(np.abs(zg/np.maximum(z,1e-3)-1)<.05),2,i)
         bp=(raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k; zb,ib=rd(bp) if has(bp) else (np.full((z.shape[0]//4,z.shape[1]//4),6e4),np.zeros((z.shape[0]//4,z.shape[1]//4),int)); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
         if big:
             ii=np.clip(i,0,63); cf=np.where((z>5.5e4)|(ii==1)|(ii==2),0,lut[ii]); cf=np.where((ii==0)&(z<clean),0,cf) if clean else cf; fz,fc=front(np.minimum(z,1e9),cf); Z_=z; z,i=z[2::4,2::4],i[2::4,2::4]
@@ -61,7 +73,10 @@ def pack(name,frames=None,clean=0):
                 for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)): a_,b_,c_=np.roll(z2,(dy,dx),(0,1)),np.roll(i2,(dy,dx),(0,1)),np.roll(s2,(dy,dx),(0,1)); t=s2&~c_; z2[t]=a_[t]; i2[t]=b_[t]; s2=s2&~t
             z,i=z2,i2
         cls=np.where(z>5.5e4,0,lut[np.clip(i,0,63)]).astype(np.uint8); wat=i==2; flat=(i==1)|(i==2)
-        if fz is not None: a_=cv2.GaussianBlur(cv2.resize((ii==2).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA),(0,0),1.7); b_=cv2.GaussianBlur(cv2.resize((ii==1).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA),(0,0),1.7); wat=np.where(flat,a_>.28*(a_+b_),False); i=np.where(flat,np.where(wat,2,1),i); cls=np.where(flat,2,cls).astype(np.uint8) # wet sand: whole areas are water or sand, not every grain by itself
+        if fz is not None:
+            C=np.array(m['cam']); a=36/m['lens']; xx=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; yy=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X_,Y_=np.meshgrid(xx,yy); dz=X_*C[2][0]+Y_*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e6); wx=C[0][3]+(X_*C[0][0]+Y_*C[0][1]-C[0][2])*zg; wy=C[1][3]+(X_*C[1][0]+Y_*C[1][1]-C[1][2])*zg
+            s1=cv2.resize((ii==1).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); fm=film_(name,np.where(s1>0,wx,np.inf),wy,(C[0][3],C[1][3],C[2][3])) if WET else 0.
+            a_=cv2.GaussianBlur(cv2.resize((ii==2).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA)+s1*fm,(0,0),1.7); b_=cv2.GaussianBlur(s1*(1-fm),(0,0),1.7); wat=np.where(flat,a_>.28*(a_+b_),False); i=np.where(flat,np.where(wat,2,1),i); cls=np.where(flat,2,cls).astype(np.uint8) # wet sand: whole areas are water or sand, not every grain by itself
         cm=np.where(zb>5.5e4,0,lut[np.clip(ib,0,63)]); cm=np.where((ib==0)&(zb<clean),0,cm) if clean else cm; cm=np.where(cm>2,cm+32,cm); cls=np.where(wat,cm+64,cls).astype(np.uint8); zz=np.where(wat,zb,z)
         C=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x,y); dz=X*C[2][0]+Y*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); g=(i==1)&(np.abs(zg/z-1)<(.12 if fz is not None else .06)); cls[g]=1 # the plane of the beach needs no numbers
         if fz is not None: base=np.where(((cls&64)>0)|((cls&31)==1),zg,np.where((cls&31)==0,1e9,zz)); t=(fc>1)&(fz<base*.992); cls=np.where(t,fc,cls).astype(np.uint8); zz=np.where(t,fz,zz)
