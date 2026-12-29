@@ -1,9 +1,10 @@
 # sunlight through the lifted clover, thrown on the marble: one map for each lifted frame
 import numpy as np, math, sys, json
 from caustics import Tracer
+from vein import cavity,wave
 Q=np.load('data/mould.npz'); n=int(Q['n']); phi=Q['phi'].astype(np.float32)/16000; gg=Q['g'].astype(np.float32)/1000; u=np.linspace(-1,1,n)*11; X,Y=np.meshgrid(u,u); R_=np.hypot(X,Y)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-cav=.62*np.sqrt(1-(1-np.clip(phi,0,1))**2.4); bot=-np.where(phi>0,cav,0)+.006-.05; top=np.minimum(-.035,bot+9.); men=.055*np.exp(-np.clip(phi,0,1)/.035); top=np.minimum(top+men,-.004); mask=(phi>.004)&(top>bot+.002)
+cav=cavity(X,Y,phi); bot=-np.where(phi>0,cav,0)+.006-.05; top=np.minimum(-.035+wave(X,Y,phi),bot+9.); men=.055*np.exp(-np.clip(phi,0,1)/.035); top=np.minimum(top+men,-.004); mask=(phi>.004)&(top>bot+.002)
 m=mask; idx=-np.ones((n,n),int); K=np.argwhere(m); N=len(K); idx[m]=np.arange(N); q=m[:-1,:-1]&m[:-1,1:]&m[1:,1:]&m[1:,:-1]; a,b=np.nonzero(q); qt=np.stack([idx[a,b],idx[a,b+1],idx[a+1,b+1],idx[a+1,b]],-1); V=np.concatenate([np.stack([X[m],Y[m],top[m]],-1),np.stack([X[m],Y[m],bot[m]],-1)]); F4=np.concatenate([qt,qt[:,::-1]+N]); F=np.vstack([F4[:,[0,1,2]],F4[:,[0,2,3]]])
 def side(z):
     gy,gx=np.gradient(z,u[1]-u[0]); return gx,gy

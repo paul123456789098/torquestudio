@@ -54,8 +54,8 @@ h1{position:absolute;left:var(--m);top:5.6rem;font-size:5.9rem;line-height:.965;
 #ph li.d{opacity:.78}#ph li.o{opacity:1}
 /* tracking shot */
 #industries{height:500vh}#tk{position:absolute;left:0;top:0;height:100%;width:100%;will-change:transform}
-.ih{position:absolute;left:var(--m);top:50%;transform:translateY(-50%);width:34rem}.ih .lead{margin-top:1.3rem;max-width:25rem}
-.in{position:absolute;top:50%;transform:translateY(-50%);width:25rem}.in h3{font-size:2.9rem;line-height:1.04;letter-spacing:-.04em}.in>p{font-size:1.25rem;margin-top:.7rem}
+.ih{position:absolute;left:calc(var(--m) - 2.4rem);top:50%;transform:translateY(-50%);width:34rem}.ih .lead{margin-top:1.3rem;max-width:25rem}
+.in{position:absolute;top:50%;transform:translateY(-50%);width:22.3rem}.in h3{font-size:2.9rem;line-height:1.04;letter-spacing:-.04em}.in>p{font-size:1.25rem;margin-top:.7rem}
 .in ul{margin-top:2.1rem}.in li{display:flex;align-items:baseline;gap:1.1rem;padding:.35rem 0}.in li b{font-weight:500;font-size:2.9rem;line-height:1;letter-spacing:-.045em;width:8.4rem;flex:none}.in li span{font-size:1.125rem;line-height:1.3}
 /* carved wall */
 #services{height:112rem}#services>h2{position:absolute;left:var(--m);top:8.4rem;margin-left:-.25rem}#services>.lead{position:absolute;right:3rem;top:9.6rem;width:25rem}

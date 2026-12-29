@@ -7,8 +7,9 @@ def cool_reds(d,k):
     if not k: return d
     l=d.mean(2,keepdims=True); m=np.clip((d[...,:1]-np.maximum(d[...,1:2],d[...,2:3]))/.16,0,1)*np.clip((.72-l)/.25,0,1); return d+(l*np.array((1.03,.99,1.02),np.float32)-d)*m*k
 DAY=dict(ex=.93,co=1.32,wb=(.975,1.035,1.215)); DAWN=dict(ex=-1.15,co=1.34,wb=(1.0,1.03,.985))
+IDS=[*range(0,39,2),39]   # the camera move: every second frame is shot, the page finds the way between them by depth
 NUM=dict(ex=.60,co=1.32,wb=(.945,1.05,1.285))
-REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=40,g=DAWN,red=.62,crf=20,gop=8),'cast':dict(n=49,g=DAY,crf=19,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
+REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=len(IDS),at=lambda i:('dolly',IDS[i]),ids=IDS,g=DAWN,red=.62,crf=15,gop=8,size=(2560,1400)),'cast':dict(n=49,g=DAY,crf=14,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
 # big single plates for the places where the film stands still
 KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9)}; KW,KH=3072,1680
 def src(name,i):
@@ -19,7 +20,7 @@ def src(name,i):
 def reel(name):
     c=REEL[name]; at=c.get('at',lambda i:(name,i)); S=[src(*at(i)) for i in range(c['n'])]; have=[i for i,s in enumerate(S) if s[0]]
     if not have: print(name,'nothing yet'); return
-    fin=sum(1 for s in S if s[1]==2); W,H=(1920,1050) if fin==c['n'] or os.environ.get('FULL') else (960,526); T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]; tag=json.dumps([c['g'],c.get('red')])
+    fin=sum(1 for s in S if s[1]==2); W,H=c.get('size',(1920,1050)) if fin==c['n'] or os.environ.get('FULL') else (960,526); T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]; tag=json.dumps([c['g'],c.get('red'),[at(i) for i in range(c['n'])]])
     if not os.path.exists(T+'/tag') or open(T+'/tag').read()!=tag: [os.remove(x) for x in glob.glob(T+'/*.png')]; open(T+'/tag','w').write(tag)
     for i in range(c['n']):
         j=min(have,key=lambda k:(abs(k-i),k)); p,q=S[j]; o=f'{T}/{j:03d}_{W}.png'
@@ -28,7 +29,10 @@ def reel(name):
             if a.shape[1]!=W: a=cv2.resize(a,(W,H),interpolation=cv2.INTER_AREA if a.shape[1]>W else cv2.INTER_CUBIC)
             d=cool_reds(grade(np.maximum(a,0),**c['g']),c.get('red',0)); cv2.imwrite(o,(np.clip(d,0,1)[...,::-1]*65535+.5).astype(np.uint16),[cv2.IMWRITE_PNG_COMPRESSION,1])
         F.append(o)
-    enc.enc(name,F,c['crf'],c['gop'],W,H,preset=4 if fin==c['n'] else 9)
+    m=enc.enc(name,F,c['crf'],c['gop'],W,H,preset=4 if fin==c['n'] else 9)
+    if c.get('ids'): m['ids']=c['ids']
+    if W>2048: m['codec']='av01.0.13M.10'
+    json.dump(m,open(f'/home/claude/w2/media/{name}.json','w'))
 def key(name):
     n,I,g,red,crf=KEY[name]; T=f'/tmp/gr_{name}'; os.makedirs(T,exist_ok=True); F=[]
     for i in I:
@@ -75,7 +79,7 @@ ALL['poster']=poster
 def stills():
     from PIL import Image
     import glob
-    S={'focus':[0,8],'dolly':[0,10,20,30,39],'cast':[0,8,12,16,20,26,31,36,40,44,48],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
+    S={'focus':[0,8],'dolly':[0,5,10,15,20],'cast':[0,8,12,16,20,26,31,36,40,44,48],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
     for f in glob.glob(D+'*_*.webp'): os.remove(f)
     for n,I in S.items():
         fr=sorted(glob.glob(f'/tmp/gr_{n}/*.png')); 

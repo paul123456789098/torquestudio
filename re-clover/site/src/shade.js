@@ -35,7 +35,7 @@ void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),uv=(px/uRes-.5)*u
   vec3 L=lin(c);float l=dot(L,vec3(.2126,.7152,.0722)),h=smoothstep(.70,1.,l);h*=h;vec3 n=pow(l,1.5)*vec3(.115,.205,.445)+L*vec3(.014,.026,.060);n=mix(n,l*vec3(.86,.93,1.),h);c=srgb(mix(L,n,uNight));}
  // the stone that is about to cover the picture keeps the light off it
  float e=min(px.y-uEdge.x,uEdge.y-px.y)/uEdge.z;c*=1.-uEdge.w*exp(-max(e,0.)*1.6)*.42;
- if(uNd.w>0.){float g=smoothstep(0.,1.,dot(px/uRes-.5,uNd.xy)-uNd.z);c=srgb(lin(c)*mix(1.,uNd.w,g));}// a graduated glass before the lens
+ if(uNd.w>0.){float g=smoothstep(0.,1.,dot(px/uRes-.5,uNd.xy)-uNd.z);float k=smoothstep(.46,-.04,px.y/uRes.y);c=srgb(lin(c)*mix(1.,uNd.w,g)*mix(vec3(1.),vec3(.68,.68,.82),k));}// a graduated glass before the lens
  if(uDark>0.)c=mix(c,c*vec3(.10,.12,.17),smoothstep(uDark-.26,uDark,raw));
  o=vec4(silver(c*uFade,px),1.);}`;
 export const SLAB=HEAD+LAB+`

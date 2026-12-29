@@ -11,8 +11,12 @@ def sun():
     for n,a in sorted(t['frames']):
         C=[float(a['cx']),float(a['cy']),float(a['ch'])]; L=[float(a['lx']),float(a['ly']),float(a['lz'])]; z=[C[i]-L[i] for i in range(3)]; m=math.sqrt(sum(q*q for q in z)); z=[q/m for q in z]; x=[-z[1],z[0],0]; m=math.hypot(*x[:2]); x=[q/m for q in x]; y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]]; dz=-sum(D[i]*z[i] for i in range(3)); o.append([round(.5+f*sum(D[i]*x[i] for i in range(3))/dz,4),round(.5-f*sum(D[i]*y[i] for i in range(3))/dz*t['w']/t['h'],4)])
     return o
+def depths(ids):
+    import zlib,numpy as np
+    from scipy import ndimage as nd
+    z=np.load('/home/claude/film/data/zd.npz')['z'][ids]; q=np.clip(10/z/1.25,0,1); q=np.stack([nd.gaussian_filter(nd.maximum_filter(a,3),.7) for a in q]); b=(q*255+.5).astype(np.uint8); d=np.diff(b.astype(np.int16),axis=2,prepend=0).astype(np.uint8); open(MD+'dollyz.bin','wb').write(zlib.compress(d.tobytes(),9)); return [b.shape[2],b.shape[1],b.shape[0]]
 meta={f[:-5]:json.load(open(MD+f)) for f in sorted(os.listdir(MD)) if f.endswith('.json')}
-if 'dolly' in meta: meta['dolly']['al']=dolly(); meta['dolly']['sn']=sun()
+if 'dolly' in meta: meta['dolly']['al']=dolly(); meta['dolly']['sn']=sun(); meta['dolly']['cam']=[[float(a[k]) for k in ('cx','cy','ch','lx','ly','lz')] for n,a in sorted(json.load(open('/home/claude/film/todo/20_dolly.json'))['frames'])]; meta['dolly']['z']=depths(meta['dolly']['ids'])
 wall=json.load(open('/home/claude/film/fin/wall2.json'))
 r=subprocess.run([S+'node_modules/.bin/esbuild',S+'src/main.js','--bundle','--format=iife','--target=chrome110','--charset=utf8','--define:__META__='+json.dumps(meta,separators=(',',':')),'--define:__WALL__='+json.dumps(wall,separators=(',',':')),'--define:__DEV__='+('false' if rel else 'true'),'--define:__PERF__='+('true' if '--perf' in sys.argv else 'false')]+(['--minify'] if rel else []),capture_output=True,text=True)
 if r.returncode: print(r.stderr[:3000]); sys.exit(1)
