@@ -1,0 +1,6 @@
+// node rest.mjs y... : scroll like a person, wait, is the film resting on a real frame?
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-sandbox']}); const p=await b.newPage({viewport:{width:900,height:492}}); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>{ if(m.type()==='error'&&!/404/.test(m.text()))console.log('E',m.text().slice(0,300)); });
+await p.goto(process.env.U||'http://localhost:8130/dev2/index.html'); await p.waitForFunction('window.READY',null,{timeout:90000}); await p.waitForTimeout(1500);
+let i=0; for(const y of process.argv.slice(2)){ await p.evaluate(y=>{ OP.lenis?OP.lenis.scrollTo(y*OP.G.h,{duration:.6,force:true}):scrollTo(0,y*OP.G.h); },+y); await p.waitForTimeout(4500); console.log(y,await p.evaluate(()=>{ const n=Object.keys(OP.R).filter(k=>OP.R[k].seen>=OP.T.n-1); return 'at '+OP.T.y.toFixed(3)+' '+n.map(k=>{ const r=OP.R[k]; return k+' asked '+r.tg.toFixed(3)+' shows '+r.pp.toFixed(3)+' between '+(r.q?r.q.t.toFixed(3):'-'); }).join(', ')+' tr '+(OP.T.tr||0).toFixed(3); })); await p.screenshot({path:`shots/rest_${i++}.jpg`,type:'jpeg',quality:85}); }
+await b.close();

@@ -6,15 +6,16 @@ W0,H0=1920,1050
 LOOK=dict(ev=.35,vig=0,shadow=(0,0,0),ca=0)
 def one(a):
     """print one frame: colour over black, coverage under it"""
-    src,alpha,w,h,q,cache,look=a; key=f'{cache}/{os.path.basename(os.path.dirname(src))}_{os.path.basename(src)[:-4]}_{w}_{q}'
+    src,alpha,w,h,q,cache,look=a; mt=not isinstance(alpha,(bool,int)); key=f'{cache}/{os.path.basename(os.path.dirname(src))}_{os.path.basename(src)[:-4]}_{w}_{q}'+('_m' if mt else '')
     if os.path.exists(key+'.avif') and os.path.getmtime(key+'.avif')>os.path.getmtime(src) and os.path.exists(key+'.g.png'): return key
-    if alpha: c,al=loada(src)
+    if mt: c,al=load(src),alpha.astype(np.float32)/255
+    elif alpha: c,al=loada(src)
     else: c,al=load(src),None
     p=film(c,**{**LOOK,**look}); 
     if p.shape[1]!=w: p=cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA if p.shape[1]>w else cv2.INTER_CUBIC)
     o=(np.clip(p,0,1)*255+.5).astype(np.uint8); g=p.mean(-1)
-    if alpha:
-        al=cv2.bilateralFilter(al.astype(np.float32),5,.12,1.6); h2,w2=h//2,w//2; am=(np.clip(cv2.resize(al,(w2,h2),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8); st=np.zeros((h2,w,3),np.uint8); st[:,:w2]=am[...,None]; o=np.vstack([o,st]); g=g+.10*(1-cv2.resize(al,(g.shape[1],g.shape[0])))*(.5+.5*np.sin(0))
+    if al is not None:
+        al=al if mt else cv2.bilateralFilter(al.astype(np.float32),5,.12,1.6); h2,w2=h//2,w//2; am=(np.clip(cv2.resize(al,(w2,h2),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8); st=np.zeros((h2,w,3),np.uint8); st[:,:w2]=am[...,None]; o=np.vstack([o,st]); g=g+.10*(1-cv2.resize(al,(g.shape[1],g.shape[0])))*.5*(not mt)
     b=io.BytesIO(); Image.fromarray(o).save(b,'AVIF',quality=q,speed=6,subsampling='4:2:0'); open(key+'.avif','wb').write(b.getvalue()); cv2.imwrite(key+'.g.png',(np.clip(cv2.resize(g,(480,round(480*h/w)),interpolation=cv2.INTER_AREA),0,1)**.8*255).astype(np.uint8)); return key
 def flows(gs,fw=120,loop=False):
     d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); d.setVariationalRefinementIterations(6); H,W=gs[0].shape; fh=round(fw*H/W); out=[];sc=[]
@@ -29,11 +30,13 @@ def geo(p,n):
         if m.shape[2]>2: o.append(np.round(np.clip(m[...,2:],-1,1)*15)*8)
         out.append(np.concatenate(o,2).astype(np.int8)); sc.append(round(k,6))
     return out,sc,a.shape[2],a.shape[1]
-def pack(name,srcs,alpha,out,w=W0,h=H0,q=52,look={},meta={},loop=False,cache='/home/claude/work/film/out/cache',gflow=None):
+def pack(name,srcs,alpha,out,w=W0,h=H0,q=52,look={},meta={},loop=False,cache='/home/claude/work/film/out/cache',gflow=None,matte=None):
     os.makedirs(cache,exist_ok=True); T=time.time()
-    with ProcessPoolExecutor(2) as ex: keys=list(ex.map(one,[(s,alpha,w,h,q,cache,look) for s in srcs]))
+    with ProcessPoolExecutor(2) as ex: keys=list(ex.map(one,[(s,alpha if matte is None else matte['a'][i],w,h,q,cache,look) for i,s in enumerate(srcs)]))
     fr=[open(k+'.avif','rb').read() for k in keys]; gs=[cv2.imread(k+'.g.png',0) for k in keys]
-    hd=dict(n=len(fr),w=w,h=h,a=int(alpha),loop=int(loop),**meta); off=0; hd['f']=[]
+    hd=dict(n=len(fr),w=w,h=h,a=2 if matte is not None else int(alpha),loop=int(loop),**meta)
+    if matte is not None: hd['wm']=[[float('%.6g'%x) for x in m.ravel()] for m in matte['m']]
+    off=0; hd['f']=[]
     for b in fr: hd['f'].append([off,len(b)]); off+=len(b)
     tail=b''
     if len(gs)>1 and gflow!='no':

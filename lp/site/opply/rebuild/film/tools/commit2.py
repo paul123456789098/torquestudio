@@ -7,7 +7,7 @@ for d in ('page','scenes','tools'): shutil.rmtree(D+'/'+d,ignore_errors=True)
 for n in sorted(os.listdir('src2')): put('src2/'+n,D+'/page/'+n)
 for n in sorted(os.listdir('film')):
     if n.endswith(('.py','.sh','.json')) and not n.startswith(('t_','q.')): put('film/'+n,D+'/scenes/'+n)
-for n in ('gobo.py','rivals.html','rivals.mjs','build2.mjs','dev2.sh','shot2.mjs','shotm.sh','sheet3.py','chk2.mjs','drag2.mjs','touchm.mjs','poster2.mjs','commit2.py'):
+for n in ('gobo.py','rivals.html','rivals.mjs','build2.mjs','dev2.sh','shot2.mjs','shotm.sh','sheet3.py','chk2.mjs','drag2.mjs','touchm.mjs','poster2.mjs','rest.mjs','crop.py','commit2.py'):
     if os.path.exists(n): put(n,D+'/tools/'+n)
 bad=re.compile('|'.join(open('/tmp/words.txt').read().split()),re.I); hit=[]
 for r,_,fs in os.walk(D):

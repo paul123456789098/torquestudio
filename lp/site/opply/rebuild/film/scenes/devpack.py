@@ -2,6 +2,15 @@
 import sys,os,glob; sys.path.insert(0,'/home/claude/work/film'); from pack import pack
 O='/home/claude/work/film/out/'; M='/home/claude/work/film/mac/'; D='/home/claude/work/dev2/a/'
 gf=lambda n:'no' if n in ('r','p_r') else (lambda p:p if os.path.exists(p) else None)('/home/claude/work/film/gf_'+n+'.npz')
+def join(n,fp,fr):
+    """motion between whole frames and halves, whatever of the halves is there"""
+    import numpy as np; a,b=[np.load('/home/claude/work/film/gf_'+x+'.npz') for x in (n+'2',n)]; A,B=[{(round(float(p),1),round(float(q),1)):i for i,(p,q) in enumerate(zip(x['n'][:-1],x['n'][1:]))} for x in (a,b)]; o=[]
+    for p,q in zip(fr[:-1],fr[1:]): k=(round(float(p),1),round(float(q),1)); o.append(a['f'][A[k]] if k in A else b['f'][B[k]])
+    P='/home/claude/work/film/gf_'+n+'_j.npz'; np.savez_compressed(P,f=np.stack(o)); return P
+def mt(n,k):
+    import numpy as np; p='/home/claude/work/film/mt_'+n+'.npz'
+    if not os.path.exists(p): return None
+    q=np.load(p); return dict(a=q['a'],m=q['m']) if len(q['m'])==k else None
 def pick(frames,dirs):
     have={}
     for d in reversed(dirs):
@@ -20,12 +29,13 @@ if __name__=='__main__':
         s,k=pick(fr,dirs); return s,k
     L2=sorted(list(range(47))+[f+.5 for f in [4,5,6,7,8,9,10,11,12,13]+list(range(20,38))]); P2=sorted(list(range(100,116))+[f+.5 for f in range(103,113)]); full=lambda fr,d:pick(fr,[M+d])[1]==len(fr) if glob.glob(M+d+'/*.exr') else False
     FP={}
-    if full(L2,'ln2'): FP['l']=L2
+    have=lambda f,d:os.path.exists(M+d+'/%04d.exr'%(f if f==int(f) else 5000+int(round(f*2))))
+    if all(have(f,'ln2') for f in range(47)): FP['l']=[f for f in L2 if have(f,'ln2')]
     if full(P2,'ai'): FP['p']=[f-100 for f in P2]
-    J=dict(l=(L2 if 'l' in FP else list(range(47)),[M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su2',O+'suv'],False),p=(P2 if 'p' in FP else list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
+    J=dict(l=(FP['l'] if 'l' in FP else list(range(47)),[M+'ln3',M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln3',M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su2',O+'suv'],False),p=(P2 if 'p' in FP else list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
     for n in sys.argv[3:]:
         if n in J:
-            fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,loop=lp,gflow=gf(n+'2' if n in FP else n),meta=dict(fp=FP[n]) if n in FP else {})
+            fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,loop=lp,gflow=join(n,FP[n],J[n][0]) if n in FP else gf(n),meta=dict(fp=FP[n]) if n in FP else {},matte=mt(n,len(s)))
         if n=='z':
             import json,struct,io; from pack import *; s,k=pick(range(5),[M+'zm',O+'zmv']); b=[]
             for i,p in enumerate(s):

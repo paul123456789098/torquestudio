@@ -72,6 +72,8 @@ def shoot(name):
         va,vb=seen(Za,-1,A_[2]),seen(Zb,1,B_[2]); V=vb.astype(float)-va.astype(float); FL.append(np.dstack([fl,V]).astype(np.float16)); CO.append(coc.astype(np.float16)); np.savez(pf,F=FL[-1],C=CO[-1])
         if j%10==0: print('>>',name,f,round(float(np.abs(fl).max()),3),'hidden in one',round(float((V!=0).mean()),3),flush=True)
     np.savez_compressed(D+'gz_'+name+'.npz',F=np.stack(FL),C=np.stack(CO),n=np.array(frames,float))
+J['u']=('sun',list(range(53)),0,0); J['p_u']=('sun',P_['u'],1,0)
+J['v3']=('b',json.load(open(D+'sel_v3.json')),0,0)
 def veil(V,coc,F):
     """whom to trust, as soft as the edge of the thing that covers the place, and as wide as that thing travels between the two frames"""
     import cv2; el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1)); co=cv2.erode(coc.astype(np.float32),el(5)); fx,fy=F[...,0]*V.shape[1],F[...,1]*V.shape[0]; pos=np.zeros(V.shape,np.float32); neg=pos.copy()
@@ -84,13 +86,30 @@ def veil(V,coc,F):
             x,y,w,h=st[k,:4]; m=(lab[y:y+h,x:x+w]==k); th=2*float(dt[y:y+h,x:x+w][m].max()); c=float(np.median(co[y:y+h,x:x+w][m])); r=int(np.clip(max(1+.45*c,th*.95),1,26)); sg=float(np.clip(.7+.32*c,.7,8)); p=r+int(3*sg)+2
             x0,y0,x1,y1=max(0,x-p),max(0,y-p),min(V.shape[1],x+w+p),min(V.shape[0],y+h+p); q=(lab[y0:y1,x0:x1]==k).astype(np.uint8); q=cv2.dilate(q,el(r)); q=cv2.GaussianBlur(q.astype(np.float32),(0,0),sg); np.maximum(acc[y0:y1,x0:x1],np.clip(q*1.15,0,1),out=acc[y0:y1,x0:x1])
     return pos-neg
+def veil2(V,coc,F):
+    """same, but every place of the strip is widened by its own width: a thin line joined to a wide strip stays thin; where two strips meet the nearer one wins"""
+    import cv2; el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1)); co=cv2.erode(coc.astype(np.float32),el(5)); A=[]; D_=[]
+    for sign in (1,-1):
+        g=cv2.morphologyEx((V*sign>.5).astype(np.uint8),cv2.MORPH_CLOSE,el(1)); acc=np.zeros(V.shape,np.float32); A.append(acc); D_.append(np.full(V.shape,1e3,np.float32))
+        if g.sum()<4: continue
+        n,lab,st,_=cv2.connectedComponentsWithStats(g,connectivity=8); u=np.zeros_like(g); sm=np.zeros(V.shape,np.float32); P=lambda a,p:cv2.copyMakeBorder(a,p,p,p,p,cv2.BORDER_REPLICATE)
+        for k in range(1,n):
+            if st[k,4]<4: continue
+            m=(lab==k).astype(np.uint8); c=float(np.median(co[m>0])); q=cv2.dilate(m,el(max(1,int(round(1+.45*c)))))
+            for r in (1,2,3,4,6,8,10,13,16,20):
+                o=cv2.morphologyEx(P(m,24),cv2.MORPH_OPEN,el(r))[24:-24,24:-24]
+                if not o.any(): break
+                q|=cv2.dilate(o,el(min(26,int(round(1.9*r+.45*c)))))
+            b=np.clip(cv2.GaussianBlur(q.astype(np.float32),(0,0),float(np.clip(.7+.32*c,.7,8)),borderType=cv2.BORDER_REPLICATE)*1.15,0,1); np.maximum(acc,b,out=acc); u|=m
+        D_[-1]=cv2.distanceTransform(1-u,cv2.DIST_L2,5)
+    w=np.clip(.5+(D_[1]-D_[0])/5,0,1); both=(A[0]>0)&(A[1]>0); return np.where(both,A[0]*w-A[1]*(1-w),A[0]-A[1]).astype(np.float32)
 def solve(name,fw=None):
     import cv2; q=np.load(D+'gz_'+name+'.npz'); port=J[name][2]; FL,CO=q['F'].astype(np.float32),q['C'].astype(np.float32); n,H,W,_=FL.shape; fw=fw or (240 if not port else 120); fh=round(fw*H/W); out=[]; S=[1.2,2.4,4.8,9.6,19.2]; r,c=np.mgrid[0:H,0:W]
     for i in range(n):
         f,coc=FL[i],CO[i]; lv=[f]
         for s in S: m=np.clip((coc-s*.25)/(s*.35),0,1); g=cv2.GaussianBlur(f*m[...,None],(0,0),s,borderType=cv2.BORDER_REPLICATE); w=cv2.GaussianBlur(m,(0,0),s,borderType=cv2.BORDER_REPLICATE); lv.append(np.where(w[...,None]>1e-3,g/np.maximum(w[...,None],1e-3),lv[-1]))
         t=np.clip(np.log2(np.maximum(coc,1e-3)*.8/S[0])+1,0,len(S)-1e-3); k=np.floor(t).astype(int); fr=(t-k)[...,None]; lv=np.stack(lv); a=lv[k,r,c]*(1-fr)+lv[np.minimum(k+1,len(S)),r,c]*fr
-        a=np.dstack([cv2.medianBlur(a[...,j].astype(np.float32),3) for j in range(3)]); a[...,2]=veil(FL[i][...,2],CO[i],FL[i]); out.append(cv2.resize(a,(fw,fh),interpolation=cv2.INTER_AREA).astype(np.float16))
+        a=np.dstack([cv2.medianBlur(a[...,j].astype(np.float32),3) for j in range(3)]); a[...,2]=(veil2 if os.environ.get('VEIL2') else veil)(FL[i][...,2],CO[i],FL[i]); out.append(cv2.resize(a,(fw,fh),interpolation=cv2.INTER_AREA).astype(np.float16))
     o=np.stack(out); np.savez_compressed(D+'gf_'+name+'.npz',f=o,n=q['n']); print('>> solved',name,len(out),fw,fh,'max',round(float(np.abs(o[...,:2]).max()),4),flush=True)
 if __name__=='__main__':
     A=sys.argv[1:]; sys.argv=['x']; os.environ['FJOB']='1'
