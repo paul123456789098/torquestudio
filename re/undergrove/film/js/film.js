@@ -86,7 +86,7 @@ export class Reel{
   time(i){ const T=this.m.t; i=clamp(Math.round(i),0,this.n-1); return T?T[i]:i; }
   ix(t){ return Math.round(this.at(t)); }
   /* where to come to rest: at a frame that has a larger still, if one is a step away, else at the nearest */
-  stop(t){ const h=this.m.hd; if(h){ let b=-1,d=1.06; for(const k in h){ const e=Math.abs(this.time(+k)-t); if(e<d){ d=e; b=+k; } } if(b>=0) return this.time(b); } return this.time(this.at(t)); }
+  stop(t){ let b=-1,d=1.06; if(this.n>1) for(const [h,w] of [[this.m.hd,1],[this.m.hi,1.35]]) for(const k in h||{}){ const e=Math.abs(this.time(+k)-t)*w; if(e<d){ d=e; b=+k; } } return b>=0?this.time(b):this.time(this.at(t)); }
   gap(t){ const T=this.m.t; if(!T) return 1; const i=clamp(Math.floor(this.at(t)),0,this.n-2); return T[i+1]-T[i]; }
   get len(){ return this.m.t?this.m.t[this.n-1]:this.n-1; }
   /* what the lens was set to at a frame: how fast things blur off the plane of focus, and where that plane is */
