@@ -53,7 +53,7 @@ for p in polys(cut):
             for q,r in ((a,r0),(b,r0),(b,r0+.11),(a,r0+.11)): an=A0+q[0]/r0; V.append((r*math.sin(an),r*math.cos(an),hh(an)+q[1])); U.append((q[0],q[1]+.62))
             F+=[(j,j+1,j+2),(j,j+2,j+3)]
         s.add('ribbon_side','rib',V,F,U)
-flat('rib_top','cap',r0,r0+TH,lambda a:hh(a)+PH,A0,e,True); ring('rib_back','rib',r0+TH,lambda a:hh(a),lambda a:hh(a)+PH,A0,e,False,.12,.6); flat('ramp','sf',r0,R,lambda a:hh(a),A0,e,True); flat('soffit','ceilw',r0,R,lambda a:hh(a)-.62,A0,e,False)
+flat('rib_top','cap',r0,r0+TH,lambda a:hh(a)+PH,A0,e,True); ring('rib_back','rib',r0+TH,lambda a:hh(a),lambda a:hh(a)+PH,A0,e,False,.12,.6); flat('ramp','sf',r0+TH,R,lambda a:hh(a),A0,e,True); flat('soffit','ceilw',r0,R,lambda a:hh(a)-.62,A0,e,False)
 for a in (A0,e):   # ends of the ribbon
     c=np.array([(r0*math.sin(a),r0*math.cos(a),hh(a)-.62),(R*math.sin(a),R*math.cos(a),hh(a)-.62),(R*math.sin(a),R*math.cos(a),hh(a)),(r0*math.sin(a),r0*math.cos(a),hh(a))]); s.add('ends','rib',np.concatenate([c,c]),[(0,1,2),(0,2,3),(6,5,4),(7,6,4)],[(0,0),(1.5,0),(1.5,.6),(0,.6)]*2)
 # the lid is a film reel: one hole on the axis and six round it

@@ -16,6 +16,8 @@ def one(cfg):
                 if hasattr(vl,'use_pass_'+q): setattr(vl,'use_pass_'+q,q=='combined')   # what the item before has asked for is not carried along
             build(shot,True,kind,cfg); built=shot if 'shot' in cfg else k
         p,d,f,*sv=cams(shot,t); ov=cfg.get('ov',1.); f=2*math.degrees(math.atan(math.tan(math.radians(f)/2)*ov)); sv=[(sv[0] if sv else 0)/ov]; o=cam(p,Vector(p)+d,f,0.,(0,sv[0]))
+        b=cfg.get('border',{}).get(k); sc.render.use_border=bool(b)
+        if b: sc.render.use_crop_to_border=False; sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=b
         if cfg.get('gbuf'): passes('normal','diffuse_color')
         if kind in('ind','lamp'): passes('diffuse_indirect','diffuse_color','position')
         render(out+k+'.exr',True); np.save(out+k+'.npy',np.array(o.matrix_world)); json.dump(dict(f=math.tan(math.radians(f)/2),s=sv[0] if sv else 0),open(out+k+'.json','w')); open(out+k+'.done','w').write('%.1f'%(time.time()-t0)); bpy.data.objects.remove(o); cfg['need']=max(12.,(time.time()-t0)*1.15)

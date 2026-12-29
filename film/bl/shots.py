@@ -162,8 +162,14 @@ def build(shot,live=False,kind='full',cfg={}):
         if kind=='ind': dark(); indirect_only()
         else: sky(36,14,HSKY,sat=.55)
     if shot=='slit': o=load('slit.npz',m); bpy.data.objects.remove(o['near'],do_unlink=True); sun(el,az,13.); sky(el,az,.40,sat=.6)
-    if shot=='well': [q.data.materials.__setitem__(0,m['ribd']) for k,q in load('well.npz',m).items() if k.startswith('ribbon_in')]; sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
+    if shot=='well': letters(load('well.npz',m),m); sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
     if shot=='court': load('court.npz',m); sun(el,az,10.,(1.,.70,.43)); sky(el,az,.40); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.5); kind=='old' and grown()
+def letters(o,m):
+    """dark inlay at the bottom of the letters; the floor of the ramp stops at the back of the parapet they are cut into"""
+    m['ribd']=concrete('ribd2','rib',26,1.8,off=(3.,0.),tint=(.25,.23,.21))
+    for k,q in o.items():
+        if k.startswith('ribbon_in'): q.data.materials[0]=m['ribd']
+        if k=='ramp': V=np.empty(len(q.data.vertices)*3,np.float32); q.data.vertices.foreach_get('co',V); V=V.reshape(-1,3); d=np.hypot(V[:,0],V[:,1]); V[:,:2]*=np.where(d<7.6,7.711/d,1.)[:,None]; q.data.vertices.foreach_set('co',V.ravel()); q.data.update()
 def grown():
     """the same front ten years on: paler, streaked under the edges, and the creeper has come"""
     d=np.load(GEO+'ivy.npz'); m=M('leaf'); u=m.n('ShaderNodeUVMap',uv_map='UV'); x=m.n('ShaderNodeSeparateXYZ'); m.l(u.outputs[0],x.inputs[0]); r=m.n('ShaderNodeValToRGB'); e=r.color_ramp; m.l(x.outputs[0],r.inputs[0])
