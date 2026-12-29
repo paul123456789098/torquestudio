@@ -7,7 +7,7 @@ const un85 = (t, n) => { const k = t.length / 5 | 0, o = new Uint32Array(k); for
 export async function raw(n) {
   const s = document.getElementById('x-' + n); if (s) { const t = s.textContent, k = +s.dataset.n; if (!/^p_/.test(n)) s.remove(); if (k) return un85(t, k);
     const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer }   // the pictures are asked for twice: by the wall and by the product view
-  if (window.FILES) return await (await fetch(window.FILES + n + '.bin')).arrayBuffer();
+  if (window.FILES) { const f = window.FILES[n]; return Array.isArray(f) ? un85(await (await fetch(f[0])).text(), f[1]) : await (await fetch(f)).arrayBuffer() }
   return await (await fetch(dir[n] || (window.DEVDIR?.[n] || /_still$/.test(n) && `../media/${n}.webp` || '../assets/' + n + '.webp'))).arrayBuffer();
 }
 export const bitmap = async n => { const b = new Blob([await raw(n)], { type: 'image/webp' }); try { return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) } catch (e) { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i } };
