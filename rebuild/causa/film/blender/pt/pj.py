@@ -27,6 +27,9 @@ def look(cam,lo,lk,roll=0.):
     lo,lk=Vector(lo),Vector(lk); d=lk-lo; cam.location=lo; cam.rotation_euler=(math.pi/2+math.atan2(d.z,math.hypot(d.x,d.y)),0,-math.atan2(d.x,d.y)); cam.rotation_euler.rotate_axis('Z',math.radians(roll))
 def steles(): # the avenue is narrower: the stones stand close to the way of the wheel and look at it
     AVE[:]=[(58.5,28.6,-80.),(66.5,19.4,-100.),(75.,28.8,-80.),(83.5,19.2,-100.),(92.,29.,-81.)]
+    global hang,mark; h0,m0=hang,mark; sh=iter([.10,-.50,.83,-.73,1.]) # every name keeps to the inner side of its stone: in a narrow window it is read whole
+    def hang(o,base,x,z,out): h0(o,base,x+(next(sh,0.) if z==4.6 else 0.),z,out)
+    def mark(poly,width,depth,mat): return m0(poly,3.1 if width==3.6 else width,depth,mat)
 def sign_p(ink):
     x=49.5; V,F=load('beam',2.); b=obj('signbeam',mesh('signbeam',V*np.array([.50,.8,.9]),F),paint('orange2','#d9561a',6.)); b.matrix_world=base(x,24.,6.6,-90.); b.pass_index=3
     V,F=load('dom',1.)

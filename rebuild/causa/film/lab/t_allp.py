@@ -3,7 +3,7 @@ import sys,time,os,json
 from playwright.sync_api import sync_playwright
 f=os.path.abspath(sys.argv[1]); w,h=(int(sys.argv[2]),int(sys.argv[3])) if len(sys.argv)>3 else (390,844); bad=[]; out=[]; P=json.load(open('/home/claude/f/places.json')); only=os.environ.get('STEPS'); only=only.split(',') if only else None
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=True,has_touch=True); g=c.new_page(); d=c.new_cdp_session(g)
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=os.environ.get('MOB')=='1',has_touch=True); g=c.new_page(); d=c.new_cdp_session(g)
     g.on('console',lambda m:bad.append(('console',m.type,m.text[:200])) if m.type in('error','warning') and 'Driver Message' not in m.text and 'GPU stall' not in m.text else None); g.on('pageerror',lambda e:bad.append(('error',str(e)[:300]))); g.on('request',lambda r:out.append(r.url[:120]) if not r.url.startswith(('file:','data:','blob:')) else None)
     t=time.time(); g.goto('file://'+f,wait_until='commit'); g.wait_for_function('document.documentElement.classList.contains("on")',timeout=120000); print('first picture %.1f s'%(time.time()-t)); vh=h/100
     print('height vh %.0f'%(g.evaluate('document.documentElement.scrollHeight')/vh),'overflow x',g.evaluate('document.documentElement.scrollWidth-innerWidth'))
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     def disc():
         go(0); r=drag(195,370,330,372,14,600); wt(1500); return r,'scroll',ev('scrollY')
     def menu():
-        go(0,800); a=tap('#menu'); q=ev('document.documentElement.className'); s=box('#sheet'); g.screenshot(path='/home/claude/f/r/ph_menu.jpg',type='jpeg'); t2=tap('#shut'); q2=ev('document.documentElement.className'); tap('#menu'); tap('#sheet li:first-child a'); wt(2500); return a,q,s,t2,q2,'product ->',round(ev('scrollY')/vh)
+        go(0,800); a=tap('#menu'); q=ev('document.documentElement.className'); s=box('#sheet'); t2=tap('#shut'); q2=ev('document.documentElement.className'); tap('#menu'); tap('#sheet li:first-child a'); wt(2500); return a,q,s,t2,q2,'product ->',round(ev('scrollY')/vh)
     def video(): go(0,800); r=tap('.hero .btn--g'); wt(2500); return r,round(ev('scrollY')/vh),box('#video')
     def screen():
         go(P['avenue:36.6']+1); a=[tap('#explain'),ev('document.querySelector("#why").hidden'),tap('#explain'),tap('#approve'),ev('[document.querySelector("#ui").dataset.state,document.querySelector("#cap30").textContent]'),tap('#undo'),ev('document.querySelector("#ui").dataset.state')]; return a,box('#ui')
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         return a,r
     def three(): o=[]; [ (go(P['dusk:%d'%k],2600),o.append(box('.who:nth-of-type(%d)'%i))) for i,k in ((1,29),(2,37),(3,45)) ]; return o
     def press(): o=[]; [ (go(P['dusk:%d'%k],2600),o.append(ev('i=>{const r=document.querySelectorAll(".press")[i].getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]}',i))) for i,k in enumerate((59,65,71,77,83)) ]; return o
-    def end(): ev('scrollTo(0,1e9)'); wt(5000); a=[box('.paid'),box('#cta'),box('.foot')]; r=drag(195,400,300,402,12,500); g.screenshot(path='/home/claude/f/r/ph_end.jpg',type='jpeg'); return a,r
+    def end(): ev('scrollTo(0,1e9)'); wt(5000); a=[box('.paid'),box('#cta'),box('.foot')]; r=drag(195,400,300,402,12,500); return a,r
     def fast():
         for v in list(range(0,3700,230))+list(range(3700,0,-310)): ev('y=>scrollTo({top:y,behavior:"instant"})',v*vh); wt(70)
         wt(2500); return ev('scrollY')
