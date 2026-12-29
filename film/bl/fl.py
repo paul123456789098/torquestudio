@@ -122,4 +122,4 @@ def render(path,half=True):
     sc=bpy.context.scene; s=sc.render.image_settings
     try: s.media_type='MULTI_LAYER_IMAGE'
     except Exception: pass
-    s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16' if half else '32'; s.exr_codec='ZIP'; sc.render.filepath=path; t=time.time(); bpy.ops.render.render(write_still=True); log('render',os.path.basename(path),'%.1f s'%(time.time()-t)); return time.time()-t
+    s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16' if half else '32'; s.exr_codec='DWAA' if MAC or os.environ.get('DWA') else 'ZIP'; s.quality=76; sc.render.filepath=path; t=time.time(); bpy.ops.render.render(write_still=True); log('render',os.path.basename(path),'%.1f s'%(time.time()-t)); return time.time()-t

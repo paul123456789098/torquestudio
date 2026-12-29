@@ -19,9 +19,9 @@ export function dom(E,M,poke){ const root=document.documentElement, run=$('#run'
     { const v=s>T.dusk+.4; let x=0,y=0; if(v){ const m=half/(f/as)/2.4; x=-(st.p[0])*m; y=half+(2*P.hall.p[0][6]*(st.sh||0))/(f/as)*half-(LEDGE.top-st.p[2])*m; } end.style.opacity=ss(T.dusk+.45,T.dusk+.7,s); put(end,x,y,0,v); }
     if(paint) paint(s,st,M); }
   // ---- the word on the wall: until somebody types, it types by itself
-  let gi=0,gc=0,gt=0,own=false; M.word=GUESS[0];
-  inp.addEventListener('input',()=>{ own=true; M.word=inp.value; poke(); }); inp.addEventListener('focus',()=>{ if(!own){ own=true; M.word=''; } }); inp.addEventListener('blur',()=>{ if(!inp.value) own=false,gc=0,gt=0; }); $('.ask').addEventListener('submit',e=>{ e.preventDefault(); inp.blur(); });
-  function type(dt,s){ if(own||s<T.dawn-.1){ return; } gt+=dt; const w=GUESS[gi]; if(gc<w.length){ if(gt>.13){ gt=0; gc++; M.word=w.slice(0,gc); } } else if(gt>2.6){ gt=0; gi=(gi+1)%GUESS.length; gc=1; M.word=GUESS[gi].slice(0,1); } if(gc===w.length&&M.word!==w) M.word=w; }
+  let gi=0,gc=GUESS[0].length,gt=0,own=false; M.word=M.full=GUESS[0];
+  inp.addEventListener('input',()=>{ own=true; M.full=null; M.word=inp.value; poke(); }); inp.addEventListener('focus',()=>{ if(!own){ own=true; M.full=null; M.word=''; } }); inp.addEventListener('blur',()=>{ if(!inp.value) own=false,gc=0,gt=0; }); $('.ask').addEventListener('submit',e=>{ e.preventDefault(); inp.blur(); });
+  function type(dt,s){ if(own||s<T.dawn-.1) return; gt+=dt; let w=GUESS[gi]; if(gc>=w.length&&gt>2.8){ gt=0; gi=(gi+1)%GUESS.length; gc=0; w=GUESS[gi]; } if(gc<w.length&&gt>.14){ gt=0; gc++; } M.full=w; M.word=w.slice(0,gc); }
   // ---- cuts: a jump goes through the light, as in the film
   const place=()=>({top:0,process:T.card+.16,day:at_u(0),work:T.L0+.3,years:T.back+.12,contact:T.end}); let tm=0;
   function jump(to){ clearTimeout(tm); M.cut=1; tm=setTimeout(()=>{ scrollTo(0,to*vh+1); M.snap=1; tm=setTimeout(()=>{ M.cutt=0; M.cut=2; },70); },190); }

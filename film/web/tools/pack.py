@@ -97,7 +97,7 @@ def solid(fn):
     d=dict(_l(fn)); nm=[str(x) for x in d['names']]; keep=[i for i,n in enumerate(nm) if n.split('|')[0] not in('letters','letters_side')]; o={}; o['names']=np.array([nm[i] for i in keep]+['solid|lw|0|0.0|'])
     for j,i in enumerate(keep): o['U%d'%j]=d['U%d'%i]; o['V%d'%j]=d['V%d'%i]; o['F%d'%j]=d['F%d'%i]
     j=len(keep); o['U%d'%j]=np.array([(0,0),(30,0),(30,17.4),(0,17.4)],np.float32); o['V%d'%j]=np.array([(-15,0,0),(15,0,0),(15,0,17.4),(-15,0,17.4)],np.float32); o['F%d'%j]=np.array([(0,1,2),(0,2,3)],np.int32); np.savez(F+'geo/hero_solid.npz',**o)
-solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz'); meshset('well','well.npz'); PJ=json.load(open(F+'web/src/paths.json')); _c=PJ['bay']['c'][16]; _n=PJ['lan']; meshset('court','court.npz',bay=True,add=[('lantern.npz',('stand','stand_side'),(_c[0]+_n[0],_n[1],_c[1]+_n[2]))]); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
+solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz',skip=('near',)); meshset('well','well.npz'); PJ=json.load(open(F+'web/src/paths.json')); _c=PJ['bay']['c'][16]; _n=PJ['lan']; meshset('court','court.npz',bay=True,add=[('lantern.npz',('stand','stand_side'),(_c[0]+_n[0],_n[1],_c[1]+_n[2]))]); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
 # the person in the hall: twelve frames of half a step, and standing
 p=np.load(F+'geo/walk.npz')
 for q in [str(i) for i in range(12)]+['s']:

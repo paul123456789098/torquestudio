@@ -16,7 +16,9 @@ def read(fn):
         ch=[]; q=h['channels'][1]; i=0
         while q[i]!=0:
             e=q.index(b'\0',i); n=q[i:e].decode('latin1'); i=e+1; ty=struct.unpack('<i',q[i:i+4])[0]; i+=16; ch.append((n,ty))
-        x0,y0,x1,y1=struct.unpack('<4i',h['dataWindow'][1]); W,H=x1-x0+1,y1-y0+1; comp=h['compression'][1][0]; bl={0:1,1:1,2:1,3:16}[comp]; nc=(H+bl-1)//bl; info.append((ch,W,H,y0,comp,bl,nc)); 
+        x0,y0,x1,y1=struct.unpack('<4i',h['dataWindow'][1]); W,H=x1-x0+1,y1-y0+1; comp=h['compression'][1][0]
+        if comp>3: return lib(fn)   # the lighter kind that the Mac writes
+        bl={0:1,1:1,2:1,3:16}[comp]; nc=(H+bl-1)//bl; info.append((ch,W,H,y0,comp,bl,nc)); 
     offs=[]
     for f in info: offs.append(struct.unpack('<%dQ'%f[6],b[p:p+8*f[6]])); p+=8*f[6]
     for (ch,W,H,y0,comp,bl,nc),of in zip(info,offs):
@@ -28,6 +30,13 @@ def read(fn):
             a=np.frombuffer(d,np.uint8).reshape(k,row); c=0
             for A,s in zip(arr,sz): A[y-y0:y-y0+k]=np.frombuffer(a[:,c:c+W*s].tobytes(),A.dtype).reshape(k,W); c+=W*s
         for (n,_),A in zip(ch,arr): out[n]=A
+    return out
+def lib(fn):
+    import OpenEXR
+    out={}
+    with OpenEXR.File(fn,separate_channels=True) as f:
+        for p in f.parts:
+            for n,c in p.channels.items(): out[n]=np.array(c.pixels)
     return out
 def rgb(d,name):
     ks=[k for k in d if k.rsplit('.',1)[0].endswith(name)]; pre=ks[0].rsplit('.',1)[0]; c=[k.rsplit('.',1)[1] for k in ks]; o='RGB' if 'R' in c else 'XYZ' if 'X' in c else None

@@ -160,7 +160,7 @@ def build(shot,live=False,kind='full',cfg={}):
         if kind in('full','ind'): sun(el,az,12.,(1.,.80,.56))
         if kind=='ind': dark(); indirect_only()
         else: sky(36,14,HSKY,sat=.55)
-    if shot=='slit': load('slit.npz',m); sun(el,az,13.); sky(el,az,.40,sat=.6)
+    if shot=='slit': o=load('slit.npz',m); bpy.data.objects.remove(o['near'],do_unlink=True); sun(el,az,13.); sky(el,az,.40,sat=.6)
     if shot=='well': [q.data.materials.__setitem__(0,m['ribd']) for k,q in load('well.npz',m).items() if k.startswith('ribbon_in')]; sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
     if shot=='court': load('court.npz',m); sun(el,az,10.,(1.,.70,.43)); sky(el,az,.40); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.5); kind=='old' and grown()
 def grown():
