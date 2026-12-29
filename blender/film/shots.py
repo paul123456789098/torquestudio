@@ -163,7 +163,7 @@ def fin(a):
 N13=36
 @shot('word')
 def word(a):
-    reset(); M=materials(); PM=mats.props(); PM['word']=mats.polished('wordp',(.70,.72,.76),.11,.5); root=empty('w'); root.matrix_basis=Matrix.Rotation(math.pi/2,4,'X'); load(a.geo+'props.npz',PM,root,only=lambda k:k.startswith('word.')); mesh('back',np.array([(-60,-40,0),(60,-40,0),(60,40,0),(-60,40,0)],float),np.array([(0,1,2),(0,2,3)]),None,mats.brushed('nwall',(.010,.022,.075),.30,130.,'x',.30,.7,sm=.03,big=8.),root); world((.03,.07,.25),.10)
+    reset(); M=materials(); PM=mats.props(); PM['word']=mats.polished('wordp',(.70,.72,.76),.11,.5); root=empty('w'); root.matrix_basis=Matrix.Rotation(math.pi/2,4,'X'); load(a.geo+'word.npz',PM,root); mesh('back',np.array([(-60,-40,0),(60,-40,0),(60,40,0),(-60,40,0)],float),np.array([(0,1,2),(0,2,3)]),None,mats.brushed('nwall',(.010,.022,.075),.30,130.,'x',.30,.7,sm=.03,big=8.),root); world((.03,.07,.25),.10)
     silk('amb',(0,-20,14),(40,4),(0,0,0),k=1.0,fall=1.,col=(.5,.7,1.)); L=silk('lamp',(0,0,0),(1.5,6.),(0,0,1),k=30,fall=1.); L.visible_camera=False; camera((0,-24,.4),(0,0,0),lens=66,focus=(0,-.1,0),fstop=.10)
     def pose(f): x=-9+18*f/(N13-1); L.matrix_basis=look_matrix((x,-4.2,2.6),(x*.93,0,-.2))@Matrix.Rotation(math.pi,4,'Y')
     run(a,[L],pose,ev=lambda f:-.5,aspect=560/1512)
