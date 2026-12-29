@@ -25,9 +25,9 @@ def av1(gen,w,h,pix,crf,gop,preset=4,fmt='rgb48le',extra=''):
 def plane(k,w,h,y0):
     """inverse depth of the plane the lamp ring stands in: glow, ring and wall move as one"""
     m=np.array(k['m']).reshape(3,4); fx=k['mm']/36.; as_=16/9; u=(np.arange(w)+.5)/w; v=1-(np.arange(h)+.5)/h; X,Y=np.meshgrid((u-.5+k['sx'])/fx,(v-.5+k['sy']*as_)/(fx*as_)); d=m[1,0]*X+m[1,1]*Y-m[1,2]; return np.clip(d/(y0-m[1,3]),1e-4,None)
-def near(j,w,h):
+def near(j,w,h,bare=False):
     """depth of a key at the wanted size, the nearest of every block: from the sharp one if it was taken, else from what the frame left. j: path without ending"""
-    p=j+'_m.npz' if os.path.exists(j+'_m.npz') else j+'_z.npz'
+    p=j+'_b.npz' if bare else j+'_m.npz' if os.path.exists(j+'_m.npz') else j+'_z.npz'
     if os.path.exists(p):
         f=np.load(p); z,o=f['z'],f['id']; H,W=z.shape; q=W//w
         if q>1: B=z.reshape(h,q,w,q).transpose(0,2,1,3).reshape(h,w,-1); O=o.reshape(h,q,w,q).transpose(0,2,1,3).reshape(h,w,-1); i=B.argmin(-1)[...,None]; z=np.take_along_axis(B,i,-1)[...,0]; o=np.take_along_axis(O,i,-1)[...,0]
@@ -55,7 +55,7 @@ def grow(x,F,r,e):
         if G is not None:
             for g,f in zip(G,F): g[yd,xd][m]=f[ys,xs][m]
     return b,G
-def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True,mask=False,every=1):
+def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True,mask=False,every=1,bare=False):
     J=sorted(glob.glob(src+'/[0-9]*.json')); J=[j for j in J if not sel or int(os.path.basename(j)[:-5]) in sel]; K=[json.load(open(j)) for j in J]; h=w*9//16; evs=ev if callable(ev) else (lambda k,u:ev)
     def col():
         for j,k in zip(J,K):
@@ -66,7 +66,7 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
     if reuse and os.path.exists('%s/%s.json'%(reuse,name)):   # the colour is already there, only the depth is new
         o=json.load(open('%s/%s.json'%(reuse,name)))
         if o['w']==w and o['gop']==gop and [k['m'] for k in o['keys']]==[k['m'] for k in K]: b=open('%s/%s.bin'%(reuse,name),'rb').read(); q=np.cumsum([0]+o['c']); C=[b[q[i]:q[i+1]] for i in range(len(K))]
-    C=C or av1(col(),w,h,None,crf,gop,preset); ah=aw*9//16; KA=K[::every]; Z=[near(j[:-5],aw,ah) for j in J[::every]]; sharp=[q[2] for q in Z]; W=[1./np.clip(q[0],3.,400.) for q in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,KA)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W)
+    C=C or av1(col(),w,h,None,crf,gop,preset); ah=aw*9//16; KA=K[::every]; Z=[near(j[:-5],aw,ah,bare) for j in J[::every]]; sharp=[q[2] for q in Z]; W=[1./np.clip(q[0],3.,400.) for q in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,KA)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W)
     if flow:
         fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f[:4]).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
     IDS=[]

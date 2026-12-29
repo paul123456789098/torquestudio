@@ -1,6 +1,6 @@
 """python3 encode_all.py <src root> <out> <width> <crf> [takes...]: every take with its own settings"""
 import sys,os,glob; sys.path.insert(0,'/home/claude/film'); from encode import reel
-C=dict(lamps=dict(gop=4,aw=1280,edge=2,every=4),push=dict(gop=6,aw=1280,edge=2),sheets=dict(gop=6,aw=1280,edge=1,leaf=True,auxcrf=12),orb=dict(gop=6,aw=1280,edge=2),docs=dict(gop=2,back=None,bloom=.5),desk2=dict(gop=2,back=None,bloom=.5),council=dict(gop=6,back=46.,flow=True),cabinet=dict(gop=6,back=13.,aw=1280,edge=2,mask=True),board=dict(gop=2,back=None,bloom=.3),dome=dict(gop=6,flow=True),peers=dict(gop=2,every=2),foot=dict(gop=2,every=2))
+C=dict(lamps=dict(gop=4,aw=1280,edge=2,every=4),push=dict(gop=6,aw=1280,edge=2),sheets=dict(gop=6,aw=1280,edge=1,leaf=True,auxcrf=12),orb=dict(gop=6,aw=1280,edge=2),docs=dict(gop=2,back=None,bloom=.5),desk2=dict(gop=2,back=None,bloom=.5),council=dict(gop=6,back=46.,flow=True),cabinet=dict(gop=6,back=13.,aw=1280,edge=2,mask=True),board=dict(gop=2,back=None,bloom=.3),dome=dict(gop=6,aw=1280,edge=2,bare=True),peers=dict(gop=2,every=2),foot=dict(gop=2,every=2))
 # bright cloth and cloth bound books cost much more than the night: their grain is printed over them anyway
 Q=dict(docs=8,desk2=6,council=6,cabinet=5,board=4)
 if __name__=='__main__':
