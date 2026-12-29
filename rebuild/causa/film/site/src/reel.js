@@ -19,7 +19,8 @@ export class Reel{
     let w=null,wd=-1; for(const[g,e]of this.tex){const d=this.rank(g);if(d>wd){wd=d;w=g}} if(w===null)return null; const e=this.tex.get(w); this.tex.delete(w); return e }
   rank(g){ const i=this.near.indexOf(g); return i<0?1e4+Math.abs(g-(this.near[0]||0)):i }
   putData(e,o){ const gl=this.gl; gl.bindTexture(gl.TEXTURE_2D,e.q); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,DW,DH,gl.RGBA_INTEGER,gl.UNSIGNED_BYTE,o); e.d=true }
-  out(f){ const g=f.timestamp; this.pend--; if(this.tex.has(g)||(this.near.length&&this.rank(g)>=HOLD-1)){f.close();return this.pump()} const e=this.slot(),gl=this.gl; if(!e){f.close();return} gl.bindTexture(gl.TEXTURE_2D,e.c); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,f); f.close(); e.d=false; this.tex.set(g,e); const o=this.F[g],d=o.s.data&&o.s.data[o.i]; if(d)this.putData(e,d); this.wake(); this.pump() }
+  out(f){ const g=f.timestamp; this.pend--; if(this.tex.has(g)||(this.near.length&&this.rank(g)>=HOLD-1)){f.close();return this.pump()} const e=this.slot(),gl=this.gl; if(!e){f.close();return} gl.bindTexture(gl.TEXTURE_2D,e.c); this.paint(f); f.close(); e.d=false; this.tex.set(g,e); const o=this.F[g],d=o.s.data&&o.s.data[o.i]; if(d)this.putData(e,d); this.wake(); this.pump() }
+  paint(f){ const gl=this.gl; if(!this.slow){ try{ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,f); return }catch(_){ this.slow=new OffscreenCanvas(W,H).getContext('2d',{alpha:false}) } } this.slow.drawImage(f,0,0,W,H); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,this.slow.canvas) } // some browsers will not take a picture straight from the decoder
   has(g){ const e=this.tex.get(g); return !!(e&&e.d) }
   want(list){ this.near=list; this.pump() } // global numbers, the most needed first
   pump(){ if(this.dead)return; this.pend=this.pend||0; if(this.pend>5)return;

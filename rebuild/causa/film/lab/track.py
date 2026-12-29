@@ -24,7 +24,7 @@ def drift(name,m,X,Y):
     return None
 TALL=False
 STEP=2 # 1/64 of an octave is enough
-BEAM=('hero2','final')
+BEAM=('hero2','final','pt_hero','pt_final')
 ROD={'hero2':4,'hero':4,'fall':4,'final':4} # thin rods go with what they are welded to
 def front(z,c): # in every tile the nearest thing wins, even if only a hair of it is there: so nothing is torn off when the tiles fly apart
     H,W=z.shape; far=np.float32(1e12); bz=np.full((H//4,W//4),far,np.float32); bc=np.zeros((H//4,W//4),np.uint8); K=np.ones((8,8),np.uint8)
@@ -74,7 +74,7 @@ def pack(name,frames=None,clean=0):
             for dx in (-1,0,1):
                 if dx or dy: a_,b_=np.roll(zf,(dy,dx),(0,1)),np.roll(cls,(dy,dx),(0,1)); t=((b_&31)>=2)&(b_!=31)&(a_<zn*.985)&(((b_^cls)&64)==0); t=t&((cls&64)>0) if fz is not None else t; zn=np.where(t,a_,zn); cn=np.where(t,b_,cn)
         cls=cn.astype(np.uint8); zz=np.where((cls&31)>=2,zn,zz)
-        if name in BEAM and big and has(cp): # the face of the beam is a picture of its own: the tiles on its upper edge and at its ends belong to what is behind it
+        if name in BEAM and big and (has(cp) or name.startswith('pt_')): # the face of the beam is a picture of its own: the tiles on its upper edge and at its ends belong to what is behind it
             fr=cv2.resize((ii==10).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); up,dn=np.roll(fr,2,0),np.roll(fr,-2,0); r_=(cls==4)&(fr<.999)&(up<dn-.2); r_|=(cls==4)&(np.roll(fr,1,0)<.001); fl=r_.copy()
             for _ in range(4):
                 if not fl.any(): break
