@@ -28,6 +28,7 @@ void main(){vec2 P=vec2(q.x*asp-bl.x,q.y-bl.y)/bl.z;float r=length(P);
  vec3 x=alb*E/PI*(1.-F)+S*F;x*=mix(.26,1.,smoothstep(-1.1,.05,P.y+.25*n.x*n.x));o=vec4(grain(look(print(x*exp2(ev)),q),gl_FragCoord.xy),al);}
 `;
 let W,gl5;export const build=()=>{W=prog(F);};export const programs=()=>({wipe:W});
+export const heat=()=>[()=>{const gl=G();gl.enable(gl.BLEND);gl.blendFunc(gl.DST_COLOR,gl.ZERO);use(W,{kind:-1});gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);},()=>{const gl=G();five('5');gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);use(W,{kind:0});gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);}];
 function five(ch){if(gl5)return gl5;const c=document.createElement('canvas');c.width=c.height=1024;const k=c.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,1024,1024);k.fillStyle='#fff';k.font='700 860px "Barlow Condensed"';k.textAlign='center';const m=k.measureText(ch);k.fillText(ch,512,512+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);gl5=tex(1,1,{src:1,mip:1,fmt:[G().R8,G().RED,G().UNSIGNED_BYTE]});put(gl5,c);return gl5;}
 // u: where it is and how it turns, see seq() in main.js
 export function ball(u){const gl=G(),o={num:u.kind===0?five('5'):null,...u};gl.enable(gl.BLEND);gl.blendFunc(gl.DST_COLOR,gl.ZERO);use(W,{...o,kind:-1});gl.drawArrays(gl.TRIANGLES,0,3);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);use(W,o);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);}

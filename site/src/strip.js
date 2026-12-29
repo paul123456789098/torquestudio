@@ -148,6 +148,7 @@ const FS=(balls,still)=>BASE(0)+(still?'float over_(vec3 d){return 0.;}':'')+(ba
 `)+``:'')+WORDS;
 let P;export const build=()=>{P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),g0:prog(GEO(0),'',VT),g1:prog(GEO(1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};pour.build(find);};
 export const programs=()=>({...P,...pour.programs()});
+export const heat=()=>[...['n0','n1'].map(k=>()=>{use(P[k],{});patches();}),...['g0','g1'].map(k=>()=>{const f=fbo2(8,8);start_(f);use(P[k],{});patches();back();kill2(f);})];
 // the half-size sheet for the first pass
 let GX;export function sheet(w,h){const a=Math.max(8,Math.ceil(w/2)),b=Math.max(8,Math.ceil(h/2));if(!GX||GX.w!==a||GX.h!==b){if(GX)kill2(GX);GX=fbo2(a,b);}return GX;}
 export const start_=x=>{const gl=G();gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,x.w,x.h);};

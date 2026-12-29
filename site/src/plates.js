@@ -97,4 +97,6 @@ const GLOWL='in vec2 q;out vec4 o;uniform vec3 lp[45];uniform vec4 vm;uniform fl
 // a small still that stands in until the scene itself has arrived
 const BLIT=TONE+'in vec2 q;out vec4 o;uniform sampler2D pic;uniform vec4 uvr;void main(){vec2 u=uvr.xy+vec2(q.x,1.-q.y)*uvr.zw;o=vec4(grain(texture(pic,u).rgb,gl_FragCoord.xy),1.);}';
 let P={};export const build=()=>{P={blit:prog(BLIT),stand:prog(STAND),ground:prog(GROUND),led:prog(LED),lamps:prog(LAMPS),glow:prog(GLOWL)};return P;};export const progs=()=>P;
+// each way of drawing, tried once on a speck
+export const heat=()=>['ground','led','lamps','stand','blit'].map(k=>()=>paint(k,{}));
 export function paint(name,u){use(P[name],u);tri();}
