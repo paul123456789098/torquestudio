@@ -77,7 +77,8 @@ export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take(vec3 d,out 
 vec3 cA(vec2 u){cr=crA;return col(A,u);}vec3 cB(vec2 u){cr=crB;return col(B,u);}
 vec3 join(float m,vec2 ua,vec2 ub){return m<.004?cA(ua):m>.996?cB(ub):mix(cA(ua),cB(ub),m);}
 `;
-const WORDS=` // titles that stand in the scene
+const WORDS=` c=look(c,q);
+ // titles that stand in the scene
  if(Tn>.0){vec3 n=cross(Tx,Ty);float t=dot(Tp-Co,n)/dot(d,n);if(t>0.){vec3 P=Co+d*t-Tp;vec2 u=vec2(dot(P,Tx)/dot(Tx,Tx),dot(P,Ty)/dot(Ty,Ty));if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(txt,vec2(u.x,1.-u.y)).a*Tn;float open=smoothstep(Td*.985,Td*1.0+.001,D);c=mix(c,Tc.rgb,k*open);}}}
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
@@ -121,7 +122,7 @@ export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o
  // while the light itself changes, a frame has nothing to lend to the next one
  if(two&&o.solo&&(k<=0||k>=1)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o;
- const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],want:-1};u.pk[0]=(m.dy+.5)/m.th;
+ const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title,o.hand);
  let q=null;if(o.balls){q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(!q.n)q=null;}

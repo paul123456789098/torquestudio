@@ -9,17 +9,24 @@ vec3 L(sampler2D s,vec2 uv){return dec(texture(s,uv).rgb);}vec3 Ll(sampler2D s,v
 float dist(vec2 uv){float v=texture(depth,clamp(uv,vec2(.001),vec2(.999))).r;return v<.012?dk.y:dk.x/(v*v);}
 vec2 inplate(vec3 d,out float D){vec2 uv=seen(Co+d*dk.z,Cp,Rp,tp,as);D=dist(uv);for(int i=0;i<4;i++){uv=seen(Co+d*D,Cp,Rp,tp,as);float e=dist(uv);vec3 P=Cp+rayAt(uv,Rp,tp,as)*e;D=mix(D,length(P-Co),.85);}return seen(Co+d*D,Cp,Rp,tp,as);}
 float vign(vec2 u){vec2 c=(u-.5)*vsc;return 1.-vig*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1)*1.5;}
-vec4 out4(vec3 x,vec2 uv){x=x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):texture(bloom,q).rgb)*blk;return vec4(grain(print(x),gl_FragCoord.xy),1.);}
+vec4 out4(vec3 x,vec2 uv){x=x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):texture(bloom,q).rgb)*blk;return vec4(grain(look(print(x),q),gl_FragCoord.xy),1.);}
 `;
 // ------------------------------------------------------------ the stand that writes
 const STAND=HEAD+`
-uniform sampler2D sC,sO,sM,mA,dA,kA,cell,st;uniform vec3 wS,wM,wD,wK;uniform float sky0,lodg;
+uniform sampler2D sC,sO,sM,mA,dA,kA,cell,st;uniform vec3 wS,wM,wD,wK;uniform float sky0,lodg,cl,time;
 // three positions of a seat stacked in one picture
 vec3 row3(sampler2D s,vec2 uv,float r){float h=1./3.;return L(s,vec2(uv.x,(r+clamp(uv.y,.0006,.9994))*h));}
 vec3 tri3(sampler2D s,vec2 uv,float a){return a<.67?mix(row3(s,uv,0.),row3(s,uv,1.),a/.67):mix(row3(s,uv,1.),row3(s,uv,2.),(a-.67)/.33);}
 vec3 seat(vec2 uv,float a){vec3 r;if(a<=.002)return L(sC,uv);if(a>=.998)return L(sO,uv);if(a<.46)r=mix(L(sC,uv),row3(sM,uv,0.),a/.46);else if(a<.67)r=mix(row3(sM,uv,0.),row3(sM,uv,1.),(a-.46)/.21);else if(a<.84)r=mix(row3(sM,uv,1.),row3(sM,uv,2.),(a-.67)/.17);else r=mix(row3(sM,uv,2.),L(sO,uv),(a-.84)/.16);return r;}
-void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.0004),vec2(.9996));vec2 c=floor(texture(cell,uv).rg*255.+.5);float a=c.x>.5?clamp(texelFetch(st,ivec2(int(c.x)-1,int(c.y)-1),0).r,0.,1.):0.;
- vec3 x=vec3(0);if(wS.r+wS.b>.001)x+=seat(uv,a)*wS;
+// the rim of the bowl is known to the centimetre: a line of sight either clears it and ends in the sky or lands on the stand
+float rimAt(vec3 d){float t=(103.2-Co.y)/d.y,x=Co.x+d.x*t;if(abs(x)<=42.2)return t;vec2 o=vec2(Co.x-sign(x)*42.2,Co.y);float a=dot(d.xy,d.xy),b=dot(o,d.xy);return (-b+sqrt(max(b*b-a*(dot(o,o)-103.2*103.2),0.)))/a;}
+void main(){vec3 d=normalize(ray(q));float D=rimAt(d);vec3 E=Co+d*D;vec2 r=seen(vec3(E.xy,28.12),Cp,Rp,tp,as),uv;bool sky=E.z>28.12;
+ if(sky){D=dk.y;uv=seen(Co+d*D,Cp,Rp,tp,as);uv.y=min(uv.y,r.y-.0011);}
+ else{float e,lo=r.y+.0042;D=min(D,dk.z*1.6);uv=seen(Co+d*D,Cp,Rp,tp,as);for(int k=0;k<6;k++){e=dist(vec2(uv.x,max(uv.y,lo)));vec3 P=Cp+rayAt(uv,Rp,tp,as)*e;D=mix(D,length(P-Co),.85);uv=seen(Co+d*D,Cp,Rp,tp,as);}uv.y=max(uv.y,r.y+.0002);}
+ uv=clamp(uv,vec2(.0004),vec2(.9996));vec2 c=floor(texture(cell,uv).rg*255.+.5);float a=c.x>.5?clamp(texelFetch(st,ivec2(int(c.x)-1,int(c.y)-1),0).r,0.,1.):0.;
+ vec3 x=vec3(0);if(wS.r+wS.b>.001){x+=seat(uv,a)*wS;
+  // clouds go over the low sun: wide soft shades walk along the stand
+  if(cl>.002&&D<dk.y*.9){vec3 P=Cp+rayAt(uv,Rp,tp,as)*D;float u=P.x*.040+P.y*.022-time*.13,v=P.y*.055-P.x*.013+time*.035,n=.5+.5*sin(u+1.6*sin(v*1.2+.6)+.8*sin(u*.53+v*.7+2.));n=smoothstep(.30,1.04,n);x*=mix(vec3(1),mix(vec3(1.17,1.06,.92),vec3(.50,.58,.75),n),cl);}}
  if(wM.g+wD.r+wK.b>.001){vec3 g=mix(L(sC,uv)/(Ll(sC,uv,lodg)+.004),L(sO,uv)/(Ll(sO,uv,lodg)+.004),step(.5,a));g=clamp(g,.35,2.4);float isky=step(D,dk.y*.9);g=mix(vec3(1),g,isky);
   if(wM.g>.001)x+=tri3(mA,uv,a)*g*wM;if(wD.r>.001)x+=tri3(dA,uv,a)*g*wD;if(wK.b>.0005)x+=tri3(kA,uv,a)*g*wK;}
  o=out4(x,uv);}

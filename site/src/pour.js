@@ -30,7 +30,7 @@ void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>
   if(k.z>5.){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;if(texture(MA,u).r<.3){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){p=w;ok=inB=true;break;}}
    c=inB?cB(p):cA(p);}}
  else c=join(g.x,ua,ub);
- c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
+ c=look(c,q)*dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
 // the balls themselves, the far ones first
 const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;flat out float big;flat out vec2 vis;uniform vec2 px;
@@ -42,7 +42,7 @@ void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.
  // the part of the open shutter during which it stood on this line
  float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
  cr=crA;vec4 A_=lit(A,Ca,Ra,ta,a_,g,vis.x),B_=A_;if(two>.5){cr=crB;B_=lit(B,Cb,Rb,tb,b_,g,vis.y);}float ka=A_.a*(1.-mixT)+1e-5*step(.001,A_.a),kb=B_.a*mixT+1e-5*step(.001,B_.a);if(ka+kb<=0.)discard;vec3 z=(A_.rgb*ka+B_.rgb*kb)/(ka+kb);
- o=vec4(grain(z*dim+flash,gl_FragCoord.xy),min(1.,k/top));}
+ o=vec4(grain(look(z,q)*dim+flash,gl_FragCoord.xy),min(1.,k/top));}
 `;
 // words that stand among them
 const VW=`#version 300 es
@@ -65,7 +65,7 @@ function seenBy(x,C,R){if(x.V)return x.V;const n=D.n,V=x.V=x.Vb||=new Float32Arr
 export const moving={on:0};const off=new Float32Array(N*3),vel=new Float32Array(N*3);
 export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);
  // time stands still, but the balls can be moved: they make way for the hand and for the words
- const g=hand,dt=Math.min(.033,g?g.dt:0),tk=title?(title.k??1):0;let live=0;
+ const g=hand,dt=Math.min(.033,g?g.dt:0),tk=title?(title.mk??title.k??1):0;let live=0;
  for(let i=0;i<n0;i++){const p=i*3;if(!at(f,i,now,p)){off[p]=off[p+1]=off[p+2]=vel[p]=vel[p+1]=vel[p+2]=0;continue;}
   if(g){let x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],tx=0,ty=0,tz=0;const s=Math.hypot(x,y,z);if(s>.7){if(g.ray&&g.amp>.01){const r=g.ray,b=x*r[0]+y*r[1]+z*r[2],ux=x-r[0]*b,uy=y-r[1]*b,uz=z-r[2]*b,q=Math.hypot(ux,uy,uz)+1e-4,Q=.45+.15*b;if(b>0&&q<Q){const k=Math.pow(1-q/Q,1.2)*Q*.85*g.amp/q;tx=ux*k;ty=uy*k;tz=uz*k;}}
    if(tk>0){const d=-(x*c[6]+y*c[7]+z*c[8]),e=.55/d;if(d>.6&&d<title.d+.7){const sx=(x*c[0]+y*c[1]+z*c[2])/d,sy=(x*c[3]+y*c[4]+z*c[5])/d,R=title.box;if(sx>R[0]-e*.6&&sx<R[2]+e*.6&&sy>R[1]-e*.6&&sy<R[3]+e*.6){const k=((title.d+1+((i*37)%17)*.12)/d-1)*tk;tx+=x*k;ty+=y*k;tz+=z*k;}}}}
