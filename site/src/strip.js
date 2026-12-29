@@ -160,7 +160,7 @@ export function third(R,f){if(!R||!R.on)return null;const t=R.at(f),i=Math.round
 export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
  let two=i0!==i1?1:0,k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
  // while the light itself changes, a frame has nothing to lend to the next one
- if(two&&o.solo&&(k<=0||k>=1)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
+ /* solo 2: only where the film stands on a frame that was shot */if(two&&o.solo&&(k<=0||k>=1)&&(o.solo!==2||Math.abs(t-Math.round(t))<.03)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o;
  const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],brim:o.brim?1:0,want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}

@@ -21,7 +21,7 @@ def steady(paths,cam,f0,near,far,where,span=22.,k=3,log=print):
             w=np.exp(-.5*((g-f)/span)**2)
             if w<.05 or (abs(g-f)>12 and (g-f)%4): continue
             c2,Q2,t2=C[g]; d=(P-c2); l=d@Q2.T; z=np.maximum(-l[...,2],1e-3); u=((l[...,0]/z/t2)*.5+.5)*W-.5; v=(.5-(l[...,1]/z/t2*W/H)*.5)*H-.5; e=np.linalg.norm(d,axis=-1)
-            s=cv2.remap(Dm[g],u,v,cv2.INTER_NEAREST,borderValue=-1); ok=(np.abs(s-e)<.045*e+.02)&(s>0); ok=ok.astype('f')*w; n=cv2.remap(L[g][1].astype('f'),u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); q=cv2.remap(L[g][0].astype('f'),u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); n=np.minimum(n,8*q+.5); acc+=n*ok[...,None]; ad+=q*ok[...,None]; v2+=(n@LW)**2*ok; ws+=ok; w2+=ok*ok
+            s=cv2.remap(Dm[g],u,v,cv2.INTER_NEAREST,borderValue=-1); ok=(np.abs(s-e)<.045*e+.02)&(s>0); ok=ok.astype('f')*w; n=cv2.remap(L[g][1].astype('f'),u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); q=cv2.remap(L[g][0].astype('f'),u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); ql=cv2.remap(L[g][0].astype('f'),u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); q=np.clip(q,ql*.72,ql*1.35+.002); n=np.maximum(n,0); n=np.minimum(n,8*q+.5); acc+=n*ok[...,None]; ad+=q*ok[...,None]; v2+=(n@LW)**2*ok; ws+=ok; w2+=ok*ok
         i_=np.maximum(ws,1e-6)[...,None]; a=acc/i_; b=ad/i_; ne=(ws*ws)/np.maximum(w2,1e-9); V=np.maximum(v2/i_[...,0]-(a@LW)**2,0); from long import detail; a=detail(a,b,V,ne,k=1.4); M=where(P,Dm[f]).astype('f')*(ws>1e-3)*np.clip((ne-2.5)/3,0,1); out[f]=(L[f][0],a.astype('f2'),M.astype('f2'),ne.astype('f2')); log(f,'exposures',round(float(np.median(out[f][3][M>0])),1),flush=True)
     return out
 def race(P,D):
@@ -32,5 +32,5 @@ def film_of(U,cam,frames,near,far,where,span=40.,log=print):
     for f in list(o):
         a,b,m,n=(x.astype('f') for x in o.pop(f))
 
-        e=cv2.erode(m,np.ones((3,3),'uint8')); e=cv2.GaussianBlur(e,(0,0),1.1)*(m>0); r[f]=(a+(b-a)*e[...,None]).astype('f2')
+        e=cv2.erode(m,np.ones((3,3),'uint8')); e=cv2.GaussianBlur(e,(0,0),1.1)*(m>0); lo=cv2.erode(a,np.ones((3,3),'uint8'))*.45; r[f]=np.maximum(a+(b-a)*e[...,None],lo).astype('f2')
     return r
