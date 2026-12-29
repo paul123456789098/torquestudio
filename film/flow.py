@@ -1,6 +1,7 @@
 """what moved by itself between two keys, seen from the next and from the previous camera. python3.13 flow.py <take> <src dir>  -> NNN_f.npy (Fnx,Fny,Fpx,Fpy in picture widths, y up)"""
 import sys,json,glob,os,math,numpy as np
 AS=16/9
+sys.path.insert(0,'/home/claude/film'); from encode import near
 def camera(k): m=np.array(k['m']).reshape(3,4); fx=k['mm']/36.; return dict(B=np.stack([m[:,0],m[:,1],-m[:,2]],1),C=m[:,3],fx=fx,fy=fx*AS,cx=.5-k['sx'],cy=.5-k['sy']*AS)
 def unproj(c,z):
     h,w=z.shape; x=(np.arange(w)+.5)/w; y=1-(np.arange(h)+.5)/h; X,Y=np.meshgrid((x-c['cx'])/c['fx'],(y-c['cy'])/c['fy']); return c['C']+(np.stack([X,Y,np.ones_like(X)],-1)*z[...,None])@c['B'].T
@@ -35,7 +36,7 @@ def sheets(K):
 def run(take,src):
     J=sorted(glob.glob(src+'/[0-9]*.json')); K=[json.load(open(j)) for j in J]; mv=dict(council=council,dome=dome,sheets=sheets)[take](K); C=[camera(k) for k in K]; mx=0
     for i,j in enumerate(J):
-        d=np.load(j[:-5]+'.npz'); z=d['z'].astype(np.float64); ID=d['id'] if 'id' in d else np.zeros(z.shape,np.uint8); P=unproj(C[i],np.clip(z,1,1e3)); F=[]; h,w=z.shape; own=np.zeros(z.shape,bool)
+        z,ID,_=near(j[:-5],640,360); z=z.astype(np.float64); P=unproj(C[i],np.clip(z,1,1e3)); F=[]; h,w=z.shape; own=np.zeros(z.shape,bool)
         for n in (i+1,i-1):
             if 0<=n<len(K): Q,on=mv(i,n,P,ID); f=proj(C[n],Q)-proj(C[n],P); f[...,1]/=AS; f[~on]=0
             else: f=np.zeros(z.shape+(2,))

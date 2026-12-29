@@ -33,7 +33,7 @@ float dep(sampler2D z,vec2 q){return mix(uW.x,uW.y,texture(z,vec2(q.x,uW.z*clamp
 vec2 back(sampler2D z,mat3 H,vec3 b,vec2 p,out float w,out float ok){vec3 a=H*vec3(p,1.);vec2 al=a.xy/a.z,d=al*b.z-b.xy;float n=clamp(ceil(length(d*uZ)*(uW.y-uW.x)*.6),1.,10.),w0=uW.y,g0=1e-4,s;w=uW.x;
   for(float i=0.;i<=n;i++){float x=mix(uW.y,uW.x,i/n);s=dep(z,al+x*d);if(s>=x){float g=s-x;w=i<.5?x:mix(w0,x,g0/(g0+g));break;}w0=x;g0=x-s;}
   s=dep(z,al+w*d);w=mix(w,s,step(abs(s-w),.12*(uW.y-uW.x)));vec2 q=al+w*d,e=1.6/uZ,E=2.3/uZ;s=dep(z,q);float m=max(max(abs(dep(z,q+vec2(e.x,0.))-s),abs(dep(z,q-vec2(e.x,0.))-s)),max(abs(dep(z,q+vec2(0.,e.y))-s),abs(dep(z,q-vec2(0.,e.y))-s))),
-    /* the blur of the lens carries the colour of an edge further than the edge itself */M=max(max(abs(dep(z,q+E)-s),abs(dep(z,q-E)-s)),max(abs(dep(z,q+vec2(E.x,-E.y))-s),abs(dep(z,q+vec2(-E.x,E.y))-s)));m=max(max(m*.7,M*.5),abs(s-w)*1.5)/(uW.y-uW.x);ok=exp(-m*m*900.)+.002;
+    /* the blur of the lens carries the colour of an edge further than the edge itself */M=max(max(abs(dep(z,q+E)-s),abs(dep(z,q-E)-s)),max(abs(dep(z,q+vec2(E.x,-E.y))-s),abs(dep(z,q+vec2(-E.x,E.y))-s)));float L=length(d*vec2(1.,1./uAs))/.0011,e1=L*max(m*.7,M*.5),e2=L*abs(s-w)*1.5;e1*=e1;e2*=e2;/* near an edge the answer may be a little off; behind something it is somebody else's */ok=(1./(1.+e1*e1)+2e-3)*(1./(1.+e2*e2)+1e-4);
   vec2 r=max(-q,q-1.);ok*=exp(-max(0.,max(r.x,r.y))*400.);return q;}
 #ifdef FLOW
 uniform float uS,uDk;uniform mat3 hA,hB;uniform vec3 eAo,eBo;
@@ -57,7 +57,7 @@ void main(){vec2 p=(v-.5)*uFit.xy+.5+uFit.zw;float wa,wb,va,vb;
 #ifdef FLOW
   d+=fl(zA,qa,1.)*own(zA,qa)*uDk*uBlur;
 #endif
-  o0=vec4(qa-p,qb-p);o1=vec4(uT*vb/(uT*vb+(1.-uT)*va+1e-6),d,0.);}
+  float A=(1.-uT)*va+1e-9,B=uT*vb+1e-9;/* where neither is sure all of them ask the nearer key, not each a different one */float T=mix(smoothstep(.40,.60,uT),B/(A+B),smoothstep(.01,.12,max(va,vb)));o0=vec4(qa-p,qb-p);o1=vec4(uT<.002?0.:uT>.998?1.:T,d,0.);}
 `;
 const PICK=`  // between the half size samples: smooth where the surface goes on, the nearer one at an edge
   ivec2 N=textureSize(g0,0)-1;vec2 t=v*vec2(N+1)-.5,f=fract(t);ivec2 i=ivec2(floor(t)),j=min(i+1,N);i=max(i,ivec2(0));vec4 a=texelFetch(g0,i,0),b=texelFetch(g0,ivec2(j.x,i.y),0),c=texelFetch(g0,ivec2(i.x,j.y),0),e=texelFetch(g0,j,0),r=max(max(a,b),max(c,e))-min(min(a,b),min(c,e));vec4 G,K;float edge=0.;
