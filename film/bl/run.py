@@ -7,7 +7,7 @@ def go(n,ks):
     o=O+n+'/'; left=[k for k in ks if not os.path.exists(o+k+'.done')]
     if left: job.one(dict(L[n],left=left,out=o,home='/home/claude/og/film/bl/',t0=time.time(),budget=1e9,spp=SP.get(n,16),thr=.045,w=min(WD.get(n,1536),L[n].get('w',1536))))
 K=lambda n: L[n]['keys']
-go('bay',K('bay')); go('hall_e',K('hall_e')); go('slit',K('slit')[::2]); go('well',K('well')[::2]); go('hall_d',K('hall_d')[::2]+K('hall_d')[-1:]); go('hall_e',K('hall_e')); go('court',K('court')[::2]); go('court_o',K('court_o'))
+go('bay',K('bay')); go('hall_e',K('hall_e')); go('slit',K('slit')[:1]+K('slit')[1::2]); go('well',K('well')[::2]); go('hall_d',K('hall_d')[::2]+K('hall_d')[-1:]); go('hall_e',K('hall_e')); go('court',K('court')[::2]); go('court_o',K('court_o'))
 if not os.path.exists(O+'hall_a/new'):
     for n in ('hall_a','hall_s'):
         f=O+n+'/0.000.done'

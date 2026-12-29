@@ -3,7 +3,7 @@ import {gl,initGL,tex2D,up2D,V} from './gl.js'; import {Engine,proj,look,ID,keyV
 const Q=new URLSearchParams(location.search), $=s=>document.querySelector(s), cv=$('#film'), dev=Q.has('dev'); window.__keep=dev;
 const src=window.__src?await window.__src():await (async()=>{ const b=await (await fetch('assets.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); return {ix,get:k=>Promise.resolve(new Uint8Array(b,4+n+ix[k].o,ix[k].n))}; })();
 if(!initGL(cv)){ document.documentElement.classList.add('nogl'); throw new Error('no webgl2'); }
-const E=new Engine(src); E.live={}; window.E=E; const M={mx:0,my:0,sx:0,sy:0,time:0,shut:0,stir:0,turn:0,lamp:0,reel:0,cut:0,cutv:0,drop:2.5,uo:0,hx:0,hy:0}; window.M=M;
+const E=new Engine(src); E.live={}; window.E=E; const M={mx:0,my:0,sx:0,sy:0,time:0,shut:0,stir:0,turn:0,lamp:0,reel:0,cut:0,cutv:0,drop:2.5,uo:0,hx:0,hy:0,open:1,op:0}; window.M=M;
 const rotz=(a,t,s=1)=>{ const c=Math.cos(a)*s,q=Math.sin(a)*s; return new Float32Array([c,q,0,0,-q,c,0,0,0,0,s,0,t[0],t[1],t[2],1]); };
 // ---- loading, in the order of the page
 const live=async(n,ind)=>{ const a=await E.getPic(n+':a',{r:1}); const e=E.ix[n+':a']; if(!a) return; const k=Object.values(E.keys)[0], m=e.m, f=e.f||(n==='bay16a'?P.bay.f:P.hall.f); E.live[n]={a,i:ind,m:keyVP(m,f,e.w/e.h,e.s||0),e:[1/e.e,ind&&ind.e?ind.e:1/.8,0,1]}; const ms=n==='hall_a'?'hall':n==='hall_s'?'hallS':null; if(ms) E.live[n].k=E.plate(n==='hall_a'?0:1,ms,E.live[n].m); };
@@ -33,6 +33,8 @@ function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) ret
   const goal=M.force??D.scr(); if(M.snap||ps<0||Math.abs(goal-cs)>6){ cs=goal; ps=goal; M.snap=0; } else{ cs+=(goal-cs)*k(M.force!=null?1e3:15); if(Math.abs(goal-cs)<2e-5) cs=goal; } const s=cs;
   const tx=cl((pt[0]-.5)*2,-1,1),tyy=cl((.5-pt[1])*2,-1,1); M.mx+=(tx-M.mx)*k(3.2); M.my+=(tyy-M.my)*k(3.2); M.sx+=(tx-M.sx)*k(2.2); M.sy+=(tyy-M.sy)*k(2.2);
   const ds=s-ps; vs+=((Math.abs(ds)/dt)-vs)*k(9); ps=s; M.time+=dt; M.stir+=(Math.min(1,vs*1.5)-M.stir)*k(3); idle=Math.abs(ds)>1e-5?0:idle+dt;
+  // the film begins: the sun swings in and the letters of light come over the floor to their place
+  if(E.shown!=null&&M.op<1){ M.op=Math.min(1,M.op+dt/4.4); M.open=still?0:1-ss(0,1,Math.pow(M.op,.72)); if(M.op===1) M.open=0; }
   // a camera carried by somebody: the faster it goes the more it breathes
   { const a=still?0:Math.min(1,vs*.9)*.0021,t=M.time; M.hx=a*(Math.sin(t*5.1)*.6+Math.sin(t*8.3+1.7)*.3+Math.sin(t*2.3+.4)*.7); M.hy=a*(Math.sin(t*6.7+2.1)*.6+Math.sin(t*3.1)*.7+Math.sin(t*11.3)*.22); }
   // between two frames the film does not stay: when the hand rests it slips onto the nearer one
@@ -44,14 +46,14 @@ function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) ret
   if(s<T.hall&&stroll(dt,s)) spin=true;
   M.days=D.days(s); M.intro=1-ss(.62,.86,(s-T.L0)/T.lan*7); D.type(dt,s); if(s>T.dusk-.3) setType();
   if(M.cut===2&&(E.ready((want||[]).slice(0,3))||(M.cutt+=dt)>1.2)) M.cut=0; M.cutv+=((M.cut||0)>0?1-M.cutv:-M.cutv)*k(M.cut?22:9); if(M.cutv<.004&&!M.cut) M.cutv=0;
-  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.cutv===0||(M.force!=null&&!M.sim); if(E.landed()){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
+  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.landed()){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
   if(M.cutv>0){ const f=st.fade||[1,.985,.95,0],a=Math.max(f[3],M.cutv); st.fade=a===f[3]?f:[1,.985,.95,a]; }
   E.want(want=st.want||[]); D.frame(s,st);
   const g=inDay(s)?(drag?'held':'grab'):''; if(g!==seen){ seen=g; cv.classList.toggle('grab',g==='grab'); }
   // at rest the film goes on at its own pace: air, water, nothing else
   if(calm&&!spin){ rest++; if(!dirty&&E.n>=16&&rest%3) return; } else rest=0; dirty=0;
   const dpr=Math.min(2,devicePixelRatio||1); { const d=now-was; was=now; if(d<60){ fast=Math.min(Math.max(6.9,Math.min(fast+.004,d)),17.2); if(!calm){ ema+=(d-ema)*.08; if(ema>fast*1.32&&q>.55) q=Math.max(.55,q-.02); else if(ema<fast*1.10&&q<1) q=Math.min(1,q+.006); } } } const qq=calm?1:q; lq=qq; const W=Math.round(D.vw*dpr),H=Math.round(D.vh*dpr),S=M.scale||1,cw=Math.round(W*S),ch=Math.round(H*S); if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } const r=qq>.97?1:Math.round(qq*8)/8; E.size(cw*r,ch*r); st.time=M.time; E.render(st,[cw,ch]); if(E.shown==null) document.documentElement.classList.add('shown'); E.shown=s; }
-window.__go=async(s,n=20,mx=0,my=0)=>{ M.force=s; pt=[(mx+1)/2,(1-my)/2]; M.mx=M.sx=mx; M.my=M.sy=my; ps=cs=s; M.snap=1; if(!inLamp(s)) M.held=0; if(inLamp(s)){ const uu=lampU(s),i=Math.floor(uu); M.turn=(i+ss(.58,1,uu-i)*(i<5?1:0))*Math.PI/3-P.lan[3]*Math.PI/180; } if(s<T.hall&&!M.stay){ M.wy=-13.2+Math.round((walk(s)+13.2)/STEP)*STEP; M.wv=0; } for(let i=0;i<400;i++){ await new Promise(r=>requestAnimationFrame(r)); if(E.shown===s&&!E.up.length&&!E.busy&&!E.wait.length&&i>4) break; } E.n=0; for(let i=0;i<n;i++){ dirty=1; await new Promise(r=>requestAnimationFrame(r)); } return [E.n,lq]; };
+window.__go=async(s,n=20,mx=0,my=0)=>{ M.force=s; pt=[(mx+1)/2,(1-my)/2]; M.mx=M.sx=mx; M.my=M.sy=my; if(!M.keepopen){ M.open=0; M.op=1; } ps=cs=s; M.snap=1; if(!inLamp(s)) M.held=0; if(inLamp(s)){ const uu=lampU(s),i=Math.floor(uu); M.turn=(i+ss(.58,1,uu-i)*(i<5?1:0))*Math.PI/3-P.lan[3]*Math.PI/180; } if(s<T.hall&&!M.stay){ M.wy=-13.2+Math.round((walk(s)+13.2)/STEP)*STEP; M.wv=0; } for(let i=0;i<400;i++){ await new Promise(r=>requestAnimationFrame(r)); if(E.shown===s&&!E.up.length&&!E.busy&&!E.wait.length&&i>4) break; } E.n=0; for(let i=0;i<n;i++){ dirty=1; await new Promise(r=>requestAnimationFrame(r)); } return [E.n,lq]; };
 // for checks: go along the page as a hand would, one step per frame
 window.__ride=async(a,b,n)=>{ M.sim=1; for(let i=0;i<=n;i++){ M.force=a+(b-a)*i/n; await new Promise(r=>requestAnimationFrame(r)); } return E.shown; };
 boot().catch(e=>{ console.error('boot',e.stack||e); document.title='fail'; }); requestAnimationFrame(tick);

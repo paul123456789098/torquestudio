@@ -34,7 +34,7 @@ def cams(shot,t):
     if shot=='court':
         z=lerp(-.6,11.8,t**.85); tilt=lerp(1.50,0.,ss(.02,.92,t)); return (0,-43.,z),Vector((0,math.cos(tilt),math.sin(tilt))).normalized(),66.
     if shot=='slit':
-        y=lerp(-1.5,43.,t); z=lerp(2.2,1.9,ss(0,.3,t)); x=lerp(.35,.0,ss(.7,1,t)); up=.10*math.sin(math.pi*min(1,t*1.15))+.03; return (x,y,z),Vector((-.13*math.sin(math.pi*min(1,t*1.1)),1,up)).normalized(),66.
+        y=lerp(-1.5,43.,t); t=max(0.,t); z=lerp(2.2,1.9,ss(0,.3,t)); x=lerp(.35,.0,ss(.7,1,t)); up=.10*math.sin(math.pi*min(1,t*1.15))+.03; return (x,y,z),Vector((-.13*math.sin(math.pi*min(1,t*1.1)),1,up)).normalized(),66.
     if shot=='well':
         W=[(.33+.105*k,5.2,4.92+4.872*k,.24-.13*k,.085) for k in range(6)]
         r,z,yaw,tilt=path([(0,8.2,1.75,0,.05),(.065,4.6,1.75,0,.30),(.135,.9,1.8,.0,1.36),(.19,.3,2.3,.05,1.50),(.265,3.2,3.9,.19,.62)]+W+[(.905,4.2,31.3,-.47,.50),(.955,1.2,33.7,-.5,1.28),(1.,0,35.9,-.5,1.50)],t); a=yaw*2*math.pi
@@ -85,6 +85,11 @@ def lamp(loc,power,col=(1.,.60,.30),r=.035,spot=None,look=None,blend=.3):
     l=bpy.data.lights.new('l','SPOT' if spot else 'POINT'); l.energy=power; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('l',l); bpy.context.scene.collection.objects.link(o); o.location=loc
     if spot: l.spot_size=math.radians(spot); l.spot_blend=blend; o.rotation_euler=(Vector(look)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
     return o
+def globe(loc,r,power,col=(1.,.60,.30),L=26.):
+    """a ball of opal glass on the floor: the lens sees it glow, a little less at the rim; the light comes from inside it"""
+    lamp(loc,power,col,r*.8); bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=r,location=loc); o=bpy.context.object; o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.visible_shadow=False; o.visible_diffuse=False
+    m=bpy.data.materials.new('opal'); m.use_nodes=True; n=m.node_tree.nodes; n.clear(); e=n.new('ShaderNodeEmission'); u=n.new('ShaderNodeOutputMaterial'); w=n.new('ShaderNodeLayerWeight'); w.inputs[0].default_value=.5; g=n.new('ShaderNodeMapRange'); g.inputs[1].default_value=0.; g.inputs[2].default_value=1.; g.inputs[3].default_value=L; g.inputs[4].default_value=L*.42
+    m.node_tree.links.new(w.outputs['Facing'],g.inputs[0]); m.node_tree.links.new(g.outputs[0],e.inputs[1]); e.inputs[0].default_value=(1.,.74,.46,1); m.node_tree.links.new(e.outputs[0],u.inputs[0]); o.data.materials.append(m); return o
 def strip(loc,power,col,w,h):
     """light through a door left ajar; faces +x"""
     l=bpy.data.lights.new('s','AREA'); l.shape='RECTANGLE'; l.size=w; l.size_y=h; l.energy=power; l.color=col; o=bpy.data.objects.new('s',l); bpy.context.scene.collection.objects.link(o); o.matrix_world=Matrix.Translation(Vector(loc))@Vector((1,0,0)).to_track_quat('-Z','Z').to_matrix().to_4x4(); return o
@@ -118,7 +123,7 @@ def room(i,h,kind='full'):
     if h==18: P('w_dance',-2.45,-.75,-95); P('m_dance',-1.78,-.75,95)
     if h==19: block(x,z,2.35); T('deck',-1.2,2.9,0,-150)
     if h==20: BULB[0]=160.; T('pend',-1.0,3.0,OH); T('table',-1.0,3.0,0,3); T('chair',-1.6,2.25,0,170); T('chair',-.3,3.75,0,6); T('books',-.5,3.05,.742,30); T('cup',-1.4,2.9,.742); lamp((x-1.0,3.0,z+OH-2.3-.20),620.,r=.03)
-    if h==21: lamp((x-.35,1.5,z+.30),260.,(1.,.62,.32),.016); T('stool',1.35,2.3,0); T('books',1.35,2.3,.617,25)
+    if h==21: globe((x-.55,1.7,z+.19),.19,250.,(1.,.62,.32)); T('stool',1.35,2.3,0); T('books',1.35,2.3,.617,25)
     if h==22:
         o=load('lantern.npz',dict(plate=_mt['plate'],stand=_mt['stand']))
         for k,q in o.items(): q.location=(x+LAN[0],LAN[1],z+LAN[2]); q.rotation_euler=(0,0,0 if k in('stand',) else math.radians(-LAN[3])); q.visible_camera=k in('stand',)

@@ -10,8 +10,16 @@ z=lambda a: zlib.compress(np.ascontiguousarray(a).tobytes(),9)
 S0,LM=24.,16.
 def enc(L): return np.log2(1+np.clip(L,0,LM)*S0)/np.log2(1+LM*S0)
 def lum(c): return c@np.array([.2126,.7152,.0722],np.float32)
+ALLK={q['name']:q['keys'] for q in json.load(open(F+'todo.json'))}
+def rich(n):
+    """a set takes its frames from one level only, once that level has at least every second of them (the last one belongs to it too)"""
+    K=ALLK.get(n,[]); h=[[os.path.exists(s+n+'/'+k+'.done') for k in K] for s in SRC]
+    for i in range(len(SRC)):
+        g=[any(h[j][q] for j in range(i+1)) for q in range(len(K))]
+        if K and len(K)>4 and n!='bay' and all(g[q] or (q>0 and q<len(K)-1 and g[q-1] and g[q+1]) for q in range(len(K))): return SRC[:i+1]
+    return SRC
 def find(n,k):
-    for s in SRC:
+    for s in rich(n):
         if os.path.exists(s+n+'/'+k+'.done') and os.path.exists(s+n+'/'+k+'.exr'): return s+n+'/'+k
 def avif(rgb,q,size=None):
     im=Image.fromarray((np.clip(rgb,0,1)*255+.5).astype(np.uint8)); im=im.resize(size,Image.LANCZOS) if size and size!=im.size else im; o=io.BytesIO(); im.save(o,'AVIF',quality=q,speed=4,subsampling='4:2:0'); return o.getvalue()
