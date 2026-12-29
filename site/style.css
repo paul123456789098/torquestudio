@@ -31,7 +31,7 @@ main{position:relative;z-index:1}
 .sign,.note{position:absolute;z-index:3;bottom:26px;will-change:transform}
 .sign{left:24px;width:300px}.ord{font-weight:700;font-size:clamp(30px,2.75vw,46px);line-height:.94;letter-spacing:-.045em}
 .note{right:24px;width:236px}.note p{line-height:1.3}
-#hd.fm{background:none;color:#fff;text-shadow:0 0 3px rgb(0 0 0/.5),0 0 1px rgb(0 0 0/.5)}#hd.it nav{visibility:hidden}#hd.fm button span{text-shadow:none}#hd.fm button span{background:#fff;color:#000}@media(min-width:820px){#hd.it button{background:#fff;color:#000;text-shadow:none;padding:4px 2px 4px 12px}#hd.it button span{margin-left:0}}
+#hd.fm{background:none;color:#fff;text-shadow:0 0 3px rgb(0 0 0/.5),0 0 1px rgb(0 0 0/.5)}#hd.it nav{visibility:hidden}#hd.fm button span{text-shadow:none}#hd.fm button span{background:#fff;color:#000}@media(min-width:1100px),(min-width:820px) and (min-aspect-ratio:10/11){#hd.it button{background:#fff;color:#000;text-shadow:none;padding:4px 2px 4px 12px}#hd.it button span{margin-left:0}}
 #frames{position:absolute;inset:0;z-index:3;pointer-events:none}
 /* what is said over the film stands where a film puts it */
 .sub{position:absolute;left:0;right:0;bottom:3.6vh;z-index:3;display:none;text-align:center;color:#fff;font-size:clamp(20px,1.9vw,33px);line-height:1.2;letter-spacing:-.03em;pointer-events:none;text-shadow:0 0 3px rgb(0 0 0/.55),0 0 1px rgb(0 0 0/.6)}.sub.on{display:block}.sub span{display:block}.sub button{pointer-events:auto}.sub button:not(.btn){text-align:center;line-height:inherit;letter-spacing:inherit}.sub button:not(.btn):hover b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}.sub .btn{margin-top:14px;font-size:17px;letter-spacing:-.012em;text-shadow:none}
@@ -64,13 +64,13 @@ main{position:relative;z-index:1}
 [hidden]{display:none!important}
 #gate .pin,#hand .pin{touch-action:pan-y}#item,#bag{touch-action:none}@media(prefers-reduced-motion:reduce){.lb.on::after{animation:none}.pp,#hd,#bag *{transition-duration:.01s!important}}
 #cvb{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:0}body{position:relative}html.lock{overflow:hidden;overscroll-behavior:none;touch-action:none}
-@media(max-width:819px){
+@media(max-width:819px),(max-width:1099px) and (max-aspect-ratio:10/11){
 .tqc-bar{justify-content:space-between;padding:0 20px;gap:10px;font-size:14px}.tqc-bar p span{display:none}.tqc-bar a{font-size:13px}#hd{padding:0 20px}#hd nav{display:none}#hd button{margin-left:auto;height:54px}
 .sign{left:0;right:0;bottom:0;width:auto;background:#0a0b0c;color:#fff;padding:15px 20px calc(100lvh - 100svh + 21px)}.ord{font-size:min(9.6vw,58px);line-height:.94;max-width:8.4em}.note{display:none}.sub{left:20px;right:20px;bottom:calc(100lvh - 100svh + 9vh);font-size:20px}
 .blist .btn,.ibody .btn{width:100%;justify-content:center}
-#face::before{height:calc(96vh + var(--lf,0px))}#face .gh{left:20px;right:auto;top:auto;bottom:calc(5vh + 66px);font-size:min(18.6vw,13.4vh)}.fp{left:20px;right:20px;top:auto;bottom:5vh;width:auto}#twin .pin{place-items:end center;padding-bottom:calc(100lvh - 100svh + 7vh)}#twin .gh{font-size:13.6vw}
+#face::before{height:calc(96vh + var(--lf,0px))}#face .gh{left:20px;right:auto;top:auto;bottom:calc(5vh + 66px);font-size:min(18.6vw,9vh)}.fp{left:20px;right:20px;top:auto;bottom:5vh;width:auto}#twin .pin{place-items:end center;padding-bottom:calc(100lvh - 100svh + 7vh)}#twin .gh{font-size:13.6vw}
 #walk{padding:11vh 0 9vh}#walk .cmd{padding:0 20px;font-size:15.2vw}.lb{height:min(66vh,118vw)}.row{margin-top:26px}
-.th{left:20px;font-size:17.6vw}.th br{display:inline}.cnt{left:20px;bottom:calc(100lvh - 100svh + 96px)}.num{font-size:21vw}.cnt p+p{font-size:15px;width:170px}#stk{left:20px;right:20px;bottom:calc(100lvh - 100svh + 22px);gap:0 18px}#stk button{font-size:15px}#end{height:max(100vh,900px)}
+.th{left:20px;font-size:17.6vw}.th br{display:inline}.cnt{left:20px;bottom:calc(100lvh - 100svh + 96px)}.num{font-size:21vw}.cnt p+p{font-size:15px;width:170px}#stk{left:20px;right:20px;bottom:calc(100lvh - 100svh + 22px);gap:0 18px}#stk button{font-size:15px}#end{height:max(100vh,900px,228vw)}
 #list{padding:0 20px}#list .gh{font-size:min(19.4vw,17vh);line-height:.86}.lt{right:20px;left:20px;top:calc(var(--hd) + 1.2vh + min(19.4vw,17vh)*2.72);white-space:normal}#tape{padding:0 6px 0 10px;gap:6px}#tape input{font-size:16.5px;letter-spacing:-.03em}#tape .btn{height:44px;padding:0 12px;font-size:14px;white-space:nowrap}#list.through .lt{font-size:16.5px;letter-spacing:-.02em;padding:0 12px;line-height:1.15}
 .fl{left:20px;right:20px;bottom:30px;flex-direction:column;align-items:flex-start;gap:18px}.fl p{font-size:15px;max-width:300px}.fl nav{flex-wrap:wrap;gap:6px 14px}.fl nav a{padding:8px 0}
 .tqc-end{padding:0 calc(var(--em)*3) calc(var(--em)*2)}.tqc-end p:not(.sr){position:absolute;left:0;top:calc(100% + var(--em)*38 + 16px);margin:0;font-size:16px;line-height:1.32;color:#fff;max-width:330px}.tqc-end .btn{height:46px;padding:0 18px;font-size:16px}

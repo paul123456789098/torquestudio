@@ -10,7 +10,7 @@ def go(shot,mcrf=20,pics=None):
         h=(a+b)/2; f,zA,_=fl.go(a,h); g,zB,_=fl.go(b,h)      # where things are half-way counts: that is where the eye would catch a mistake
         if shot=='exit': f=sh.belt_flow(fl,a,h,f,at); g=sh.belt_flow(fl,b,h,g,at)
         f=f*2; g=g*2
-        R=dict(exit=8,fall=4,drop=4)[shot]; f,zA=fl.spread(f,zA,a,R); g,zB=fl.spread(g,zB,b,R)
+        R=4; f,zA=fl.spread(f,zA,a,R); g,zB=fl.spread(g,zB,b,R)
         for q in(f,g): q[np.abs(q).max(-1)>420]=0
         if shot=='drop' and a<96: f=f*0; g=g*0; zB=zB*0+zA.max()
         k=float(max(4.,np.percentile(np.abs(f),99.95),np.percentile(np.abs(g),99.95))); fm.append(round(k*1.02,2)); T.append(tiles(f,g,np.minimum(zA,1e6),np.minimum(zB,1e6),fm[-1])[0])

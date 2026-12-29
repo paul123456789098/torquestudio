@@ -26,8 +26,8 @@ class Flow:
         A,Bs=self.state(a),self.state(b); O=np.empty((self.H,self.W,3),'f4'); L.move(P(Bs['V']),P(self.T),P(A['I']),P(A['B']),P(Bs['C']),F(Bs['fx']),self.W,self.H,P(O)); return O[...,:2]*(1920./self.W),A['Z'],O[...,2]
     def spread(self,f,z,a,R=0,blur=True):
         """the soft edge of a near thing takes the motion of the thing"""
-        self.s.set(a); c=bpy.context.scene.camera.data; mm=100.; r=np.full(z.shape,1.,'f4')
-        if c.dof.use_dof and blur: D=c.dof.focus_distance*mm; N=c.dof.aperture_fstop/.1; L_=c.lens; zz=np.maximum(z*mm,1.); r=L_*L_/(N*(D-L_))*np.abs(zz-D)/zz/36.*self.W*.5
-        r=np.minimum(r*.92+1.15,13.).astype('f4'); S_=ctypes.CDLL(os.path.join(H,'libspread.so')); z=np.ascontiguousarray(z,'f4'); f=np.ascontiguousarray(f,'f4'); oz=np.empty_like(z); of=np.empty_like(f)
+        self.s.set(a); c=bpy.context.scene.camera.data; mm=100.; S_=ctypes.CDLL(os.path.join(H,'libspread.so')); z=np.ascontiguousarray(z,'f4'); f=np.ascontiguousarray(f,'f4'); oz=np.empty_like(z); of=np.empty_like(f)
         if R: S_.bridge(P(z),P(f),self.W,self.H,R,F(.12),F(1.35),P(oz),P(of)); z,f=oz.copy(),of.copy()
-        S_.spread(P(z),P(f),P(r),self.W,self.H,14,F(.012),P(oz),P(of)); return of,oz
+        r=np.full(z.shape,0.,'f4')
+        if c.dof.use_dof and blur: D=c.dof.focus_distance*mm; N=c.dof.aperture_fstop/.1; L_=c.lens; zz=np.maximum(z*mm,1.); r=L_*L_/(N*(D-L_))*np.abs(zz-D)/zz/36.*self.W*.5      # how far the lens spreads an edge, in cells of the map
+        r=np.ascontiguousarray(np.minimum(r*.92+1.15,13.),'f4'); S_.spread(P(z),P(f),P(r),self.W,self.H,18,F(.012),P(oz),P(of)); return of,oz

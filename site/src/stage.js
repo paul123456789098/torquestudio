@@ -1,5 +1,5 @@
 // the page has one canvas. every 3D place on it is a view: a rectangle of the page with its own scene
-import { GL, THREE, fsq, clamp } from './gl.js';
+import { GL, THREE, fsq, clamp } from './gl.js'; import { slim } from './hero.js';
 export const XVS = /* glsl */`attribute vec2 aN; uniform vec3 uLo; uniform float uSc; uniform float uZc; uniform float uOrt; varying float vZ; varying vec3 vN2; varying vec3 vP;
 vec3 od(vec2 e){ vec3 v = vec3(e, 1.-abs(e.x)-abs(e.y)); if(v.z<0.) v.xy = (1.-abs(v.yx))*vec2(v.x>=0.?1.:-1., v.y>=0.?1.:-1.); return normalize(v); }
 void main(){ vec4 m = modelViewMatrix*vec4(uLo+position*uSc, 1.); vec4 c = modelViewMatrix*vec4(0.,0.,0.,1.); vP = m.xyz; vZ = mix(length(m.xyz), -m.z, uOrt)-uZc; vN2 = normalize(mat3(modelViewMatrix)*od(aN)); gl_Position = projectionMatrix*m; }`;
@@ -21,7 +21,7 @@ export class Stage {
   resize() {
     // on a touch screen the bars of the browser come and go: the page is laid out for the tall window, and the canvas has a margin above and below, because the finger is always a frame ahead
     const S = this.S, W = document.documentElement.clientWidth, T = matchMedia('(pointer:coarse)').matches, V = this.vh ??= ['100lvh', '100svh'].map(h => { const e = document.createElement('i'); e.style.cssText = `position:fixed;left:-9px;top:0;width:1px;height:${h};visibility:hidden;pointer-events:none`; document.body.append(e); return e });
-    const H = T ? V[0].offsetHeight || innerHeight : innerHeight, Hs = T ? Math.min(H, V[1].offsetHeight || H) : H, P = W < 820, M = T ? 90 : 0, D = Math.min(devicePixelRatio || 1, P ? 3 : 2, Math.sqrt((P ? 2.9e6 : 6.4e6) / (W * (H + 2 * M)))); if (W === S.W && H === S.H && D === S.D) return false;
+    const H = T ? V[0].offsetHeight || innerHeight : innerHeight, Hs = T ? Math.min(H, V[1].offsetHeight || H) : H, P = slim(W, H), M = T ? 90 : 0, D = Math.min(devicePixelRatio || 1, P ? 3 : 2, Math.sqrt((P ? 2.9e6 : 6.4e6) / (W * (H + 2 * M)))); if (W === S.W && H === S.H && D === S.D) return false;
     S.W = W; S.H = H; S.D = D; S.T = T; S.P = P; S.M = M; S.Hs = Hs; const w = Math.round(W * D), h = Math.round((H + 2 * M) * D); this.w = w; this.h = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cv.style.width = W + 'px'; this.cv.style.height = H + 2 * M + 'px';
     if (T && !this.box) { const b = this.box = document.createElement('div'), p = this.pole = document.createElement('div'); b.id = 'cvb'; p.style.cssText = 'position:absolute;left:0;right:0'; this.cv.style.position = 'sticky'; this.cv.before(b); b.append(p); p.append(this.cv) }
     for (const k of ['rt4', 'rt0', 'xr', 'acc']) this[k]?.dispose();

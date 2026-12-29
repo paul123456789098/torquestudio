@@ -16,7 +16,7 @@ export class Drop {
   /* page to pictures: the rain, a rest on the sentence, the way in */
   time(s) { const T = this.T; if (s < T.r) { const u = clamp(s / T.r); return 96 * (u * (1.12 - .12 * u) * .86 + .14 * (1 - Math.pow(1 - u, 2.2))) } if (s < T.h) return 96; const u = clamp((s - T.h) / (T.i - T.h)); return 96 + 58 * u }
   update(S, vis) {
-    if (!vis) { return false } const s = clamp(S.y - this.y0, 0, this.len), T = this.T, { W, H } = S, u = this.pj.u; let d = s !== this.s; this.s = s; this.live = true; const f = this.f = this.time(s), V = this.V;
+    if (!vis) { for (const q of this.subs) if (q.on) { q.on = false; q.e.classList.remove('on') } return false } const s = clamp(S.y - this.y0, 0, this.len), T = this.T, { W, H } = S, u = this.pj.u; let d = s !== this.s; this.s = s; this.live = true; const f = this.f = this.time(s), V = this.V;
     // on a narrow screen the picture is a window that follows what matters: first the words, then the glass
     if (V) { const a = Math.min(H * .72, W * 1.45), k = sm(98, 120, f), h = lerp(W / .478 * 9 / 16, a, sm(97, 112, f)); this.pj.fit(W, h, lerp(.268, lerp(.70, .47, sm(118, 150, f)), k), .5, 1); this.fy = (H - h) * lerp(.36, .42, k); u.uFit.value.y += this.fy } else this.pj.fit(W, H, .5, .5);
     if (this.lamp.go(s > 2 ? 1 : 0, S.dt, S.calm)) d = true; u.uEx.value = this.lamp.v; if (this.pj.lean(S, 26 * (1 - sm(118, 150, f)), 15 * (1 - sm(118, 150, f)), .55)) d = true; if (this.pj.go(f, S.dt, S.calm)) d = true; this.dark = true;

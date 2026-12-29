@@ -1,6 +1,8 @@
 /* one place for the portrait and the word, shared by the first picture and the canvas. vis: height that is surely visible */
+/* a phone, or a tablet held upright */
+export const slim = (W, H) => W < 820 || W < 1100 && H > W * 1.1;
 export function heroPlace(W, H, top, vis = H) {
-  if (W < 820) { const hh = Math.min(vis * .215, W * .44), k = Math.max(W * .00162, (vis - top - hh * .62) / 1080 * .985), y0 = top + 8 + hh * .60 - 1080 * k * .042; return { film: [W / 2 - 960 * k, y0, 1920 * k, 1080 * k], eye: y0 + 1080 * k * .3735, word: [top + 8 + hh / 2, hh] } }
+  if (slim(W, H)) { const hh = Math.min(vis * .215, W * .44), k = Math.max(W * .00162, (vis - top - hh * .62) / 1080 * .985), y0 = top + 8 + hh * .60 - 1080 * k * .042; return { film: [W / 2 - 960 * k, y0, 1920 * k, 1080 * k], eye: y0 + 1080 * k * .3735, word: [top + 8 + hh / 2, hh] } }
   const k = Math.max(W / 1920, (H - top + 30) / 1080), y0 = top - 1080 * k * .042 + Math.min(26, H * .03); return { film: [W / 2 - 960 * k, y0, 1920 * k, 1080 * k], eye: y0 + 1080 * k * .3735 }
 }
 /* the head takes the place of the K */

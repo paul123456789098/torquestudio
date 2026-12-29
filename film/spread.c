@@ -3,17 +3,17 @@
 #include <stdlib.h>
 #include <string.h>
 #define AB(a) ((a)<0?-(a):(a))
-// only what stands at a real step in depth is carried out: a slanting surface is no edge
+// only what stands at a real step in depth is carried out: a slanting surface is no edge. close to the edge the motion is that of the near thing,
+// further out it eases into the motion of what lies behind, so that nothing is cut along the way
 void spread(const float*Z,const float*F,const float*R,int W,int H,int M,float gap,float*OZ,float*OF){
   char*E=calloc(W*H,1); memcpy(OZ,Z,sizeof(float)*W*H); memcpy(OF,F,sizeof(float)*2*W*H);
   for(int y=1;y<H-1;y++) for(int x=1;x<W-1;x++){ int q=y*W+x; static const int DX[4]={1,-1,0,0},DY[4]={0,0,1,-1};
-    for(int k=0;k<4;k++){ int n=(y+DY[k])*W+x+DX[k],o=(y-DY[k])*W+x-DX[k]; float up=Z[n]-Z[q],in=AB(Z[q]-Z[o]); if(up>Z[q]*gap && up>3.f*in+1e-6f){ E[q]=1; break; } } }
+    for(int k=0;k<4;k++){ int n=(y+DY[k])*W+x+DX[k],o=(y-DY[k])*W+x-DX[k]; float up=Z[n]-Z[q],in=AB(Z[q]-Z[o]); if(up>Z[q]*gap && (up>3.f*in+1e-6f || up>Z[q]*.04f)){ E[q]=1; break; } } }
   #pragma omp parallel for schedule(dynamic,8)
-  for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int q=y*W+x; float best=Z[q]*(1.f-gap),bd=1e9f; int bi=-1;
+  for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int q=y*W+x; float best=1.f; int bi=-1;
     int y0=y-M<0?0:y-M,y1=y+M>=H?H-1:y+M,x0=x-M<0?0:x-M,x1=x+M>=W?W-1:x+M;
-    for(int j=y0;j<=y1;j++) for(int i=x0;i<=x1;i++){ int p=j*W+i; if(!E[p]||Z[p]>=Z[q]*(1.f-gap)) continue; float dx=i-x,dy=j-y,r=R[p],d=dx*dx+dy*dy; if(d>r*r) continue;
-      if(bi<0 || Z[p]<best*(1.f-gap) || (Z[p]<best*(1.f+gap) && d<bd)){ best=Z[p]; bd=d; bi=p; } }
-    if(bi>=0){ OZ[q]=Z[bi]; OF[2*q]=F[2*bi]; OF[2*q+1]=F[2*bi+1]; } }
+    for(int j=y0;j<=y1;j++) for(int i=x0;i<=x1;i++){ int p=j*W+i; if(!E[p]||Z[p]>=Z[q]*(1.f-gap)) continue; float dx=i-x,dy=j-y,d=sqrtf(dx*dx+dy*dy)/(R[p]*1.35f); if(d<best){ best=d; bi=p; } }
+    if(bi>=0){ float t=(best-.35f)/.65f; t=t<0?0:t; float w=1.f-t*t*(3.f-2.f*t); OZ[q]=Z[bi]*w+Z[q]*(1-w); OF[2*q]=F[2*bi]*w+F[2*q]*(1-w); OF[2*q+1]=F[2*bi+1]*w+F[2*q+1]*(1-w); } }
   free(E);
 }
 // a narrow gap between two near things opens and closes with them: what is seen in it is stretched between its two sides
