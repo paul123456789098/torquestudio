@@ -24,6 +24,6 @@ export function dash(X) {
       const p = P.y - y; on = p < vh && p + P.h > 0; this.on = L.dash.top - y < vh && L.dash.bottom - y > 0; if (!on) { if (p > vh) { came = false; x = 0; dir = 0; } return L.m && come && pay < 4; } if (!came && sy(y) < vh * .74) { came = true; come = come || 1e-3; drop(); }
       const o = x; if (dir) { x = clamp(x + dir * dt * N / SEC, 0, N); if (todo && (dir > 0 ? x > N * HIT : x < N * .8)) { todo(); todo = null; } if (x === 0 || x === N) dir = 0; } v = (x - o) / dt; rest = x === o ? rest + dt : 0; return x !== o || rest < .4 || (L.m && come && pay < 4);
     },
-    draw(y) { const p = { ...P, y: P.y - y }, down = L.dash.bottom - y - p.y - p.h, R = F.reel('drop'), f = R && (R.hold(x), R.at(x)), w = F.still('drop'); S.clip(P.top - y, L.dash.bottom - y); if (w) S.drawStill(w, p, { down }); const a = x >= N ? 1 - smooth(rest, .02, .25) : 1; if (f && a > 0) S.drawFilm(f, piece(p, R.r), { plate: p, v: Math.abs(v) / 64, alpha: a, fe: w ? [.05, 0, .05, 0] : undefined }); }
+    draw(y) { const p = { ...P, y: P.y - y }, down = L.dash.bottom - y - p.y - p.h, R = F.reel('drop'), f = R && (R.hold(x), R.at(x)), w = F.still('drop'); S.clip(P.top - y, L.dash.bottom - y); if (w) S.drawStill(w, p, { down, dip: L.m ? null : [0, .52] }); /* the steel runs into the light under the account, words stand there */ const a = x >= N ? 1 - smooth(rest, .02, .25) : 1; if (f && a > 0) S.drawFilm(f, piece(p, R.r), { plate: p, v: Math.abs(v) / 64, alpha: a, fe: w ? [.05, 0, .05, 0] : undefined }); }
   };
 }
