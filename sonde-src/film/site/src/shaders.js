@@ -84,11 +84,11 @@ export const FS=DEC+`uniform sampler2D ta,tb,al;uniform vec4 X0;uniform vec3 X1,
 float bars(vec2 m){const float a=-.33;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*m;q.y+=q.x*.18;q+=X0.xy;vec2 P=vec2(.258,.205);vec2 d=abs(fract(q/P+.5)-.5)*P;float s=.0105;float b=smoothstep(.012-s,.012+s,d.x)*smoothstep(.010-s,.010+s,d.y);float bx=abs(q.x-X0.z),by=abs(q.y-X0.w);return b*smoothstep(-.02,.02,X1.x-bx)*smoothstep(-.02,.02,X1.y-by);}
 void main(){float a=texture(al,uv).r;vec2 m=(uv-.5)*vec2(size.x,-size.y);float g=bars(m);vec3 c=(dec(texture(ta,uv).rgb)*ga.x*mix(.26,1.,g)+dec(texture(tb,uv).rgb)*ga.y*X1.z)*mul;o=vec4(c,a);ov=vec4(push*a,0.,a);}`;
 // the lens and the film stock, one for the whole page
-export const FF=`uniform sampler2D c,b1,b2,b3,vt,gr;uniform vec2 res,weave,go;uniform float shut,halo,bloom,vig,ca,con,sat,grain,fade;uniform vec3 tint;in vec2 v;out vec4 o;
+export const FF=`uniform sampler2D c,b1,b2,b3,a1,a2,a3,vt,gr;uniform float lo;uniform vec2 res,weave,go;uniform float shut,halo,bloom,vig,ca,con,sat,grain,fade;uniform vec3 tint;in vec2 v;out vec4 o;
 vec3 film(vec3 x){vec3 l=log2(max(x,1e-6)/.18)*con,t=clamp((l+7.2)/12.6,0.,1.);return t*t*t*(t*(6.*t-15.)+10.)*.45+pow(t,vec3(2.35))*.55;}
 vec3 S(vec2 u){vec2 q=(u-.5);return vec3(texture(c,.5+q*(1.+ca)).r,texture(c,u).g,texture(c,.5+q*(1.-ca)).b);}
 void main(){vec2 u=v+weave/res;vec2 vel=texture(vt,u).xy*shut;float m=length(vel*res);vel*=min(1.,90./max(m,1e-3));vec3 a;
  if(m>.7){float j=texture(gr,gl_FragCoord.xy/256.+go*.37).g-.5;a=vec3(0.);for(int i=0;i<9;i++)a+=texture(c,u+vel*((float(i)+j)/8.-.5)).rgb;a/=9.;}else a=S(u);
- vec3 B1=texture(b1,u).rgb,B2=texture(b2,u).rgb,B3=texture(b3,u).rgb;a=mix(a,B1*.4+B2*.33+B3*.27,bloom);a+=max(B1-.55,0.)*vec3(1.,.24,.05)*halo;
+ vec3 B1=texture(b1,u).rgb,B2=texture(b2,u).rgb,B3=texture(b3,u).rgb;if(lo>0.){B1=mix(B1,texture(a1,u).rgb,lo);B2=mix(B2,texture(a2,u).rgb,lo);B3=mix(B3,texture(a3,u).rgb,lo);}a=mix(a,B1*.4+B2*.33+B3*.27,bloom);a+=max(B1-.55,0.)*vec3(1.,.24,.05)*halo;
  vec2 q=v-.5;a/=pow(1.+vig*dot(q*q,vec2(2.5,1.5)),2.);float Y=dot(a,vec3(.25,.65,.1));a=max(mix(vec3(Y),a,sat),0.);vec3 f=film(a);float l=(f.r+f.g+f.b)/3.;f+=pow(1.-l,3.)*tint;f=.012+f*.988;
  vec3 g=texture(gr,gl_FragCoord.xy/256.+go).rgb-.5;float gm=(g.r+g.g+g.b)/3.;g=g*.55+gm*1.5;f+=g*grain*sqrt(clamp(l,0.,1.)*(1.-l*.8)+.02)*3.;o=vec4(clamp(f*fade,0.,1.),1.);}`;
