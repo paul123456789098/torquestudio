@@ -55,7 +55,7 @@ def grow(x,F,r,e):
         if G is not None:
             for g,f in zip(G,F): g[yd,xd][m]=f[ys,xs][m]
     return b,G
-def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True,mask=False):
+def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True,mask=False,every=1):
     J=sorted(glob.glob(src+'/[0-9]*.json')); J=[j for j in J if not sel or int(os.path.basename(j)[:-5]) in sel]; K=[json.load(open(j)) for j in J]; h=w*9//16; evs=ev if callable(ev) else (lambda k,u:ev)
     def col():
         for j,k in zip(J,K):
@@ -66,7 +66,7 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
     if reuse and os.path.exists('%s/%s.json'%(reuse,name)):   # the colour is already there, only the depth is new
         o=json.load(open('%s/%s.json'%(reuse,name)))
         if o['w']==w and o['gop']==gop and [k['m'] for k in o['keys']]==[k['m'] for k in K]: b=open('%s/%s.bin'%(reuse,name),'rb').read(); q=np.cumsum([0]+o['c']); C=[b[q[i]:q[i+1]] for i in range(len(K))]
-    C=C or av1(col(),w,h,None,crf,gop,preset); ah=aw*9//16; Z=[near(j[:-5],aw,ah) for j in J]; sharp=[q[2] for q in Z]; W=[1./np.clip(q[0],3.,400.) for q in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,K)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W)
+    C=C or av1(col(),w,h,None,crf,gop,preset); ah=aw*9//16; KA=K[::every]; Z=[near(j[:-5],aw,ah) for j in J[::every]]; sharp=[q[2] for q in Z]; W=[1./np.clip(q[0],3.,400.) for q in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,KA)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W)
     if flow:
         fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f[:4]).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
     IDS=[]
@@ -74,13 +74,13 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
         for i,x in enumerate(W):
             x=x.astype(np.float32); x=x if sharp[i] else cv2.medianBlur(x,5); x=np.clip((x-lo)/(hi-lo),0,1)
             if back and lens and sharp[i] and not flow:
-                R=(max(1,edge*aw//1280)+soft(K[i],np.clip(Z[i][0],3.,400.),aw,14)).astype(np.float32); x,o=swell(x,R,.035,Z[i][1] if leaf else None); leaf and IDS.append(o); Y=(x*1023+.5).astype(np.uint16); yield Y.tobytes()+np.full((ah//2)*(aw//2)*2,512,np.uint16).tobytes(); continue
+                R=(max(1,edge*aw//1280)+soft(KA[i],np.clip(Z[i][0],3.,400.),aw,14)).astype(np.float32); x,o=swell(x,R,.035,Z[i][1] if leaf else None); leaf and IDS.append(o); Y=(x*1023+.5).astype(np.uint16); yield Y.tobytes()+np.full((ah//2)*(aw//2)*2,512,np.uint16).tobytes(); continue
             if leaf: IDS.append(Z[i][1])
             FL=[cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST) for q in flow['f'][i]] if flow else None; x,FL=grow(x,FL,(max(1,edge*aw//1280) if sharp[i] else edge) if back else 0,.035); P=[x]
             if flow: P+=[np.clip(.5+q/flow['s']*.5,0,1) for q in FL[:4]]+[FL[4]]
             Y=(np.vstack(P)*1023+.5).astype(np.uint16); H=Y.shape[0]; yield Y.tobytes()+np.full((H//2)*(aw//2)*2,512,np.uint16).tobytes()
-    D=av1(aux(),aw,ah*(6 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J)==len(D),(len(C),len(J),len(D))
-    meta=dict(w=w,h=h,gop=gop,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True); X=[]
+    D=av1(aux(),aw,ah*(6 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J) and len(D)==len(KA),(len(C),len(J),len(D))
+    meta=dict(w=w,h=h,gop=gop,e=every,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True); X=[]
     if leaf:   # which leaf stands where, and how each of them goes
         for o in IDS: c=zlib.compressobj(9,zlib.DEFLATED,-15); X.append(c.compress(o.tobytes())+c.flush())
         meta['i']=[len(x) for x in X]; X.append(np.stack([np.load(j[:-5]+'_l.npy') for j in J]).astype('<f4').tobytes()); meta['leaf']=12
