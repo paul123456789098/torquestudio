@@ -1,7 +1,7 @@
 // a year a strip: the wheat goes, nobody sees who takes it
 import { CODE } from './film.js';
 import { M, clamp, mix, ss } from './gl.js';
-export const SKYF = `vec3 skyOf(sampler2D T, vec4 R, float g, vec3 d){ vec2 a = vec2(degrees(atan(d.x, d.y)), degrees(asin(clamp(d.z, -1., 1.)))); vec2 q = vec2((a.x - R.x) / (R.y - R.x), 1. - (a.y - R.z) / (R.w - R.z)); q = vec2(1. - abs(1. - mod(q.x, 2.)), clamp(q.y, 0., 1.)); return dec(textureLod(T, q, 0.).rgb) * g; }
+export const SKYF = `vec3 skyOf(sampler2D T, vec4 R, float g, vec3 d){ vec2 a = vec2(degrees(atan(d.x, d.y)), degrees(asin(clamp(d.z, -1., 1.)))); vec2 q = vec2((a.x - R.x) / (R.y - R.x), 1. - (a.y - R.z) / (R.w - R.z)); q = vec2(q.x, clamp(q.y, .002, .998)); return dec(textureLod(T, q, 0.).rgb) * g; }
 vec4 type(sampler2D T, vec4 R, vec2 p){ vec2 q = (p - R.xy) / R.zw; vec2 e = step(vec2(0.), q) * step(q, vec2(1.)); return textureLod(T, q, 0.) * e.x * e.y; }`;
 const FRAG = CODE + SKYF + `uniform sampler2D uUs, uUk, uUa, uCs, uCk, uCa, uWs, uWk, uSky, uTy, uWv; uniform mat3 uCam, uPR; uniform vec3 uEye, uPp, uSd, uTc; uniform vec2 uT, uPt, uFront; uniform vec4 uGu, uSk, uType, uDust[4]; uniform vec2 uGw; uniform float uEdge, uW, uTime, uSkg, uK, uStorm; out vec4 o;
 vec2 plate(vec3 d){ vec3 c = transpose(uPR) * d; return vec2(.5 + .5 * c.x / -c.z / uPt.x, .5 - .5 * c.y / -c.z / uPt.y); }
@@ -17,7 +17,7 @@ void main(){ vec2 n = v * 2. - 1.; vec3 d = normalize(uCam * vec3(n * uT, -1.));
  x += hg(mu, .80) * vec3(1., .60, .30) * .10 * (1. - uStorm); if (uStorm > .001) { float sm = smoothstep(-.05, .50, v.x - mix(1.25, -.75, uStorm) + .34 * (fbm(vec2(v.x * 2.4 + uTime * .05, v.y * 3.6)) - .5)); float l = dot(x, vec3(.3, .55, .15)); vec3 dk = l * mix(vec3(.62, .92, 1.), vec3(.50, .92, 1.12), v.y) * mix(.17, .22, smoothstep(.5, .9, v.y)); x = mix(x, dk, sm * .97); } o = vec4(max(x * uK, 0.), 1.); }`;
 export class Shot4 {
   constructor(F) { this.F = F; this.m = F.data.meta.s4; this.p = F.g.prog(FRAG); const [a, e] = this.m.sun.map(q => q * Math.PI / 180); this.sd = [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)]; this.D = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); }
-  files() { return { s4_us: {}, s4_uk: {}, s4_ua: {}, s4_cs: {}, s4_ck: {}, s4_ca: {}, s4_ws: { rep: 1, mip: 1 }, s4_wk: { rep: 1, mip: 1 }, s4_sky: {} }; }
+  files() { return { s4_us: {}, s4_uk: {}, s4_ua: {}, s4_cs: {}, s4_ck: {}, s4_ca: {}, s4_ws: { rep: 1, mip: 1 }, s4_wk: { rep: 1, mip: 1 }, s4_sky: { rep: 1 } }; }
   size() {}
   edge(n) { return 13.2 + (30 - n) * 3; }
   draw(S, T, out) { // S.n years gone 0..30, fractional; S.dt

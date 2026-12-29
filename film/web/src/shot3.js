@@ -10,7 +10,7 @@ void main(){ vec2 n = v * 2. - 1.; vec3 d = normalize(uCam * vec3(n * uT, -1.));
  o = vec4(max(x, 0.), 1.); }`;
 export class Shot3 {
   constructor(F) { this.F = F; const m = this.m = F.data.meta.s3; this.p = F.g.prog(FRAG); this.K = m.keys; this.row = new Thing(F.g, F.rel, m.keys.map((k, i) => ({ name: 's3_r' + i, m: k })), [-7.3, -1.05, 0], [7.3, 1.75, 1.78], .12); this.row.pick = e => { const K = this.K; let i = 0; while (i < K.length - 2 && e[0] > K[i + 1].k) i++; const f = K.length > 1 ? clamp((e[0] - K[i].k) / (K[i + 1].k - K[i].k)) : 0, w = ss(.36, .64, f); return [[i, 1 - w], [Math.min(i + 1, K.length - 1), w]]; }; this.fl = m.hinge.map((h, i) => { const s = new Spring(Math.PI / 2, 90, 9); s.on = 0; return s; }); this.x0 = this.K[0].k; this.x1 = this.K[this.K.length - 1].k; }
-  files() { const o = { s3_bs: {}, s3_bk: {}, s3_ba: {}, s3_bq: { map: 1 }, s3_sky: {}, s3_fs: {}, s3_fk: {}, s3_fa: {}, s1_ns: {}, s1_nk: {}, s1_na: {} }; this.K.forEach((k, i) => Object.assign(o, Thing.files({ name: 's3_r' + i }, false))); return o; }
+  files() { const o = { s3_bs: {}, s3_bk: {}, s3_ba: {}, s3_bq: { map: 1 }, s3_sky: { rep: 1 }, s3_fs: {}, s3_fk: {}, s3_fa: {}, s1_ns: {}, s1_nk: {}, s1_na: {} }; this.K.forEach((k, i) => Object.assign(o, Thing.files({ name: 's3_r' + i }, false))); return o; }
   size(w, h) { const g = this.F.g; g.drop(this.hrt); this.hrt = g.target(w, h); }
   cam(S) { const k = .965, tx = .5 * k, ty = tx * S.asp; return { R: M.mul3(M.rz(-S.px * .012), M.mul3(M.rx(Math.PI / 2 + S.py * .006), M.rz(S.roll || 0))), p: [S.x, -2.62 + (S.dz || 0), 1.36 + (S.dy || 0)], tx, ty }; }
   draw(S, T, out) {

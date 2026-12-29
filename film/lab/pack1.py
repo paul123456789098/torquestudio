@@ -17,15 +17,15 @@ def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=
     packz(S, name + '_z'); d['q'] = [lo, hi]; d['g'] = light(f(L), name, crf, w); mask(a, name + '_a', 24, w)
     if lamp and 'lamp' in L: d['gl'] = light(L['lamp'], name + '_l', crf + 4, round((w or W) * lampw))
     d['w'], d['h'] = W, h; return d
+def smooth(z, a): # one over distance, filled where there is nothing, soft
+    q = np.where(z > 1e6, 0, 1 / np.maximum(z, 1e-3)).astype('f4'); w = (q > 0).astype('f4'); q, w = [cv2.resize(x, (300, 164), interpolation=cv2.INTER_AREA) for x in (q, w)]; q, w = cv2.GaussianBlur(q, (0, 0), 1.6), cv2.GaussianBlur(w, (0, 0), 1.6); s = 3.
+    for _ in range(8): bq, bw = cv2.GaussianBlur(q, (0, 0), s), cv2.GaussianBlur(w, (0, 0), s); k = np.clip(1 - w, 0, 1); q = q + k * bq * .999 * (bw > 1e-4) ; w = w + k * bw; s *= 1.5
+    return q / np.maximum(w, 1e-6)
 def plates(D='/home/claude/film/out/s1/', fr='front', bk='back', nr='near', mt='matte', W=2400, crf=22):
     F, B, N = layers(D + fr), layers(D + bk), layers(D + nr); zf, zb = dist(D + fr), dist(D + bk); n = json.load(open(D + fr + '.json')); c = camn(n); m = {}; c['g'] = [light(F['sun'], 's1_fs', crf, W), light(F['sky'], 's1_fk', crf + 2, round(W * .75)), light(B['sun'], 's1_bs', crf, W, spd=5), light(B['sky'], 's1_bk', crf + 2, round(W * .75))]
-    def smooth(z, a): # one over distance, filled where there is nothing, soft
-        q = np.where(z > 1e6, 0, 1 / np.maximum(z, 1e-3)).astype('f4'); w = (q > 0).astype('f4'); q, w = [cv2.resize(x, (300, 164), interpolation=cv2.INTER_AREA) for x in (q, w)]; q, w = cv2.GaussianBlur(q, (0, 0), 1.6), cv2.GaussianBlur(w, (0, 0), 1.6); s = 3.
-        for _ in range(8): bq, bw = cv2.GaussianBlur(q, (0, 0), s), cv2.GaussianBlur(w, (0, 0), s); k = np.clip(1 - w, 0, 1); q = q + k * bq * .999 * (bw > 1e-4) ; w = w + k * bw; s *= 1.5
-        return q / np.maximum(w, 1e-6)
-    qf, qb = smooth(zf, 0), smooth(zb, 0); c['q'] = [float(qf.max()), float(qb.max())]; packz(qf / qf.max(), 's1_fq'); packz(np.sqrt(qb / qb.max()), 's1_bq'); mask(F['a'], 's1_fa', 24, W); mask(B['a'], 's1_ba', 24, W); nn = json.load(open(D + nr + '.json')); c2 = camn(nn); c2['g'] = [light(N['sun'], 's1_ns', 26, 1200), light(N['sky'], 's1_nk', 28, 800)]; mask(N['a'], 's1_na', 26, 1200); mm = json.load(open(D + mt + '.json')); t = cv2.imread(D + mt + '.png', -1)[..., 3].astype('f4') / 255; mask(t, 's1_mt', 14); return c, c2, dict(U=mm['U'], V=mm['V'], c=mm['c'], size=mm['size']), dict(sun=n['sun'], house=n['house'])
+    qf, qb = smooth(zf, 0), smooth(zb, 0); c['q'] = [float(qf.max()), float(qb.max())]; packz(qf / qf.max(), 's1_fq', 15); packz(np.sqrt(qb / qb.max()), 's1_bq', 15); mask(F['a'], 's1_fa', 24, W); mask(B['a'], 's1_ba', 24, W); nn = json.load(open(D + nr + '.json')); c2 = camn(nn); c2['g'] = [light(N['sun'], 's1_ns', 26, 1200), light(N['sky'], 's1_nk', 28, 800)]; mask(N['a'], 's1_na', 26, 1200); mm = json.load(open(D + mt + '.json')); t = cv2.imread(D + mt + '.png', -1)[..., 3].astype('f4') / 255; mask(t, 's1_mt', 14); return c, c2, dict(U=mm['U'], V=mm['V'], c=mm['c'], size=mm['size']), dict(sun=n['sun'], house=n['house'])
 def skymap(name, sun, layers_, az, el, W, H, gain=.20, crf=20, sunC=(34., 15., 5.6), dome=None, **k):
-    a = np.linspace(*az, W); e = np.linspace(el[1], el[0], H); im, _ = S.render(name, a, e, sun, layers_, sunC=sunC, **k)
+    a = np.linspace(*az, W); e = np.linspace(el[1], el[0], H); im, _ = S.render(name, a, e, sun, layers_, sunC=sunC, steps=150, **k); im = np.maximum(pyoidn.denoise(np.ascontiguousarray(im), hdr=True), 0)
     if dome: t = np.clip((e - dome[0]) / (dome[1] - dome[0]), 0, 1); t = (t * t * (3 - 2 * t))[:, None, None]; q = cv2.GaussianBlur(im, (0, 0), 90) ; im = (im * (1 - t) + q * t).astype('f4')
     return dict(az=list(az), el=list(el), g=light(im * gain, name, crf, None, 6.))
 if __name__ == '__main__':
