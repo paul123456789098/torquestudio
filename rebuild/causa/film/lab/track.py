@@ -66,6 +66,8 @@ def pack(name,frames=None,clean=0):
         if big and name=='fall' and not (i==2).any() and k<=10: # the first pictures of the fall did not number the water yet
             h_,w_=z.shape; C=np.array(m['cam']); a=36/m['lens']; xx=((np.arange(w_)+.5)/w_-.5+m['shift'][0])*a; yy=(.5-(np.arange(h_)+.5)/h_)*a*h_/w_+m['shift'][1]*a; X_,Y_=np.meshgrid(xx,yy); dz=X_*C[2][0]+Y_*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); i=np.where((i==0)&(np.abs(zg/np.maximum(z,1e-3)-1)<.05),2,i)
         bp=(raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k; zb,ib=rd(bp) if has(bp) else (np.full((z.shape[0]//4,z.shape[1]//4),6e4),np.zeros((z.shape[0]//4,z.shape[1]//4),int)); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
+        if has(bp): # the foot of a stone goes on under the ground, and from there the mirrored camera can run into it: an image cannot be nearer than the water it lies in
+            h_,w_=zb.shape; C=np.array(m['cam']); a=36/m['lens']; xx=((np.arange(w_)+.5)/w_-.5+m['shift'][0])*a; yy=(.5-(np.arange(h_)+.5)/h_)*a*h_/w_+m['shift'][1]*a; X_,Y_=np.meshgrid(xx,yy); dz=X_*C[2][0]+Y_*C[2][1]-C[2][2]; bad=(dz<-1e-6)&(zb<-C[2][3]/np.minimum(dz,-1e-6)*.96); zb=np.where(bad,6e4,zb); ib=np.where(bad,0,ib)
         if AV and clean: i=np.where(wake(m,z,i),0,i); ib=np.where(wake(m,zb,ib,True),0,ib)
         if big:
             ii=np.clip(i,0,63); cf=np.where((z>5.5e4)|(ii==1)|(ii==2),0,lut[ii]); cf=np.where((ii==0)&(z<clean),0,cf) if clean else cf; fz,fc=front(np.minimum(z,1e9),cf); Z_=z; z,i=z[2::4,2::4],i[2::4,2::4]
