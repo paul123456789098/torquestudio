@@ -10,7 +10,7 @@ def rays(W,H,lens=36/(2*.60),horizon=.66,yaw=0.,pitch=0.):
     a=36/lens; x=(np.arange(W)+.5)/W-.5; y=(horizon-(np.arange(H)+.5)/H)*H/W; X,Y=np.meshgrid(x*a,y*a); d=np.stack([X,np.ones_like(X),Y],-1); d/=np.linalg.norm(d,axis=-1,keepdims=True); c,s=np.cos(np.radians(yaw)),np.sin(np.radians(yaw)); return np.stack([d[...,0]*c+d[...,1]*s,-d[...,0]*s+d[...,1]*c,d[...,2]],-1).astype(f32)
 def haze(rgb,z,dirs,sun,sig=1/1150.,col=(.74,.70,.71),glow=(1.9,1.25,.72),g=.80,k=1.,low=60.):
     mu=dirs@np.array(sun,f32); ph=(1-g*g)/np.power(1+g*g-2*g*mu,1.5)/ (4*np.pi); air=(np.array(col,f32)[None,None]*k+np.array(glow,f32)[None,None]*ph[...,None]*.55)
-    up=np.maximum(dirs[...,2],0); d=np.where(z>1.5e4,low/np.maximum(up,low/2.6e4),z); t=np.exp(-d*sig)[...,None]; return rgb*t+air*(1-t)
+    up=np.maximum(dirs[...,2],0); d=np.where(z>1.5e4,low/np.maximum(up,low/2.6e4),z); t=np.exp(-d*sig).astype(f32); t=cv2.GaussianBlur(t,(0,0),.7,borderType=cv2.BORDER_REPLICATE)[...,None]; return rgb*t+air*(1-t) # the air is as soft on an edge as the edge itself
 def blur(a,s): return cv2.GaussianBlur(a,(0,0),s,borderType=cv2.BORDER_REPLICATE)
 def wide(a,s): # large blur at a small size
     k=max(1,int(s/3)); h,w=a.shape[:2]; b=cv2.resize(a,(max(8,w//k),max(8,h//k)),interpolation=cv2.INTER_AREA); return cv2.resize(blur(b,s/k),(w,h),interpolation=cv2.INTER_CUBIC)

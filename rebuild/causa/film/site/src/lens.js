@@ -118,7 +118,7 @@ export class Lens{
   beach(px,py){ const k=this.seen; if(!k)return null; const c=this.crop,u=c[0]+px/this.w*c[2],v=c[1]+py/this.h*c[3],r=[(u-.5+k.s[0])*k.a,((.5-v)*AR+k.s[1])*k.a,-1],m=k.c,f=i=>m[i]*r[0]+m[i+1]*r[1]+m[i+2]*r[2],z=f(8); if(z>-1e-4)return null; const l=-m[11]/z; return l>90?null:[m[3]+f(0)*l,m[7]+f(4)*l,l] }
   sets(P,Q,t,cam){ // P,Q: what is known about the two pictures
     const o=this.mx, put=(set,c,M)=>o.set(M,(set*64+c)*12), wi=P.c,wj=Q.c, vt=inv(cam.c),vi=Lens.view(P),vj=Lens.view(Q); const ids=new Set([...Object.keys(P.o),...Object.keys(Q.o)]);
-    this.dz=new Float32Array(12); if(P.d&&Q.d){ const dt=[P.d[0]+(Q.d[0]-P.d[0])*t,P.d[1]+(Q.d[1]-P.d[1])*t]; [[P,dt,P.d],[Q,dt,Q.d],[P,Q.d,P.d],[Q,P.d,Q.d]].forEach(([m,a,b],i)=>{const x=a[0]-b[0],y=a[1]-b[1],c=m.c;this.dz.set([c[0]*x+c[4]*y,c[1]*x+c[5]*y,c[2]*x+c[6]*y],i*3)}) }
+    this.dz=new Float32Array(12); if(P.d&&Q.d&&Math.abs(Q.k-P.k)>(this.near1??1)){ const dt=[P.d[0]+(Q.d[0]-P.d[0])*t,P.d[1]+(Q.d[1]-P.d[1])*t]; [[P,dt,P.d],[Q,dt,Q.d],[P,Q.d,P.d],[Q,P.d,Q.d]].forEach(([m,a,b],i)=>{const x=a[0]-b[0],y=a[1]-b[1],c=m.c;this.dz.set([c[0]*x+c[4]*y,c[1]*x+c[5]*y,c[2]*x+c[6]*y],i*3)}) }
     const D=P.o[3]||Q.o[3]; if(D){const m=mixM(P.o[3]||D,Q.o[3]||D,t); this.disc=[m[3],m[7],m[11]]} else this.disc=null;
     const base=[mul(vt,wi),mul(vt,wj),mul(vj,wi),mul(vi,wj)]; for(let s=0;s<4;s++)for(let c=0;c<64;c++)put(s,c,base[s]);
     for(const id of ids){ const a=P.o[id]||Q.o[id],b=Q.o[id]||P.o[id],m=mixM(a,b,t),k=+id; const ia=inv(a),ib=inv(b);

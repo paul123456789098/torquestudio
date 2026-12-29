@@ -15,6 +15,9 @@ def shade(m,X,Y): # for a spot of sand: how high above it is the edge that keeps
         dx,dy=bx-X,by-Y; al=dx*ux+dy*uy; ac=np.abs(dx*uy-dy*ux); w=abs(hx*uy)+abs(hy*ux)+.45; ok=(al>-.2)&(ac<w)&(al*T<hh+.45*T+.12)&(al<best); best=np.where(ok,al,best); h=np.where(ok,np.maximum(al,0)*T,h)
     return h
 _N={}
+def tide_line(Y0): # where the edge of the water runs, every four metres across
+    if not _N: src=open('lib.py').read(); a=src.index('def _h('); b=src.index('def fbm('); exec('import numpy as np\nf32=np.float32\n'+src[a:b],_N)
+    n=_N['noise']; x=614.7+np.arange(-16.,17.,4.); return [round(float(v),2) for v in Y0+1.5*n(x/9.,x*0+Y0*.045,97)+.55*n(x/2.9,x*0+Y0*.09,98)]
 def tide_near(m,X,Y): # 1 on the edge of the water, less and less on both sides of it
     if not _N: src=open('lib.py').read(); a=src.index('def _h('); b=src.index('def fbm('); exec('import numpy as np\nf32=np.float32\n'+src[a:b],_N)
     n=_N['noise']; Y0=m['tide']; x=X.astype(np.float64); fr=Y0+1.5*n(x/9.,x*0+Y0*.045,97)+.55*n(x/2.9,x*0+Y0*.09,98)+.12*n(x/.7,x*0+Y0*.2,99); r=Y-fr; s=lambda a,b,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b-a),0,1)); return s(-.75,-.25,r)*s(1.9,.45,r)
@@ -106,6 +109,6 @@ def pack(name,frames=None,clean=0):
         if pc is not None:
             q=(L-pz).astype(np.int16); b1=b'\1'+zlib.compress(np.concatenate([(cls^pc).ravel(),(q&255).astype(np.uint8).ravel(),((q>>8)&255).astype(np.uint8).ravel()]).tobytes(),9); best=min(b0,b1,key=len)
         out.append(best); pc,pz=cls,L; f=lambda M:[round(v,6) for r in M[:3] for v in r]
-        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={**{str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'31':f(m['obj']['11'])} if AV else {})},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)]} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
+        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={**{str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'31':f(m['obj']['11'])} if AV else {})},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)],'w':tide_line(m['tide'])} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
     open('enc/%s.trk'%name,'wb').write(struct.pack('<%dI'%(len(out)+1),len(out),*[len(b) for b in out])+b''.join(out)); json.dump(meta,open('enc/%s.json'%name,'w'),separators=(',',':')); print(name,len(out),'track KB',sum(map(len,out))//1024,'per frame',round(sum(map(len,out))/len(out)/1024,1),'json',os.path.getsize('enc/%s.json'%name)//1024)
 if __name__=='__main__': pack(sys.argv[1],clean=int(sys.argv[2]) if len(sys.argv)>2 else 0)
