@@ -1,0 +1,7 @@
+// the wheel in small and large pushes: where does the page come to rest, and does it ever turn back
+import { createRequire } from 'module';const require=createRequire('/opt/npm-tools/node_modules/');const { chromium } = require('playwright');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:960,height:540},deviceScaleFactor:.5});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{const t=m.text();if(!/GL Driver|GPU stall/.test(t))console.log(t.slice(0,200))});
+await p.goto('file://'+(process.env.FILE||'/tmp/wq.html'));await p.waitForFunction(()=>window.__v&&document.fonts.status==='loaded');
+console.log(await p.evaluate(async()=>{const v=__v,F=v.film,W=ms=>new Promise(r=>setTimeout(r,ms)),o=[],top=F.by.council.top+900;
+  const go=async(d,n)=>{for(let i=0;i<n;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:d,bubbles:true,cancelable:true}));await W(16)}};
+  for(const[d,n]of[[6,5],[-6,5],[12,30],[-12,34],[100,1],[-100,1],[3,1],[40,40]]){v.hush&&v.hush();v.lenis.scrollTo(top,{immediate:true,force:true});await W(400);await go(4,1);await W(1500);const y0=scrollY;await go(d,n);const t=v.lenis.targetScroll;await W(2600);const k=F.frameAt(scrollY);o.push(`from ${y0|0} by ${d*n}: ${t|0} -> ${scrollY|0} (frame ${k|0})`)}return o.join('\n')}));await b.close();

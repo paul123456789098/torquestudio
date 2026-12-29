@@ -139,3 +139,5 @@ mark{color:inherit;background:linear-gradient(rgba(255,214,20,.86),rgba(255,214,
 .nogl .pr{width:auto;height:auto;transform:none;margin:0 16px 14px;padding:10px;background:#f4f1e8;max-width:600px}@media(min-width:660px){.nogl .pr{margin-left:auto;margin-right:auto}}.nogl .pr img{mix-blend-mode:normal;height:auto}
 .nogl .foot{padding-bottom:28px}.nogl .f0{padding-top:36px}.nogl .fr{margin-top:44px;grid-template-columns:1fr 1.4fr;font-size:16px}.nogl .fr a{padding:4px 0}.nogl .f5{position:static;max-width:640px;margin:34px auto 0;padding:0 20px;font-size:13px}
 .nb{white-space:nowrap}
+/* the last question lies over the shavings on the table */
+.gl .flap>button{text-shadow:0 0 calc(var(--f)*12) rgba(4,12,38,.85),0 0 calc(var(--f)*3) rgba(4,12,38,.55)}.gl .flap i::before,.gl .flap i::after{box-shadow:0 0 calc(var(--f)*10) calc(var(--f)*2) rgba(4,12,38,.6)}

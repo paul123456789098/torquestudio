@@ -1,0 +1,6 @@
+// the hand on the heart: turn, hold still, turn on, let go
+import { createRequire } from 'module';const require=createRequire('/opt/npm-tools/node_modules/');const { chromium } = require('playwright');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:1000,height:560},deviceScaleFactor:.5});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+(process.env.FILE||'/tmp/wq.html'));await p.waitForFunction(()=>window.__v&&document.documentElement.classList.contains('live'),null,{timeout:60000});await p.waitForTimeout(3000);
+const s=async n=>console.log(n,await p.evaluate(()=>{const F=__v.film,o=F.r.takes.orb;return[F.orb.t.toFixed(2),F.orb.x.toFixed(2),'nearest '+o.L[Math.round(o.at(F.orb.x))].u.toFixed(2),'drag '+document.documentElement.classList.contains('drag')].join('  ')}));
+await p.mouse.move(700,300);await p.mouse.down();await p.mouse.move(630,300,{steps:6});await s('moved');await p.waitForTimeout(1800);await s('held still');await p.mouse.move(560,300,{steps:6});await s('moved on');await p.waitForTimeout(1800);await s('held still');await p.mouse.up();await p.waitForTimeout(1200);await s('let go');await b.close();
