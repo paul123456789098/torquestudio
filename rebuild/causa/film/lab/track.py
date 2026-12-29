@@ -57,6 +57,7 @@ def frozen(raw,k): # the moment stands still: nothing but the camera moves betwe
         if q not in _J: _J[q]=json.load(open(p)).get('t') if os.path.exists(p) else None
         return _J[q]
     return g(k) is not None and (g(k)==g(k-1) or g(k)==g(k+1))
+from lab import eyes as EYE
 def pack(name,frames=None,clean=0):
     global TALL; TALL=name.startswith('pt_'); AV=name.endswith('avenue'); LO=.3 if AV else 8.; SP,SM=31,127 if AV else 66
     raw,ax=RAW+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in ([raw] if os.path.isdir(raw) else [ax]) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
@@ -99,6 +100,10 @@ def pack(name,frames=None,clean=0):
             for dx in (-1,0,1):
                 if dx or dy: a_,b_=np.roll(zf,(dy,dx),(0,1)),np.roll(cls,(dy,dx),(0,1)); t=((b_&31)>=2)&(b_!=31)&(a_<zn*.985)&(((b_^cls)&64)==0); t=t&((cls&64)>0) if fz is not None else t; zn=np.where(t,a_,zn); cn=np.where(t,b_,cn)
         cls=cn.astype(np.uint8); zz=np.where((cls&31)>=2,zn,zz)
+        if TALL: # a sliver of something close by on the very edge of the picture: what it is cannot be told from here, it is left to the next picture
+            far_=np.where((cls&31)==0,1e9,np.where((cls&31)==1,zg,zz))
+            q_=range(13 if name=='pt_final' else 2,-1,-1)
+            for a0,b0_ in [((slice(None),c),(slice(None),c+1)) for c in q_]+[((slice(None),W-1-c),(slice(None),W-2-c)) for c in q_]: t=(far_[a0]<4.)&(far_[b0_]>far_[a0]*1.6)&((cls[a0]&31)==2); cls[a0]=np.where(t,cls[b0_],cls[a0]); zz[a0]=np.where(t,zz[b0_],zz[a0]); far_[a0]=np.where(t,far_[b0_],far_[a0])
         if name in BEAM and big and (has(cp) or name.startswith('pt_')): # the face of the beam is a picture of its own: the tiles on its upper edge and at its ends belong to what is behind it
             fr=cv2.resize((ii==10).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); up,dn=np.roll(fr,2,0),np.roll(fr,-2,0); r_=(cls==4)&(fr<.999)&(up<dn-.2); r_|=(cls==4)&(np.roll(fr,1,0)<.001); fl=r_.copy()
             for _ in range(4):
@@ -112,6 +117,6 @@ def pack(name,frames=None,clean=0):
         if pc is not None:
             q=(L-pz).astype(np.int16); b1=b'\1'+zlib.compress(np.concatenate([(cls^pc).ravel(),(q&255).astype(np.uint8).ravel(),((q>>8)&255).astype(np.uint8).ravel()]).tobytes(),9); best=min(b0,b1,key=len)
         out.append(best); pc,pz=cls,L; f=lambda M:[round(v,6) for r in M[:3] for v in r]
-        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={**{str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'31':f(m['obj']['11'])} if AV else {})},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)],'w':tide_line(m['tide'])} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
+        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={**{str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'31':f(m['obj']['11'])} if AV else {})},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'e':round(EYE(name+'/',k),3)} if EYE(name+'/',k) else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)],'w':tide_line(m['tide'])} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
     open('enc/%s.trk'%name,'wb').write(struct.pack('<%dI'%(len(out)+1),len(out),*[len(b) for b in out])+b''.join(out)); json.dump(meta,open('enc/%s.json'%name,'w'),separators=(',',':')); print(name,len(out),'track KB',sum(map(len,out))//1024,'per frame',round(sum(map(len,out))/len(out)/1024,1),'json',os.path.getsize('enc/%s.json'%name)//1024)
 if __name__=='__main__': pack(sys.argv[1],clean=int(sys.argv[2]) if len(sys.argv)>2 else 0)

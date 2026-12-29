@@ -23,5 +23,7 @@ if __name__=='__main__':
         if not f.endswith('.exr'): continue
         k=int(f[:4]); o='lab/%s/%04d.npy'%(name,k)
         if os.path.exists(o) and os.path.getmtime(o)>os.path.getmtime(src+f) and '-f' not in sys.argv: continue
-        np.save(o,(np.clip(one(src,k),0,1)*65535+.5).astype(np.uint16)); n+=1
+        y_=one(src,k)
+        if name=='pt_final' and k==4: y_=y_.copy(); y_[:,:56]=y_[:,56:112][:,::-1] # the side of the wall is still in the corner of this picture; the picture before shows the wall better
+        np.save(o,(np.clip(y_,0,1)*65535+.5).astype(np.uint16)); n+=1
     print(name,n,'frames %.1f s'%(time.time()-t))

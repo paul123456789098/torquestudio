@@ -1,0 +1,3 @@
+#!/bin/bash
+# only the tiles again, the pictures stay: trk.sh shot...
+cd /home/claude/f; for n in "$@"; do C=""; case $n in *fall|*avenue) C=60;; esac; nice -n 3 python3 track.py $n $C | tail -1; if [[ $n == pt_* ]]; then D=site/data_pt/${n#pt_}; else D=site/data/$n; fi; [ $n = hero2 ] && D=site/data/hero; cp enc/$n.trk $D.trk; cp enc/$n.json $D.json; done
