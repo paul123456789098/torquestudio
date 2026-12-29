@@ -24,7 +24,7 @@ export function dom(E,M,poke){ const root=document.documentElement, run=$('#run'
   function type(dt,s){ if(own||s<T.dawn-.1){ return; } gt+=dt; const w=GUESS[gi]; if(gc<w.length){ if(gt>.13){ gt=0; gc++; M.word=w.slice(0,gc); } } else if(gt>2.6){ gt=0; gi=(gi+1)%GUESS.length; gc=1; M.word=GUESS[gi].slice(0,1); } if(gc===w.length&&M.word!==w) M.word=w; }
   // ---- cuts: a jump goes through the light, as in the film
   const place=()=>({top:0,process:T.card+.16,day:at_u(0),work:T.L0+.3,years:T.back+.12,contact:T.end}); let tm=0;
-  function jump(to){ clearTimeout(tm); M.cut=1; tm=setTimeout(()=>{ scrollTo(0,to*vh+1); M.snap=1; tm=setTimeout(()=>{ M.cut=0; },90); },190); }
+  function jump(to){ clearTimeout(tm); M.cut=1; tm=setTimeout(()=>{ scrollTo(0,to*vh+1); M.snap=1; tm=setTimeout(()=>{ M.cutt=0; M.cut=2; },70); },190); }
   function go(k){ const p=place()[k]; if(p!=null) jump(p); }
   document.addEventListener('click',e=>{ const a=e.target.closest('[data-go]'); if(a){ e.preventDefault(); go(a.dataset.go); } }); if(place()[location.hash.slice(1)]) setTimeout(()=>go(location.hash.slice(1)),60);
   $('.end').addEventListener('focusin',()=>{ if(D.scr()<T.dusk) jump(T.dawn+.3); else if(document.activeElement!==inp&&D.scr()<T.end-.1) scrollTo({top:T.end*vh,behavior:'smooth'}); });

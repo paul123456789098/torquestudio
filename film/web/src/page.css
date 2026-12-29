@@ -25,12 +25,12 @@ h1,h2,h3,p,ol,address{margin:0;font-style:normal;font-weight:inherit}a{color:inh
 .a h2{font-weight:600;font-size:calc(var(--u)*5.2);line-height:1;letter-spacing:-.034em}.a p{font-size:calc(var(--u)*1.72);line-height:1.34;letter-spacing:-.010em;max-width:32em;margin-top:1.05em}
 .b{font-size:calc(var(--u)*1.72);line-height:1.46;padding-top:calc(var(--u)*.8)}.b a,.tq a{text-decoration-thickness:1.5px;text-underline-offset:.2em}
 .mail{grid-column:1/-1;align-self:center;font-family:"Special Gothic Expanded One","Special Gothic",sans-serif;font-weight:400;font-size:7.72vw;line-height:1;letter-spacing:-.045em;text-decoration:none;margin-left:-.045em;justify-self:start;transition:color .2s}.mail:hover,.mail:focus-visible{color:#ffc46b}
-.tq{grid-column:1/-1;font-size:calc(var(--u)*1.45);line-height:1.4;max-width:50em}
+.tq{font-size:calc(var(--u)*1.5);line-height:1.4;max-width:44em}.again{font-size:calc(var(--u)*1.72);align-self:end;justify-self:start;text-decoration-thickness:1.5px;text-underline-offset:.2em}
 a:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-radius:2px}
 #run{width:1px;pointer-events:none}
 @media(max-width:900px){.head{padding-top:10px}.head p{display:none}.head nav{gap:16px}.head a{padding:4px 0}.card h2,.sky h2{font-size:min(8.6vw,calc(var(--v)*11.5))}.card p{font-size:max(15px,2vw)}.ask{font-size:4.4vw;height:12vw}.low{grid-template-columns:1fr}.a h2{font-size:7vw}.a p,.b{font-size:max(13px,1.7vw);max-width:none}.b br:nth-of-type(1){display:none}.mail{font-size:7.9vw}.tq{font-size:max(12px,1.5vw)}}
 @media(max-width:560px){.a p{display:none}}
-.nogl #film{display:none}
+.nogl #film,.nogl #run{display:none}.nogl body{background:#d9cfbf}.nogl .vh,.nogl .fix{position:static!important;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal;visibility:visible;opacity:1!important;transform:none!important;padding:3vw 2.7vw;font-size:20px;line-height:1.4;color:var(--ink)}.nogl .corn{font-size:22px;flex-wrap:wrap}.nogl .end{height:auto}
 @media(prefers-reduced-motion:reduce){.head a,.mail{transition:none}}
 /* strip of the studio that made the concept */
 .tqc-bar{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:14px;padding:7px 14px;background:rgba(10,8,6,.99);color:rgba(255,255,255,.8);font:500 12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
