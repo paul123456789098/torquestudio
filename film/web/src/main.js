@@ -44,7 +44,7 @@ function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) ret
   let spin=false; if(s>T.L0-1&&s<T.L1+1){ const off=P.lan[3]*Math.PI/180,go=lampU(s)*Math.PI/3-off; const old=M.turn; if(!drag){ if(M.held&&Math.abs(ds)>1e-4) M.held=0; if(M.held){ M.turn+=turnV*dt; turnV*=Math.exp(-dt*1.8); if(Math.abs(turnV)<.35){ const g=Math.round((M.turn+off)/(Math.PI/3))*Math.PI/3-off; M.turn+=(g-M.turn)*k(4); } } else M.turn+=(go-M.turn)*k(7); } spin=Math.abs(M.turn-old)>2e-4; M.lamp=30; M.lanM=rotz(-M.turn,L); } else M.held=0;
   // ten years: the hours run through every window, never faster than the eye likes
   { let to=s>T.back&&s<T.dusk?cl((s-T.back)/(T.years-T.back))*72:0; if(idle>.25) to=Math.round(to); let r=0; if(s>T.bend&&s<T.dusk){ const d=to-M.reel; r=Math.abs(d)>14?d-Math.sign(d)*14:Math.sign(d)*Math.min(Math.abs(d),dt*13); M.reel+=r; } else M.reel=0; if(r) spin=true; }
-  if(s<T.hall&&stroll(dt,s)) spin=true;
+  if(s<T.hall&&!M.hold&&stroll(dt,s)) spin=true;
   M.days=D.days(s); { const x=(s-T.L0)/T.lan*7; M.intro=1-ss(.46,.64,x); M.names=ss(.66,.84,x); } D.type(dt,s); if(s>T.dusk-.3) setType();
   if(M.cut===2&&(E.ready((want||[]).slice(0,3))||(M.cutt+=dt)>1.2)) M.cut=0; M.cutv+=((M.cut||0)>0?1-M.cutv:-M.cutv)*k(M.cut?22:9); if(M.cutv<.004&&!M.cut) M.cutv=0;
   const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.work(M.cut?16:Math.min(40,Math.max(calm?5:2.2,real*.2)))){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;

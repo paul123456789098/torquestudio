@@ -110,7 +110,7 @@ def room(i,h,kind='full'):
     if h==10:
         for k,dx in (('sheetA',-2.35),('sheetB',-.05),('sheetC',1.85)): T(k,dx,2.6,2.35)
         a,b=(x-OW/2,2.6,z+2.43),(x+OW/2,2.6,z+2.43); obj('line',mesh('line',np.array([(a[0],a[1]-.004,a[2]),(b[0],b[1]-.004,b[2]),(b[0],b[1]+.004,b[2]),(a[0],a[1]+.004,a[2]),(a[0],a[1],a[2]+.007),(b[0],b[1],b[2]+.007)]),[(0,1,2),(0,2,3),(0,5,1),(0,4,5)]),pm('rope'))
-    if h==11: T('ladder',-1.7,5.0,0,0,tilt=-.20); P('w_reach',1.2,-.6,-160)
+    if h==11: T('ladder',-1.7,5.0,0,0,tilt=-.20); P('w_reach',1.2,-.14,-160)
     if h==12: T('ball',-1.2,1.75,0)
     if h==13:
         T('table',-1.2,2.9,0,0,sc=1.); T('table',1.1,2.9,0,0)
@@ -134,7 +134,7 @@ def room(i,h,kind='full'):
     if h==1: T('tv',-2.6,2.2,.0,150); T('deck',-1.2,3.7,0,60); lamp((x-2.45,2.5,z+.24),110.,(.45,.66,1.),.12)
     if h==2: sun(5.5,180-30,1.7,(1.,.80,.52),.004); T('chair',-2.,3.5,0,-30); T('ball',.2,3.2,0)
     if h==3: T('tub',-1.3,3.0,0,18); sun(36,180-14,1.5,(.62,.78,1.),.009)
-    if h==4: strip((x-OW/2+.02,3.9,z+1.06),260.,(1.,.72,.45),.16,2.1); P('w_stand',-.6,3.6,120,cam=True,mat=flat('night',(.035,.03,.028),.9,.1))
+    if h==4: strip((x-OW/2+.02,3.9,z+1.06),260.,(1.,.72,.45),.16,2.1); T('stool',-.55,3.3,0,20); T('cup',-.55,3.3,.617,-50)
     if h==5: T('plane',-.5,2.4,2.0,-60,sc=1.5,tilt=.2); T('chair',-2.0,3.7,0,30)
 def eyesky(fn,rot,k,flip=False):
     """a photographed sky for the lens; the light on the concrete stays the computed one"""
