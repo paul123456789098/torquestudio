@@ -26,6 +26,7 @@ STOPS={ # position, yaw (deg clockwise from +Y), pitch, vertical fov
  'H':dict(p=(-5.1,2.2,2.15),yaw=270,pitch=0,fov=FOV),
  'K':dict(p=(-5.1,2.2,4.085),yaw=270,pitch=0,fov=FOV),
  'I':dict(p=(-2.77,-.2,1.92),yaw=309,pitch=3.8,fov=FOV),
+ 'M':orb(69,-.01,pitch=4.75),       # half way from the cherries to the alley, a small view that closes what the two big ones see too flat
 }
 def world(strength=1.0):
     w=bpy.data.worlds.new('sky'); bpy.context.scene.world=w; w.use_nodes=True; nt=w.node_tree; n=nt.nodes; l=nt.links; bg=n['Background']

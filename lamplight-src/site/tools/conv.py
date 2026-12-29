@@ -42,21 +42,46 @@ def roof(z,cam):
     cap=1-sm(.036,.044,edge); f=f*(1-cap)+cap*(1.25-.9*np.abs(edge-.018)/.03); f*=1-.5*np.exp(-((edge-.052)/.007)**2); f*=1-.45*np.exp(-(s/.022)**2); f=np.clip(f,.12,1.9)
     pat=sm(.50,.72,noise(u*5+40,s*1.1+9,13))*(1-cap); tint=np.stack([1-.10*pat,1+.10*pat,1-.06*pat],-1); g=np.where(tp&~fr&~bk&~side,.8,f)[...,None]*tint; soft=cv2.GaussianBlur(m.astype(np.float32),(0,0),.8)[...,None]*m[...,None]
     return m,(1+(g-1)*soft).astype(np.float32)
-def retouch(s,n,L):
+FSRC=os.environ.get('FSRC','/mnt/user-data/uploads/claude-blend/out/re_lamplight/full2'); FZ=os.environ.get('FZ','/tmp/z2/F_z.exr')
+def local(X): q=X[...,:2]-np.array(KO); return q@np.array(KX),q@np.array(KD),X[...,2]
+def letters(P,X):
+    """the bronze name on the kiosk catches a little more of the bulbs above it"""
+    x,y,h=local(X); L=dict((p[0],p[1]) for p in P)['prac']; m=((np.abs(x)<.98)&(y>-.172)&(y<-.112)&(h>2.62)&(h<2.93)&(L[...,0]>1.45*L[...,1])).astype(np.float32); m=cv2.GaussianBlur(m,(0,0),1.0)[...,None]; print('letters',int(m.sum()))
+    return [(p[0],p[1]*(1+m*dict(prac=.95,amb=.5).get(p[0],0)),*p[2:]) if p[0] in('prac','amb') else p for p in P]
+def zof(f): za=load(f); return np.minimum(za[[k for k in za if k.startswith('z')][0]],400.)
+def borrow(P,z,cam):
+    """the kiosk was painted anew for its own view: the views next to it take that paint over, point by point, so that nothing jumps between them"""
+    a=load(f'{FSRC}/F_s.exr'); w=load(f'{FSRC}/F_w.exr'); fc=json.load(open(f'{FSRC}/F_cam.json')); fz=zof(FZ); FH,FW=fz.shape; X=world(z,cam); x,y,h=local(X); on=(np.abs(x)<2.0)&(y>-.60)&(y<2.6)&(h>.02)&(h<4.65)&(z<30)
+    if on.sum()<2000: return P
+    F=letters([('prac',grp(a,'prac')),('amb',grp(a,'amb')),('wd',grp(w,'wd')),('wi',grp(w,'wi'))],world(fz,fc)); F={k:v for k,v in F}
+    q=np.concatenate([X[on],np.ones((int(on.sum()),1))],1)@np.linalg.inv(np.array(fc['m'])).T; d=-q[:,2]; u=((q[:,0]/d/fc['hx']+1)*.5*FW-.5).astype(np.float32); v=((1-q[:,1]/d/fc['hy'])*.5*FH-.5).astype(np.float32); ok=(u>4)&(v>4)&(u<FW-5)&(v<FH-5)&(d>.5)
+    U=np.zeros(z.shape,np.float32)-9; V=U.copy(); U[on]=u; V[on]=v; Dm=np.zeros(z.shape,np.float32); Dm[on]=d; G=np.zeros(z.shape,bool); G[on]=ok
+    near=cv2.remap(fz.astype(np.float32),U,V,cv2.INTER_NEAREST,borderMode=cv2.BORDER_CONSTANT,borderValue=0); G&=np.abs(near-Dm)<.012+.004*Dm; g=cv2.GaussianBlur(cv2.erode(G.astype(np.float32),np.ones((3,3))),(0,0),.9)[...,None]; print('borrowed',int(G.sum()),'of',int(on.sum())); o=[]
+    for p in P:
+        if p[0] in F: L=cv2.remap(F[p[0]],U,V,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); p=(p[0],p[1]*(1-g)+L*g,*p[2:])
+        o.append(p)
+    return o
+def retouch(s,n,L,z):
     """small things the renderer leaves: sparkles of the bump on the shutters, two flat lit panes in the gap between the houses"""
     if s=='D' and L.shape[1]==3328:
         L=L.copy()
         if n=='wd':
             for x0,y0,x1,y1 in ((1240,1150,1665,1485),(1900,1145,2420,1515)):
                 q=L[y0:y1,x0:x1]; l=q.max(2); m=cv2.medianBlur(cv2.medianBlur(l,5),5); m=cv2.GaussianBlur(m,(0,0),2.0); L[y0:y1,x0:x1]=q*np.minimum(1,1.12*m/np.maximum(l,1e-6))[...,None]
-        if n=='amb': q=L[:860,1120:1216]; q*=np.where((q[...,0]>.02)&(q[...,0]>1.5*q[...,2]),.05,1)[...,None]
+    if s=='M' and n in('prac','amb'):      # the lit sheet at the end of the alley becomes a passage behind an iron gate
+        L=L.copy(); H,W=z.shape; yy,xx=np.mgrid[0:H,0:W]; b=(xx>1070)&(xx<1156)&(yy>352)&(yy<470)&(z>23.2)&(z<25.2); xs=xx[b]; ys=yy[b]; v=np.clip((ys-363)/99,0,1); x0=1082+4*v; u=np.clip((xs-x0)/62,0,1)
+        k=.045+.20*v**1.7+.9*np.exp(-((u-.36)**2+((v-.20)*1.5)**2)/.0030)+.16*np.exp(-((u-.36)**2+((v-.24)*1.2)**2)/.040); bar=np.abs((u*7+.5)%1-.5)<.10; rail=(np.abs(v-.33)<.017)|(np.abs(v-.80)<.017); k*=np.where(bar|rail,.16,1); L[b]*=(k if n=='prac' else np.full_like(k,.3))[:,None]
+    if s in 'CDM' and n=='amb':       # lit panes of the far block: a street away they are a shade, not a lamp
+        L=L.copy(); far=(z>17)&(z<90)&(L[...,0]>.02)&(L[...,0]>1.5*L[...,2]); far[:,1216:]&=s!='D'; far[:,:1120]&=s!='D'; L[far]*=.30
     return L
 def stop(src,s,q=(72,62,70,56),err=.0010,full=1.0,half=.5):
     a=load(f'{src}/{s}_s.exr'); w=load(f'{src}/{s}_w.exr'); cam=json.load(open(f'{src}/{s}_cam.json')); M=dict(name=s,hx=cam['hx'],hy=cam['hy'],m=[r for r in cam['m'][:3]],p={}); tot=0
     P=[('prac',grp(a,'prac'),300,6.0,q[0],full),('amb',grp(a,'amb'),900,.6,q[1],half),('wd',grp(w,'wd'),120,None,q[2],full),('wi',grp(w,'wi'),600,None,q[3],half)]
     if 'win.R' in a: P.append(('win',grp(a,'win'),300,4.0,q[0],full))
     zf=os.environ.get('Z','/tmp/z')+f'/{s}_z.exr'; za=load(zf) if os.path.exists(zf) else a; z=za[[k for k in za if k.startswith('z')][0]]; z=np.minimum(z,400.); print(s,'depth from',zf if za is not a else 'the plate'); assert z.shape==a['prac.R'].shape,'depth of another size'
-    P=[(p[0],retouch(s,p[0],p[1]),*p[2:]) for p in P]
+    P=[(p[0],retouch(s,p[0],p[1],z),*p[2:]) for p in P]
+    if s=='F' and not os.environ.get('MESH'): P=letters(P,world(z,cam))
+    if s in 'DEJ' and not os.environ.get('MESH'): P=borrow(P,z,cam)
     if s in 'CDEFJK' and not os.environ.get('MESH'):
         R=roof(z,cam)
         if R:

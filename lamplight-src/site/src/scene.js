@@ -50,7 +50,7 @@ export const GAMES=[['velvet-sevens','Velvet Sevens'],['cherry-fuse','Cherry Fus
 // how far the shutter under the picture is open: a headline leaves room for the words below it
 export const GATE=[.80,1,1,1,1,1,1,1,1,1,0,1,.74];
 // further plates that close what the two neighbours do not see; L is the turn without the kiosk
-export const EXTRA={6:'J',7:'L',8:'LH',9:'K',10:'J'};
+export const EXTRA={2:'M',6:'J',7:'L',8:'LH',9:'K',10:'J'};
 export const SHOW=[8,0,1,2,3,3,3,10,10,10,10,5,9];
 // the page pushes the strips up, the lever throws them down
 export const CELL=[0,-4,-8,-12,-16,-18,-18,-20,-22,-24,-24,-26,-30];

@@ -13,7 +13,7 @@ if os.path.exists(R+'/raw/first.avif'): h=h.replace('<!--first-->','<picture><so
 files=''
 if prod:
     order=['A.json','A_prac.avif','A_amb.avif','A_wd.avif','A_wi.avif','A.mesh','lantern.json','lantern.bin','P.json']+['P_%s.avif'%k for k in('prac','amb','wd','wi')]+['det_iron.webp','det_rain.webp','stone.webp','cage.webp']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/g_*.webp'))+['coin.webp','mark.webp','tk1.webp','tk2.webp']
-    for k in [q for q in 'BCDEFJGHIKL' if os.path.exists(R+'/raw/%s.json'%q)]: order+=[k+'.json']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/%s_*.avif'%k))+[k+'.mesh']
+    for k in [q for q in 'BCDEFJGHIKLM' if os.path.exists(R+'/raw/%s.json'%q)]: order+=[k+'.json']+sorted(os.path.basename(f) for f in glob.glob(R+'/raw/%s_*.avif'%k))+[k+'.mesh']
     files=''.join('<script type="text/plain" id="f:%s">%s</script>\n'%(f,b64(R+'/raw/'+f)) for f in order if os.path.exists(R+'/raw/'+f))
 ref=json.load(open('/tmp/look_soft.json')) if os.path.exists('/tmp/look_soft.json') else {}
 if 'bench' in sys.argv: h=h.replace('<script type="module">/*main*/','<script>'+'window.__REF='+json.dumps(ref)+';'+open(R+'/tools/bench.js').read()+'</script>\n<script type="module">/*main*/')
