@@ -84,6 +84,7 @@ def main(shot,crf=20,mcrf=13,src=None,W=1920,Hh=1080,flow=True):
         for a,b in zip(ids[:-1],ids[1:]):
             f,zA,_=fl.go(a,b); g,zB,_=fl.go(b,a)
             if shot=='exit': f=sh.belt_flow(fl,a,b,f,S); g=sh.belt_flow(fl,b,a,g,S)
+            R=dict(exit=8,fall=4,drop=4)[shot]; f,zA=fl.spread(f,zA,a,R); g,zB=fl.spread(g,zB,b,R)
             for q in(f,g): bad=np.abs(q).max(-1)>420; q[bad]=0
             if shot=='drop' and a<96: f=f*0; g=g*0; zB=zB*0+zA.max()
             k=float(max(4.,np.percentile(np.abs(f),99.95),np.percentile(np.abs(g),99.95))); fm.append(round(k*1.02,2)); t6,l=tiles(f,g,np.minimum(zA,1e6),np.minimum(zB,1e6),fm[-1]); lo.append(round(l,3)); T.append(t6)

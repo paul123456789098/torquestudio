@@ -158,16 +158,17 @@ class Shot:
     def set(self,s):
         self.move(self.at(s)); place(s,self.T,self.b,self.bg); c=self.c; a=Vector(B(np.array(c['at'],float))*S); fw=(Vector(B(np.array(c['look'],float))*S)-a).normalized(); self.cam.data.dof.focus_distance=(Vector(B(np.array([0,30.,focus_z(s)]))*S)-a).dot(fw)
     def frame(self,f,path): self.set(self.sh['s'][f]); exr(self.sc,path); bpy.ops.render.render(write_still=True)
-def _belt_pos(l):
+def _belt_pos(l,flat=None):
     """a point of the belt by its length, mm: (y,z)"""
-    l0=900.+182.; r=30.; a=np.clip((l-l0)/r,0,math.pi); return np.where(l<l0,0.,-r+r*np.cos(a)),np.where(l<l0,l-900.,182.+r*np.sin(a))
+    l0=900.+182.; r=30.; a=np.clip((l-l0)/r,0,math.pi); on=(l<l0) if flat is None else flat; return np.where(on,0.,-r+r*np.cos(a)),np.where(on,l-900.,182.+r*np.sin(a))
 def _belt_flow(self,fl,a,b,f,S):
     """the rubber moves though its shape does not"""
     if not hasattr(self,'_bi'):
-        self._bi=[i for i,o in enumerate(fl.ob) if o.name=='belt'][0]
-    A=fl.state(a); I=A['I']; m=(I>=0); m[m]=fl.to[I[m]]==self._bi
+        self._bi=[i for i,o in enumerate(fl.ob) if o.name in('belt','bgrit','blint')]
+    A=fl.state(a); I=A['I']; m=(I>=0); m[m]=np.isin(fl.to[I[m]],self._bi)
     if not m.any(): return f
     t=fl.T[I[m]]; B_=A['B'][m]; w=np.stack([1-B_[:,0]-B_[:,1],B_[:,0],B_[:,1]],1); P=(A['V'][t]*w[...,None]).sum(1); x,y,z=P[:,0]/S_,P[:,2]/S_,-P[:,1]/S_    # back to mm, y up
-    r=30.; l=np.where(z<=182.,900.+z,900.+182.+r*np.arctan2(z-182.,y+r)); y2,z2=_belt_pos(l+(S[b]-S[a])); Q=np.stack([x,-z2,y2],1)*S_; C=A['C']; W,Hh=fl.W,fl.H; d=Q-C[9:12]; u=d@C[0:3]; v=d@C[3:6]; w_=-(d@C[6:9]); px=W/2+u*A['fx']/w_; py=Hh/2-v*A['fx']/w_; yy,xx=np.nonzero(m); g=f.copy(); g[yy,xx,0]=(px-xx-.5)*1920./W; g[yy,xx,1]=(py-yy-.5)*1920./W; return g
+    r=30.; l=np.where(z<=182.,900.+z,900.+182.+r*np.arctan2(z-182.,y+r)); y2,z2=_belt_pos(l+((S(b)-S(a)) if callable(S) else (S[b]-S[a])),z<=182.)      # what lies flat goes on flat: over the drum it leaves the picture anyway
+    Q=np.stack([x,-z2,y2],1)*S_; C=A['C']; W,Hh=fl.W,fl.H; d=Q-C[9:12]; u=d@C[0:3]; v=d@C[3:6]; w_=-(d@C[6:9]); px=W/2+u*A['fx']/w_; py=Hh/2-v*A['fx']/w_; yy,xx=np.nonzero(m); g=f.copy(); g[yy,xx,0]=(px-xx-.5)*1920./W; g[yy,xx,1]=(py-yy-.5)*1920./W; return g
 S_=S
 Shot.belt_flow=_belt_flow

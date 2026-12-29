@@ -23,8 +23,10 @@ vec3 film(vec2 q, float dith){
     for(float k=0.;k<8.;k++){ float t = k*.7853982; vec2 s = q+vec2(cos(t), sin(t))*(mod(k, 2.) < .5 ? 13. : 34.)/uRes, x = back(q, s), y = fore(q, s); float rx = missA(x, q), ry = missB(y, q), zx = dz(x,0.), zy = dz(y,1.); if(rx < 1.6 && zx > za+.004){ za = zx; a = x; ra = rx; } if(ry < 1.6 && zy > zb+.004){ zb = zy; b = y; rb = ry; } } }
   /* the eye moves a little with the hand: what is near slides more than what is far */
   vec2 fa = mv(a,0.), fb = mv(b,1.); float za = dz(a,0.), zb = dz(b,1.), d = length((a+fa-b)*uRes), df = smoothstep(2.5, 7., d), n = clamp((za-zb)*22., -6., 6.);
-  float wa = g*exp(-ra*ra*.35)*mix(1., 1./(1.+exp(-n)), df)+1e-4*g, wb = uF*exp(-rb*rb*.35)*mix(1., 1./(1.+exp(n)), df)+1e-4*uF; vec2 oa = max(-a, a-1.), ob = max(-b, b-1.); wa *= 1.-.995*smoothstep(-.001, .004, max(oa.x, oa.y)); wb *= 1.-.995*smoothstep(-.001, .004, max(ob.x, ob.y)); float s = wa+wb; wa /= s; wb /= s; gA = a; gB = b; gW = wb;
-  if(uBl<.02) return wa*up(cr(tA, a))+wb*up(cr(tB, b)); vec3 c = vec3(0.); vec2 m = wa*fa-wb*fb; for(int j=0;j<9;j++){ float t = ((float(j)+dith)/9.-.5)*uBl; c += wa*up(texture2D(tA, a+m*t).rgb)+wb*up(texture2D(tB, b+m*t).rgb); } return c/9.; }
+  float wa = g*exp(-ra*ra*.35)*mix(1., 1./(1.+exp(-n)), df)+1e-4*g, wb = uF*exp(-rb*rb*.35)*mix(1., 1./(1.+exp(n)), df)+1e-4*uF; vec2 oa = max(-a, a-1.), ob = max(-b, b-1.); wa *= 1.-smoothstep(-.001, .004, max(oa.x, oa.y))+1e-6; wb *= 1.-smoothstep(-.001, .004, max(ob.x, ob.y))+1e-6; float s = wa+wb; wa /= s; wb /= s; gA = a; gB = b; gW = wb;
+  /* where the motion cannot be followed at all the two pictures simply give way to each other: soft, but nothing breaks */
+  float sure = smoothstep(.02, .35, max(exp(-ra*ra*.35), exp(-rb*rb*.35))); vec3 fade = sure < 1. ? (1.-sure)*(g*up(texture2D(tA, q).rgb)+uF*up(texture2D(tB, q).rgb)) : vec3(0.);
+  if(uBl<.02) return fade+sure*(wa*up(cr(tA, a))+wb*up(cr(tB, b))); vec3 c = vec3(0.); vec2 m = wa*fa-wb*fb; for(int j=0;j<9;j++){ float t = ((float(j)+dith)/9.-.5)*uBl; c += wa*up(texture2D(tA, a+m*t).rgb)+wb*up(texture2D(tB, b+m*t).rgb); } return fade+sure*c/9.; }
 ${GRAIN}
 vec3 grain(vec3 c, vec2 f){ return stock(c, f); }`;
 const FRAG = CINE + /* glsl */`
