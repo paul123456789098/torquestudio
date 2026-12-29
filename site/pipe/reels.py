@@ -31,6 +31,7 @@ def pack_k(s,fr,n,c):
         if ok(p): b,_=F.load(p); hz=F.hazeof(b); x=shade(b,x,balls(a['cam'],a['f0'],f,x.shape[1],x.shape[0],1.12,3))
         return F.film(F.glare(F.air(x,m,AIR,.5,206,hz=hz),m),EVB)
     return reel(n,s,fr,look,.5,206,'b',1024,560,dw=512,dh=280,fine=True,crop=c,crf=23,gop=4)
+BIG={}
 def go(n):
     ph=n.endswith('m'); k=n[:-1] if ph else n; c=(window(k) if k in EYE else CROP[k]) if ph else None; q=23 if ph else {'B1':22,'B2':23,'E':22}.get(k,21); X=dict(dw=1024,dh=560,fine=True,crop=c,crf=q)
     if k=='A': nine=all(ok(U+f'A9_{f:04d}.exr') for f in range(-120,0,4)); s=src([U+'A9'] if nine else [U+'A']); fr=even(have(s,range(-120,0)),-120,0,4); r=trim(reel(n,s,fr,still_air(s,fr),.5,206,'b',2560,1400,dw=640,dh=350,crf=q-1,crop=c,poster=None if ph else '/home/claude/work/film/still_plain.webp'),0,0); r['blur']=.5; r['plate']='a0m' if ph else 'a0'
@@ -40,7 +41,7 @@ def go(n):
     if k=='K': s=src([V+'K',V+'Kt']); fr=have(s,range(232,449,8)); r=trim(pack_k(s,fr,n,c),216,522)
     if k=='D': s=src([U+'D',V+'D']); fr=have(s,range(0,137)); a=json.load(open(CAMS+'cam_d.json')); from night import fixer,clean_ball; r=reel(n,s,fr,lookD,.1,181,'d',n0=.4,rain=True,fix=fixer(a['cam'],a['ball']),lay=clean_ball(a['cam'],a['ball'],lambda f:V+f'N_{f:04d}.exr',F.load,ok),**{**X,'crf':q+3})
     if k=='E':
-        s=src([U+'E',V+'E']); fr=have(s,range(0,73)); import steady; cam=json.load(open(CAMS+'cam_e.json')); big=steady.film_of(U+'E',cam,fr,.3,183,steady.race,log=lambda *a,**k:None); r=reel(n,s,fr,lambda f,x,m:lookE(f,big[f],m),.3,183,'e',**X)
+        s=src([U+'E',V+'E']); fr=have(s,range(0,73)); import steady; cam=json.load(open(CAMS+'cam_e.json')); big=BIG.get('E') or BIG.setdefault('E',steady.film_of(U+'E',cam,fr,.3,183,steady.race,log=lambda *a,**k:None)); r=reel(n,s,fr,lambda f,x,m:lookE(f,big[f].astype('f'),m),.3,183,'e',**X)
     if k=='C':
         s=src([U+'C',V+'C']); fr=have(s,range(36)); _,m=F.load(next(q+'B_0522.exr' for q in (U,V) if ok(q+'B_0522.exr')))
         r=pack.make(s,fr,OUT+n+'.mp4',2048,1120,.5,206,lookC,crf=q,gop=3,mm=m,crop=c); a=json.load(open(CAMS+'cam_b.json')); r.update(f0=0,cam=[a['cam'][522-a['f0']]]*1)
