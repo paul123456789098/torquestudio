@@ -47,8 +47,8 @@ export class Take {
   seek(p, v = 0) {
     if (this.dead) { if (!this.fl) this.stills(); const k = this.fl?.[Math.min(this.fl.length - 1, Math.floor(clamp(p, 0, this.n - 1) / this.n * this.fl.length))]; return k ? { a: k, b: k, m: null, f: 0, i: Math.round(p), fm: 1, p } : null } const N = this.n - 1; p = clamp(p, 0, N); this.p = p; const i = Math.min(Math.floor(p), N - 1), f = p - i, dir = v < 0 ? -1 : 1, L = [i, i + 1]; const A = this.o.small ? 9 : 14; for (let k = 1; k <= A; k++) L.push(dir > 0 ? i + 1 + k : i - k); for (let k = 1; k <= 4; k++) L.push(dir > 0 ? i - k : i + 1 + k);
     this.c.ask(L.filter(x => x >= 0 && x <= N)); this.m?.ask(L.filter(x => x >= 0 && x < N)); if (this.s) this.s.ask(L.map(x => x - this.h.s0).filter(x => x >= 0 && x < this.h.sn));
-    const a = this.c.has.get(i), b = this.c.has.get(i + 1), m = this.m?.has.get(i); if (a && b && m) return this.keep(a, b, m, f, i, p); if (a && f < .01) return this.keep(a, a, null, 0, i, p); if (b && f > .99) return this.keep(b, b, null, 0, i + 1, p);
+    const a = this.c.has.get(i), b = this.c.has.get(i + 1), m = this.m?.has.get(i); if (a && b && (m || !this.m && f >= .01 && f <= .99)) return this.keep(a, b, m, f, i, p); if (a && f < .01) return this.keep(a, a, null, 0, i, p); if (b && f > .99) return this.keep(b, b, null, 0, i + 1, p);
     let q = null, d = 1e9; for (const [k, s] of this.c.has) { const e = Math.abs(k - p); if (e < d) { d = e; q = s } } return q ? { ...this.keep(q, q, null, 0, q.i, p), late: d } : null;
   }
-  keep(a, b, m, f, i, p) { this.sa = a; this.sb = b; this.sm = m; return { a: a.t, b: b.t, m: m?.t || null, f, i, fm: this.h.fm?.[i] || 1 } }
+  keep(a, b, m, f, i, p) { this.sa = a; this.sb = b; this.sm = m; return { a: a.t, b: b.t, m: m?.t || null, two: !this.m && a !== b, f, i, fm: this.h.fm?.[i] || 1 } }
 }

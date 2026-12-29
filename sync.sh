@@ -7,4 +7,4 @@ cp $W/geo/*.py $D/geo/ && cp $W/build/*.mjs $W/build/package.json $D/build/ && c
 cp $W/media/{hero.mp4,eyes.webp,still.webp,xman.webp,face_still.webp,twin_still.webp} $D/media/
 # the shots: scenes, frame plan, encoder. the frames themselves and the simulated paths are made by them (drop_build.py, strips.c)
 cp $W/film/*.py $W/film/*.c $W/film/*.json $W/film/*.ttf $W/film/pose.npz $D/film/ && cp $W/film/tex/* $D/film/tex/
-cd $W/assets && cp bar*.webp crowd.json crowd.webp crowdm.webp end*.webp p_*.webp r_*.bin t_*.bin xray.json xray.bin.z $D/assets/
+cd $W/assets && cp s_*.webp bar*.webp crowd.json crowd.webp crowdm.webp end*.webp p_*.webp r_*.bin t_*.bin xray.json xray.bin.z $D/assets/

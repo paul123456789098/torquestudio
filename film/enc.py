@@ -77,7 +77,7 @@ def main(shot,crf=20,mcrf=13,src=None,W=1920,Hh=1080,flow=True):
             y=post.film(post.lens(x,lk['exp'],bloom=lk['bloom']),con=lk['con']); yield (y*255+.5).astype(np.uint8)
     c,_=x264(dev(),W,Hh,crf,f'/tmp/{shot}_c.h264'); print('colour',len(c)/1e3,'KB',round(len(c)/len(ids)/1e3,1),'a frame',round(time.time()-t)); meta=dict(n=len(ids),w=W,h=Hh,tw=TW,th=TH,pw=PW,g=GOP); m=None
     if flow and len(ids)>1:
-        from flow import Flow; pl=[p for p in json.load(open(os.path.join(H,'plan.json'))) if p['name']==dict(drop='drop2').get(shot,shot)][0]; pl['spp']=1; mod=__import__(pl['module']); sh=mod.Shot(pl,False)
+        from flow import Flow; pl=[p for p in json.load(open(os.path.join(H,'plan.json'))) if p['name']==dict(drop='drop3').get(shot,shot)][0]; pl['spp']=1; mod=__import__(pl['module']); sh=mod.Shot(pl,False)
         if shot=='exit': S=pl['s']; g0=sh.set; sh.set=lambda f:g0(S[f]); mv=S
         if shot=='fall': S=pl['u']; g0=sh.set; sh.set=lambda f:g0(S[f]); mv=S
         fl=Flow(sh,TW,TH); fm=[];lo=[]; T=[]
@@ -110,7 +110,7 @@ def glass(ids):
     n=next(i for i,c in enumerate(co) if c); co=[c or co[n] for c in co]; return s0,co,A
 def lag():
     import fall; return [round(float(r['lag']),3) for r in fall.layout()]
-def turn(crf=21,mcrf=14,pre='turn_',a=None,W=1600,Hh=900,g=7):
+def turn(crf=21,mcrf=14,pre='turn_',a=None,W=1600,Hh=900,g=7,flow=False):
     """six frames on the turning plate, one after another in one file. every frame has the same row of angles"""
     import turn as T; from flow import Flow; t=time.time(); rows=[]; 
     for n in T.X.ORDER: rows.append(sorted(int(os.path.basename(f)[1:5]) for f in glob.glob(os.path.join(H,'exr',pre+n,'f*.exr'))))
@@ -119,7 +119,9 @@ def turn(crf=21,mcrf=14,pre='turn_',a=None,W=1600,Hh=900,g=7):
         for n in T.X.ORDER:
             for i in ids:
                 x=post.load(os.path.join(H,'exr',pre+n,f'f{i:04d}.exr')); x=cv2.resize(x,(W,Hh),interpolation=cv2.INTER_CUBIC) if x.shape[1]!=W else x; y=post.film(post.lens(x,1.9,bloom=.07),con=1.4); yield (y*255+.5).astype(np.uint8)
-    c,_=x264(dev(),W,Hh,crf,'/tmp/turn_c.h264',g=g); print('colour',len(c)/1e3,'KB',round(len(c)/per/6e3,1),round(time.time()-t)); Q=[];fm=[]
+    c,_=x264(dev(),W,Hh,crf,'/tmp/turn_c.h264',g=g); print('colour',len(c)/1e3,'KB',round(len(c)/per/6e3,1),round(time.time()-t)); Q=[];fm=[]; out=os.path.join(H,'..','assets','t_turn.bin')
+    if not flow:      # the page works out what lies between two pictures from the shape of the frame
+        pack('turn',list(range(per*6)),c,None,dict(n=per*6,w=W,h=Hh,g=g,a=A,per=per),out,g=g); print(out,round(os.path.getsize(out)/1e6,2),'MB'); return
     for n in T.X.ORDER:
         sh=T.Shot(dict(id=n,w=W,h=Hh,spp=1,a=a),False); fl=Flow(sh,TW,TH)
         for x,y in zip(ids[:-1],ids[1:]):

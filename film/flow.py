@@ -5,7 +5,7 @@ class Flow:
     def __init__(self,shot,W=480,Hh=270,skip=()):
         self.s=shot; self.W,self.H=W,Hh; V=[];T=[];vo=[];to=[];b=0; self.ob=[]; self.dy=[]
         for o in bpy.context.scene.objects:
-            if o.type!='MESH' or not o.visible_camera or o.name.startswith(skip) or any(o.name.startswith(k) for k in('soft','tb','edge','bar','her','w-','l0','tun','wb','c0','c1','c2','c3','c4','c5','c6','gate','board','ad','ex','win')) : continue
+            if o.type!='MESH' or not o.visible_camera or o.name.startswith(skip) or any(o.name.startswith(k) for k in('soft','tb','edge','bar','her','w-','l0','tun','wb','c0','c1','c2','c3','c4','c5','c6','gate','board','ad','ex','win','glint')) : continue
             me=o.data; v=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',v); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,'i4'); me.loop_triangles.foreach_get('vertices',t); k=len(self.ob); self.ob.append(o); n=len(v)//3; V.append(v.reshape(-1,3)); T.append(t.reshape(-1,3)+b); vo.append(np.full(n,k,'i4')); to.append(np.full(len(t)//3,k,'i4')); 
             if o.name.startswith(('curtain','bgrit','blint')): self.dy.append((o,b,n))
             b+=n

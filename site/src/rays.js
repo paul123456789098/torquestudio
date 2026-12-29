@@ -1,5 +1,5 @@
 // what the scanner sees in the same shot: the trays and the frames as they stand in the film, by thickness and matter, through the same lens
-import { THREE, XRAY, comp } from './stage.js'; import { xmat } from './matter.js'; import { stock, GRAIN } from './cine.js';
+import { THREE, XRAY, comp } from './stage.js'; import { xmat } from './matter.js'; import { stock, GRAIN } from './cine.js'; import { zmat } from './between.js';
 export const CAM = { at: [-275, 352, 925], to: [2, 44, -56], lens: 77 }, PITCH = 470, SET = { nulla: [-9, -16, 6], kastel: [7, -20, -9], vitrine: [-4, -16, 4], grava: [11, -18, 10], parapet: [-13, -18, -6], subject: [5, -14, 8] };
 /* the tray as one closed skin, from the middle of its floor round the rim to the middle of its foot */
 function tray() {
@@ -14,7 +14,7 @@ function tray() {
 export class XFrame {
   constructor(gl, id) {
     const m = gl.man[id]; this.m = m; this.root = new THREE.Group(); this.arms = {}; this.zc = { value: 0 }; for (const [g, sx] of [['tl', 1], ['tr', -1]]) { const o = this.arms[g] = new THREE.Group(); o.position.set(m.pivot[0] * sx, m.pivot[1], m.pivot[2]); this.root.add(o) }
-    for (const p of m.parts) { const o = new THREE.Mesh(gl.geometry(id, p), xmat(p.m, p, this.zc)); o.frustumCulled = false; (this.arms[p.g] || this.root).add(o) }
+    for (const p of m.parts) { const o = new THREE.Mesh(gl.geometry(id, p), xmat(p.m, p, this.zc)); o.frustumCulled = false; o.xm = o.material; o.zm = zmat(p); (this.arms[p.g] || this.root).add(o) }
   }
   eye(cam) { this.root.getWorldPosition(TV); this.zc.value = TV.distanceTo(cam.position) }
 }
