@@ -33,7 +33,7 @@ export function open(X) {
         if (x > 60) F.reel('days'), F.reel('beat'); return; }
       const R = F.reel('days'), d = D.x * 6, g = R && (R.hold(((d % 42) + 42) % 42), R.at(((d % 42) + 42) % 42)), w = F.still('week'), a = smooth(rest, .05, .30); if (g) S.drawFilm(g, P, { v: Math.abs(dv) / 64 }); else if (w) S.drawStill(w, P); else { const Q = F.reel('take'), f = Q && (Q.hold(N - 1), Q.at(N - 1)); if (f) S.drawFilm(f, P); }
       const n = Math.round(D.x), c = n && F.still('day' + n); if (w && a > 0 && g && (!n || c)) { S.drawStill(w, P, { alpha: a }); if (c) S.drawStill(c, piece(P, c.r), { plate: P, alpha: a, fe: [.06, .06, .06, .06] }); }
-      const B = F.reel('beat'); if (B) { const b = beat * 21; B.hold(b % B.n); const f = B.at(b % B.n); if (f) S.drawFilm(f, piece(P, B.r), { plate: P, fe: [.05, .05, 0, 0], v: .33, alpha: clamp(beat * 5) }); }
+      const B = F.reel('beat'); if (B) { const b = beat * B.n / 1.143; B.hold(b % B.n); const f = B.at(b % B.n); if (f) S.drawFilm(f, piece(P, B.r), { plate: P, fe: [.05, .05, 0, 0], v: .33, alpha: clamp(beat * 5) }); }
     }
   };
 }

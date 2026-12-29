@@ -202,9 +202,9 @@ def cli(argv=None):
     A('--shot'); A('--w',type=int,default=640); A('--h',type=int,default=0); A('--spp',type=int,default=28); A('--thresh',type=float,default=.03); A('--gpu',type=int,default=0); A('--limit',type=float,default=0); A('--out',default='/home/claude/film/out/%s/%04d.exr'); A('--geo',default='/home/claude/film/geo/'); A('--f',default='0'); A('--crop',default=''); A('--still',type=int,default=0); A('--ev',type=float,default=None); A('--set',default='{}'); A('--vec',type=int,default=1)
     a=p.parse_args(argv if argv is not None else sys.argv[1:]); import json; a.set=json.loads(a.set); a.frames=[float(x) for x in a.f.split(',')] if ',' in a.f or '.' in a.f else (list(range(*[int(x) for x in a.f.split(':')])) if ':' in a.f else [int(a.f)]); return a
 GRADE=dict(contrast=1.10,tint=(.94,.985,1.07))
-def run(a,objs,pose,ev=lambda f:-1.,aspect=827/1512,crop=None,shape=None,steady=True):
+def run(a,objs,pose,ev=lambda f:-1.,aspect=827/1512,crop=None,shape=None,steady=True,blur=None):
     """stills for looking (developed to png) or film frames with motion data"""
-    w=a.w; h=a.h or int(round(w*aspect/2)*2); sc=setup(w,h,a.spp,thresh=a.thresh,gpu=bool(a.gpu)); r=sc.render; c=[float(x) for x in a.crop.split(',')] if a.crop else crop
+    w=a.w; h=a.h or int(round(w*aspect/2)*2); sc=setup(w,h,a.spp,thresh=a.thresh,gpu=bool(a.gpu),blur=blur); r=sc.render; c=[float(x) for x in a.crop.split(',')] if a.crop else crop
     if c: r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=c
     name=lambda f:a.out.replace('%s',a.shot)%int(round(f)); os.makedirs(os.path.dirname(name(0)),exist_ok=True)
     if a.still:
@@ -218,4 +218,4 @@ def run(a,objs,pose,ev=lambda f:-1.,aspect=827/1512,crop=None,shape=None,steady=
     if not todo: print('nothing left'); return
     if objs: bake(objs,range(min(F)-1,max(F)+2),pose)
     else: pose(F[0])
-    film(todo,a.out.replace('%s',a.shot),vector=bool(a.vec and objs),limit=a.limit,shape=shape,steady=steady)
+    film(todo,a.out.replace('%s',a.shot),vector=bool(a.vec and objs and not blur),limit=a.limit,shape=shape,steady=steady)

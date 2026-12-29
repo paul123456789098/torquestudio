@@ -25,10 +25,10 @@ def endpose(a): rig,G,cam=coinset(a); coin_at(rig,1.,G); cam_at(cam,1.); return 
 def days(a): # six steps from one day to the next
     rig,G,cam=endpose(a); run(a,[G['days']],lambda f:setz(G['days'],f/6*2*math.pi/7),ev=lambda f:spline1(PATH['ev'],1.))
 @shot('beat')
-def beatloop(a): # one full swing of the balance
-    rig,G,cam=endpose(a); NB=24
+def beatloop(a): # one full swing of the balance; too quick to be put together from single positions, so the shutter stays open
+    rig,G,cam=endpose(a); NB=60
     def pose(f): beat(G,.3+f*2/NB,rotor=0.,train=False)
-    pose(0); objs=[G['balance'],G['w_escape'],G['pallet']]; run(a,objs,pose,ev=lambda f:spline1(PATH['ev'],1.),crop=(.45,1.,0.,.60))
+    pose(0); objs=[G['balance'],G['w_escape'],G['pallet']]; run(a,objs,pose,ev=lambda f:spline1(PATH['ev'],1.),crop=(.45,1.,0.,.60),blur=.92)
 # ---------------------------------------------------------------- 3: four currencies
 X3=[(i-1.5)*2.75 for i in range(4)]; YAW3=22.; ROLL3=[-3,4,-5,2]; WAYASP=800/1512
 def wayset(a):
