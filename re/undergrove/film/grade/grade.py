@@ -12,6 +12,8 @@ def load(path):
     o['lg']={k.split('Combined_')[1].rsplit('.',1)[0]:np.stack([np.asarray(ch[k.rsplit('.',1)[0]+'.'+c],np.float32) for c in 'RGB'],-1) for k in ch if 'Combined_' in k and k.endswith('.R')}
     A=[g('Denoising Albedo.'+c) for c in 'RGB']; Nn=[g('Denoising Normal.'+c) for c in 'XYZ']
     if A[0] is not None: o['alb']=np.stack(A,-1); o['nrm']=np.stack(Nn,-1)
+    n=path[:-4]+'.npz'
+    if os.path.exists(n): q=np.load(n); o['vs'],o['zs']=q['v'],q['z']
     i=g('Object Index.X') if g('Object Index.X') is not None else g('IndexOB.X')
     if i is not None: o['id']=i
     return o

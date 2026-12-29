@@ -167,6 +167,23 @@ def sky(elev=8.,azim=0.,strength=.1,alt=300.,air=1.,dust=2.,ozone=1.,size=.6,dis
     t.links.new(s.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=strength; return s,bg
 
 # ── render ──
+def shrink(src,dst):
+    """keep what the grading room needs and nothing more: light as half floats, depth in halves, motion at quarter size with the nearest thing winning"""
+    import OpenImageIO as oi; f=oi.ImageInput.open(src); P={}; i=0
+    while f.seek_subimage(i,0):
+        sp=f.spec(); x=np.asarray(f.read_image(i,0,0,sp.nchannels,oi.FLOAT)).reshape(sp.height,sp.width,-1)
+        for c,n in enumerate(sp.channelnames): q=n if '.' in n else str(sp.getattribute('oiio:subimagename') or sp.getattribute('name') or '')+'.'+n; P[q if q.startswith('ViewLayer.') else 'ViewLayer.'+q]=x[...,c]
+        i+=1
+    f.close(); N=[n for n in P if 'Noisy' not in n and not n.endswith('.A') and ('Combined' in n or 'Denoising Albedo' in n or 'Denoising Normal' in n or 'Depth' in n)]
+    if not any(n.endswith('Combined.R') for n in N): raise ValueError(str(list(P)))
+    for n in N:
+        if 'Depth' in n: P[n]=np.clip(P[n],0,65000)
+    h,w=P[N[0]].shape; s=oi.ImageSpec(w,h,len(N),oi.HALF); s.channelnames=tuple(N); s.attribute('compression','dwaa:30'); o=oi.ImageOutput.create(dst)
+    if not o.open(dst,s): raise ValueError(o.geterror())
+    if not o.write_image(np.ascontiguousarray(np.stack([P[n] for n in N],-1).astype(np.float32))): raise ValueError(o.geterror())
+    o.close(); V=[next((P[n] for n in P if n.endswith('Vector.'+c)),None) for c in 'XYZW']
+    if V[0] is not None:
+        z=next(P[n] for n in P if 'Depth' in n); k=max(1,int(round(w/384))); H_,W_=h-h%k,w-w%k; g=lambda a:a[:H_,:W_].reshape(H_//k,k,W_//k,k).transpose(0,2,1,3).reshape(H_//k,W_//k,k*k); zz=g(z); m=zz.min(-1,keepdims=True); q=(zz<m*1.06).astype(np.float32); t=q.sum(-1); np.savez_compressed(dst[:-4]+'.npz',v=np.stack([(g(a)*q).sum(-1)/t for a in V],-1).astype(np.float32),z=m[...,0].astype(np.float32))
 def out(path,spp=64,thr=.02,denoise=True,passes=('z',),guide=True,codec='DWAA'):
     sc=bpy.context.scene; c=sc.cycles; c.samples=spp; c.use_adaptive_sampling=thr>0; c.adaptive_threshold=thr if thr>0 else .01; c.adaptive_min_samples=min(spp,16); c.use_denoising=denoise
     if denoise:

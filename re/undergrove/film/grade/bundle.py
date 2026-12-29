@@ -2,39 +2,85 @@
 import sys,hashlib; from pack import *
 PRE='' if sys.argv[1]=='-' else sys.argv[1]; CRF=int(sys.argv[2]); SHOTS=sys.argv[3:]; N=dict(t1=66,cave=20,under=1,cellar=13,row=57,tray=13,dusk=1)
 ALT=dict(t1=(6,12,18,24,31,38,45,52,59,65),cave=(0,5,11,15,19),cellar=(0,4,8,12),row=(0,9,19,29,39,50,56),tray=(0,4,8,12))
-import inspect,grade; CA='/home/claude/work/film/pk/cache/'; os.makedirs(CA,exist_ok=True); SRC=''.join(inspect.getsource(f) for f in(light,beam,sunshafts,guided,grade.lens,grade.film,small,calm,fit,code,motion))
-def kept(p,tag,make):
+import inspect,grade; CA='/home/claude/work/film/pk/cache/'; os.makedirs(CA,exist_ok=True); SRC=''.join(inspect.getsource(f) for f in(light,crumbs,retouch,beam,sunshafts,guided,grade.lens,grade.film)); SRM=str(SOFTPX)+''.join(inspect.getsource(f) for f in(small,calm,fit,code,repro,blurpx,most,soften,traced,sweep,rays,wetland,pools,rowfit,rowpick,mirror,motion)); SRO=str(SOFTPX)+''.join(inspect.getsource(f) for f in(own,most,blurpx,small,rays,wetland))
+def kept(p,tag,make,src=None):
     """what was worked out once for the same file and the same recipe is not worked out again"""
-    k=CA+hashlib.md5((tag+SRC+str(os.path.getmtime(p))+p).encode()).hexdigest()+'.npy'
+    p=os.path.realpath(p); k=CA+hashlib.md5((tag+(src or SRC)+str(os.path.getmtime(p))+p).encode()).hexdigest()+'.npy'
     if os.path.exists(k): return np.load(k,allow_pickle=True)
     v=make(); np.save(k,v,allow_pickle=True); return v
+BOX={}
+def exr(p):
+    if p not in BOX:
+        while len(BOX)>2: BOX.pop(next(iter(BOX)))
+        BOX[p]=load(p)
+    return BOX[p]
+def clean(p): n=os.path.basename(p).removeprefix(PRE); return n.startswith(('hero2','turn')) or (n.startswith('t1@') and float(n[3:10])<14.25)
+def frame(p): d=exr(p); d['clean']=clean(p); return d
+def picture(s,e,C): t,p,c,_=e; return kept(p,repr((s,t,LOOK[s],GLASS[s],c)),lambda:(np.clip(develop(s,t,frame(p),C),0,1)*65535+.5).astype(np.uint16)).astype(np.float32)/65535
+def moves(s,a,b,C): return kept(b[1],os.environ.get('MQ','78')+os.environ.get('GW','384')+repr((a[0],b[0],a[3],b[3],a[2],b[2]))+str(os.path.getmtime(a[1])),lambda:np.array(motion(frame(a[1]),frame(b[1]),0,ca=a[2],cb=b[2],ta=a[0],tb=b[0],ra=a[3],rb=b[3],still=s!='t1',va=picture(s,a,C),vb=picture(s,b,C),wet=s=='cave'),dtype=object),SRM)
+def owner(e): return kept(e[1],'own'+os.environ.get('DQ','72')+repr(e[2]),lambda:np.array(own(frame(e[1]),e[2],wet='/cave' in e[1]),dtype=object),SRO)
 def shot(s):
-    n=N[s]; cam=cams(s); f=[f'{O}{PRE}{s}_{i:03d}.exr' for i in range(n)]
+    n=N[s]
     if n==1: return None
-    have=[i for i in range(n) if os.path.exists(f[i])]
-    if not have: return None
-    last=[i for i in range(n) if all(os.path.exists(p) for p in f[:i+1])]; n_=len(last)
-    if n_<2 and n>1: return None
-    V=[];m=dict(n=n_,f=[]); blob={}; prev=None
-    for i in range(n_):
-        box={}; dd=lambda j: box.setdefault(j,load(f[j]))
-        V.append(kept(f[i],repr((s,i,LOOK[s],GLASS[s],cam[i] if cam else 0)),lambda:(np.clip(develop(s,i,dd(i),cam),0,1)*65535+.5).astype(np.uint16)).astype(np.float32)/65535); m['w'],m['h']=V[-1].shape[1],V[-1].shape[0]
-        if i: b,q,sh=kept(f[i],os.environ.get('MQ','78')+os.environ.get('GW','384')+'m'+str(os.path.getmtime(f[i-1])),lambda:np.array(motion(dd(i-1),dd(i),m['w'],ca=cam[i-1] if cam else None,cb=cam[i] if cam else None),dtype=object)); blob[f'{s}f{i-1}']=b; m['f'].append(dict(b=f'{s}f{i-1}',F=q[0],G=q[1])); m['fs']=sh[:2]
-    m['alt']={}
-    for i in ALT.get(s,()):
-        if i<n_ and not(s in HI and i in HI[s]): a=(np.clip(V[i],0,1)*255+.5).astype(np.uint8); blob[f'{s}a{i}']=avif(cv2.resize(a,(1152,648),interpolation=cv2.INTER_AREA) if a.shape[1]>1152 else a,40); m['alt'][str(i)]=f'{s}a{i}'
+    L=reel(s,n,PRE); C=camtable(s); w=[e for e in L if e[0]%1==0]
+    if len(L)<2: return None
+    if len(w)<n: print(s,'only',len(w),'of',n,'marks'); 
+    V=[]; m=dict(n=len(L),t=[round(e[0],4) for e in L],f=[]); blob={}
+    for i,e in enumerate(L):
+        q=owner(e); blob[f'{s}d{i}']=q[0]; m.setdefault('d',[]).append([f'{s}d{i}',*q[1]])
+        V.append(picture(s,e,C)); m['w'],m['h']=V[-1].shape[1],V[-1].shape[0]
+        if i: b,q,sh=moves(s,L[i-1],e,C); blob[f'{s}f{i-1}']=b; m['f'].append(dict(b=f'{s}f{i-1}',F=q[0],G=q[1])); m['fs']=sh[:2]
+    m['alt']={}; at=lambda t:min(range(len(L)),key=lambda i:abs(L[i][0]-t))
+    for t in ALT.get(s,()):
+        if not(s in HI and t in HI[s]): i=at(t); a=(np.clip(V[i],0,1)*255+.5).astype(np.uint8); blob[f'{s}a{i}']=avif(cv2.resize(a,(1152,648),interpolation=cv2.INTER_AREA) if a.shape[1]>1152 else a,40); m['alt'][str(i)]=f'{s}a{i}'
     t=encode(V,PRE+s,CRF,g=8,preset=4 if len(V)<80 else 5); o=0; k=[]
     for u in t: k.append([o,len(u),int(keyflag(u))]); o+=len(u)
-    blob[s+'v']=b''.join(t); m.update(v=s+'v',k=k,codec='av01.0.%02dM.10'%(8 if m['w']<=2048 else 12)); print(s,n_,'frames',m['w'],'video',o//1024,'KB, per frame',o//1024//n_,'KB; motion',sum(len(b) for q,b in blob.items() if q!=s+'v')//1024,'KB'); return m,blob
-HI=dict(t1={0:'hero'},row={4:'row0',14:'row1',24:'row2',34:'row3',44:'row4'},under={0:'under'},dusk={0:'dusk'})
+    blob[s+'v']=b''.join(t); m.update(v=s+'v',k=k,codec='av01.0.%02dM.10'%(8 if m['w']<=2048 else 12)); print(s,len(L),'frames',m['w'],'video',o//1024,'KB, per frame',o//1024//len(L),'KB; motion',sum(len(b) for q,b in blob.items() if q!=s+'v')//1024,'KB',flush=True); return m,blob
+HI=dict(t1={0:'hero2' if os.path.exists(O+PRE+'hero2.exr') else 'hero',24:'crown'},row={4:'row0',14:'row1',24:'row2',34:'row3',44:'row4'},under={0:'under'},dusk={0:'dusk'})
 def high(M,B,q=58):
     for s,h in HI.items():
         for i,n in h.items():
             p=O+PRE+n+'.exr'
             if not os.path.exists(p): continue
-            d=load(p); cam=cams(s); v=develop(s,i,d,cam); B['hi'+n]=avif((np.clip(v,0,1)*255+.5).astype(np.uint8),q,'4:2:0',4); m=M['shots'].setdefault(s,dict(n=1,f=[],w=v.shape[1],h=v.shape[0])); m.setdefault('hi',{})[str(i)]='hi'+n
-            if N[s]==1: d=dict(v=np.zeros(d['z'].shape+(4,),np.float32),z=d['z']); b,q_,sh=motion(d,d,0); B[s+'f0']=b; m['f']=[dict(b=s+'f0',F=q_[0],G=q_[1])]; m['fs']=sh[:2]
+            d=frame(p); cam=camtable(s) or cams(s); v=develop(s,i,d,cam); B['hi'+n]=avif((np.clip(v,0,1)*255+.5).astype(np.uint8),q,'4:2:0',4); m=M['shots'].setdefault(s,dict(n=1,f=[],w=v.shape[1],h=v.shape[0])); m.setdefault('hi',{})[str(min(range(len(m['t'])),key=lambda j:abs(m['t'][j]-i)) if 't' in m else i)]='hi'+n
+            if N[s]==1: d=dict(v=np.zeros(d['z'].shape+(4,),np.float32),z=d['z']); b,q_,sh=motion(d,d,0,ca=cam[0],cb=cam[0]); B[s+'f0']=b; m['f']=[dict(b=s+'f0',F=q_[0],G=q_[1])]; m['fs']=sh[:2]
             print('still',n,v.shape[1],len(B['hi'+n])//1024,'KB')
+def dense(M,B,q=int(os.environ.get('HQ','54'))):
+    """larger stills of frames where one may stop to read"""
+    for s in('t1',):
+        if s not in M['shots'] or 't' not in M['shots'][s]: continue
+        m=M['shots'][s]; C=camtable(s); n=0
+        for p in sorted(glob.glob(O+PRE+s+'h@*.exr')):
+            t=float(os.path.basename(p)[len(PRE+s)+2:-4])
+            if t not in m['t']: continue
+            i=m['t'].index(t); v=kept(p,repr(('dense',s,t,LOOK[s],GLASS[s],C[t])),lambda:(np.clip(develop(s,t,frame(p),C),0,1)*65535+.5).astype(np.uint16)); k=f'hd{s}{i}'; B[k]=avif((v.astype(np.float32)/257+.5).astype(np.uint8),q,'4:2:0',4); m.setdefault('hd',{})[str(i)]=k; n+=len(B[k])
+        if 'hd' in m: print('dense stills',s,len(m['hd']),n//1024,'KB',flush=True)
+def turn():
+    """the can going round: only the part of the frame that changes, put through the same glass as the whole"""
+    from math import radians; f=[f'{O}{PRE}turn_{i:03d}.exr' for i in range(36)]; hp=O+PRE+'hero2.exr'; hp=hp if os.path.exists(hp) else O+PRE+'hero.exr'
+    if not(os.path.exists(hp) and all(os.path.exists(p) for p in f)): return None
+    B4=eval(open('/home/claude/work/film/takes.py').read().split('TURN=')[1].split('   #')[0]); H=load(hp); cam=cams('t1'); hh,ww=H['z'].shape; a=load(f[0]); h,w=a['z'].shape; w2,h2=w//2*2,h//2*2; g=lambda c:c[...,1]; best=None
+    for x0 in range(int(B4[0]*ww)-3,int(B4[0]*ww)+4):
+        for y0 in range(int((1-B4[3])*hh)-3,int((1-B4[3])*hh)+4):
+            if y0+h>hh or x0+w>ww: continue
+            q=np.concatenate([(np.log1p(g(H['rgb'][y0:y0+h,x0:x0+w]))-np.log1p(g(a['rgb'])))[:,s].ravel() for s in(slice(0,max(8,w//12)),slice(-max(8,w//12),None))]); e=float(np.mean(np.minimum(np.abs(q),.2)))
+            if best is None or e<best[0]: best=(e,x0,y0)
+    e,x0,y0=best; print('the turn sits at',x0,y0,'off by',round(e,4)); V=[]; D_=[]
+    for i in range(36):
+        def mk():
+            d=load(f[i]) if i else None; r=H['rgb'].copy(); z=H['z'].copy()
+            if i: r[y0:y0+h,x0:x0+w]=d['rgb']; z[y0:y0+h,x0:x0+w]=d['z']
+            return (np.clip(develop('t1',0,dict(rgb=r,z=z,clean=clean(hp)),cam)[y0:y0+h2,x0:x0+w2],0,1)*65535+.5).astype(np.uint16)
+        V.append(kept(f[i],'turn'+repr((i,x0,y0,LOOK['t1'],GLASS['t1'],os.path.getmtime(hp))),mk).astype(np.float32)/65535)
+    V.append(V[0]); m=dict(n=37,f=[],w=w2,h=h2); blob={}; dd={}
+    def rd(i):
+        i%=36
+        if i not in dd: dd.clear() if len(dd)>2 else None; d=load(f[i]); dd[i]=dict(v=d['v'][:h2,:w2],z=d['z'][:h2,:w2])
+        return dd[i]
+    for i in range(36): b,q,sh=kept(f[i],'tm'+str(os.path.getmtime(f[(i+1)%36])),lambda:np.array(motion(rd(i),rd(i+1),w2,ca=cam[0],cb=cam[0]),dtype=object),SRM); blob[f'turnf{i}']=b; m['f'].append(dict(b=f'turnf{i}',F=q[0],G=q[1])); m['fs']=sh[:2]
+    t=encode(V,PRE+'turn',CRF,g=8,preset=4); o=0; k=[]
+    for u in t: k.append([o,len(u),int(keyflag(u))]); o+=len(u)
+    blob['turnv']=b''.join(t); m.update(v='turnv',k=k,codec='av01.0.%02dM.10'%8); print('turn',w2,h2,'video',o//1024,'KB; motion',sum(len(x) for q,x in blob.items() if q!='turnv')//1024,'KB'); return m,blob,dict(box=[round(x0/ww,6),round(y0/hh,6),round(w2/ww,6),round(h2/hh,6)])
 def slices():
     S=json.load(open(O+'track_t1.json')); import importlib.util as iu; src=open('/home/claude/work/film/inside.py').read(); SL=[]; y=0.
     for i in range(9):
@@ -111,7 +157,9 @@ if __name__=='__main__':
     for s in SHOTS:
         q=shot(s)
         if q: M['shots'][s]=q[0]; B.update(q[1])
-    high(M,B)
+    high(M,B); dense(M,B)
+    q=turn()
+    if q: M['shots']['turn']=q[0]; B.update(q[1]); M['turn']=q[2]
     M['soft']={}
     for s,nm,t in(('t1','hero',0),('row','row0',4),('row','row1',14),('row','row2',24),('row','row3',34),('row','row4',44),('dusk','dusk',0)):
         p=O+f'mask_{nm}.exr'

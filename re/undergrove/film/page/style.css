@@ -28,6 +28,8 @@ main{position:relative;z-index:2}
 .stage>section{position:absolute;inset:0}
 [data-a],#slices li,#fiveList li,#fiveH{visibility:hidden;transform-origin:0 0}
 .stage a,.stage button,.stage input{pointer-events:auto}
+#track{pointer-events:none}
+#can{position:absolute;border:0;background:none;padding:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}#can.held{cursor:grabbing}
 h1{font-size:min(5.75vw,11.6vh);line-height:.94;letter-spacing:-.06em}
 .h1a{position:absolute;left:var(--m);top:calc(var(--bar) + 33vh)}
 .h1b{position:absolute;left:66.4vw;top:calc(var(--bar) + 33vh)}

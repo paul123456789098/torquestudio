@@ -7,7 +7,7 @@ async def main():
         for i,q in enumerate(qs):
             await g.evaluate('q=>{ window.__F=(0,eval)("("+q+")"); FILMDBG.wake(4); }',q); 
             for _ in range(60):
-                await g.wait_for_timeout(250); ok=await g.evaluate("()=>{ const F=window.FILMDBG,m=window.__F,r=F.R[m.shot],i=Math.floor(m.t),st=F.SETS.S[m.shot],live=st&&Math.abs(m.t-st.i)<1.02; FILMDBG.wake(3); return (!live||(F.SETS.on[m.shot]&&F.SETS.on[m.shot].ok))&&!!(r.tex(i)&&(r.n===1||(r.tex(Math.min(i+1,r.n-1))&&r.F.get(Math.min(i,r.n-2))))); }")
+                await g.wait_for_timeout(250); ok=await g.evaluate("()=>{ const F=window.FILMDBG,m=window.__F,r=F.R[m.shot],i=Math.floor(r.at(m.t)),st=F.SETS.S[m.shot],live=st&&Math.abs(m.t-st.i)<1.02; FILMDBG.wake(3); return (!live||(F.SETS.on[m.shot]&&F.SETS.on[m.shot].ok))&&!!(r.tex(i)&&(r.n===1||(r.tex(Math.min(i+1,r.n-1))&&r.F.get(Math.min(i,r.n-2))))); }")
                 if ok: break
             await g.wait_for_timeout(900); f=out.replace('.jpg',f'_{i}.jpg'); await g.screenshot(path=f,type='jpeg',quality=94)
         await b.close()
