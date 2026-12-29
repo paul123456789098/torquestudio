@@ -12,8 +12,12 @@ with sync_playwright() as p:
     # wheel: one click moves the page
     g.mouse.move(w/2,h*.8); g.mouse.wheel(0,120); g.wait_for_timeout(1500); print('one wheel click ->',g.evaluate('Math.round(scrollY)'))
     A=eval(open('/home/claude/f/marks.txt').read()) if os.path.exists('/home/claude/f/marks.txt') else {}
+    only=os.environ.get('STEPS')
     for name,v,js in A.get('steps',[]):
-        go(v,3500); r=g.evaluate(js); print(name,r)
+        if only and name not in only.split(','): continue
+        t0=time.time()
+        go(v,3500); r=g.evaluate(js); print(name,r,'%.0f s'%(time.time()-t0),flush=True)
+    if only: b.close(); print('bad',bad[:10],len(bad)); print('outside',sorted(set(out))[:10]); sys.exit()
     # fast down, fast back
     for d in (1,-1):
         for i in range(24): g.mouse.wheel(0,d*h*1.6); g.wait_for_timeout(60)

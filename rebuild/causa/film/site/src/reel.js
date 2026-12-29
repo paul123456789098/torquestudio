@@ -1,6 +1,6 @@
 // the reel: compressed pictures in, textures out. Keeps what is near the place we are at
 import {LEN} from './plan.js';
-export const PT=process.env.PHONE, W=PT?896:2112,H=PT?1792:1152,DW=PT?224:528,DH=PT?448:288,AR=PT?2:1152/2112; const HOLD=40; export const CODEC=PT?'avc1.640032':'av01.0.12M.10';
+export const PT=process.env.PHONE, W=PT?896:2112,H=PT?1792:1152,DW=PT?224:528,DH=PT?448:288,AR=PT?2:1152/2112; const HOLD=PT?30:40; export const CODEC=PT?'avc1.640032':'av01.0.12M.10';
 const inflate=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 function ivf(b){ const v=new DataView(b.buffer,b.byteOffset,b.byteLength),out=[]; let p=v.getUint16(6,true); while(p<b.byteLength){const n=v.getUint32(p,true);out.push(b.subarray(p+12,p+12+n));p+=12+n} return out }
 const isKey=c=>{ if(PT){ for(let i=0;i<Math.min(c.length-4,4000);i++)if(c[i]===0&&c[i+1]===0&&c[i+2]===1){const t=c[i+3]&31;if(t===5)return true;if(t===1)return false} return false } let p=0; while(p<c.length){const h=c[p],t=h>>3&15;let q=p+1;if(h&4)q++;let n=0;if(h&2){for(let i=0;i<8;i++){const x=c[q++];n|=(x&127)<<(i*7);if(!(x&128))break}}if(t===1)return true;if(t!==2)return false;p=q+n} return false };

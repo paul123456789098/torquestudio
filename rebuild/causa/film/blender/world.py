@@ -318,6 +318,11 @@ def film(name,frames,pose,W,H,budget=520.,track=None,every=None):
         for k in frames: info=pose(k) or {}; bpy.context.view_layer.update(); cam=bpy.context.scene.camera; info.update(cam=mat4(cam),lens=cam.data.lens,shift=[cam.data.shift_x,cam.data.shift_y],W=W,H=H,obj={str(o.pass_index):mat4(o) for o in bpy.data.objects if o.pass_index>=10 and o.type=='MESH'}); json.dump(info,open(d+'%04d.json'%k,'w'))
         log(name,'meta done'); return
     sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_z=True; vl.use_pass_object_index=True; r=sc.render; r.resolution_x=W; r.resolution_y=H; r.resolution_percentage=100; s=r.image_settings; s.media_type='MULTI_LAYER_IMAGE'; s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16'; s.exr_codec='DWAA'; d=OUT+name+'/'; os.makedirs(d,exist_ok=True); n=0
+    if CFG.get('onlymirror'): # where memory is short the mirror of the water is taken by a process of its own
+        for k in frames:
+            p=d+'%04d'%k
+            if os.path.exists(p+'.exr') and not os.path.exists(p+'_b.exr'): pose(k); bpy.context.view_layer.update(); mirror(p); log(name,k,'mirror')
+        return
     if CFG.get('border'): b=CFG['border']; r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=b # only a part of the picture, in its place
     for k in frames:
         p=d+'%04d'%k
