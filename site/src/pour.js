@@ -49,15 +49,24 @@ const VW=`#version 300 es
 precision highp float;precision highp int;uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform vec3 Tp,Tx,Ty;out vec2 q,t_;
 void main(){int v=gl_VertexID;t_=vec2(v==1||v==2||v==4?1.:0.,v==2||v==4||v==5?1.:0.);vec3 l=(Tp+Tx*t_.x+Ty*t_.y-Co)*Ro;q=(l.xy/-l.z-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
 const FW=()=>BASE(0)+`in vec2 t_;void main(){float k=texture(txt,vec2(t_.x,1.-t_.y)).a*Tn;o=vec4(grain(Tc.rgb,gl_FragCoord.xy),k);}`;
+export const programs=()=>P;
 export const build=find=>P={mask:prog(FM,'',VM),geo:prog(FG(find)),back:prog(FC(find)),ball:prog(FP(),'',VS),word:prog(FW(),'',VW)};
 const T=new Float32Array(N*20),now=new Float32Array(N*3),A=new Float32Array(N*3),B=new Float32Array(N*3),MA=new Float32Array(N*3),MB=new Float32Array(N*3),far=new Float32Array(N),HOLD=new Map(),SHOT=new Map(),seenI=new Uint8Array(N);let ord=[];
 const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
 // the places in a frame that was shot are worked out once
 function frame(f){let x=SHOT.get(f);if(x){SHOT.delete(f);SHOT.set(f,x);return x;}if(SHOT.size>=6){const k=SHOT.keys().next().value;x=SHOT.get(k);SHOT.delete(k);}x||={P:new Float32Array(N*3),M:new Float32Array(N*3)};for(let i=0;i<D.n;i++)shot(f,i,x.P,i*3,x.M);SHOT.set(f,x);return x;}
 // u: what the reel would draw with, f: film time, fa and fb: the frames at hand
-export function draw(u,f,fa,fb,key,clean,title){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);
- for(let i=0;i<n0;i++){const p=i*3;if(!at(f,i,now,p))continue;const x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],d=-(x*c[6]+y*c[7]+z*c[8]);if(d<.6)continue;const r=1.2/d;if(Math.abs((x*c[0]+y*c[1]+z*c[2])/d-vw[0])>vw[2]+r||Math.abs((x*c[3]+y*c[4]+z*c[5])/d-vw[1])>vw[3]+r)continue;far[i]=d;ord.push(i);seenI[i]=1;}
- ord.sort((p,q)=>far[q]-far[p]);n=ord.length;
+export const moving={on:0};const off=new Float32Array(N*3),vel=new Float32Array(N*3);
+export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);
+ // time stands still, but the balls can be moved: they make way for the hand and for the words
+ const g=hand,dt=Math.min(.033,g?g.dt:0),tk=title?(title.k??1):0;let live=0;
+ for(let i=0;i<n0;i++){const p=i*3;if(!at(f,i,now,p)){off[p]=off[p+1]=off[p+2]=vel[p]=vel[p+1]=vel[p+2]=0;continue;}
+  if(g){let x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],tx=0,ty=0,tz=0;const s=Math.hypot(x,y,z);if(s>.7){if(g.ray&&g.amp>.01){const r=g.ray,b=x*r[0]+y*r[1]+z*r[2],ux=x-r[0]*b,uy=y-r[1]*b,uz=z-r[2]*b,q=Math.hypot(ux,uy,uz)+1e-4,Q=.45+.15*b;if(b>0&&q<Q){const k=Math.pow(1-q/Q,1.2)*Q*.85*g.amp/q;tx=ux*k;ty=uy*k;tz=uz*k;}}
+   if(tk>0){const d=-(x*c[6]+y*c[7]+z*c[8]),e=.55/d;if(d>.6&&d<title.d+.7){const sx=(x*c[0]+y*c[1]+z*c[2])/d,sy=(x*c[3]+y*c[4]+z*c[5])/d,R=title.box;if(sx>R[0]-e*.6&&sx<R[2]+e*.6&&sy>R[1]-e*.6&&sy<R[3]+e*.6){const k=((title.d+1+((i*37)%17)*.12)/d-1)*tk;tx+=x*k;ty+=y*k;tz+=z*k;}}}}
+   for(let j=0;j<3;j++){const T_=j?j===1?ty:tz:tx,e=T_-off[p+j];if(Math.abs(e)+Math.abs(vel[p+j])<.002)continue;live=1;vel[p+j]+=(e*70-vel[p+j]*12.5)*dt;off[p+j]+=vel[p+j]*dt;}
+   now[p]+=off[p];now[p+1]+=off[p+1];now[p+2]+=off[p+2];}
+  const x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],d=-(x*c[6]+y*c[7]+z*c[8]);if(d<.6)continue;const r=1.2/d;if(Math.abs((x*c[0]+y*c[1]+z*c[2])/d-vw[0])>vw[2]+r||Math.abs((x*c[3]+y*c[4]+z*c[5])/d-vw[1])>vw[3]+r)continue;far[i]=d;ord.push(i);seenI[i]=1;}
+ moving.on=live;ord.sort((p,q)=>far[q]-far[p]);n=ord.length;
  // the table: first the ones on the screen, far to near, then everything the two frames saw, for the masks
  const row=(r,Q,j,p)=>{const k=(r*N+j)*4;T[k]=Q[p];T[k+1]=Q[p+1];T[k+2]=Q[p+2];};const put=(j,i)=>{const p=i*3;row(0,now,j,p);row(1,a.P,j,p);row(2,b.P,j,p);row(3,a.M,j,p);row(4,b.M,j,p);};let m=0;for(;m<n;m++)put(m,ord[m]);
  const mk=(w,F)=>HOLD.has(key+F);if(!mk(0,fa)||!mk(1,fb))for(let i=0;i<n0;i++)if(!seenI[i]&&(a.P[i*3+2]>-50||b.P[i*3+2]>-50))put(m++,i);

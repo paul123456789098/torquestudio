@@ -25,7 +25,7 @@ def go(n):
     if k=='B1': s=src([U+'P'] if ph and ok(U+'P_0080.exr') else [U+'B9'] if ok(U+'B9_0080.exr') else [U+'B']); fr=have(s,range(0,81)); r=trim(reel(n,s,fr,lookB,.5,206,'b',**X),0,80)
     if k=='B2': s=src([U+'B']); fr=have(s,range(216,523)); r=trim(reel(n,s,fr,lookB,.5,206,'b',**X),216,522)
     if k=='K': s=src([U+'K',V+'Kt']); fr=have(s,range(232,449,8)); r=trim(pack_k(s,fr,n,c),216,522)
-    if k=='D': s=src([U+'D',V+'D']); fr=have(s,range(0,137)); r=reel(n,s,fr,lookD,.1,181,'d',n0=.4,**X)
+    if k=='D': s=src([U+'D',V+'D']); fr=have(s,range(0,137)); r=reel(n,s,fr,lookD,.1,181,'d',n0=.4,rain=True,**{**X,'crf':q+5})
     if k=='E': s=src([U+'E',V+'E']); fr=have(s,range(0,73)); r=reel(n,s,fr,lookE,.3,183,'e',**X)
     if k=='C':
         s=src([U+'C']); fr=have(s,range(36)); _,m=F.load(U+'B_0522.exr')
