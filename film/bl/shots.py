@@ -10,7 +10,7 @@ def water(name='water',live=False,deep=(.105,.112,.100)):
     x=m.n('ShaderNodeMixShader'); m.l(f.outputs[0],x.inputs[0]); m.l(tr.outputs[0],x.inputs[1]); m.l(g.outputs[0],x.inputs[2]); m.l(x.outputs[0],m.o.inputs['Surface']); return m.m
 def mats(live=False):
     c=concrete; return dict(lw=c('lw','lw_tall',30,17.4,tint=(1.16,1.15,1.13)),lw2=c('lw2','lw_tall',30,17.4),bw=c('bw','bw',46,17.4,tint=(1.16,1.15,1.13)),sr=c('sr','bw',46,17.4),fin=c('fin','fin',8,17.4,tint=(1.16,1.15,1.13)),ceil=c('ceil','ceil',27.7,46),reveal=c('reveal','g8',8,8),cap=c('cap','g8',8,8,off=(3,2)),floor=c('floor','floor',30,76,tint=(1.25,1.23,1.2),water=not live,ext='EXTEND',rmin=.36 if live else 0.),sand=flat('sand',(.42,.36,.28)),
-        sl=c('sl','sl',46,19),sf=c('sf','sf',12,24),sfw=c('sfw','sfw',20,20,tint=(1.6,1.58,1.54)),plate=c('plate','rib',26,1.8,tint=(.9,.9,.9)),stand=c('stand','g8',8,8),ledge=c('ledge','lw_tall',30,17.4,off=(-6.,-7.28),tint=(.80,.72,.63)),drum=c('drum','bw',46,17.4,tint=(1.45,1.45,1.43)),fa=c('fa','fa',72,31),fas=c('fas','rib',26,1.8),bk=c('bk','bk',32,12.6),cf=c('cf','cf',82,64,water=not live,ext='EXTEND',rmin=.36 if live else 0.),rf=c('rf','sfw',20,20),rib=c('rib','rib',26,1.8,tint=(1.5,1.5,1.48)),ribd=c('ribd','rib',26,1.8,off=(3.,0.),tint=(.36,.33,.30)),ceilw=c('ceilw','ceil',27.7,46,tint=(1.4,1.4,1.38)),water=water(live=live))
+        sl=c('sl','sl',46,19),sf=c('sf','sf',12,24),sfw=c('sfw','sfw',20,20,tint=(1.6,1.58,1.54)),plate=c('plate','rib',26,1.8,tint=(.9,.9,.9)),stand=c('stand','g8',8,8),ledge=c('ledge','lg',5.2,2.4,off=(2.6,-.355),tint=(.80,.72,.63)),drum=c('drum','bw',46,17.4,tint=(1.45,1.45,1.43)),fa=c('fa','fa',72,31),fas=c('fas','rib',26,1.8),bk=c('bk','bk',32,12.6),cf=c('cf','cf',82,64,water=not live,ext='EXTEND',rmin=.36 if live else 0.),rf=c('rf','sfw',20,20),rib=c('rib','rib',26,1.8,tint=(1.5,1.5,1.48)),ribd=c('ribd','rib',26,1.8,off=(3.,0.),tint=(.36,.33,.30)),ceilw=c('ceilw','ceil',27.7,46,tint=(1.4,1.4,1.38)),water=water(live=live))
 def lerp(a,b,t): return a+(b-a)*t
 def ss(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
 XI=9.249
@@ -22,7 +22,7 @@ def bay(i):
 DAY={6:(1.3,42,4.0,(1.,.42,.17),.10),7:(4.6,37,7.5,(1.,.58,.29),.12),8:(9.5,34,10.5,(1.,.70,.42),.14),9:(16,30,13.,(1.,.79,.56),.15),10:(24,25,14.,(1.,.85,.66),.16),11:(33,17,15.,(1.,.89,.74),.17),12:(43,7,15.5,(1.,.91,.78),.18),13:(46,-5,15.5,(1.,.91,.78),.18),14:(40,-14,15.,(1.,.89,.74),.17),15:(31,-22,14.,(1.,.86,.68),.16),16:(22,-28,13.,(1.,.80,.58),.15),17:(13.5,-33,11.5,(1.,.72,.45),.14),18:(6.2,-37,9.,(1.,.60,.31),.13),19:(2.2,-41,5.5,(1.,.42,.16),.11)}
 def hour(h):
     if h in DAY: el,ph,st,co,sk=DAY[h]; sun(el,180-ph,st,co); sky(max(el,1.5),180-ph,sk,sat=.62); return el,180-ph
-    c,k={20:((.20,.31,.62),1.15),21:((.15,.22,.44),1.05),22:((.13,.19,.38),.80),23:((.12,.18,.36),.80),0:((.12,.18,.36),.85),1:((.12,.17,.34),.72),2:((.12,.17,.34),.78),3:((.12,.18,.36),.80),4:((.14,.20,.38),1.0),5:((.34,.38,.58),1.7)}[h]
+    c,k={20:((.22,.31,.56),1.5),21:((.17,.23,.41),1.4),22:((.13,.19,.38),.80),23:((.15,.20,.35),1.5),0:((.15,.20,.34),2.6),1:((.15,.20,.34),2.4),2:((.15,.19,.32),2.4),3:((.15,.20,.34),2.7),4:((.16,.21,.36),1.5),5:((.36,.39,.55),3.6)}[h]
     w=bpy.context.scene.world or bpy.data.worlds.new('w'); bpy.context.scene.world=w; w.use_nodes=True; t=w.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputWorld'); b=t.nodes.new('ShaderNodeBackground'); g=t.nodes.new('ShaderNodeTexGradient'); r=t.nodes.new('ShaderNodeValToRGB'); tc=t.nodes.new('ShaderNodeTexCoord'); mp=t.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(0,math.pi/2,0); t.links.new(tc.outputs['Generated'],mp.inputs[0]); t.links.new(mp.outputs[0],g.inputs[0]); t.links.new(g.outputs[0],r.inputs[0]); hz=(1.5,1.05,.85) if h in (5,20) else (1.25,1.15,1.05); r.color_ramp.elements[0].color=(*[a*q for a,q in zip(c,hz)],1); r.color_ramp.elements[1].position=.6; r.color_ramp.elements[1].color=(*c,1); t.links.new(r.outputs[0],b.inputs[0]); b.inputs[1].default_value=k; t.links.new(b.outputs[0],o.inputs[0]); return None
 def cams(shot,t):
     """position, look direction (unit), hfov, roll"""
@@ -155,7 +155,6 @@ def build(shot,live=False,kind='full',cfg={}):
         if kind in('full','ind'): sun(el,az,12.,(1.,.80,.56))
         if kind=='ind': dark(); indirect_only()
         else: sky(36,14,HSKY,sat=.55)
-        if kind in('full',): person('w_stand',(-2.6,-13.,0),168,cam=False)
     if shot=='slit': load('slit.npz',m); sun(el,az,13.); sky(el,az,.40,sat=.6)
     if shot=='well': [q.data.materials.__setitem__(0,m['ribd']) for k,q in load('well.npz',m).items() if k.startswith('ribbon_in')]; sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
     if shot=='court': load('court.npz',m); sun(el,az,10.,(1.,.70,.43)); sky(el,az,.40); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.5); kind=='old' and grown()

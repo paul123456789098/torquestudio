@@ -1,15 +1,15 @@
 // the words that are set by the browser itself: moved by the same numbers as the picture, never by a clock of their own
-import P from './paths.json'; import {T,cl,ss,mix,at_u,LEDGE} from './story.js'; import {paints} from './paint.js'; import {YEARS,GUESS} from './words.js';
-const AS=1512/827, $=s=>document.querySelector(s);
+import P from './paths.json'; import {T,cl,ss,mix,at_u,LEDGE} from './story.js'; import {fk} from './engine.js'; import {paints} from './paint.js'; import {YEARS,GUESS} from './words.js';
+const $=s=>document.querySelector(s);
 export function dom(E,M,poke){ const root=document.documentElement, run=$('#run'), head=$('.head'), card=$('.card'), sky=$('.sky'), corn=$('.corn'), end=$('.end'), inp=$('#open'), num=$('.corn b'), line=$('.corn .l'), cv=$('#film'); let vw=0,vh=0,top=0,hb=0,hs=0,ow=null,paint=null,last=new Map();
   const D={ vw:0,vh:0,top:0, scr:()=>scrollY/vh, go, jump, paint(){ paint=paints(E); poke(); }, async more(w){ await paint.more(w); poke(); }, frame, days, type, wake(){} };
-  function size(){ const s=vh?scrollY/vh:0,keep=vh; const bar=$('.tqc-bar'); top=bar?bar.offsetHeight:0; root.style.setProperty('--tqc-h',top+'px'); vw=root.clientWidth; const all=innerHeight-top; vh=Math.min(all,Math.round(vw/1.16)); const off=Math.round((all-vh)/2); root.style.setProperty('--ft',(top+off)+'px'); root.style.setProperty('--fh',vh+'px'); root.style.setProperty('--v',vh/100+'px'); top+=off; D.vw=vw; D.vh=vh; D.top=top; const as=vw/vh,f0=P.hall.p[0][6],f=f0*Math.min(1,as/AS),sh=P.hall.p[0][7],half=f/as*2.4; M.drop=3.3+2*f0*sh*2.4+half-LEDGE.top; D.ppm=vw/(2*f*2.4); T.sink=M.drop*D.ppm/vh; T.end=T.word+T.sink; run.style.height=(T.end*vh+innerHeight)+'px'; hb=card.offsetHeight; hs=sky.offsetHeight; last.clear(); if(keep&&Math.abs(keep-vh)>1) scrollTo(0,s*vh); poke(); }
+  function size(){ const s=vh?scrollY/vh:0,keep=vh; const bar=$('.tqc-bar'); top=bar?bar.offsetHeight:0; root.style.setProperty('--tqc-h',top+'px'); vw=root.clientWidth; const all=innerHeight-top; vh=Math.min(all,Math.round(vw/1.16)); const off=Math.round((all-vh)/2); root.style.setProperty('--ft',(top+off)+'px'); root.style.setProperty('--fh',vh+'px'); root.style.setProperty('--v',vh/100+'px'); top+=off; D.vw=vw; D.vh=vh; D.top=top; const as=vw/vh,f0=P.hall.p[0][6],f=f0*fk(as),sh=P.hall.p[0][7],half=f/as*2.4; M.drop=3.3+2*f0*sh*2.4+half-LEDGE.top; D.ppm=vw/(2*f*2.4); T.sink=M.drop*D.ppm/vh; T.end=T.word+T.sink; run.style.height=(T.end*vh+innerHeight)+'px'; hb=card.offsetHeight; hs=sky.offsetHeight; last.clear(); if(keep&&Math.abs(keep-vh)>1) scrollTo(0,s*vh); poke(); }
   addEventListener('resize',size); size(); document.fonts.ready.then(size);
   const put=(el,x,y,k,vis)=>{ const v=vis?`translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)${k?` scale(${k.toFixed(5)})`:''}`:''; if(last.get(el)===v) return; last.set(el,v); el.classList.toggle('off',!vis); if(vis) el.style.transform=v; };
   // days pass quickly at first look, then stay at the tenth year
   function days(s){ const p=cl((s-T.back+.1)/(T.years-T.back-.25)); return Math.round(1+3651*Math.pow(p,1.75)); }
   let dl=-1,yl=-1;
-  function frame(s,st){ const as=vw/vh, f=st.f?st.f*Math.min(1,as/AS):1, half=vh/2;
+  function frame(s,st){ const as=vw/vh, f=st.f?st.f*fk(as):1, half=vh/2;
     put(head,0,-s*vh,0,s<.3); { const a=T.hall-.17,b=T.card+.06; put(card,0,vh-(s-a)/(b-a)*(vh+hb),0,s>a&&s<b); }
     // a line written in the sky: stays at its height above the horizon while the lens comes down
     { let y=0,v=false; if(st.ct!=null&&s<T.court&&!st.k){ const tilt=Math.asin(cl(st.d[2],-1,1)),d=1.02-tilt; v=Math.abs(d)<1.2; y=half-Math.tan(cl(d,-1.2,1.2))/(f/as)*half-hs/2; v=v&&y<vh&&y>-hs; } put(sky,0,y,0,v); }

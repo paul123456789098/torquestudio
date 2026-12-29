@@ -1,13 +1,16 @@
 // the projector. frames counted by a path tracer are thrown back on the walls they were taken of; sun, air, water and lens are worked out here
 export const NUM='const float PI=3.14159265;float sq(float x){return x*x;}float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nfloat ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
 // code of the frames: a log curve, 16 stops of light in 8 bits
-export const CODE=`vec3 dec(vec3 v){return (exp2(v*8.5887146)-1.)/24.;}   // log2(1+16*24)=8.5887
+export const CODE=`uniform float uLif; // light added to the shade, in stops
+uniform vec2 uChr; // how strong the warm and the cool side of the light are allowed to be
+vec3 dec(vec3 v){return (exp2(v*8.5887146)-1.)/24.;}   // log2(1+16*24)=8.5887
 // one grey picture: brightness on top, under it how warm and how blue
-vec3 mk(float y,float r,float b){vec2 c=atanh(clamp(vec2(r,b),.004,.996)*2.-1.)/8.;vec3 v=dec(vec3(y+c.x,y,y+c.y));return vec3(v.x,max((v.y-.2126*v.x-.0722*v.z)/.7152,0.),v.z);}
+float gS=0.; // 1 while the sky is read: it takes no fill, its colours are a little stronger
+vec3 mk(float y,float r,float b){y+=(1.-gS)*uLif*.11643*(1.-smoothstep(.10,.44,y));vec2 c=atanh(clamp(vec2(r,b),.004,.996)*2.-1.)/8.;c*=gS>.5?1.22:c.x>c.y?uChr.x:uChr.y;vec3 v=dec(vec3(y+c.x,y,y+c.y));return vec3(v.x,max((v.y-.2126*v.x-.0722*v.z)/.7152,0.),v.z);}
 vec3 lay(sampler2DArray t,vec2 q,float l){vec2 e=1.5/vec2(textureSize(t,0).xy);vec2 a=clamp(vec2(q.x,q.y*2./3.),vec2(e.x,e.y),vec2(1.-e.x,2./3.-e.y));vec2 s=clamp(vec2(q.x*.5,q.y/3.),e,vec2(.5,1./3.)-e);return mk(textureLod(t,vec3(a.x,a.y+1./3.,l),0.).r,textureLod(t,vec3(s,l),0.).r,textureLod(t,vec3(s.x+.5,s.y,l),0.).r);}
 vec3 lay(sampler2D t,vec2 q,vec4 R){vec2 e=1.5/(vec2(textureSize(t,0))*R.zw);vec2 a=clamp(vec2(q.x,q.y*2./3.),vec2(e.x,e.y),vec2(1.-e.x,2./3.-e.y));vec2 s=clamp(vec2(q.x*.5,q.y/3.),e,vec2(.5,1./3.)-e);return mk(textureLod(t,R.xy+vec2(a.x,a.y+1./3.)*R.zw,0.).r,textureLod(t,R.xy+s*R.zw,0.).r,textureLod(t,R.xy+vec2(s.x+.5,s.y)*R.zw,0.).r);}
 `;
-export const MESH_VS=`layout(location=0) in vec3 aP;layout(location=1) in float aT;layout(location=2) in vec2 aU;uniform mat4 uVP,uM;uniform vec3 uLo,uSz;uniform vec4 uUv;out vec3 vP;out vec2 vU;flat out float vT;void main(){vU=uUv.xy+aU*uUv.zw;vec4 p=uM*vec4(uLo+aP*uSz,1.);vP=p.xyz;vT=aT;gl_Position=uVP*p;}`;
+export const MESH_VS=`layout(location=0) in vec3 aP;layout(location=1) in float aT;layout(location=2) in vec2 aU;uniform mat4 uVP,uM;uniform vec3 uLo,uSz;uniform vec4 uUv;uniform vec2 uSwy;out vec3 vP;out vec2 vU;flat out float vT;void main(){vU=uUv.xy+aU*uUv.zw;vec3 l=uLo+aP*uSz;if(uSwy.x>0.){float t=uSwy.y,k=exp(-pow((l.z-.62)/.26,2.));l.x+=uSwy.x*(k*.020*(sin(t*1.7+l.x*9.+l.z*4.)+.5*sin(t*2.9+l.y*7.))+.010*l.z*sin(t*.43)+.004*l.z*sin(t*1.05));l.y+=uSwy.x*(k*.018*sin(t*1.4+l.x*8.)+.006*l.z*sin(t*.61+1.));}vec4 p=uM*vec4(l,1.);vP=p.xyz;vT=aT;gl_Position=uVP*p;}`;
 // the set as the lens sees it: which way a surface looks, what it is, and the skin of the concrete itself, taken from its own sheet at the full sharpness of the screen
 export const GBUF_FS=`in vec3 vP;in vec2 vU;flat in float vT;uniform vec3 uC;uniform vec4 uClip,uMap,uTin;uniform sampler2D uSheet,uMicro;layout(location=0) out vec4 o;layout(location=1) out vec4 a;void main(){float t=texture(uSheet,vU*uMap.xy+uMap.zw).r,m=texture(uMicro,vU*.5882353+vec2(.13,.41)).r;t=mix(1.,4.*t*t*m*m,uTin.w);if(uClip.w!=0.&&dot(vP,uClip.xyz)<uClip.w)discard;vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,uC-vP)<0.)n=-n;o=vec4(n*.5+.5,vT/255.);a=vec4(sqrt(uTin.rgb*t),sqrt(t*.5));}`;
 export const NONE_FS='void main(){}';
@@ -20,14 +23,14 @@ float sunV(vec3 p){if(p.y>=uD)return 1.;float t0=max(0.,-p.y/uS.y),t1=(uD-p.y)/u
 export const SHAD=`uniform highp sampler2DShadow uSh;uniform mat4 uShM;float shad(vec3 p){vec4 q=uShM*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return 0.;return textureLod(uSh,vec3(s.xy,s.z-.0004),0.);}\n`;
 // the lamp of ten in the evening: six sheets in a ring
 export const LANT=`uniform sampler2DArray uLs;uniform vec4 uLp;uniform vec2 uLr;const float AP=.4572614,UN=.40;
-float lampV(vec3 p,out float r2){vec3 d=p-uLp.xyz;r2=dot(d,d);float a=atan(d.x,d.y)+uLr.x,k=floor(a/(PI/3.)+.5),b=a-k*PI/3.,h=length(d.xy);float s=AP/(h*cos(b));if(s>1.)return d.z<-.04?0.:1.;float u=tan(b)*AP/UN,v=(d.z*s+.13)/UN;vec2 q=vec2(-u/1.32+.5,(v+.05)/1.09);if(q.y<0.)return 0.;if(q.y>1.)return smoothstep(1.,1.02,q.y);if(q.x<0.||q.x>1.)return 0.;float f=(textureLod(uLs,vec3(q,mod(k+60.,6.)),0.).r-.5)*.24*UN,w=uLr.y*(1.-s)+.0008;return smoothstep(-w,w,f);}
+float lampV(vec3 p,out float r2){vec3 d=p-uLp.xyz;r2=dot(d,d);float a=atan(d.x,d.y)+uLr.x,k=floor(a/(PI/3.)+.5),b=a-k*PI/3.,h=length(d.xy);float s=AP/(h*cos(b));if(s>1.)return d.z<-.04?0.:1.;float u=tan(b)*AP/UN,v=(d.z*s+.13)/UN;vec2 q=vec2(-u/1.32+.5,(v+.05)/1.09);if(q.y<0.)return 0.;if(q.y>1.)return 1.;if(q.x<0.||q.x>1.)return 0.;float f=(textureLod(uLs,vec3(q,mod(k+60.,6.)),0.).r-.5)*.24*UN,w=uLr.y*(1.-s)+.0008;return smoothstep(-w,w,f);}
 `;
 export const FILM_FS=`in vec2 uv;layout(location=0) out vec4 o;
 uniform sampler2D uDep,uG,uPap;uniform mat4 uIVP,uVP;uniform vec3 uC;uniform int uMode;uniform float uE;
 uniform sampler2DArray uKey,uLo,uKd;uniform mat4 uKm[4];uniform vec4 uKi[4];uniform int uKn; // layer or -1, index in lo, 1/exposure, weight
 uniform sampler2D uA0,uIa;uniform mat4 uAm;uniform vec4 uAe;uniform vec4 uIw;uniform vec4 uIo[4];uniform vec3 uSun;uniform vec3 uIe;
 uniform sampler2D uRef,uPud,uTile;uniform vec4 uWat;uniform float uT;uniform vec3 uSkyC;
-uniform mat4 uBm;uniform vec4 uBay[24];uniform vec4 uBex[24];uniform vec2 uBeh[24];uniform sampler2DArray uMask;uniform vec4 uBv;uniform sampler2DArray uPaint;uniform vec4 uPo[10],uPu[10],uPv[10],uPc[10];uniform int uPn;uniform vec4 uOg;uniform sampler2D uTau;uniform sampler2D uSkyT;uniform vec4 uSkP;uniform vec3 uSkA,uSkB;uniform float uTy,uA0k;
+uniform mat4 uBm;uniform vec4 uBay[24];uniform vec4 uBex[24];uniform vec2 uBeh[24];uniform sampler2DArray uMask;uniform vec4 uBv;uniform sampler2DArray uPaint;uniform vec4 uPo[10],uPu[10],uPv[10],uPc[10];uniform int uPn;uniform vec4 uOg;uniform sampler2D uTau;uniform sampler2D uSkyT;uniform vec4 uSkP;uniform vec3 uSkA,uSkB;uniform float uTy,uA0k,uRev,uLg;
 ${NUM}${CODE}${WALL}${LANT}
 // a frame holds the light only; the skin of the wall is laid back on by the page
 vec3 key(int i,vec2 q){vec4 k=uKi[i];return (k.x>=0.?lay(uKey,q,k.x):lay(uLo,q,k.y))*k.z;}
@@ -37,18 +40,22 @@ vec2 waveN(vec2 p,float t){float e=.02,h=wave(p,t);return vec2(wave(p+vec2(e,0),
 float klin(float d){return .08*900./(900.-d*(900.-.08));}
 // the place in the old frame where this very surface is seen: at an outline step aside to the side that belongs to it
 vec2 snap(vec2 s,float l,float lz,float rough,out float v){vec2 px=vec2(1.6/1280.,1.6/700.);float tol=.05+lz*rough,d=klin(textureLod(uKd,vec3(s,l),0.).r)-lz;v=1.;if(abs(d)<tol)return s;for(int r=1;r<4;r++)for(int k=0;k<8;k++){float a=float(k)*.7853982;vec2 q=s+vec2(cos(a),sin(a))*px*float(r);if(abs(klin(textureLod(uKd,vec3(q,l),0.).r)-lz)<tol)return q;}v=0.;return s;}
-vec3 skyAt(vec3 rd){if(uSkP.x<.5){float h=clamp(rd.z,0.,1.);return mix(uSkA,uSkB,pow(h,.55))*uSkP.z;}float a=atan(rd.x,rd.y)/6.2831853+uSkP.y;return dec(textureLod(uSkyT,vec2(fract(a),clamp(asin(rd.z)/1.5707963,.004,.996)),0.).rgb)*uSkP.z;}
+vec3 skyAt(vec3 rd){if(uSkP.x<.5){float h=clamp(rd.z,0.,1.);return mix(uSkA,uSkB,pow(h,.55))*uSkP.z;}float a=atan(rd.x,rd.y)/6.2831853+uSkP.y;gS=1.;vec3 v=lay(uSkyT,vec2(uSkP.w+fract(a)*(1.-2.*uSkP.w),clamp(asin(rd.z)/1.5707963,.004,.996)),vec4(0,0,1,1))*uSkP.z;gS=0.;return v;}
 // frames are laid over each other in the order given: first the ones that see more, then the nearer; where one ends it melts into the one below
 vec3 film(vec3 P,bool sky,vec3 rd,out float ok){ok=1.;if(sky)return skyAt(rd);vec3 c=vec3(0);float A=0.,bo=-9.;vec2 bs=vec2(.5);int bi=0;ok=0.;for(int i=0;i<4;i++){if(i>=uKn)break;vec4 q=uKm[i]*vec4(P,1.);if(q.w<=0.)continue;vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);float m=min(e.x,e.y*1.4);if(m<0.){if(m>bo){bo=m;bs=s;bi=i;}continue;}float v=1.;
   if(uKi[i].x>=0.){float z=q.z/q.w*.5+.5;s=snap(s,uKi[i].x,klin(z),.012,v);}float t=uKi[i].w*smoothstep(0.,.20,m+.004)*(v+3e-4);if(t<=0.)continue;c=mix(c,key(i,s),t/(t+A*(1.-t)));A+=t*(1.-A);ok=max(ok,v);}if(A<=0.&&bo>-9.)c=key(bi,clamp(bs,.003,.997));return c;}
 void paint(inout vec3 c,vec3 P,vec3 N,vec3 dx,vec3 dy){for(int i=0;i<10;i++){if(i>=uPn)break;vec2 q,gx,gy;if(uPu[i].w>0.){float r=uPu[i].w;if(abs(length(P.xy)-r)>.2)continue;float a=atan(P.x,P.y)-uPo[i].x;a-=6.2831853*floor(a/6.2831853+.5);vec3 t=vec3(cos(a+uPo[i].x),-sin(a+uPo[i].x),0.)/uPu[i].x;q=vec2(a*r/uPu[i].x+.5,(P.z-uPo[i].z-uPv[i].x*a*r)/uPv[i].z);gx=vec2(dot(dx,t),dx.z/uPv[i].z);gy=vec2(dot(dy,t),dy.z/uPv[i].z);}else{vec3 d=P-uPo[i].xyz,U=uPu[i].xyz/dot(uPu[i].xyz,uPu[i].xyz),W=uPv[i].xyz/dot(uPv[i].xyz,uPv[i].xyz);if(abs(dot(d,cross(normalize(U),normalize(W))))>.03)continue;q=vec2(dot(d,U),dot(d,W));gx=vec2(dot(dx,U),dot(dx,W));gy=vec2(dot(dy,U),dot(dy,W));}if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;float a=textureGrad(uPaint,vec3(q,uPo[i].w),gx,gy).r*uPc[i].a;c=uPv[i].w>.5?mix(c,uPc[i].rgb/uE,a):c*mix(vec3(1.),uPc[i].rgb,a);}}
+// the light of a frame can be moved while the wall it lies on stays: sheets in the wind, a swing, two people dancing
+uniform ivec2 uMi;uniform vec4 uMv[12];uniform vec2 uMg;
+vec2 life(int i,vec2 s){int r=i==uMi.x?0:i==uMi.y?1:-1;if(r<0)return s;for(int e=0;e<2;e++){vec4 A=uMv[r*6+e*3],B=uMv[r*6+e*3+1],C=uMv[r*6+e*3+2];if(A.z<=0.)continue;vec2 q=abs(s-A.xy)/A.zw;float m=smoothstep(1.,.6,q.x)*smoothstep(1.,.6,q.y);if(m<=0.)continue;vec2 v=s-B.xy,d;
+ if(B.z<.5)d=vec2(C.y*v.y-C.x*v.y/1.828+C.z,C.x*v.x*1.828+C.w);else if(B.z<1.5){float h=max(-v.y,0.);d=C.y*h*vec2(sin(uT*1.25+s.x*10.)+.45*sin(uT*2.3+s.x*24.+1.),.30*sin(uT*1.9+s.x*15.));}else d=vec2(0.,C.y*v.y);s-=d*m;}return s;}
 // a room: rgb the light, alpha where it falls on concrete and not on a chair
-vec4 bayC(int i,vec3 P,out float ok){vec4 b=uBay[i],x=uBex[i];vec4 q=uBm*vec4(P-vec3(b.x,0.,b.y),1.);ok=0.;if(q.w<=0.)return vec4(0,0,0,1);vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);ok=smoothstep(-.001,.02,min(e.x,e.y));s=clamp(s,.001,.999);float m=uBeh[i].x;vec4 c=vec4((b.z>=0.&&x.w<=0.?lay(uKey,s,b.z):lay(uLo,s,b.w))*x.x,textureLod(uMask,vec3(s,m),0.).r);if(x.w>0.)c=mix(c,vec4(lay(uLo,s,x.z)*x.y,textureLod(uMask,vec3(s,uBeh[i].y),0.).r),x.w);return c;}
+vec4 bayC(int i,vec3 P,out float ok){vec4 b=uBay[i],x=uBex[i];vec4 q=uBm*vec4(P-vec3(b.x,0.,b.y),1.);ok=0.;if(q.w<=0.)return vec4(0,0,0,1);vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);ok=smoothstep(-.001,.02,min(e.x,e.y));s=life(i,clamp(s,.001,.999));float m=uBeh[i].x;vec4 c=vec4((i==uMi.x?uMg.x:i==uMi.y?uMg.y:1.)*(b.z>=0.&&x.w<=0.?lay(uKey,s,b.z):lay(uLo,s,b.w))*x.x,textureLod(uMask,vec3(s,m),0.).r);if(x.w>0.)c=mix(c,vec4(lay(uLo,s,x.z)*x.y,textureLod(uMask,vec3(s,uBeh[i].y),0.).r),x.w);return c;}
 // ten in the evening: the room round the lamp
 vec3 lampC(float id,vec3 P,vec3 N,vec3 al,float T){float r2;if(id==12.){vec3 L=uLp.xyz-P;r2=dot(L,L);L/=sqrt(r2);return al*(uSkyC+uLp.w*vec3(1.,.74,.48)*max(dot(N,L),0.)/r2*.085);}
- vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);vec3 n=N,c=lay(uA0,s,ALL)*uAe.x*T;float V=lampV(P,r2);vec3 L=normalize(uLp.xyz-P);return c+al*(lay(uIa,s,ALL)*uAe.y+uLp.w*vec3(1.,.74,.48)*max(dot(n,L),0.)*V/r2/PI);}
+ vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);vec3 n=N,c=lay(uA0,s,ALL)*uAe.x*T;float V=lampV(P,r2);vec3 L=normalize(uLp.xyz-P);if(abs(P.x-uLp.x)<.30&&abs(P.y-uLp.y)<.30&&P.z<uLp.z){float g=smoothstep(uLp.z-.95,uLp.z-.15,P.z);return al*uLp.w*vec3(1.,.66,.40)*(.0075+.004*max(-N.y,0.)+.012*abs(N.x))*(1.-.72*g);}return c+al*(lay(uIa,s,ALL)*uAe.y+uLp.w*vec3(1.,.74,.48)*max(dot(n,L),0.)*V/r2/PI);}
 void main(){float z=textureLod(uDep,uv,0.).r;vec4 g=textureLod(uG,uv,0.);float id=floor(g.a*255.+.5);vec4 h=uIVP*vec4(uv*2.-1.,z*2.-1.,1.);vec3 P=h.xyz/h.w,rd=normalize(P-uC);bool sky=z>=.99999;vec3 dPx=dFdx(P),dPy=dFdy(P);vec3 N=normalize(g.xyz*2.-1.),c=vec3(0);float ok=1.;vec4 pa=textureLod(uPap,uv,0.);float T=sky?1.:2.*pa.a*pa.a;vec3 al=pa.rgb*pa.rgb;vec4 F=vec4(0,0,0,1);
- if(id==20.&&!sky){c=vec3(.020,.018,.017)*(skyAt(vec3(0,0,1))*.8+uSun*sunV(P)*max(dot(N,uS),0.)*.6+uSun*.04);}
+ if(id==20.&&!sky){float rim=pow(1.-max(dot(N,-rd),0.),2.5)*max(.35+.5*N.y+.6*N.z,0.);c=vec3(.017,.0155,.0145)*(vec3(.95,.86,.76)*.7+uSun*sunV(P)*max(dot(N,uS),0.)*.6)+vec3(1.,.80,.58)*rim*.16;}
  else if(uMode==0){c=film(P,sky,rd,ok)*T;}
  else if(uMode==1){vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);
    if(sky)c=skyAt(rd);
@@ -64,7 +71,11 @@ void main(){float z=textureLod(uDep,uv,0.).r;vec4 g=textureLod(uG,uv,0.);float i
    if(uOg.x>=0.&&!sky){ // ten years on: the front grows pale and the creeper takes it, leaf by leaf
      vec4 q=uAm*vec4(P,1.);vec2 s=q.xy/q.w*.5+.5;if(q.w>0.&&s.x>0.&&s.y>0.&&s.x<1.&&s.y<1.){vec3 t=textureLod(uTau,s,0.).rgb;float iv=smoothstep(.04,.45,t.g),gr=smoothstep(-.012,.012,uOg.x*1.04-(t.r-.1)/.9);vec3 o=lay(uA0,s,ALL)*uAe.x*mix(1.,T,t.b);c=mix(c,o,id>=100.?iv*gr:mix(uOg.y*(1.-iv),gr,iv));}}}
 
- if(id==14.)c*=vec3(.74,.728,.705);
+ if(id==14.)c*=vec3(.74,.728,.705)*(N.y<-.5?uLg:1.); // the edge in front stands against the light
+ if(uRev>0.&&!sky&&id!=20.)c=max(c,al*vec3(.030,.026,.022)); // no hole is quite black
+ if(uMode==0&&id==3.&&uMan.w>0.&&!sky)c*=mix(.34,1.,manS(P));
+ if(id==2.&&uRev>0.&&!sky){float w=clamp(P.y/1.5,0.,1.);c*=mix(1.,.16+.62*w*w,uRev);} // the thickness of the wall: deeper in, less sky
+ if(id==10.&&P.y<.03&&!sky){float x=abs(fract((P.x+27.)/9.+.5)-.5)*9.,z=abs(fract((P.z-.36)/5.6+.5)-.5)*5.6,f=length(dPx)+length(dPy);c*=1.-.80*(1.-smoothstep(.008,.010+f*.7,min(x,z)))*min(1.,.03/f);} // a joint between one hour and the next
  if(!sky&&uPn>0)paint(c,P,N,dPx,dPy);
  // standing water: what is above it, seen again from below
  if(uWat.x>0.&&!sky){float m=0.;if(id==4.)m=1.;else if(id==3.){vec2 s=(P.xy-vec2(-15.,-46.))/vec2(30.,76.);m=smoothstep(.44,.56,texture(uPud,vec2(s.x,1.-s.y)).r);}if(m>0.){vec2 w=waveN(P.xy*uWat.y,uT)*uWat.z;float cz=max(-rd.z,.001),F=.02+.98*pow(1.-cz,5.);vec2 off=w*vec2(1.,2.2)*min(1.,6./length(P-uC));vec3 r=textureLod(uRef,clamp(uv+off*.02-vec2(0.,3.2/float(textureSize(uRef,0).y)),.002,.998),0.).rgb/max(uE,1e-4);c=mix(c,c*(1.-F)+r*F,m);}}

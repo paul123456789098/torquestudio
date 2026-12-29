@@ -21,7 +21,7 @@ def planes(F):
     F=np.maximum(F,0).astype(np.float32); y=enc(lum(F)); H,W=y.shape; hh,hw=H//2,W//2; o=np.zeros((H+hh,W),np.float32); o[:H]=y
     for j,c in enumerate((0,2)): d=np.tanh(K2*(enc(F[...,c])-y))*.5+.5; o[H:,j*hw:(j+1)*hw]=cv2.resize(d,(hw,hh),interpolation=cv2.INTER_AREA)
     return o
-def grey_(a,q): s=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(s,'AVIF',quality=q,speed=4,subsampling='4:0:0'); return s.getvalue()
+def grey_(a,q): s=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(s,'AVIF',quality=q,speed=int(os.environ.get('SP','6')),subsampling='4:0:0'); return s.getvalue()
 def light(F,q,size=None): F=cv2.resize(F.astype(np.float32),size,interpolation=cv2.INTER_AREA) if size and size!=F.shape[1::-1] else F; F=F[:F.shape[0]//2*2,:F.shape[1]//2*2]; return grey_(planes(F),q)
 HOLE=None
 def skin(f,e,shape):
@@ -59,7 +59,7 @@ def key(name,n,k,q_=Q,w=None,exp=None,pas='Combined',raw=False,gain=1.):
     return m
 # ---- sets
 IDS=dict(lw=1,reveal=2,floor=3,water=4,bw=5,fin=5,ceil=5,sl=6,sr=5,rib=7,drum=8,cap=5,sf=9,sfw=9,ceilw=5,fa=10,fas=10,bk=11,cf=9,rf=5,lw2=5,plate=12,stand=13,ledge=14)
-MAT=dict(lw=('lw_tall',0,0,(1.16,1.15,1.13)),lw2=('lw_tall',0,0,(1,1,1)),bw=('bw',0,0,(1.16,1.15,1.13)),sr=('bw',0,0,(1,1,1)),fin=('fin',0,0,(1.16,1.15,1.13)),ceil=('ceil',0,0,(1,1,1)),reveal=('g8',0,0,(1,1,1)),cap=('g8',3,2,(1,1,1)),floor=('floor',0,0,(1.25,1.23,1.2)),sl=('sl',0,0,(1,1,1)),sf=('sf',0,0,(1,1,1)),sfw=('sfw',0,0,(1.6,1.58,1.54)),plate=('rib',0,0,(.9,.9,.9)),stand=('g8',0,0,(1,1,1)),ledge=('lw_tall',-6,-7.28,(.80,.72,.63)),drum=('bw',0,0,(1.45,1.45,1.43)),fa=('fa',0,0,(1,1,1)),fas=('rib',0,0,(1,1,1)),bk=('bk',0,0,(1,1,1)),cf=('cf',0,0,(1,1,1)),rf=('sfw',0,0,(1,1,1)),rib=('rib',0,0,(1.5,1.5,1.48)),ribd=('rib',3,0,(.36,.33,.30)),ceilw=('ceil',0,0,(1.4,1.4,1.38)))
+MAT=dict(lw=('lw_tall',0,0,(1.16,1.15,1.13)),lw2=('lw_tall',0,0,(1,1,1)),bw=('bw',0,0,(1.16,1.15,1.13)),sr=('bw',0,0,(1,1,1)),fin=('fin',0,0,(1.16,1.15,1.13)),ceil=('ceil',0,0,(1,1,1)),reveal=('g8',0,0,(1,1,1)),cap=('g8',3,2,(1,1,1)),floor=('floor',0,0,(1.25,1.23,1.2)),sl=('sl',0,0,(1,1,1)),sf=('sf',0,0,(1,1,1)),sfw=('sfw',0,0,(1.6,1.58,1.54)),plate=('rib',0,0,(.9,.9,.9)),stand=('g8',0,0,(1,1,1)),ledge=('lg',2.6,-.355,(.80,.72,.63)),drum=('bw',0,0,(1.45,1.45,1.43)),fa=('fa',0,0,(1,1,1)),fas=('rib',0,0,(1,1,1)),bk=('bk',0,0,(1,1,1)),cf=('cf',0,0,(1,1,1)),rf=('sfw',0,0,(1,1,1)),rib=('rib',0,0,(1.5,1.5,1.48)),ribd=('rib',3,0,(.36,.33,.30)),ceilw=('ceil',0,0,(1.4,1.4,1.38)))
 SHIP=json.load(open(F+'tex/ship/ship.json'))
 def meshset(k,fn,skip=(),bay=False,add=()):
     G={}
@@ -90,11 +90,12 @@ def solid(fn):
     for j,i in enumerate(keep): o['U%d'%j]=d['U%d'%i]; o['V%d'%j]=d['V%d'%i]; o['F%d'%j]=d['F%d'%i]
     j=len(keep); o['U%d'%j]=np.array([(0,0),(30,0),(30,17.4),(0,17.4)],np.float32); o['V%d'%j]=np.array([(-15,0,0),(15,0,0),(15,0,17.4),(-15,0,17.4)],np.float32); o['F%d'%j]=np.array([(0,1,2),(0,2,3)],np.int32); np.savez(F+'geo/hero_solid.npz',**o)
 solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz'); meshset('well','well.npz'); PJ=json.load(open(F+'web/src/paths.json')); _c=PJ['bay']['c'][16]; _n=PJ['lan']; meshset('court','court.npz',bay=True,add=[('lantern.npz',('stand','stand_side'),(_c[0]+_n[0],_n[1],_c[1]+_n[2]))]); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
-p=np.load(F+'geo/people.npz'); V,Fa=p['V_w_stand'],p['F_w_stand']
-try:
-    import fast_simplification as fs; V,Fa=fs.simplify(V.astype(np.float32),Fa.astype(np.int32),target_reduction=.86)
-except Exception as e: print('no simplifier',e)
-lo,hi=V.min(0),V.max(0); put('mesh:man',z(np.round((V-lo)/(hi-lo)*65535).astype(np.uint16))+b'',nv=len(V),lo=[float(x) for x in lo],hi=[float(x) for x in hi],raw=1); put('mesh:manI',z(Fa.astype(np.uint32)),ni=Fa.size)
+# the person in the hall: twelve frames of half a step, and standing
+p=np.load(F+'geo/walk.npz')
+for q in [str(i) for i in range(12)]+['s']:
+    V,Fa=p['V_'+q],p['F_'+q]; lo,hi=V.min(0),V.max(0); vq=np.round((V-lo)/(hi-lo)*65535).astype(np.uint16)
+    _,first=np.unique(Fa.ravel(),return_index=True); od=Fa.ravel()[np.sort(first)]; rm=np.zeros(len(V),np.int32); rm[od]=np.arange(len(od)); vq=vq[od]; I=rm[Fa.ravel()]
+    put('mesh:w'+q,z(np.diff(vq.astype(np.int32),axis=0,prepend=0).astype(np.int16).T),nv=len(vq),lo=[round(float(x),4) for x in lo],hi=[round(float(x),4) for x in hi],raw=1); put('mesh:w'+q+'I',z(np.diff(I.astype(np.int64),prepend=0).astype(np.int16)),ni=len(I))
 # ---- fields
 g=pickle.load(open(F+'geo/hero_tall.pkl','rb')); fl=haze.field(g,-15,0,15,17.4,.02); put('sdf:hall',z(np.clip(np.round((fl/.8+.5)*255),0,255).astype(np.uint8)),w=fl.shape[1],h=fl.shape[0],r=.8)
 fl=np.load(F+'geo/lantern_sdf.npy'); put('sdf:lantern',z(np.clip(np.round((fl/.12*.5+.5)*255),0,255).astype(np.uint8)),w=fl.shape[2],h=fl.shape[1],d=6,r=.12)
@@ -117,7 +118,14 @@ import subprocess
 if not os.path.exists(CACHE+'eve.npy'):
     open(CACHE+'eve.py','w').write("import bpy,numpy as np\ni=bpy.data.images.load('/home/claude/og/film/scans/EveningSkyHDRI022B_2K_HDR.exr'); W,H=i.size; np.save('%seve.npy',np.array(i.pixels[:],np.float32).reshape(H,W,-1)[...,:3])"%CACHE); subprocess.run(['python3.13',CACHE+'eve.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 a=np.load(CACHE+'eve.npy'); H,W=a.shape[:2]; a=a[H//2:]   # upper half, horizon first
-x=np.roll(a,-W//4,1)[:,::1]; g=.35; v=enc(x*g); v=cv2.resize(cv2.GaussianBlur(v,(0,0),1.1),(2048,512),interpolation=cv2.INTER_AREA); im=Image.fromarray((np.clip(v[::-1],0,1)*255+.5).astype(np.uint8)); o=io.BytesIO(); im.save(o,'AVIF',quality=84,speed=3,subsampling='4:4:4'); put('sky:eve',o.getvalue(),w=2048,h=512,e=g)
+# the photographed sky is small: enlarged, its edges are frayed again by fine noise, then stored like the frames, with a margin so that it closes round the horizon
+if not os.path.exists(CACHE+'eve4.npy'):
+    sys.path.insert(0,F+'tex'); from conc import noise
+    x=np.roll(a,-W//4,1).astype(np.float32); hh,ww=x.shape[0]*2,x.shape[1]*2; pad=lambda q: np.concatenate([q[:,-32:],q,q[:,:32]],1); X=cv2.resize(pad(x),(ww+128,hh),interpolation=cv2.INTER_CUBIC); hh_,ww_=X.shape[:2]; tile=lambda q: (lambda w_: q[:,:ww]*(1-w_)+q[:,ww:]*w_)(np.clip((np.arange(ww)[None]-ww+400)/400.,0,1).astype(np.float32)*0) if q.shape[1]>=2*ww else q
+    n=lambda s,sd,o: noise(hh_,ww_,s*.55,s*1.5,sd,o,.62); yy,xx=np.mgrid[:hh_,:ww_].astype(np.float32); dx=7.*n(60,3,5); dy=4.*n(60,4,5); X=cv2.remap(X,xx+dx,yy+dy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); X=np.maximum(X,1e-4)
+    l=lum(X); bl=cv2.GaussianBlur(l,(0,0),60); cl=np.clip((l/bl-1)*3+.35,0,1); X*=(1+cl*.10*n(90,7,6))[...,None]
+    w_=np.clip((np.arange(64)+.5)/64,0,1)[None,:,None]; core=X[:,64:64+ww].copy(); core[:,-64:]=core[:,-64:]*(1-w_)+X[:,:64]*w_; np.save(CACHE+'eve4.npy',core.astype(np.float32))
+x=np.load(CACHE+'eve4.npy'); g=.35; x=np.concatenate([x[:,-32:],x,x[:,:32]],1)[::-1]; x=x[:x.shape[0]//2*2]; put('sky:eve',light(x*g,int(os.environ.get('SKQ','90'))),w=x.shape[1],h=x.shape[0],e=g,pad=32/x.shape[1])
 # ---- frames
 L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
 for it in L:

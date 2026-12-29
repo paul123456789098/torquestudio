@@ -167,3 +167,22 @@ if __name__=='__main__':
     import time,sys
     t=time.time(); a,h,q=concrete(5.4,3.6,300,3,'panel',sills=[(1.2,3.1,2.4)]); print(a.shape,time.time()-t); cv2.imwrite('p_panel.jpg',view(a,h,300)[...,::-1],[1,90])
     t=time.time(); a,h,q=concrete(5.4,3.6,300,4,'board'); print(a.shape,time.time()-t,h.min(),h.max()); cv2.imwrite('p_board.jpg',view(a,h,300)[...,::-1],[1,90])
+def face(W,H,ppm,seed=7,base=(.45,.415,.36),clouds=1.,holes=1.):
+    """one calm face of fair concrete seen from close by: no joints, no ties; sand, pores, clouds of form oil, a few hair cracks. words are written on it"""
+    r=rs(seed); w,h=int(round(W*ppm)),int(round(H*ppm)); P1=scan('painted_plaster_wall_diff',ppm,2.); 
+    def big(img,sd):
+        q=rs(sd); oy,ox=q.integers(0,img.shape[0],2),q.integers(0,img.shape[1],2); Y=np.arange(h); X_=np.arange(w); a=np.take(np.take(img,(Y+oy[0])%img.shape[0],0),(X_+ox[0])%img.shape[1],1); b=np.take(np.take(img[::-1,::-1],(Y+oy[1])%img.shape[0],0),(X_+ox[1])%img.shape[1],1); m=np.clip(.5+1.4*noise(h,w,ppm*.5,ppm*.6,sd+5,2),0,1)[...,None]; return a*m+b*(1-m)
+    q_=big(P1,seed+1); alb=np.clip(q_,.72,1.22)**1.15; hei=(q_[...,1]-1)*.45
+    # sand of the skin: grains a millimetre and less
+    s=noise(h,w,ppm*.0016,ppm*.0016,seed+4,2); alb*=(1+.030*s)[...,None]; hei+=.03*s
+    al=np.ones((h,w),np.float32); n=int(W*H*420*holes); den=np.clip(.30+.9*noise(max(8,h//16),max(8,w//16),ppm*.28/16,ppm*.34/16,seed+21,3),0,None); den/=den.sum(); pick=r.choice(den.size,n,p=den.ravel()); ys=(pick//den.shape[1]+r.random(n))*h/den.shape[0]; xs=(pick%den.shape[1]+r.random(n))*w/den.shape[1]
+    rad=np.minimum(.00055*(1-r.random(n))**(-1/2.2),.0062)*ppm; k=rad>.3; pits(al,hei,xs[k].astype(np.float32),ys[k].astype(np.float32),rad[k].astype(np.float32),r.uniform(.8,1.5,k.sum()).astype(np.float32),(rad[k]/ppm*1000*.8).astype(np.float32)); alb*=al[...,None]
+    tn=1+clouds*(.045*noise(h,w,ppm*.55,ppm*.75,seed+11,3)+.030*noise(h,w,ppm*1.2,ppm*.16,seed+12,3)+.018*noise(h,w,ppm*.12,ppm*.10,seed+13,3))
+    # hair cracks
+    C=np.zeros((h,w),np.float32)
+    for i in range(5):
+        x,y=r.random()*w,r.random()*h; a=r.uniform(0,2*np.pi); pts=[]
+        for q in range(int(r.uniform(.25,.8)*ppm/4)): a+=r.normal(0,.16); x+=4*np.cos(a); y+=4*np.sin(a)*.8; pts.append((x,y))
+        cv2.polylines(C,[np.int32(np.array(pts)*8)],False,1.,1,cv2.LINE_AA,3)
+    C=cv2.GaussianBlur(C,(0,0),.7); alb*=(1-.34*np.clip(C*1.4,0,1))[...,None]; hei-=.3*C
+    rough=np.clip(.74+.06*noise(h,w,ppm*.3,ppm*.3,seed+61,3),.3,.97); return np.clip(alb*tn[...,None]*np.array(base,np.float32),.012,.92),hei,rough

@@ -3,7 +3,7 @@ import sys,glob,os; sys.path[:0]=['/home/claude/og/film/lab']
 import exr,film,numpy as np,cv2
 R='/home/claude/og/film/'
 def one(a,w):
-    a,_,e=a.partition(':'); n,_,k=a.partition('/'); D=[R+d+'/'+n for d in ('final','draft') if os.path.isdir(R+d+'/'+n)][0]; F=sorted(glob.glob(D+'/*.exr')); F=[f for f in F if not k or k in os.path.basename(f)]; o=[]
+    a,_,e=a.partition(':'); n,_,k=a.partition('/'); D=[R+d+'/'+n for d in (*os.environ.get('SEE','').split(),'final','mid','draft') if os.path.isdir(R+d+'/'+n)][0]; F=sorted(glob.glob(D+'/*.exr')); F=[f for f in F if not k or k in os.path.basename(f)]; o=[]
     for f in F:
         d=exr.read(f); c=exr.rgb(d,'Combined').astype(np.float32); ev=float(e) if e else np.log2(.20/np.exp(np.mean(np.log(np.maximum(film.lum(c),1e-3))))); x=film.develop(film.lens(c*2**ev)); h=int(w*c.shape[0]/c.shape[1]); x=cv2.resize(x,(w,h),interpolation=cv2.INTER_AREA); x=(x*255).astype(np.uint8)[...,::-1].copy(); cv2.putText(x,n+'/'+os.path.basename(f)[:-4]+' %.1f'%ev,(8,18),0,.45,(255,255,255),1,cv2.LINE_AA); o.append(x)
     return o
