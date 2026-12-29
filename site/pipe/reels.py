@@ -39,7 +39,8 @@ def go(n):
     if k=='B2': s=src([U+'B',V+'B']); fr=have(s,range(216,523)); from bare import bare; a=json.load(open(CAMS+'cam_b.json')); r=trim(reel(n,s,fr,lookB,.5,206,'b',fix=bare(a['cam'],a['f0']),**X),216,522)
     if k=='K': s=src([V+'K',V+'Kt']); fr=have(s,range(232,449,8)); r=trim(pack_k(s,fr,n,c),216,522)
     if k=='D': s=src([U+'D',V+'D']); fr=have(s,range(0,137)); a=json.load(open(CAMS+'cam_d.json')); from night import fixer; r=reel(n,s,fr,lookD,.1,181,'d',n0=.4,rain=True,fix=fixer(a['cam'],a['ball']),**{**X,'crf':q+5})
-    if k=='E': s=src([U+'E',V+'E']); fr=have(s,range(0,73)); r=reel(n,s,fr,lookE,.3,183,'e',**X)
+    if k=='E':
+        s=src([U+'E',V+'E']); fr=have(s,range(0,73)); import steady; cam=json.load(open(CAMS+'cam_e.json')); big=steady.film_of(U+'E',cam,fr,.3,183,steady.race,log=lambda *a,**k:None); r=reel(n,s,fr,lambda f,x,m:lookE(f,big[f],m),.3,183,'e',**X)
     if k=='C':
         s=src([U+'C',V+'C']); fr=have(s,range(36)); _,m=F.load(next(q+'B_0522.exr' for q in (U,V) if ok(q+'B_0522.exr')))
         r=pack.make(s,fr,OUT+n+'.mp4',2048,1120,.5,206,lookC,crf=q,gop=3,mm=m,crop=c); a=json.load(open(CAMS+'cam_b.json')); r.update(f0=0,cam=[a['cam'][522-a['f0']]]*1)

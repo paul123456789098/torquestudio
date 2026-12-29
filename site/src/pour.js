@@ -1,5 +1,5 @@
 // the pour: thirteen hundred balls. each of them is drawn where it is at this very moment, with the light the camera caught on it in the two frames next to it
-import {BASE,READ,TAKE,sheet,start_} from './strip.js';import {RIM} from './plates.js';import {prog,use,G,tex,put,sub,fbo,back} from './gl.js';
+import {BASE,READ,TAKE,BRIM,OVER_,EDGE,sheet,start_} from './strip.js';import {prog,use,G,tex,put,sub,fbo,back} from './gl.js';
 const N=1300;let D=null,P=null,BX;
 export async function load(url){const j=await (await fetch(url)).json(),z=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
 // what chrome sees at this place: for the parts of a ball that other balls hid from the camera
@@ -22,20 +22,17 @@ void main(){vec3 p=row(1+wh).xyz,m=row(3+wh).xyz;p_=p;m_=m;vec3 l=(p-C)*Rm;if(p.
 const FM=`flat in vec3 p_,m_;in vec2 t_;out vec4 o;uniform vec3 C;uniform mat3 Rm;uniform float grow;
 void main(){vec3 d=normalize(Rm*vec3(t_,-1.)),e=p_-C;float l=length(e);vec3 h=e/l,r=d-h*dot(d,h),m=(m_-h*dot(m_,h))/l;float mm=dot(m,m),t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;if(length(r-m*t)>.46*grow/l+.0030)discard;o=vec4(1.,clamp(1.-log2(l/1.1)/6.2,0.,1.),0.,1.);}`;
 // the place without them. what a ball hides in both frames comes from a third film of the same place, shot without a single ball
-const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
-// over the rim of the bowl there is nothing but the sky, and below it nothing lies further than the rim
-const OVER=RIM+`bool sky_;float Dr_;void rim_(vec3 d){sky_=false;Dr_=1e9;if(d.y>.12&&Co.y<98.){Dr_=rimAt(d);sky_=Co.z+d.z*Dr_>28.12;}}
-`,over=(n,C,R,tx,s)=>`if(sky_)${n}=vec4(seen(Co+d*far,${C},${R},${tx},as),0.,far);else if(${n}.w>Dr_*1.08){${n}=settle(${s},${C},${R},${tx},d,Dr_);}`;
-const FG=find=>BASE(1)+OVER+find('A','','',0)+find('B','','',0)+`uniform sampler2D MA,MB;
-void main(){vec3 d=normalize(ray(q));rim_(d);cr=crA;vec4 a=findA(A,Ca,Ra,ta,d);${over('a','Ca','Ra','ta','A')}vec4 b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8,wb=0.;if(two>.5){b=findB(B,Cb,Rb,tb,d);${over('b','Cb','Rb','tb','B')}cb=texture(MB,b.xy).r>.3;wb=cb?0.:(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8;}
+const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|fade_|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
+const FG=find=>BASE(1)+BRIM+OVER_+find('A','','',0)+find('B','','',0)+`uniform sampler2D MA,MB;
+void main(){vec3 d=normalize(ray(q));rim_(d);cr=crA;vec4 a=findA(A,Ca,Ra,ta,d);over(a,A,Ca,Ra,ta,d);vec4 b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;float za=a.z+(two>.5?fade_(a.xy):0.);float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(za*za*.10,14.))+1e-8,wb=0.;if(two>.5){b=findB(B,Cb,Rb,tb,d);over(b,B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;cr=crB;float zb=b.z+fade_(b.xy);wb=cb?0.:(.002+.998*mixT)*exp(-min(zb*zb*.10,14.))+1e-8;}
  bool none=ca&&(two<.5||cb);o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(none?0.:wb/(wa+wb),a.w,2e4,none?1.:0.);}
 `;
-const FC=find=>BASE(0)+OVER+TAKE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
+const FC=find=>BASE(0)+BRIM+TAKE+EDGE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
 void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>.5){vec4 k=vec4(0,0,9,0);if(hasK>.5){rim_(d);k=findK(K,CK,RK,tK,d);if(sky_)k=vec4(seen(Co+d*far,CK,RK,tK,as),0.,far);c=colK(K,k.xy);}
   // or else the nearest place that is not hidden
   if(k.z>5.){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;if(texture(MA,u).r<.3){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){p=w;ok=inB=true;break;}}
    c=inB?cB(p):cA(p);}}
- else c=join(g.x,ua,ub);
+ else{vec4 h;vec3 r;if(rimline(d,h,r))c=r;else c=join(g.x,ua,ub);}
  c=look(c,q)*dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
 // the balls themselves, the far ones first
@@ -56,7 +53,7 @@ void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.
  float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
  cr=crA;vec4 A_=lit(A,MA,Ca,Ra,ta,a_,turn(g,ma_,h,w,L)),B_=A_;if(two>.5){cr=crB;B_=lit(B,MB,Cb,Rb,tb,b_,turn(g,mb_,h,w,L));}float ka=A_.a*(1.-mixT),kb=B_.a*mixT,sm=ka+kb;vec3 z=A_.rgb*ka+B_.rgb*kb;
  // hidden in both frames: a mirror still knows what it looks at
- if(sm<.985){if(hasE>.5){float ke=.08*(1.-sm);vec3 n=normalize(g-h*sqrt(max(R*R-dot(g,g),0.))),r=reflect(d,n);z+=textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),max(6.*smoothstep(.05,.45,L),log2(float(textureSize(Ev,0).x)*.35/max(big,1.)))).rgb*ke;sm+=ke;}else{float f=1e-4*step(-50.,a_.z);z+=A_.rgb*f;sm+=f;}}
+ if(sm<.985){if(hasE>.5){float ke=.08*(1.-sm);vec3 n=normalize(g-h*sqrt(max(R*R-dot(g,g),0.))),r=reflect(d,n);z+=textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),max(6.*smoothstep(.05,.45,L),log2(float(textureSize(Ev,0).x)*.35/max(big,1.)/max(.10,sqrt(max(1.-dot(g,g)/(R*R),0.)))))).rgb*ke;sm+=ke;}else{float f=1e-4*step(-50.,a_.z);z+=A_.rgb*f;sm+=f;}}
  if(sm<=0.)discard;z/=sm;
  // a streak lets the place behind it through, the longer the more
  o=vec4(grain(look(z,q)*dim+flash,gl_FragCoord.xy),min(1.,k/top)*mix(1.,top*top,smoothstep(.98,.70,top)));}
@@ -92,6 +89,6 @@ export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,
  BX||=tex(N,6,{near:1,fmt:[gl.RGBA32F,gl.RGBA,gl.FLOAT],data:null});sub(BX,N,6,T);u.bt=BX;
  let went=false;const mask=(w,F,C,R,tx)=>{const k=key+F;let x=HOLD.get(k);if(x){HOLD.delete(k);HOLD.set(k,x);return x;}if(HOLD.size>=6){const o=HOLD.keys().next().value;x=HOLD.get(o);HOLD.delete(o);}x||=fbo(1024,560,[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE]);went=true;gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,1024,560);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);use(P.mask,{bt:BX,C,Rm:R,tx,as:u.as,wh:w,grow:1.06,first:0});gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);inst(m);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);HOLD.set(k,x);return x;};
  u.MA=mask(0,fa,u.Ca,u.Ra,u.ta);u.MB=u.two?mask(1,fb,u.Cb,u.Rb,u.tb):u.MA;
- if(clean)Object.assign(u,clean);u.hasK=clean?1:0;u.hasE=EV?1:0;if(EV)u.Ev=EV;const x=sheet(u.px[0],u.px[1]);start_(x);use(P.geo,u);gl.drawArrays(gl.TRIANGLES,0,3);back();u.G1=x.a;u.G2=x.b;u.gz=[x.w,x.h];use(P.back,u);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);let cut=n;if(title){cut=0;while(cut<n&&far[ord[cut]]>title.d)cut++;}
+ if(clean)Object.assign(u,clean);u.hasK=clean?1:0;u.brim=1;u.hasE=EV?1:0;if(EV)u.Ev=EV;const x=sheet(u.px[0],u.px[1]);start_(x);use(P.geo,u);gl.drawArrays(gl.TRIANGLES,0,3);back();u.G1=x.a;u.G2=x.b;u.gz=[x.w,x.h];use(P.back,u);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);let cut=n;if(title){cut=0;while(cut<n&&far[ord[cut]]>title.d)cut++;}
  const part=(p,q)=>{if(q<=p)return;u.first=p;use(P.ball,u);inst(q-p);};
  if(title){part(0,cut);use(P.word,{...u,Tp:title.p,Tx:title.x,Ty:title.y,Tc:[...title.c,1],Tn:title.k??1,txt:title.tex});gl.drawArrays(gl.TRIANGLES,0,6);part(cut,n);}else part(0,n);gl.disable(gl.BLEND);return true;}

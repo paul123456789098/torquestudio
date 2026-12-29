@@ -40,7 +40,7 @@ const NOLK=[0,1,1,0],print_=(b,w,s,k=1)=>[b,1/(w-b),s,k],printed=s=>{const b=PRb
 const base=()=>({noise,seed:S.seed,gr:RM.matches?.04:.052,gs:V.dpr>1.6?.66:V.dpr>1.2?.8:1,lk:S.lk||NOLK,lw:S.lw||0});
 function reel(r,t,cam,F,x={}){return strip(r,clamp(t,0,r.n-(x.wrap?.0005:1)),{...base(),...F,...x});}
 // the loop has one still camera, so there is a picture of the place with nothing falling
-const clean=r=>{const k=r.o.plate;if(!k||!A[k])return null;if(!r.cl){r.cl={};bmp(k).then(b=>turn(()=>{const x=tex(1,1,{src:1});put(x,b);b.close&&b.close();r.cl={x};S.live=2;})).catch(()=>{r.cl={bad:1};});}return r.cl.x||null;};
+const clean=r=>{const k=r.o.plate;if(!k||!A[k])return null;if(!r.cl){r.cl={};bmp(k).then(b=>turn(()=>{const x=tex(1,1,{src:1,mip:r.o.hq});put(x,b);b.close&&b.close();r.cl={x};S.live=2;})).catch(()=>{r.cl={bad:1};});}return r.cl.x||null;};
 const calm=(r,f,k=1,h=S.rest)=>{const q=r.at(f),i=Math.round(q),g=r.frames[clamp(i,0,r.n-1)];return Math.abs(g-f)>4?f:f+(g-f)*(h||0)*k;};
 // a fall is never left hanging in its blur: when the hand lets go inside it, the balls finish their way by themselves, down or back up, at the speed of film. the next move of the hand takes them from there
 const CO={f:null,at:0,on:0};
@@ -72,7 +72,7 @@ let lastTop=null;
 function film(sec,x,y,w,h,s){S.lk=printed(s);S.lw=lerp(.55,1,ss(.1,.9,s))*lerp(1,.5,ss(7.2,7.75,s));const o=sec,cut=bars(s)*o.lb/V.h;o.bar=bars(s);const tv=s>4&&s<5.8?land(clamp((s-4.20)/.54)+clamp((s-5.22)/.34)):s<5?0:2,dimT=ss(.41,1,tv)*(1-ss(1.29,2,tv)),tI=clamp(tv),tO=clamp(tv-1);
  // 1 the loop
  if(s<K1.loop||(s<K1.b1&&(!RB()||!RB().tx.size))){const r=rl('A');if(!r||!r.tx.size)return false;const cl=clean(r);if(!cl&&r.cl&&!r.cl.bad)return false;const c=along(r.o.cam,r.o.f0,0),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.hero(),par:.05,foc:9});const q=((LOOP.t%r.n)+r.n)%r.n,f=r.frames[0]+q*(r.frames[1]-r.frames[0]);return reel(r,q,c,F,{wrap:r.n>8,plate:cl,dof:[.0135,7],balls:r.n>8?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&heroTitle(c,FIT.hero(),s)});}
- if((s<K1.b1||(!P.S.on&&s<K1.cut))&&RB()&&RB().tx.size){const r=RB(),f=calm(r,clamp(f1(s),0,80)),c=along(r.o.cam,r.o.f0,f),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.b1(s),par:.05+.25*ss(20,80,f),foc:lerp(9,60,ss(0,80,f))});return reel(r,r.at(f),c,F,{dof:[lens(f),focus(f)],balls:f<74?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&f<46&&heroTitle(c,FIT.b1(s),s)});}
+ if((s<K1.b1||(!P.S.on&&s<K1.cut))&&RB()&&RB().tx.size){const r=RB(),f=calm(r,clamp(f1(s),0,80)),c=along(r.o.cam,r.o.f0,f),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.b1(s),par:.05+.25*ss(20,80,f),foc:lerp(9,60,ss(0,80,f))});return reel(r,r.at(f),c,F,{brim:1,dof:[lens(f),focus(f)],balls:f<74?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&f<46&&heroTitle(c,FIT.b1(s),s)});}
  if(s>=K1.slots)return night(s,w,h,cut);if(s<K1.cut){const e=ss(K1.b1,K1.b1+.4,s)*(1-ss(K1.cut-.34,K1.cut-.04,s)),a=(s-K1.b1)/(K1.cut-K1.b1);const mx=e*Math.sin(a*6.283)*(V.ph?-1:-3.4),my=e*.5*Math.sin(a*3.1416);const cam=move(PC,mx,my,-e*.8*Math.sin(a*3.1416));const F=frame({...cam},1.8286,w,h,{par:(V.ph?.5:1.5)*e+.3,foc:62,z:.965,fy:V.ph?0:skyY(),ox:-mx/58,oy:-my/90});return stand(P.S,F,{sun:1,cl:RM.matches?0:e});}
  if(!rl('B2')||!rl('B2').tx.size)return false;
  // 2 the pour, stopped time, the bell, one seat

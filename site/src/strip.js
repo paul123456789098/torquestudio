@@ -21,6 +21,8 @@ vec3 tx1(sampler2D s,float x,float y){return textureLod(s,vec2(clamp(x,.0004,.99
 vec3 col(sampler2D s,vec2 uv){uv=cu(uv);vec2 T=vec2(textureSize(s,0)),p=vec2(clamp(uv.x,.0007,.9993),clamp(uv.y,.0012,.9988)*ck)*T,c=floor(p-.5)+.5,f=p-c;const float C=.62;
  vec2 w0=f*(-C+f*(2.*C-C*f)),w1=1.+f*f*(C-3.+(2.-C)*f),w2=f*(C+f*(3.-2.*C+(C-2.)*f)),w3=f*f*(C*f-C),w=w1+w2,a=(c-1.)/T,b=(c+w2/w)/T,e=(c+2.)/T;
  float k0=w.x*w0.y,k1=w0.x*w.y,k2=w.x*w.y,k3=w3.x*w.y,k4=w.x*w3.y;return max((tx1(s,b.x,a.y)*k0+tx1(s,a.x,b.y)*k1+tx1(s,b.x,b.y)*k2+tx1(s,e.x,b.y)*k3+tx1(s,b.x,e.y)*k4)/(k0+k1+k2+k3+k4),0.);}
+// a frame ends somewhere: before its edge it leaves the place to the other one
+float fade_(vec2 u){float x=cu(u).x,e=min(min(x,1.-x),min(u.y,1.-u.y));return e<0.?3.5-e*90.:3.5*(1.-smoothstep(0.,.045,e));}
 // one guess at how far the surface is, corrected until the point really lands on this pixel
 vec4 settle(sampler2D s,vec3 C,mat3 R,float tx,vec3 d,float D){vec2 uv;for(int i=0;i<3;i++){uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*(i==2?Df(s,uv):D2(raw(s,uv)));D=length(P-Co);}
  uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*Df(s,uv);vec3 l=(P-Co)*Ro;vec2 b=(l.xy/max(-l.z,1e-3)-vw.xy)/vw.zw*.5+.5;float ux=cu(uv).x,off=max(0.,max(max(-ux,ux-1.),max(-uv.y,uv.y-1.))*60.);return vec4(uv,length((b-q)*px)+off,D);}
@@ -66,16 +68,43 @@ const hide=(n,S,Z)=>`bool hide${n}(vec3 dd,vec3 C){${LOOP}{int i=who(k_);if(i<0)
 const TILE=`kA=kB=kC=ivec4(0);{ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(${TW},${TH}));kA=ivec4(texelFetch(tile,c,0)*255.+.5);if(kA.w>0)kB=ivec4(texelFetch(tile,c+ivec2(0,${TH}),0)*255.+.5);if(kB.w>0)kC=ivec4(texelFetch(tile,c+ivec2(0,${2*TH}),0)*255.+.5);}
 `;
 // first pass: where this point of the world stood in both frames, which of them to believe, how far it is
-const GEO=balls=>BASE(1)+(balls?TABLE:'')+find('A','bA','mA',balls)+find('B','bB','mB',balls)+`void main(){vec3 d=normalize(ray(q));${balls?TILE:''}
+// the rim of the bowl, known to the centimetre, seen from anywhere inside: over it there is only the sky and the masts, under it nothing lies further than the rim
+export const BRIM=`uniform float brim;bool sky_;float Dr_,Dm_;
+float rimT(vec3 C,vec3 d){float s=d.y<0.?-1.:1.,t=(s*103.2-C.y)/(abs(d.y)<1e-4?s*1e-4:d.y),x=C.x+d.x*t;if(abs(x)>42.2){vec2 o=vec2(C.x-sign(x)*42.2,C.y);float a=dot(d.xy,d.xy),b=dot(o,d.xy);t=(-b+sqrt(max(b*b-a*(dot(o,o)-103.2*103.2),0.)))/a;}return t;}
+// how high the rim stands in a frame over this place of it
+float rimY(vec2 u,vec3 C,mat3 R,float tx){vec3 k=rayAt(u,R,tx,as),P=C+k*rimT(C,k);return seen(vec3(P.xy,28.12),C,R,tx,as).y;}
+// a mast is a cage of thin bars: it goes as one flat thing, with the sky between the bars. x: how far away, y: how many metres beside it
+vec2 mast(vec3 C,vec3 d){float g=length(d.xy);vec2 r=vec2(0.,99.);for(int i=0;i<4;i++){vec2 m=vec2(i<2?90.:-90.,(i&1)==0?90.:-90.)-C.xy;float u=dot(m,d.xy)/(g*g),z=C.z+d.z*u,h=abs(m.x*d.y-m.y*d.x)/g-(z>41.?7.:3.6);if(u>0.&&z<56.&&h<r.y)r=vec2(u,h);}return r;}
+void rim_(vec3 d){sky_=false;Dr_=1e9;Dm_=0.;if(brim<.5||Co.z>27.)return;Dr_=rimT(Co,d);sky_=Co.z+d.z*Dr_>28.12;if(sky_){vec2 m=mast(Co,d);if(m.y<0.)Dm_=m.x;}}
+`;
+export const OVER_=`void over(inout vec4 a,sampler2D s,vec3 C,mat3 R,float tx,vec3 d){if(brim<.5||Dr_>1e8)return;if(a.w<Dr_*.45&&a.z<1.6)return;
+ // the sky: a frame that saw it close to its own rim, behind a mast or behind a ball leaves it to the other one, little by little
+ if(sky_){/* seen from below, the seats of the last row stand over the edge */if(Dm_<=0.&&a.z<1.6&&abs(a.w-Dr_)<.13*Dr_&&raw(s,vec2(a.x,rimY(a.xy,C,R,tx)-.0045))>.030)return;
+  float D=Dm_>0.?Dm_:far;vec2 u=seen(Co+d*D,C,R,tx,as);float y=rimY(u,C,R,tx)-.0026,z=4.*(1.-smoothstep(-.004,.030,y-u.y));u.y=min(u.y,y);
+  if(Dm_<=0.){z=max(z,8.*(1.-smoothstep(.2,5.,mast(C,rayAt(u,R,tx,as)).y)));if(max(max(raw(s,u),raw(s,u-vec2(0.,.005))),max(raw(s,u+vec2(.003,0.)),raw(s,u-vec2(.003,0.))))>.030)z=max(z,8.);}
+  a=vec4(u,z,D);}
+ else if(a.z<=9.){if(a.w>Dr_*1.08)a=settle(s,C,R,tx,d,Dr_);a.y=max(a.y,rimY(a.xy,C,R,tx)+.0006);}}
+`;
+const GEO=balls=>BASE(1)+BRIM+OVER_+(balls?TABLE:'')+find('A','bA','mA',balls)+find('B','bB','mB',balls)+`void main(){vec3 d=normalize(ray(q));${balls?TILE:''}
  // a frame always leaves a little room for the other one, which may see what is hidden in this one
- vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;
- if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;D=(a.w*wa+b.w*wb)/(wa+wb);}
+ rim_(d);vec4 a=findA(A,Ca,Ra,ta,d);over(a,A,Ca,Ra,ta,d);vec4 b=a;cr=crA;float za=a.z+(two>.5?fade_(a.xy):0.),wa=(two>.5?1.-mixT*.998:1.)*exp(-min(za*za*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;
+ if(two>.5){b=findB(B,Cb,Rb,tb,d);over(b,B,Cb,Rb,tb,d);cr=crB;float zb=b.z+fade_(b.xy);wb=(.002+.998*mixT)*exp(-min(zb*zb*.10,14.))+1e-8*mixT+1e-9;D=(a.w*wa+b.w*wb)/(wa+wb);}
  o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(wb/(wa+wb),D,a.z<1.6&&(two<.5||b.z<1.6)?max(a.w,two>.5?b.w:0.):2e4,(wa>wb?a.z:b.z)>9.?1.:0.);}
 `;
 // second pass: over an edge the nearest answer is taken, elsewhere the answers are smooth
-export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
-vec3 cA(vec2 u){cr=crA;return col(A,u);}vec3 cB(vec2 u){cr=crB;return col(B,u);}
+export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take_(vec2 q,vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
+void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){take_(q,d,g,ua,ub);}
+// a lens darkens its corners. a place that comes from the corner of a frame gets the light of the place where it stands now
+float vg_(vec2 u){vec2 c=u-.5;return log2(1.-.48*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1));}
+vec3 lens_(vec3 c,vec2 u){vec2 t=(vw.xy+(q*2.-1.)*vw.zw)/mix(ta,tb,mixT*two);return c*exp2((.75-.78*clamp(c,0.,.9))*clamp(vg_(vec2(.5+.5*t.x,.5-.5*t.y*as))-vg_(u),-1.,1.));}
+vec3 cA(vec2 u){cr=crA;return lens_(col(A,u),u);}vec3 cB(vec2 u){cr=crB;return lens_(col(B,u),u);}
 vec3 join(float m,vec2 ua,vec2 ub){return m<.004?cA(ua):m>.996?cB(ub):mix(cA(ua),cB(ub),m);}
+`;
+// along the rim the sky and the stand are both read, each on its own side, and the pixel gets as much of them as it covers
+export const EDGE=`bool rimline(vec3 d,out vec4 g,out vec3 c){if(brim<.5)return false;rim_(d);if(Dr_>1e8)return false;float h=(Co.z+d.z*Dr_-28.12)/(Dr_*2.*vw.w/px.y);if(abs(h)>3.)return false;
+ vec4 s,t;vec2 a,b,e,f;take_(q+vec2(0.,max(0.,2.6-h)/px.y),d,s,a,b);take_(q-vec2(0.,max(0.,2.6+h)/px.y),d,t,e,f);if(min(s.y,t.y)<Dr_*.45||s.w>.5||t.w>.5||(Dm_<=0.&&s.y<Dr_*1.2))return false;
+ a.y=min(a.y,rimY(a,Ca,Ra,ta)-.0020);b.y=min(b.y,rimY(b,Cb,Rb,tb)-.0020);e.y=max(e.y,rimY(e,Ca,Ra,ta)+.0006);f.y=max(f.y,rimY(f,Cb,Rb,tb)+.0006);
+ float k=clamp(h+.5,0.,1.);c=mix(join(t.x,e,f),join(s.x,a,b),k);g=k>.5?s:t;return true;}
 `;
 const WORDS=` c=look(c,q);
  // titles that stand in the scene
@@ -85,19 +114,25 @@ const WORDS=` c=look(c,q);
 // balls: with things that fly;  still: one camera for the whole reel and a picture of the place with nothing flying
 const CROWN=`float crown(sampler2D s,vec3 C,mat3 R,float tx,vec3 P,out vec3 c){vec2 uv=seen(P,C,R,tx,as),g=1.3/dn;float Y=length(P-C)+.35,m=0.;for(int i=0;i<9;i++){vec2 o=vec2(i%3-1,i/3-1)*g;m+=step(D2(raw(s,uv+o)),Y);}c=col(s,uv);return clamp(m/4.5,0.,1.);}
 `;
-const FS=(balls,still)=>BASE(0)+(balls?'uniform sampler2D Ev;uniform float hasE;\n'+TABLE+(still?'':CROWN)+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):TAKE)+`void main(){cr=crA;vec3 d=normalize(ray(q));
+// the still place comes from one long exposure, sharper than the film. the frames bring what moves: where a frame differs from it by more than light, the frame is right,
+// where only the light has changed, the long exposure takes the light of the frame
+const PLACE=`uniform float hq;
+vec3 low_(sampler2D s,vec2 u,vec2 h,float l){u=cu(u);u.y*=ck;return .25*(textureLod(s,u+h,l).rgb+textureLod(s,u-h,l).rgb+textureLod(s,u+vec2(h.x,-h.y),l).rgb+textureLod(s,u+vec2(-h.x,h.y),l).rgb);}
+vec3 place(sampler2D s,vec2 u,vec3 e,vec3 le,vec2 h){vec3 x=col(s,u);if(hq<.5)return x;vec3 l=low_(s,u,h,0.),f=abs(l-le);float w=smoothstep(.05,.12,max(f.r,max(f.g,f.b)));return mix(clamp(e*(l+.03)/(le+.03),0.,1.),x,w);}
+`;
+const FS=(balls,still)=>BASE(0)+(balls?'uniform sampler2D Ev;uniform float hasE;\n'+TABLE+(still?'':CROWN)+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?PLACE+(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):TAKE+BRIM+EDGE)+`void main(){cr=crA;vec3 d=normalize(ray(q));
 `+(balls?` int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;${TILE} ${LOOP}{int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
 `:'')+(still?` // the same point of the place is at the same spot of every frame; where a ball hid it, the clean picture knows it
  vec4 a=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as))));float D=a.w,Z=a.z<1.6?a.w:2e4;vec3 c,x,y;
-`+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb?col(Pl,a.xy):vec3(0);x=ha?e:col(A,a.xy);y=two<.5?x:hb?e:col(B,a.xy);
-`:` x=col(A,a.xy);y=two<.5?x:col(B,a.xy);
+`+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb||hq>.5?col(Pl,a.xy):vec3(0),le=vec3(0);vec2 h_=1.6/vec2(textureSize(A,0));if(hq>.5)le=low_(Pl,a.xy,h_,1.);x=ha?e:place(A,a.xy,e,le,h_);y=two<.5?x:hb?e:place(B,a.xy,e,le,h_);
+`:` vec3 e=vec3(0),le=e;vec2 h_=1.6/vec2(textureSize(A,0));if(hq>.5){e=col(Pl,a.xy);le=low_(Pl,a.xy,h_,1.);}x=place(A,a.xy,e,le,h_);y=two<.5?x:place(B,a.xy,e,le,h_);
 `)+` c=mix(x,y,mixT);
-`:` vec4 g;vec2 ua,ub;take(d,g,ua,ub);float D=g.y,Z=g.z;vec3 c=join(g.x,ua,ub);
+`:` vec4 g;vec2 ua,ub;vec3 c;if(!rimline(d,g,c)){take(d,g,ua,ub);c=join(g.x,ua,ub);}float D=g.y,Z=g.z;
 `)+(balls?` // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
  for(int l=0;l<2;l++){int j=l==0?m2:me;float tj=l==0?t2:tm,k=l==0?k2:km;if(j<0||(l==0&&km>=1.))continue;if(Z<tj-.15-tol(tj))continue;
   vec4 s=bN(j);vec3 e=s.xyz-Co,u=d*dot(e,d)-e;float g=length(u);vec3 P=g>s.w*.998?s.xyz+u/g*s.w*.998:Co+d*tj;float ka,kb=0.;vec3 x=ballA(A,Ca,Ra,ta,P,j,ka),y=x;if(two>.5)y=ballB(B,Cb,Rb,tb,P,j,kb);ka=ka*(1.-mixT)+1e-5;kb=kb*mixT+1e-6*two;vec3 z=(x*ka+y*kb)/(ka+kb);
   // a chrome ball that bigger ones hid in both frames: a mirror still knows what it looks at
-  float un=roll.w>0.?0.:1.-smoothstep(.03,.30,ka+kb);if(un>0.){if(hasE>.5){vec3 r=reflect(d,normalize(P-s.xyz));z=mix(z,textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),max(0.,log2(float(textureSize(Ev,0).x)*.70*vw.z*length(e)/(s.w*px.x)))).rgb,un);}else k*=1.-un;}
+  float un=roll.w>0.?0.:1.-smoothstep(.03,.30,ka+kb);if(un>0.){if(hasE>.5){vec3 r=reflect(d,normalize(P-s.xyz));z=mix(z,textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),max(0.,log2(float(textureSize(Ev,0).x)*.70*vw.z*length(e)/(s.w*px.x)/max(.10,-dot(normalize(P-s.xyz),d))))).rgb,un);}else k*=1.-un;}
   c=mix(c,z,k*k*(3.-2.*k));if(k>.5)D=tj;}
 `+(still?'':` // water that jumps off the wet ball goes with the ball, not with the stand behind it. a place both frames hid behind them is taken from beside the ball as it was filmed
  if(halo>0.){float fill=g.w>.5?1.:0.;vec4 n=bN(0);vec3 e=n.xyz-Co;float b=dot(e,d);vec3 u=d*b-e;float r=length(u)/n.w,k=smoothstep(.985,1.005,r);if(b>.05&&k>0.&&r<1.08+halo*1.1){fill*=k;k*=(1.-smoothstep(1.+halo*.7,1.+halo,r))*smoothstep(-.3,-.1,u.z/(r*n.w));vec3 x,y;cr=crA;float ka=max(crown(A,Ca,Ra,ta,bA(0).xyz+u,x)*k,fill)*(1.-mixT);cr=crB;float kb=two>.5?max(crown(B,Cb,Rb,tb,bB(0).xyz+u,y)*k,fill)*mixT:0.;if(two<.5){ka/=max(1.-mixT,1e-3);y=x;}c=c*(1.-ka-kb)+x*ka+y*kb;}}
@@ -125,12 +160,12 @@ export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o
  // while the light itself changes, a frame has nothing to lend to the next one
  if(two&&o.solo&&(k<=0||k>=1)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o;
- const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],want:-1};u.pk[0]=(m.dy+.5)/m.th;
+ const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],brim:o.brim?1:0,want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title,o.hand);
  let q=null;if(o.balls){q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(!q.n)q=null;}
  if(q){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.halo=q.halo||0;u.gw=q.gw||[1,1];u.tile=tiles(q,o.cam,ca,cb,o.vw);const e=pour.mirrored();u.hasE=e?1:0;if(e)u.Ev=e;}
  // two rounds over the patches: the ones with balls, then the rest
  const two_=(a,b)=>{if(q){u.want=1;use(b,u);patches();}u.want=q?0:-1;use(a,u);patches();};
- if(o.plate){u.Pl=o.plate;two_(P.s0,P.s1);return true;}
+ if(o.plate){u.Pl=o.plate;u.hq=m.hq?1:0;two_(P.s0,P.s1);return true;}
  const x=sheet(o.w,o.h);if(!o.same){start_(x);two_(P.g0,P.g1);back();}u.G1=x.a;u.G2=x.b;u.gz=[x.w,x.h];two_(P.n0,P.n1);return true;}

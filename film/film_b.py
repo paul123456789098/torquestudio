@@ -1,6 +1,6 @@
 # reel B: up from the seats, the stand counts, the balls pour, one seat stays
 from bowl import *; from anim import *; import seattext, balls, time
-P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1),cb=0,nob=0)
+P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1),cb=0,nob=0,still=0)
 for a in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []:
     k,v=a.split('=',1); P[k]=v if isinstance(P[k],str) else eval(v)
 s=reset(); K=kit.build(s)
@@ -66,7 +66,7 @@ def pans_at(f):
     for f0,st,dl in SEQ[1:]:
         ch=st!=prev; u=(f-f0-dl-jt[:,0]*5)/D; k=spring(u); a=np.where(ch,a+(st.astype(float)-a)*np.where(u>0,k,0),a); prev=st
     g=(f-2-(X+40)/84*30-jt[:,1]*3)/7; b=np.where((g>0)&(g<1)&(jt[:,2]<.55)&(X>-34),np.sin(np.pi*np.clip(g,0,1))*.8,0); a=np.maximum(a,b*(f<60))
-    if f<70:
+    if f<70 and not P['still']:   # still: every seat at rest, one long exposure of the place
         t=hero_t(f)
         for j,h in HJ:
             last=(t+h[:,1]-h[:,0])[:,None]+np.arange(HK)[None]*PER; d=np.where(last>=0,last,1e9).min()   # every ball of the train, the ones not yet there do not count
