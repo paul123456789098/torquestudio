@@ -27,71 +27,104 @@ def blob(name,n,sub,seed,mat,f):
     o=[]
     for i in range(n): v,fa=ico(sub); o.append(mesh(f'{name}{i}',f(v,np.random.default_rng(seed+i),seed+i),fa,mat))
     return coll(name,o)
+GZ=None
+def gz(k):
+    """meshes are kept as small whole numbers, each as the step from the one before"""
+    global GZ
+    if GZ is None: GZ=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'goods_q.npz'))
+    if k+'q' not in GZ.files: return GZ[k] if k in GZ.files else None
+    q=GZ[k+'q']; t=k[-2:]
+    if t=='_f': return np.cumsum(q.astype(np.int64),0).astype(np.int32)
+    if t=='_c': return (q.astype(np.float32)/255)**2
+    if t=='_k': return q.astype(np.float32)/255
+    s=GZ[k+'s']; return ((np.cumsum(q.astype(np.int64),0)&65535)*s[1]+s[0]).astype(np.float32)
+def m_goods(kind):
+    """the colour is painted on the thing itself; here is only how its skin takes the light"""
+    m=Mat('g_'+kind); c=m.attr('cv').outputs['Vector']; k=m.attr('k').outputs['Fac']; p=m.obj(); n1=m.noise(p,1.9,4,.62).outputs[0]; n2=m.noise(p,6.5,3,.6).outputs[0]; H_=lambda a,b:m.math('ADD',m.math('MULTIPLY',n1,a),m.math('MULTIPLY',n2,b)); two=lambda f,t,b:m.shmix(f,b,m.n('BsdfTranslucent',{0:t}))
+    tint=lambda x:m.n('VectorMath',{0:c,1:x},operation='MULTIPLY').outputs[0]
+    def sss(b,w,r,s): m.set(b.inputs['Subsurface Weight'],w); m.set(b.inputs['Subsurface Radius'],r); m.set(b.inputs['Subsurface Scale'],s); return b
+    if kind=='bark':
+        uv=m.uv(); here=os.path.dirname(os.path.abspath(__file__)); t=m.n('TexImage',{0:m.n('Mapping',{'Vector':uv,'Scale':(1,-1,1),'Location':(0,1,0)}).outputs[0]}); t.image=image(here+'/bark_c.png','sRGB'); h=m.n('TexImage',{0:m.n('Mapping',{'Vector':uv,'Scale':(1,-1,1),'Location':(0,1,0)}).outputs[0]}); h.image=image(here+'/bark_h.png'); b=m.bsdf(Base_Color=t.outputs[0],Roughness=m.mixf(n1,.46,.68),Normal=m.bump(m.math('ADD',h.outputs[0],m.math('MULTIPLY',n2,.035)),.62,.9)); return m.done(two(m.mixf(k,.0,.40),m.n('VectorMath',{0:t.outputs[0],1:(1.35,1.,.62)},operation='MULTIPLY').outputs[0],b))
+    if kind=='ginger': return m.done(sss(m.bsdf(Base_Color=c,Roughness=m.mixf(k,m.mixf(n1,.44,.66),.30),Normal=m.bump(H_(.10,.035),1.,.8)),m.mixf(k,.12,.55),(1.,.58,.22),1.7))
+    if kind=='hib': b=m.bsdf(Base_Color=c,Roughness=m.mixf(n1,.30,.52),Normal=m.bump(H_(.07,.02),1.,.8),Coat_Weight=.18,Coat_Roughness=.25); return m.done(two(m.math('MULTIPLY',k,.62),(.62,.016,.040,1),b))
+    if kind=='husk': b=m.bsdf(Base_Color=c,Roughness=m.mixf(n1,.40,.62),Normal=m.bump(H_(.05,.02),1.,.8)); return m.done(two(.16,tint((2.4,1.9,1.4)),b))
+    if kind=='bean': return m.done(m.bsdf(Base_Color=c,Roughness=m.mixf(k,m.mixf(n1,.46,.70),.38),Normal=m.bump(H_(.06,.02),1.,.8)))
+    if kind=='chi': return m.done(m.bsdf(Base_Color=c,Roughness=m.mixf(n1,.58,.82),Normal=m.bump(H_(.13,.04),1.,.9)))
+    if kind=='sars': return m.done(m.bsdf(Base_Color=c,Roughness=m.mixf(n1,.62,.85),Normal=m.bump(H_(.08,.03),1.,.8)))
+    if kind=='twine': return m.done(two(.18,tint((1.3,1.2,1.)),m.bsdf(Base_Color=c,Roughness=.85)))
+    if kind=='sorrel': b=m.bsdf(Base_Color=c,Roughness=m.mixf(n1,.30,.42),Normal=m.bump(H_(.05,.02),1.,.7),Coat_Weight=.12,Coat_Roughness=.2); return m.done(two(m.math('MULTIPLY',k,.46),tint((2.0,2.15,.75)),b))
+    if kind=='petal': c2=m.n('VectorMath',{0:c,1:m.attr('c',True).outputs['Vector']},operation='MULTIPLY').outputs[0]; b=m.bsdf(Base_Color=c2,Roughness=.50); return m.done(two(m.math('MULTIPLY',k,.48),c2,b))
+    if kind=='juni': return m.done(sss(m.bsdf(Base_Color=c,Roughness=m.mixf(k,.24,.62),Normal=m.bump(H_(.03,.012),1.,.7),Coat_Weight=m.mixf(k,.35,.0),Coat_Roughness=.18),.10,(1.,.4,.5),.8))
+MG={}
+def gm_(k):
+    if k not in MG: MG[k]=m_goods(k)
+    return MG[k]
+def laid(name,src,mat,R,t,s=1.,tint_=1.):
+    """a thing put down: turned, moved, with its own shade"""
+    v=gz(src+'_v')*s@np.asarray(R).T+np.asarray(t); at={'cv':('FLOAT_VECTOR',np.clip(gz(src+'_c').astype(np.float32)*tint_,0,1))}; k=gz(src+'_k'); at['k']=('FLOAT',k.astype(np.float32) if k is not None else np.zeros(len(v))); mesh(name,B(v),gz(src+'_f'),gm_(mat),uv=gz(src+'_u'),attrs=at); return v
+def turn(yaw=0.,pitch=0.,roll=0.):
+    a,b,c=yaw,pitch,roll; Y=np.array([[math.cos(a),0,math.sin(a)],[0,1,0],[-math.sin(a),0,math.cos(a)]]); X=np.array([[1,0,0],[0,math.cos(b),-math.sin(b)],[0,math.sin(b),math.cos(b)]]); Z=np.array([[math.cos(c),-math.sin(c),0],[math.sin(c),math.cos(c),0],[0,0,1]]); return Y@X@Z
+LD=None
+def heap(name,mat,c,i,tone=(.75,1.3)):
+    """what fell stays as it fell. the few things that rolled away are left out"""
+    global LD
+    if LD is None: LD=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'laid.npz'))
+    n,s,R,t=(LD[f'{name}_{k}'] for k in 'nsRt'); r=np.random.default_rng(len(n)); m=t.mean(0) if len(n)<4 else np.median(t,0)
+    for j in range(len(n)):
+        if np.hypot(t[j,0]-m[0],t[j,2]-m[2])>(62 if len(n)>5 else 90): continue
+        k=str(n[j]); laid(f'{name}_{j}',k,mat[k[:3]] if isinstance(mat,dict) else mat,R[j],t[j],float(s[j]),r.uniform(*tone))
 def goods(i,c,g,r,q):
-    """the two plants of each can, laid by its foot"""
-    f=c+np.array([66.,0.,40.]); f2=c+np.array([-80.,0.,14.])
+    """the two plants of each can, laid by its foot. every can throws its own dice, so a still of one can matches the walk past all five"""
+    r=np.random.default_rng(1500+i); f=c+np.array([66.,0.,40.]); f2=c+np.array([-80.,0.,14.]); U=r.uniform
     if i==0:   # sarsaparilla root, birch bark
-        mt=simple('sars',(.23,.105,.050),.7,.1,bmp=.3,sc_=.6,inst=False); b=Bag()
-        for j in range(26): a=r.uniform(-.5,.5)+(.2 if j%2 else 2.9); L=r.uniform(46,92); d=np.array([math.cos(a),0,math.sin(a)]); o=f+np.array([r.normal()*9,3+j*.55,r.normal()*8]); w=np.cross(d,[0,1,0]); P=np.array([o+d*(t-.5)*L+w*4.5*math.sin(t*5+j)+[0,2.4*math.sin(t*4+j*2),0] for t in np.linspace(0,1,7)]); P=curve(P,60); v,fa=tube(P,(1.55+r.random()*.9)*(1+.10*np.sin(np.arange(60)*.55+j)+.06*r.normal(size=60)),12); b.add(v,fa)
-        b.obj('sarsr',mt); mb=Mat('birch'); p=mb.uv(); n=mb.noise(mb.scaled(p,(7,60,1)),1.,5,.6).outputs[0]; l=mb.ramp(mb.noise(mb.scaled(p,(5.5,85,1),(3,1,0)),1.,3,.5).outputs[0],.60,.66); a=mb.mix(n,(.60,.55,.47,1),(.82,.79,.72,1)); a=mb.mix(l,a,(.055,.036,.026,1)); back=mb.n('NewGeometry').outputs['Backfacing']; a=mb.mix(back,a,(.46,.235,.115,1)); mb=mb.done(mb.bsdf(Base_Color=a,Roughness=.62,Normal=mb.bump(mb.math('ADD',n,mb.math('MULTIPLY',l,-.8)),.35,.8)))
-        for j in range(4):
-            t=np.linspace(0,1,70); s=np.linspace(0,1,50); k=2*np.pi*r.uniform(.75,1.35); R=r.uniform(7,11); T,S=np.meshgrid(t,s,indexing='ij'); rr_=R*(1+.35*T); L=r.uniform(40,58); co=np.stack([rr_*np.cos(T*k),rr_*np.sin(T*k)+R,(S-.5)*L+5*np.sin(T*7+j)*np.abs(S-.5)],-1).reshape(-1,3); co+=.5*nz(co)*fbm(co,.12,4)[:,None]; a=r.uniform(-1,1)+1.3; rot=np.array([[math.cos(a),0,math.sin(a)],[0,1,0],[-math.sin(a),0,math.cos(a)]]); ctr=f2+np.array([-10+j*17,-1.,r.normal()*14]); co=co@rot.T+ctr+[0,float(g.at(ctr[0],ctr[2])),0]; mesh(f'bark{j}',B(co),grid(70,50),mb,uv=np.stack([T.ravel()*2,S.ravel()],1))
+        R=turn(-.34,.03,.02); v0=gz('sar_v')@R.T; o=c+np.array([74.,0,28.]); t=np.array([o[0],0.,o[2]]); t[1]=np.quantile(g.at(v0[::50,0]+t[0],v0[::50,2]+t[2]),.6)+.8-np.quantile(v0[:,1],.01); laid('sar','sar','sars',R,t); laid('twi','twi','twine',R,t); heap('h0','bark',c,i,(.9,1.08))
     if i==1:   # elderflower, sorrel
-        fl=simple('eldf',(.86,.84,.70),.5,.4,.35,.06,3.); st=simple('elds',(.16,.24,.055),.5,.2,inst=False); an=simple('elda',(.85,.62,.14),.6,inst=True); ob=[]
-        for j in range(4):
-            q0=np.random.default_rng(40+j); b=Bag()
-            for k in range(5): a=k/5*2*np.pi+q0.normal()*.1; d=np.array([math.cos(a),0,math.sin(a)]); w=np.cross(d,[0,1,0]); t=np.linspace(0,1,7); wd=np.array([.10,.30,.42,.45,.40,.26,.05]); c0=d*t[:,None]+np.array([0,1,0])*(.24*t**2+.05*q0.normal())[:,None]; V=np.concatenate([c0-w*wd[:,None]+[0,.06,0],c0,c0+w*wd[:,None]+[0,.06,0]]); s=np.arange(6); b.add(V,np.concatenate([np.stack([s,s+1,s+8,s+7],1),np.stack([s+7,s+8,s+15,s+14],1)]))
-            ob.append(b.obj(f'eldo{j}',fl))
-        lib=coll('eldl',ob); P=[];Q=[];A=[];b=Bag()
+        lib=coll('eldl',[mesh(f'eldo{j}',B(gz(f'eld{j}_v')),gz(f'eld{j}_f'),gm_('petal'),attrs={'cv':('FLOAT_VECTOR',gz(f'eld{j}_c').astype(np.float32)),'k':('FLOAT',gz(f'eld{j}_k').astype(np.float32))}) for j in range(5)]); st=simple('elds',(.16,.24,.055),.5,.2,inst=False); P=[];Q=[];b=Bag()
         for h_ in range(5):
-            o=f+np.array([-14+h_*13+r.normal()*4,0,r.normal()*13]); o[1]=float(g.at(o[0],o[2]))+4; top=o+np.array([r.normal()*10,24+r.normal()*5,r.normal()*8]); v,fa=tube(curve([o,(o+top)/2+[2,0,1],top],14),np.linspace(1.3,.9,14),7); b.add(v,fa)
+            o=f+np.array([-14+h_*13+r.normal()*4,0,r.normal()*13]); o[1]=float(g.at(o[0],o[2]))+4; top=o+np.array([r.normal()*10,24+r.normal()*5,r.normal()*8]); v,fa=tube(curve([o,(o+top)/2+[2,0,1],top],22),np.linspace(1.45,1.0,22)*(1+.04*np.sin(np.arange(22)*1.1)),12); b.add(v,fa); lean=nz(np.array([[r.normal()*.22,1.,r.normal()*.22+.12]]))[0]
             for u in range(5):
-                a=u/5*6.28+r.normal()*.2; e=top+np.array([math.cos(a)*r.uniform(8,13),r.uniform(6,9),math.sin(a)*r.uniform(8,13)]); v,fa=tube(curve([top,(top+e)/2+[0,-.8,0],e],8),np.linspace(.62,.36,8),6); b.add(v,fa)
-                for w_ in range(22): d=nz(np.array([[r.normal(),1.3,r.normal()]]))[0]; p=e+d*np.array([5.4,2.2,5.4])*r.uniform(.6,1.1); v,fa=tube(np.array([e,(e+p)/2,p]),np.array([.2,.15,.12]),4); b.add(v,fa); P.append(p); Q.append(nz((d*[.6,1,.6]+r.normal(size=3)*.25)[None])[0]); A.append(p+Q[-1]*.35)
-        b.obj('eldst',st); P=np.array(P); Q=np.array(Q); tilt=qmul(quat_z(B(Q),r=r),np.tile([.7071068,-.7071068,0,0],(len(P),1))); scatter('eldp',lib,B(P),r.uniform(1.7,2.5,len(P)),qmul(quat_z(B(Q),spin=np.zeros(len(P))),quat_z(np.tile([0,0,1.],(len(P),1)),r=r)),np.ones((len(P),3))*(1+.08*r.normal(size=(len(P),1))),seed=2); v,fa=ico(2); scatter('eldan',coll('eldal',[mesh('ea',v,fa,an)]),B(np.array(A)),r.uniform(.28,.45,len(A)),None,np.ones((len(A),3)),seed=3)
-        lf=Mat('sorrel'); u_=lf.uv(); xx=lf.n('SeparateXYZ',{0:u_}); d_=lf.math('ABSOLUTE',lf.math('MULTIPLY_ADD',xx.outputs[1],2.,-1.)); vv=lf.math('ABSOLUTE',lf.math('SINE',lf.math('ADD',lf.math('MULTIPLY',xx.outputs[0],34.),lf.math('MULTIPLY',d_,-9.)))); rib=lf.ramp(d_,.07,.0); vn=lf.math('MAXIMUM',rib,lf.math('MULTIPLY',lf.ramp(vv,.20,.0),.55)); nn_=lf.noise(lf.obj(),.09,6,.62).outputs[0]; n3=lf.noise(lf.obj(),1.1,4,.6).outputs[0]; cl=lf.mix(nn_,(.060,.125,.018,1),(.150,.235,.035,1)); cl=lf.mix(lf.ramp(lf.noise(lf.obj(),.05,3,.5).outputs[0],.62,.74),cl,(.26,.20,.035,1)); cl=lf.mix(lf.math('MULTIPLY',vn,.75),cl,lf.mix(rib,(.20,.29,.075,1),(.34,.070,.050,1))); bb=lf.bump(lf.math('SUBTRACT',lf.math('MULTIPLY',n3,.35),lf.math('MULTIPLY',vn,.8)),.45,.8); lf=lf.done(lf.shmix(.42,lf.bsdf(Base_Color=cl,Roughness=.36,Normal=bb,Coat_Weight=.15,Coat_Roughness=.2),lf.n('BsdfTranslucent',{0:lf.n('VectorMath',{0:cl,1:(1.9,2.1,.7)},operation='MULTIPLY').outputs[0],'Normal':bb})))
-        for j in range(9): a=r.uniform(-2.6,.3); L=r.uniform(38,64); d=np.array([math.cos(a)*.75,0,math.sin(a)*.9]); o=f2+np.array([r.normal()*10,0,r.normal()*8]); o[1]=float(g.at(o[0],o[2]))+1; t=np.linspace(0,1,30); w=np.linspace(-1,1,11); T,W_=np.meshgrid(t,w,indexing='ij'); wd=(L*.17)*np.sin(np.clip(T*1.06,0,1)**.62*np.pi)**.75+.35; c0=o+d*(T[...,None]*L)+np.array([0,1,0])*((np.sin(T*2.2)*L*.40)[...,None]); s_=np.cross(d,[0,1,0]); co=c0+s_*(W_*wd)[...,None]+np.array([0,1,0])*((np.abs(W_)*wd*.34+1.1*np.sin(T*17+j)*np.abs(W_)**2)[...,None]); mesh(f'sor{j}',B(co.reshape(-1,3)),grid(30,11),lf,uv=np.stack([T.ravel(),(W_.ravel()+1)/2],1))
+                a=u/5*6.28+r.normal()*.2; e=top+np.array([math.cos(a)*U(9,14),U(6,9),math.sin(a)*U(9,14)])*(1. if u else .8); v,fa=tube(curve([top,(top+e)/2+[0,-.8,0],e],12),np.linspace(.68,.42,12),8); b.add(v,fa)
+                for w_ in range(5):
+                    a2=w_/5*6.28+r.normal()*.3; e2=e+np.array([math.cos(a2)*3.6,2.6+r.normal()*.3,math.sin(a2)*3.6])*U(.8,1.1); v,fa=tube(curve([e,(e+e2)/2+[0,-.25,0],e2],7),np.linspace(.34,.24,7),6); b.add(v,fa)
+                    for x_ in range(5): a3=x_/5*6.28+r.normal()*.4; p=e2+np.array([math.cos(a3)*U(1.2,2.6),1.6+r.normal()*.45,math.sin(a3)*U(1.2,2.6)]); v,fa=tube(np.array([e2,(e2+p)/2+[0,-.1,0],p]),np.array([.17,.14,.12]),5); b.add(v,fa); P.append(p); Q.append(nz((np.array([math.cos(a3)*.42,1.,math.sin(a3)*.42])+lean*.4+r.normal(size=3)*.20)[None])[0])
+        b.obj('eldst',st); P=np.array(P); Q=np.array(Q); scatter('eldp',lib,B(P),U(2.2,2.95,len(P)),qmul(quat_z(B(Q),spin=np.zeros(len(P))),quat_z(np.tile([0,0,1.],(len(P),1)),r=r)),np.clip(np.ones((len(P),3))*(1+.07*r.normal(size=(len(P),1))),.7,1.08),seed=2)
+        dp=[];dn=[]
+        for j in range(8):
+            a=(-2.75,-2.2,-1.75,-1.1,-.55,-.1,2.7,.35)[j]+r.normal()*.12; L=U(44,66); R=turn(-a,0,0)*L; o=f2+np.array([r.normal()*7,0,r.normal()*6]); R0=R/L; v0=gz(f'sor{j}_v')*L@R0.T; t=np.array([o[0],float(g.at(o[0],o[2]))+1.5-np.quantile(v0[:,1],.004)-6.,o[2]]); laid(f'sor{j}',f'sor{j}','sorrel',R0,t,L,U(.85,1.15)); dp.append(gz(f'sor{j}_dp')*L@R0.T+t); dn.append(gz(f'sor{j}_dn')@R0.T)
+        dp=np.concatenate(dp); dn=np.concatenate(dn); k=r.random(len(dp))<.62; dp,dn=dp[k],dn[k]; sz=np.minimum(.20*(1-r.random(len(dp))*.97)**(-1/1.7),1.25); scatter('sordew',drops_lib('sd',5,4,60,0.,1.1),B(dp+dn*sz[:,None]*.25),sz,quat_z(B(dn),r=r),seed=12)
     if i==2:   # hibiscus calyx, ginger
-        hb=simple('hib',(.30,.012,.030),.42,.25,.35,.35,.5,.3); ob=[]
-        for j in range(5):
-            q0=np.random.default_rng(70+j); b=Bag()
-            for k in range(6): a=k/6*2*np.pi; t=np.linspace(0,1,16); w=np.linspace(-1,1,7); T,W_=np.meshgrid(t,w,indexing='ij'); R=.34*np.sin(np.minimum(T*2.6,1.35))+.30*T**2.2*(1+.5*q0.normal()); y=T*1.75-.75-.18*np.abs(W_)*T; aa=a+W_*(.56*(1-T**1.7)+.02)+.16*np.sin(T*4+k+j); b.add(np.stack([R*np.cos(aa),y+.05*np.sin(W_*5+T*9+k),R*np.sin(aa)],-1).reshape(-1,3),grid(16,7))
-            ob.append(b.obj(f'hb{j}',hb))
-        pile('hibp',coll('hibl',ob),f,22,46,(9,13),g,r,lift=.6); gi=simple('ging',(.56,.40,.215),.66,.35,0,.22,.35,.5); cut=simple('gingc',(.83,.66,.27),.35,.6,0,.1,.7,.2,.5)
-        def gf(v,q0,sd): 
-            K=np.array([[-.75,0,0],[-.1,.10,.16],[.6,.02,-.06],[.15,.40,-.36],[-.45,.30,.40],[.95,.28,.26]])*(1+.18*q0.normal(size=(6,3))); w_=np.array([.50,.58,.48,.36,.34,.30]); o=np.zeros_like(v); d=v; t=np.full(len(v),2.6)
-            for _ in range(46): p=d*t[:,None]; s=np.min([np.linalg.norm((p-c_)*[1,1.15,1],axis=1)-w0 for c_,w0 in zip(K,w_)],0); t=t-np.clip(s,-.2,.2)*.9
-            p=d*t[:,None]; return p*(1+.018*np.sin(p[:,0]*42+3*np.sin(p[:,2]*3)))[:,None]*(1+.05*fbm(p,2.6,4,.6,2.1,sd))[:,None]
-        pile('gingp',blob('gingl',3,6,80,gi,gf),f2,3,34,(15,20),g,r,lift=.40,top=.5)
+        heap('h2r','hib',c,i,(1.2,2.2)); heap('h2l','ginger',c,i,(.92,1.08))
     if i==3:   # roasted chicory root, cocoa husk
-        ck=simple('rchic',(.055,.026,.013),.62,0,0,.45,.6,.5); hs=simple('husk',(.17,.075,.036),.55,.0,.22,.4,.5,.3)
-        def cf(v,q0,sd): e=.55; c_=np.sign(v)*np.abs(v)**e; c_/=np.abs(c_).max(0); return (c_*[1.2,.62,.8]*q0.uniform(.7,1.2,3)+nz(v)*(.16*fbm(v,2.2,5,.6,2.1,sd))[:,None])
-        pile('chicp',blob('chicl',7,4,90,ck,cf),f,190,40,(2.6,5.4),g,r,lift=.4)
-        def hf_(v,q0,sd): w=v.copy(); w[:,1]=np.abs(v[:,1])*.10*(1 if q0.random()<2 else 1)+.55*(v[:,0]**2)*.5+.18*fbm(v*[1,.2,1],1.8,3,.5,2.1,sd); return w*[1.15,1,.72]
-        pile('huskp',blob('huskl',8,4,120,hs,hf_),f2,230,38,(4.,8.6),g,r,True,.3)
+        heap('h3r','chi',c,i,(.85,1.45)); heap('h3l',{'bea':'bean','hus':'husk'},c,i,(.9,1.6))
     if i==4:   # juniper, meadowsweet
-        jb=simple('juni',(.030,.040,.105),.50,.1,0,.5,1.1,.12); nd=simple('need',(.075,.135,.050),.42,0,.3,.2,inst=False); jl=[]
-        def jf(v,q0,sd): return v*(1+.05*fbm(v,1.5,3,.5,2.1,sd)-.10*np.exp(-((v[:,1]-1)/.10)**2)*np.abs(np.cos(1.5*np.arctan2(v[:,0],v[:,2]))))[:,None]
-        pile('junp',blob('junl',5,4,140,jb,jf),f,90,36,(3.4,4.6),g,r,lift=.8,cv=.3); b=Bag()
-        for j in range(7):
-            a=r.uniform(-1.2,1.2); d=np.array([math.cos(a),.12,math.sin(a)]); o=f+np.array([r.normal()*14-16,0,r.normal()*14]); o[1]=float(g.at(o[0],o[2]))+3; P=curve([o,o+d*26+[0,5,0],o+d*56+[0,3,0]],40); v,fa=tube(P,np.linspace(1.1,.5,40),7); b.add(v,fa); T=nz(np.gradient(P,axis=0))
-            for k in range(1,40):
-                for w_ in range(3): e=nz((r.normal(size=3))[None])[0]; e=nz((e-T[k]*(e@T[k]))[None])[0]; h_=nz((e+T[k]*.55)[None])[0]*r.uniform(7,11); s_=np.cross(h_,T[k]); s_=s_/np.linalg.norm(s_)*.55; b.add(np.array([P[k]-s_,P[k]+s_,P[k]+h_*.6+s_*.8,P[k]+h_*.6-s_*.8,P[k]+h_,P[k]+h_+[0,.01,0]]),np.array([[0,1,2,3],[3,2,5,4]]))
-        b.obj('junn',nd); ms=simple('mead',(.86,.80,.62),.6,.4,.3,.08,2.); st=simple('meads',(.14,.20,.06),.5,inst=False); P=[]; b=Bag()
+        nd=simple('need',(.075,.135,.050),.42,0,.3,.2,inst=False); b=Bag()
+        for j in range(5):
+            a=(-.25,.22,2.75,3.3,-.7)[j]+r.normal()*.1; d=np.array([math.cos(a),.16,math.sin(a)*.8]); o=f+np.array([(-14,-10,10,14,0)[j]+r.normal()*4,0,-8+r.normal()*7]); o[1]=float(g.at(o[0],o[2]))+4; P=curve([o,o+d*20+[0,6,0],o+d*44+[0,6,0],o+d*62+[0,3,0]],60); v,fa=tube(P,np.linspace(1.3,.5,60)*(1+.10*r.normal(size=60)),8); b.add(v,fa); T=nz(np.gradient(P,axis=0))
+            for k in range(1,60):
+                e0=nz((r.normal(size=3))[None])[0]
+                for w_ in range(3): e=nz((e0-T[k]*(e0@T[k]))[None])[0]; e=e*math.cos(w_*2.094)+np.cross(T[k],e)*math.sin(w_*2.094); h_=nz((e+T[k]*U(.45,.8))[None])[0]*U(7,11.5); s_=np.cross(h_,T[k]); s_=s_/np.linalg.norm(s_)*.62; up=np.cross(s_,h_); up=up/np.linalg.norm(up)*.22; b.add(np.array([P[k]-s_*.7,P[k]+up*.1,P[k]+s_*.7,P[k]+h_*.55-s_-up,P[k]+h_*.55,P[k]+h_*.55+s_-up,P[k]+h_,P[k]+h_+T[k]*.01,P[k]+h_+T[k]*.02]),np.array([[0,1,4,3],[1,2,5,4],[3,4,7,6],[4,5,8,7]]))
+        b.obj('junn',nd)
+        heap('h4r','juni',c,i,(.7,1.5))
+        lib=coll('meadl',[mesh(f'mb{j}',B(gz(f'mea{j}_v')),gz(f'mea{j}_f'),gm_('petal'),attrs={'cv':('FLOAT_VECTOR',gz(f'mea{j}_c').astype(np.float32)),'k':('FLOAT',gz(f'mea{j}_k').astype(np.float32))}) for j in range(4)]); st=simple('meads',(.14,.20,.06),.5,inst=False); P=[];Q=[];V_=[]; b=Bag()
         for j in range(6):
-            o=f2+np.array([r.normal()*12,0,r.normal()*10]); o[1]=float(g.at(o[0],o[2]))+4; a=r.uniform(-2.4,.2); d=np.array([math.cos(a)*.8,.52,math.sin(a)*.6]); L=r.uniform(34,52); top=o+d*L; v,fa=tube(curve([o,(o+top)/2+[0,-3,0],top],16),np.linspace(1.2,.7,16),7); b.add(v,fa)
-            for u in range(26): e=top+nz(np.array([[r.normal(),r.uniform(-.2,1.2),r.normal()]]))[0]*r.uniform(5,16); v,fa=tube(np.array([top+(e-top)*.1,(top+e)/2+[0,.8,0],e]),np.array([.34,.26,.18]),4); b.add(v,fa); m_=r.integers(9,20); P.append(e+r.normal(size=(m_,3))*2.1)
-        b.obj('meadst',st); P=np.concatenate(P); v,fa=ico(2); scatter('meadp',coll('meadl',[mesh('mb',v*[1,.8,1],fa,ms)]),B(P),r.uniform(.55,1.05,len(P)),None,np.ones((len(P),3))*(1+.1*r.normal(size=(len(P),1))),seed=6)
+            o=f2+np.array([r.normal()*9-13,0,r.normal()*10]); o[1]=float(g.at(o[0],o[2]))+4; a=U(-2.7,-.9); d=np.array([math.cos(a)*.8,.52,math.sin(a)*.6]); L=U(34,52); top=o+d*L; v,fa=tube(curve([o,(o+top)/2+[0,-3,0],top],20),np.linspace(1.25,.75,20),9); b.add(v,fa)
+            for u in range(24):
+                e=top+nz(np.array([[r.normal(),U(-.2,1.2),r.normal()]]))[0]*U(5,17); v,fa=tube(curve([top+(e-top)*.1,(top+e)/2+[0,.9,0],e],8),np.linspace(.36,.18,8),5); b.add(v,fa); m_=int(r.integers(7,15)); p=e+r.normal(size=(m_,3))*2.3
+                for x_ in p: v,fa=tube(np.array([e,(e+x_)/2+[0,-.15,0],x_]),np.array([.13,.11,.09]),4); b.add(v,fa)
+                P.append(p); Q.append(nz(p-top+[0,3.,0]+r.normal(size=(m_,3))*2.)); V_.append(np.where(r.random(m_)<.42,r.integers(0,2,m_),r.integers(2,4,m_)))
+        b.obj('meadst',st); P=np.concatenate(P); Q=np.concatenate(Q); V_=np.concatenate(V_); sz=np.where(V_<2,U(.62,1.05,len(P)),U(1.15,1.6,len(P))); scatter('meadp',lib,B(P),sz,qmul(quat_z(B(Q),spin=np.zeros(len(P))),quat_z(np.tile([0,0,1.],(len(P),1)),r=r)),np.clip(np.ones((len(P),3))*(1+.08*r.normal(size=(len(P),1))),.7,1.08),vi=V_,seed=6)
+HEAPS=[(i,x,z,hh) for i,x,z,hh in((0,-78,26,3.),(0,74,28,2.),(1,-78,16,0.),(1,68,42,0.),(2,-78,26,2.),(2,68,42,3.),(3,-78,26,9.),(3,68,42,5.),(4,-80,16,0.),(4,68,42,11.))]
+def H_(X,Z,H):
+    D_=np.min([np.hypot(X-c[0],Z-c[2]) for c in C],0); u=sum(hh*np.exp(-((X-C[i][0]-x)**2+(Z-C[i][2]-z)**2)/(2*22.**2)) for i,x,z,hh in HEAPS); return H*.8*sm(24,80,D_)-1.0*sm(60,24,D_)+u
 def build(q=1.,dew=1.,only=None):
     r=np.random.default_rng(15); F0.SUN=SUNR; F0.FOG=np.array([.250,.186,.112]); F0.FOGD=7500.; F0.WARM=(1.,.56,.24); os.environ.setdefault('H1','3.'); os.environ.setdefault('H2','.80'); os.environ.setdefault('H3','.34'); w=F0.world(); far(r); D.objects['treesp'].visible_shadow=False; sun(SUNR,E('RSUN',14.),1.4,(1.,.66,.36)); area((520,420,760),(150,60,-200),(700,460),E('RCARD',2.2e6),(1.,.90,.78))
     K=np.array(C); near=lambda x,z,s:np.min([np.hypot(x-c[0],z-c[2]) for c in C],0)>29+np.asarray(s)*.8
-    def H_(X,Z,H): D_=np.min([np.hypot(X-c[0],Z-c[2]) for c in C],0); return H*.8*sm(24,80,D_)-1.0*sm(60,24,D_)
     g=Ground(1000,1500,6,H_); so=m_soil('soilI',.7); st=m_stone(); big=dress(clods('clA',9,5,100),so); mid=dress(clods('clB',12,4,160),so); fine=dress(clods('clC',10,2,260),so); peb=dress(clods('pb',7,4,300,'stone'),st); fl=dress(clods('fl',6,3,700,'flake'),so); M=None
     def lay(name,c,n,lo,hi,pw,col,emb,lift=False):
         t=r.uniform(-1.7,5.4,n); d=r.uniform(-360,560,n); x,z=along(t,d); u=r.random(n); q_=(lo**(1-pw)+u*(hi**(1-pw)-lo**(1-pw)))**(1/(1-pw)); k=near(x,z,q_); x,z,q_=x[k],z[k],q_[k]; y=g.at(x,z)+q_*r.uniform(*emb,len(x)); cc=np.clip(np.asarray(col)[r.integers(0,len(col),len(x))]*(1+.14*r.normal(size=(len(x),1))),.003,1); scatter(name,c,B(np.stack([x,y,z],1)),q_,rquat(len(x),r),cc,seed=int(r.integers(1e6)))
     lay('cl0',big,int(900*q),4.5,14,2.2,np.concatenate([HUM,CLAY]),(-.6,.0)); lay('cl1',mid,int(26000*q),1.2,4.5,2.3,np.concatenate([HUM,HUM,CLAY]),(-.35,.35)); lay('cl2',mid,int(110000*q),.5,1.4,2.3,np.concatenate([HUM,HUM,CLAY]),(-.1,.6)); lay('fl',fl,int(5200*q),.9,5.5,2.0,np.concatenate([CLAY,HUM,[(.16,.10,.05)]]),(.1,.8)); g.base(m_soil('soilB',.62,False))
     # moss everywhere but where the goods lie
-    n=int(330000*q); x,z=along(r.uniform(-1.6,5.2,n),r.uniform(-330,520,n)); e=.52+.85*fbm(np.stack([x,0*x,z],1),.0085,4,.55,2.1,21)+.25*fbm(np.stack([x,0*x,z],1),.05,3,.6,2.1,22); bare=np.max([np.maximum(np.exp(-((x-c[0]-66)**2+(z-c[2]-40)**2)/1500),np.exp(-((x-c[0]+80)**2+(z-c[2]-14)**2)/1300)) for c in C],0); e=e-1.15*bare; k=(e>.18)&near(x,z,0.); x,z,e=x[k],z[k],e[k]; h=(3.4+6.5*sm(.15,.8,e))*r.uniform(.7,1.25,len(x)); y=g.at(x,z)+5.*sm(.18,.8,e)+2.4*fbm(np.stack([x,0*x,z],1),.08,3,.5,2.1,44)-1.; nr=nz(np.stack([r.normal(size=len(x))*.24,np.ones(len(x)),r.normal(size=len(x))*.24],1)); T=np.array([1,1,1])*(1+.22*r.normal(size=(len(x),1))); T*=np.stack([1+.5*sm(.5,.15,e),1+.1*sm(.5,.15,e),np.ones(len(x))],1); T*=(1+.4*fbm(np.stack([x,0*x,z],1),.02,3,.5,2.1,55))[:,None]; scatter('mossp',moss_lib(),B(np.stack([x,y,z],1)),h,qmul(quat_z(B(nr),spin=np.zeros(len(x))),quat_z(np.tile([0,0,1.],(len(x),1)),r=r)),np.clip(T,.25,2.4),seed=9); log('moss',len(x)); w_=r.random(len(x))<.22; scatter('mossdew',drops_lib('md',5,4,40,0.,1.1),B(np.stack([x[w_],y[w_]+h[w_]*.98,z[w_]],1)),r.uniform(.14,.6,w_.sum())**1.25,seed=10)
+    n=int(330000*q); x,z=along(r.uniform(-1.6,5.2,n),r.uniform(-330,520,n)); e=.52+.85*fbm(np.stack([x,0*x,z],1),.0085,4,.55,2.1,21)+.25*fbm(np.stack([x,0*x,z],1),.05,3,.6,2.1,22); bare=np.max([np.exp(-((x-C[i][0]-hx)**2/1500+(z-C[i][2]-hz-8)**2/2300)) for i,hx,hz,_ in HEAPS],0); e=e-1.15*bare; k=(e>.18)&near(x,z,0.); x,z,e=x[k],z[k],e[k]; h=(3.4+6.5*sm(.15,.8,e))*r.uniform(.7,1.25,len(x)); y=g.at(x,z)+5.*sm(.18,.8,e)+2.4*fbm(np.stack([x,0*x,z],1),.08,3,.5,2.1,44)-1.; nr=nz(np.stack([r.normal(size=len(x))*.24,np.ones(len(x)),r.normal(size=len(x))*.24],1)); T=np.array([1,1,1])*(1+.22*r.normal(size=(len(x),1))); T*=np.stack([1+.5*sm(.5,.15,e),1+.1*sm(.5,.15,e),np.ones(len(x))],1); T*=(1+.4*fbm(np.stack([x,0*x,z],1),.02,3,.5,2.1,55))[:,None]; scatter('mossp',moss_lib(),B(np.stack([x,y,z],1)),h,qmul(quat_z(B(nr),spin=np.zeros(len(x))),quat_z(np.tile([0,0,1.],(len(x),1)),r=r)),np.clip(T,.25,2.4),seed=9); log('moss',len(x)); w_=r.random(len(x))<.22; scatter('mossdew',drops_lib('md',5,4,40,0.,1.1),B(np.stack([x[w_],y[w_]+h[w_]*.98,z[w_]],1)),r.uniform(.14,.6,w_.sum())**1.25,seed=10)
     k=np.where((e>.5)&(r.random(len(x))<.010/max(q,.3)))[0]; hs=r.uniform(9,20,len(k)); sq=qmul(quat_z(B(nz(np.stack([r.normal(size=len(k))*.14,np.ones(len(k)),r.normal(size=len(k))*.14],1))),spin=np.zeros(len(k))),quat_z(np.tile([0,0,1.],(len(k),1)),r=r)); scatter('sporep',spore_lib(),B(np.stack([x[k],y[k]+h[k]*.4,z[k]],1)),hs,sq,np.clip(1+.25*r.normal(size=(len(k),1))+.05*r.normal(size=(len(k),3)),.4,2),seed=3)
     # grass on the far side of the line and a few blades close to the lens
     G=[]

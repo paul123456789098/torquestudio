@@ -4,7 +4,7 @@ import {Reel,Projector} from './film.js';
 import {Lights,camAt} from './live.js';
 import {Sets} from './sets.js';
 import {ui} from './ui.js';
-import {V,B,T,moment,layout,words,CAM,project,lerp,ss,clamp,$,$$,D,gl,canvas,calm,GO} from './page.js';
+import {NAV,V,B,T,moment,layout,words,CAM,project,lerp,ss,clamp,$,$$,D,gl,canvas,calm,GO} from './page.js';
 /* the last pass: exposure, a hand held in front of a lamp where words stand, grain that moves twenty-four times a second */
 const LAST=`uniform sampler2D C,N; uniform float ex,amp,time,sc; uniform vec4 shade; uniform vec3 vg,hot; uniform vec2 px,no; in vec2 v; out vec4 o;
 void main(){ vec3 c=texture(C,min(v*sc,vec2(sc)-.75/px)).rgb; vec2 rr=(v-.5)*2.*vg.xy*vec2(1.,.5625); float vk=1.-vg.z*pow(clamp(dot(rr,rr)/1.316,0.,1.),1.35); c*=pow(vk,.62); float l=(1.-smoothstep(.0,.56,v.x))*shade.x, r=smoothstep(.46,1.,v.x)*shade.y, b=smoothstep(.52,1.,v.y)*shade.z, t=(1.-smoothstep(.05,.24,v.y))*shade.w; float k=(1.-l)*(1.-r)*(1.-b)*(1.-t)*ex; { /* light that has burnt out comes back with its colour when less of it gets through */ float h=smoothstep(.66,.97,c.g)*clamp((1.-k*pow(vk,.62))*1.9,0.,1.); c*=mix(vec3(1.),hot,h); } c=pow(max(c,0.),vec3(1.+.22*(1.-k)))*k;
@@ -36,7 +36,7 @@ function draw(now){ requestAnimationFrame(draw); frame(now); }
 function frame(now){ const dt=Math.min(.05,(now-last)/1000||.016); last=now; if(lenis) lenis.raf(now); const s=Math.min(scrollY,1e7), dv=y0<0?0:(s-y0)/Math.max(dt,.004); y0=s; vel+=(dv-vel)*Math.min(1,dt*14); const moving=Math.abs(vel)>1.5; if(moving) wake(3);
   for(const k in R) if(R[k].pump(k==='turn'&&!born?12:moving?2:3)) wake(2);
   M.sx+=((M.in?(M.x-.5)*2:0)-M.sx)*Math.min(1,dt*2.6); M.sy+=((M.in?(M.y-.5)*2:0)-M.sy)*Math.min(1,dt*2.6); if(Math.abs((M.in?(M.x-.5)*2:0)-M.sx)>.004) wake(1); if(spring(dt)) wake(1); M.vx*=Math.exp(-dt*9); M.vy*=Math.exp(-dt*9);
-  const m=moment(s); /* when the menu is out, the picture steps back a little under it */ { const w=nav.classList.contains('up')?0:s<V.h*.4?.30:.62; navS+=(w-navS)*Math.min(1,dt*7); if(Math.abs(w-navS)>.004) wake(1); m.shade[3]=Math.max(m.shade[3],navS); } if(window.__F){ Object.assign(m,window.__F); settle=0; rest=0; } if(s>end_()){ if(s>end_()+V.h*3.2&&!dirty) return; }
+  const m=moment(s); /* when the menu is out, the picture steps back a little under it */ { const w=nav.classList.contains('up')?0:s<V.h*.4?.30:.62; navS+=(w-navS)*Math.min(1,dt*7); if(Math.abs(w-navS)>.004) wake(1); const o=nav.classList.contains('up')?0:1; NAV.v+=(o-NAV.v)*Math.min(1,dt*10); if(Math.abs(o-NAV.v)>.004) wake(1); else NAV.v=o; m.shade[3]=Math.max(m.shade[3],navS); } if(window.__F){ Object.assign(m,window.__F); settle=0; rest=0; } if(s>end_()){ if(s>end_()+V.h*3.2&&!dirty) return; }
   /* at rest time slides to the nearest traced frame, so what you look at is always the real thing */
   rest=moving?0:rest+dt; const Rm=R[m.shot], near=Rm?Rm.time(Rm.at(m.t))-m.t:0, want=rest>.10&&!m.b?near:0; const ds=want-settle; settle+=ds*Math.min(1,dt*(rest>.10?4.2:16)); if(Math.abs(ds)>.0012) wake(2); else settle=want; if(prev.shot!==m.shot) settle=0;
   const t=m.t+settle, rate=(t-(prev.shot===m.shot?prev.t:t))/Math.max(dt,.004); prev={shot:m.shot,t}; lv.rate=(lv.rate||0)+(rate-(lv.rate||0))*Math.min(1,dt*18); const blur=clamp(Math.abs(lv.rate)/48*.95,0,.95);

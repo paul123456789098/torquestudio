@@ -36,6 +36,9 @@ def sunshafts(x,y,seed=3):
 def guided(m,g,r,eps=.0006):
     """a noisy matte takes the edges of the picture itself"""
     b=lambda a:cv2.boxFilter(a,-1,(2*r+1,2*r+1),borderType=cv2.BORDER_REPLICATE); g=g.astype(np.float32); m=m.astype(np.float32); mg,mm=b(g),b(m); a=(b(g*m)-mg*mm)/(b(g*g)-mg*mg+eps); c=mm-a*mg; return np.clip(b(a)*g+b(c),0,1)
+def smooth_matte(m,c):
+    """a matte made from distance is grainy where the picture is soft, since each point there met another thing. it is evened out under the guidance of the picture"""
+    w=m.shape[1]; m=cv2.medianBlur(m.astype(np.float32),5); m=guided(m,film(c)[...,1],max(3,int(10*w/1920))); return np.clip(cv2.GaussianBlur(m,(0,0),1.6*w/1920),0,1)
 def crumbs(n=90):
     """earth that hung in the air by the can when the first take was shot"""
     q=np.random.default_rng(4); sd=q.choice([-1,1],n); P=np.stack([sd*q.uniform(14,31,n),q.uniform(24,142,n),q.uniform(6,34,n)],1); [q.uniform(-2,16,n),q.uniform(-4,16,n),q.uniform(2,26,n)]; return P,np.minimum(.16*(1-q.random(n)*.97)**(-1/1.9),2.1)
@@ -60,7 +63,7 @@ def light(shot,f,d,cam=None):
     """scene light after what the air adds"""
     c=d['rgb']; z=d['z']
     if shot=='t1' and cam and not d.get('clean'): c,z=retouch(c,z,cam[f])
-    if shot=='t1' and cam: k=cam[f]; h,w=c.shape[:2]; q=Cam(k['p'],np.array(k['p'])+np.array(k['f']),42,k['a'],k['s'],w,h); g=.42*float(np.clip(1.25-f/30.,.0,1.)); c=shafts(c,z,q,S0,g) if g>0 and np.dot(q.f,S0)>.3 else c
+    if shot=='t1' and cam: k=cam[f]; h,w=c.shape[:2]; q=Cam(k['p'],np.array(k['p'])+np.array(k['f']),42,k['a'],k['s'],w,h); g=.42*float(np.clip(1.25-f/30.,.0,1.)); c=shafts(c,z,q,S0,g,m=smooth_matte(np.clip((np.minimum(z,6e4)-700)/900,0,1),c)) if g>0 and np.dot(q.f,S0)>.3 else c
     if shot=='t1' and cam:
         # the outside goes dark as the lens goes in, the way an eye closes
         q=float(np.clip((f-7)/15.,0,1)); q=q*q*(3-2*q); zc=cam[f]['p'][2]; m=np.clip((z-zc-30)/150,0,1); m=m*m*(3-2*m); k=c.shape[1]/1920.; m=cv2.medianBlur(m.astype(np.float32),5); l=film(c)[...,1]; m=guided(m,l,max(3,int(9*k))); c=c*(1-m*q*.70)[...,None]
@@ -68,7 +71,7 @@ def light(shot,f,d,cam=None):
         # water: red goes first, and the daylight stands in it as shafts
         h,w=c.shape[:2]; Y,X=np.mgrid[0:h,0:w].astype(np.float32); x=X/w; y=Y/h; zz=cv2.medianBlur(z.astype(np.float32),5); zz=cv2.GaussianBlur(zz,(0,0),max(.6,1.6*w/1920)); t=np.maximum(zz,0)[...,None]/1000.; a=np.exp(-np.array((5.5,2.0,2.3),np.float32)*t); g=sunshafts(x,y); c=c*a+(1-a)*np.array((.003,.013,.011),np.float32)+(1-a[...,1:2]**1.4)*g[...,None]*np.array((.16,.24,.17),np.float32)
     if shot=='cave' and cam: c=c+beam(z,cam[f])
-    if shot=='row': h,w=c.shape[:2]; Y,X=np.mgrid[0:h,0:w].astype(np.float32); g=np.exp(-((X/w+.12)**2/.16+(Y/h-.10)**2/.30)); c=c+(np.clip((z-600)/2600,0,1)*.80+.05)[...,None]*g[...,None]*np.array([.62,.36,.145],np.float32)
+    if shot=='row': h,w=c.shape[:2]; Y,X=np.mgrid[0:h,0:w].astype(np.float32); g=np.exp(-((X/w+.12)**2/.16+(Y/h-.10)**2/.30)); m=smooth_matte(np.clip((np.minimum(z,6e4)-600)/2600,0,1),c); c=c+(m*.80+.05)[...,None]*g[...,None]*np.array([.62,.36,.145],np.float32)
     return c
 def develop(shot,f,d,cam=None,look=None): return film(lens(light(shot,f,d,cam),dist=0.,**GLASS[shot]),**{**LOOK[shot],**(look or {})})
 # ── motion ──

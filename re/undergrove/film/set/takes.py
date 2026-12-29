@@ -66,7 +66,7 @@ else:
         LG and C.groups(ls)
     elif BASE=='row':
         import row as R
-        i0=int(SHOT[3]) if SHOT!='row' else None; R.build(Q,1.,None if i0 is None else [i0,i0+1]); cam=camera((0,60,400),(0,70,0),lens,3.2,(0,80,26),W,int(W*9/16)); c4=R.STEP*2
+        R.build(Q,1.); cam=camera((0,60,400),(0,70,0),lens,3.2,(0,80,26),W,int(W*9/16)); c4=R.STEP*2
         for f,t_ in enumerate(TT):
             i=(t_-4)/10.
             if i<=4: o,t=R.rig(i); aim(cam,f,o,t,focus=R.STEP*(i-2)+np.array([-8,80,26]),fstop=3.2)

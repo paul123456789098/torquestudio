@@ -2,7 +2,7 @@
 import sys,hashlib; from pack import *
 PRE='' if sys.argv[1]=='-' else sys.argv[1]; CRF=int(sys.argv[2]); SHOTS=sys.argv[3:]; N=dict(t1=66,cave=20,under=1,cellar=13,row=57,tray=13,dusk=1)
 ALT=dict(t1=(6,12,18,24,31,38,45,52,59,65),cave=(0,5,11,15,19),cellar=(0,4,8,12),row=(0,9,19,29,39,50,56),tray=(0,4,8,12))
-import inspect,grade; CA='/home/claude/work/film/pk/cache/'; os.makedirs(CA,exist_ok=True); SRC=''.join(inspect.getsource(f) for f in(light,crumbs,retouch,beam,sunshafts,guided,grade.lens,grade.film)); SRM=str(SOFTPX)+''.join(inspect.getsource(f) for f in(small,calm,fit,code,repro,blurpx,most,soften,traced,sweep,rays,wetland,pools,rowfit,rowpick,mirror,motion)); SRO=str(SOFTPX)+''.join(inspect.getsource(f) for f in(own,most,blurpx,small,rays,wetland))
+import inspect,grade; CA='/home/claude/work/film/pk/cache/'; os.makedirs(CA,exist_ok=True); SRC=''.join(inspect.getsource(f) for f in(light,smooth_matte,shafts,crumbs,retouch,beam,sunshafts,guided,grade.lens,grade.film)); SRM=str(SOFTPX)+''.join(inspect.getsource(f) for f in(small,calm,fit,code,repro,blurpx,most,soften,traced,sweep,rays,wetland,pools,rowfit,rowpick,mirror,motion)); SRO=str(SOFTPX)+''.join(inspect.getsource(f) for f in(own,most,blurpx,small,rays,wetland))
 def kept(p,tag,make,src=None):
     """what was worked out once for the same file and the same recipe is not worked out again"""
     p=os.path.realpath(p); k=CA+hashlib.md5((tag+(src or SRC)+str(os.path.getmtime(p))+p).encode()).hexdigest()+'.npy'

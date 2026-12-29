@@ -21,8 +21,8 @@ def glints(c,z,cam,P,sund,n=320,gain=1.,seed=3,col=(1.,.80,.50),spread=24.,minz=
         if x1<=x0 or y1<=y0: continue
         a=k[y0-Y+m:y1-Y+m,x0-X+m:x1-X+m]; t=col*(1+.18*r.normal(size=3)).clip(.5,1.5); o[y0:y1,x0:x1]+=(a*I[j]*gain*(w/1920.)**2*260)[...,None]*t
     return c+o*(1-near)[...,None]
-def shafts(c,z,cam,sund,gain=.5,far=2300.,steps=56,length=.62,col=(1.,.74,.42)):
+def shafts(c,z,cam,sund,gain=.5,far=2300.,steps=56,length=.62,col=(1.,.74,.42),m=None):
     """light scattered along the way from the sun, cut by whatever stands before it"""
     h,w=c.shape[:2]; W,H=w//4,h//4; s=cam.dirp(sund)/4; l=np.minimum(cv2.resize(c,(W,H),interpolation=cv2.INTER_AREA)@np.array([.3,.6,.1],np.float32),7.)*np.clip((cv2.resize(z,(W,H),interpolation=cv2.INTER_AREA)-far)/far,0,1); Y,X=np.mgrid[0:H,0:W].astype(np.float32); g=np.exp(-((X-s[0])**2+(Y-s[1])**2)/(2*(W*.10)**2)); l=l*(.15+g*1.2); a=np.zeros_like(l); wt=0
     for i in range(steps): t=1-length*i/steps; k=.965**i; a+=k*cv2.remap(l.astype(np.float32),(s[0]+(X-s[0])*t).astype(np.float32),(s[1]+(Y-s[1])*t).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); wt+=k
-    a=cv2.GaussianBlur((a/wt).astype(np.float32),(0,0),1.2); a=cv2.resize(a,(w,h),interpolation=cv2.INTER_CUBIC); return c+gain*(a*(.30+.70*np.clip((z-700)/900,0,1)))[...,None]*np.array(col,np.float32)
+    a=cv2.GaussianBlur((a/wt).astype(np.float32),(0,0),1.2); a=cv2.resize(a,(w,h),interpolation=cv2.INTER_CUBIC); return c+gain*(a*(.30+.70*(np.clip((z-700)/900,0,1) if m is None else m)))[...,None]*np.array(col,np.float32)

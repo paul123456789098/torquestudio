@@ -9,7 +9,7 @@ while True:
         for i,e in enumerate(L):
             k=(e[1],os.path.getmtime(e[1]))
             if k not in DONE: picture(s,e,C); owner(e); DONE.add(k); n+=1; print(s,e[0],'%.0f'%(time.time()-T),flush=True)
-            if i and P.index(L[i][0])-P.index(L[i-1][0])==1:
+            if i and (os.environ.get("ALL") or P.index(L[i][0])-P.index(L[i-1][0])==1):
                 q=(k,L[i-1][1],os.path.getmtime(L[i-1][1]))
                 if q not in DONE: moves(s,L[i-1],e,C); DONE.add(q); n+=1
     if once: break
