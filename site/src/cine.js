@@ -11,6 +11,8 @@ vec3 up(vec3 c){ c *= c; return c/(1.06-.94*c); } vec3 dn(vec3 y){ return sqrt(1
 vec3 cr(sampler2D t, vec2 uv){ vec2 s = uv*uRes, c = floor(s-.5)+.5, f = s-c; vec2 w0 = f*(-.5+f*(1.-.5*f)), w1 = 1.+f*f*(-2.5+1.5*f), w2 = f*(.5+f*(2.-1.5*f)), w3 = f*f*(-.5+.5*f); vec2 w12 = w1+w2, a = (c-1.)/uRes, b = (c+w2/w12)/uRes, d = (c+2.)/uRes;
   vec3 r = texture2D(t, vec2(b.x,a.y)).rgb*w12.x*w0.y+texture2D(t, vec2(a.x,b.y)).rgb*w0.x*w12.y+texture2D(t, b).rgb*w12.x*w12.y+texture2D(t, vec2(d.x,b.y)).rgb*w3.x*w12.y+texture2D(t, vec2(b.x,d.y)).rgb*w12.x*w3.y; float k = w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y; return clamp(r/k, 0., 1.); }
 vec2 gA, gB; float gW;
+/* an even spread of moments inside one exposure, another one for each picture: a trail stays a trail and never falls apart into copies */
+float ign(vec2 f){ return fract(52.9829189*fract(dot(f+5.588238*mod(uGo.x, 64.), vec2(.06711056, .00583715)))); }
 /* where the place q of this moment was in the picture before and is in the one after. s: whose motion is tried first */
 vec2 back(vec2 q, vec2 s){ vec2 a = q-uF*mv(s,0.)-uPar*(dz(s,0.)-uNear); for(int i=0;i<3;i++) a = q-uF*mv(a,0.)-uPar*(dz(a,0.)-uNear); return a; }
 vec2 fore(vec2 q, vec2 s){ float g = 1.-uF; vec2 b = q-g*mv(s,1.)-uPar*(dz(s,1.)-uNear); for(int i=0;i<3;i++) b = q-g*mv(b,1.)-uPar*(dz(b,1.)-uNear); return b; }
@@ -30,7 +32,7 @@ vec3 film(vec2 q, float dith){
 ${GRAIN}
 vec3 grain(vec3 c, vec2 f){ return stock(c, f); }`;
 const FRAG = CINE + /* glsl */`
-void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w), q = (p-uFit.xy)/uFit.zw; float h = texture2D(tG, f/256.+uGo.x*.37).r; vec3 c = dn(film(q, h)*uEx); if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) c = vec3(0.); gl_FragColor = vec4(clamp(grain(c, f), 0., 1.), 1.); }`;
+void main(){ vec2 f = gl_FragCoord.xy, p = vec2((f.x-uO.x)/uD+uO.z, (uO.y-f.y)/uD+uO.w), q = (p-uFit.xy)/uFit.zw; float h = ign(f); vec3 c = dn(film(q, h)*uEx); if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) c = vec3(0.); gl_FragColor = vec4(clamp(grain(c, f), 0., 1.), 1.); }`;
 let GR = null;
 /* the grain of the stock: drawn once. noise with its slow part taken out, so that nothing blotchy is left and the tile cannot be seen */
 export function stock() {
