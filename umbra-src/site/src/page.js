@@ -28,16 +28,16 @@ export async function start(A){ // A.reel(name) -> Uint8Array or null; A.dbg
   const resize=()=>{ const w=document.documentElement.clientWidth,h=innerHeight; W=w;H=h; film.size(w,h,D); measure(); layBoxes(); for(const o of words){ const r=o.e.getBoundingClientRect(); o.x=(r.left+r.width/2)/w; } wake(); };
   // ---- layers
   const lay=(n,f,o={})=>({n,r:R[n],f,z:1,c:[.5,.5],e:1,par:1,...o});
-  const pickFrame=(l,dt,dir)=>{ const r=l.r; if(!r) return null; const n=l.cyc||0; let f=l.f; const k=l.n; let p=st.f[k]; if(p===undefined||Math.abs(p-f)>(n?n/2:r.n*.7)) p=f; r.need(n?((f%n)+n)%n:f,dir,l.ahead??1); st.f[k]=f; const full=.5; let a=p,b=f; if(n){ const m=Math.floor(Math.min(a,b)/n)*n; a-=m; b-=m; if(b>n||a>n){ a=((f%n)+n)%n; b=a; } } const s=l.sharp; l.ok=film.expose(r,mix(b,a,full),b,k,8,s&&[s.h.w,s.h.h]); return film.T[k]; };
+  const pickFrame=(l,dt,dir)=>{ const r=l.r; if(!r) return null; const n=l.cyc||0; let f=l.f; const k=l.n; if(n&&r.S.d&&!Reel.plain){ let p=st.f[k]; if(p===undefined||Math.abs(p-f)>6) p=f; r.need(f,dir,2,true); st.f[k]=f; const ok=film.orbit(r,mix(f,p,.5),f,k,st.up||0); if(ok){ l.ok=true; return film.T[k]; } l.ok=false; if(!film.T[k]||!st.shown) { film.expose(r,((f%n)+n)%n,((f%n)+n)%n,k); } return film.T[k]; } let p=st.f[k]; if(p===undefined||Math.abs(p-f)>(n?n/2:r.n*.7)) p=f; r.need(n?((f%n)+n)%n:f,dir,l.ahead??1); st.f[k]=f; const full=.5; let a=p,b=f; if(n){ const m=Math.floor(Math.min(a,b)/n)*n; a-=m; b-=m; if(b>n||a>n){ a=((f%n)+n)%n; b=a; } } const s=l.sharp; l.ok=film.expose(r,mix(b,a,full),b,k,8,s&&[s.h.w,s.h.h]); return film.T[k]; };
   // the whole film as a function of where the page stands
   function cue(y,dt){ const q=k=>(y-T[k])/H; const a=q('a'),b=q('b'),c=q('c'),d=q('d'),e=q('e'),h=q('h'),f=q('f'),G=q('g'),z=q('z'); const o={L:[],W:null,ms:0,M:[0,0]};
     // clock: one step, start to finish
     o.ms=line([0,T.b,T.c,T.d,T.e,T.h],[24,46,100,122,183,333])(y);
     if(a<2.02&&b<.02){ const n=R.A?R.A.n:48, P=Math.max(0,(A.peak??28)-1); const F=P+(n-1-P)*sat(a/1.3)+(st.intro<1?-P*Math.pow(1-st.intro,2.4):0)+st.hand; const L=lay('A',Math.max(0,Math.min(n-1,F)),{z:1+.05*ss(0,1.6,a)}); o.L.push(L); const w=sat((a-1.06)/.92); if(w>0){ o.W=1.07-1.15*w; } }
-    if(a>.9&&b<1.62){ const n=R.B?R.B.n:32, u=sat((a-1.10)/2.05); const k=sat((b-1.16)/.44); const L=lay('B',(n-1)*u+st.hand*.6,{z:Math.exp(3.0*k*k*(3-2*k)*.92),c:[A.bc?A.bc[0]:.44,A.bc?A.bc[1]:.52],e:1-ss(1.46,1.60,b)}); L.f=Math.max(0,Math.min(n-1,L.f)); if(o.W!==null) o.L.push(L); else if(b>=-.02) o.L=[L]; o.bt=BT(u); }
+    if(a>.9&&b<1.62){ const n=R.B?R.B.n:32, u=sat((a-1.10)/2.05); const k=sat((b-1.16)/.44); const L=lay('B',(n-1)*u+st.hand*.6,{z:Math.exp(3.0*k*k*(3-2*k)*.92),c:[.262,.50],e:1-ss(1.46,1.60,b)}); L.f=Math.max(0,Math.min(n-1,L.f)); if(o.W!==null) o.L.push(L); else if(b>=-.02) o.L=[L]; o.bt=BT(u); }
     if(b>=1.58&&c<1.80){ const n=R.C?R.C.n:18; o.L=[lay('C',(n-1)*Math.pow(sat(st.x),1/1.12),{e:ss(.02,.16,c)*(1-ss(1.64,1.76,c))})]; }
     if(c>=1.78&&d<2.12){ const n=R.D?R.D.n:32; o.L=[lay('D',Math.max(0,Math.min(n-1,(n-1)*(.02+.98*Math.pow(sat((d-.12)/1.62),1.0))+st.lamp)),{e:st.flick*(1-ss(1.98,2.08,d)),par:0})]; }
-    if(d>=2.10&&e<3.02){ const n=R.E?R.E.n-1:45; const k=sat((e-2.66)/.34); o.L=[lay('E',n*(.02+(e-.1)/2.62)+st.ang,{cyc:n,z:Math.exp(3.1*k*k),c:A.ec||[.60,.31],e:st.flash*(1-ss(2.86,2.98,e))})]; }
+    if(d>=2.10&&e<3.02){ const n=R.E?R.E.n:45; const k=sat((e-2.66)/.34); o.L=[lay('E',n*(.02+(e-.1)/2.62)+st.ang,{cyc:n,z:Math.exp(3.1*k*k),c:A.ec||[.60,.31],e:st.flash*(1-ss(2.86,2.98,e))})]; }
     if(e>=3.0&&h<1.62){ const n=R.H?R.H.n:24; o.L=[lay('H',(n-1)*sat((h+.02)/1.40),{e:ss(-.02,.10,h)*(1-ss(1.42,1.58,h))})]; }
     if(h>=1.60&&f<2.52){ o.F=f; o.dim=1-ss(2.38,2.50,f); }
     if(f>=2.44){ const up=sat(-(T.z-y-H)/H), l=ss(2.52,2.78,f); o.shop=l; o.L=[lay('G',0,{par:.6,shop:true,e:l})]; if(z>-1.02){ o.L.push(lay('Z',0,{e:1})); o.crane=Math.max(0,-z); } }
@@ -53,7 +53,7 @@ export async function start(A){ // A.reel(name) -> Uint8Array or null; A.dbg
     const l0=o.L[0], t0=l0&&mk(l0,0), l1=o.L[1], t1=l1&&mk(l1,1); if(!t0){ film.show({L0:film.black,V0:[1,1,.5,.5],dark:0,grain:.0,seed:st.seed}); return o; }
     // a window that is not as wide as the film keeps the shoe in it, not the middle; a push in goes to its own point
     const vz=l=>{ const c=film.cover(l.r.h.w,l.r.h.h), z=l.z, X=FOCUS[l.n]??.5, s=c[0]<.985?Math.max(0,Math.min(1,(X-.5*c[0])/(1-c[0]))):.5; if(z===1) return [c[0],c[1],s,.5]; const x0=s*(1-c[0]), px=c[0]<.985?(l.c[0]-x0)/c[0]:l.c[0]; const k=1/z, sx=c[0]*k, sy=c[1]*k, cx=l.c[0]-px*sx, cy=l.c[1]*(1-sy); return [sx,sy,sx<1?cx/(1-sx):.5,sy<1?cy/(1-sy):.5]; };
-    const M=[st.mx*(l0.par||0)/l0.z,st.my*(l0.par||0)/l0.z]; const u={wet:l0.n==='A'?st.wet:0,T0:l0.r.small,L0:t0,V0:vz(l0),Z0:l0.r.dist,C0:l0.r.cell(l0.cyc?((l0.f%l0.cyc)+l0.cyc)%l0.cyc:l0.f),M,seed:st.seed,grain:.030,veil:o.veil||0};
+    const M=[st.mx*(l0.par||0)/l0.z,st.my*(l0.par||0)/l0.z]; const u={wet:l0.n==='A'?st.wet:0,T0:l0.r.small,L0:t0,V0:vz(l0),Z0:l0.r.dist,C0:l0.r.cell(l0.cyc?((l0.f%l0.cyc)+l0.cyc)%l0.cyc:l0.f),M,seed:st.seed,grain:.030,veil:o.veil||0,vig:l0.n==='E'?.16:0};
     if(t1){ u.L1=t1; u.V1=vz(l1); u.Z1=l1.r.dist; u.C1=l1.r.cell(l1.f); if(o.crane!==undefined) u.W=[o.crane,0,0,-1]; else u.W=[o.W,.010+Math.min(.030,Math.abs(vel)/H*.022),st.t,.040]; }
     film.show(u); return o; }
   // the pair has its own light; every size has a lamp
