@@ -12,10 +12,23 @@ def near_soft(x, v0, s): # the ground right before the lens is out of focus
     for i in range(len(L)):
         a = L[i - 1] if i else -1; b = L[i + 1] if i + 1 < len(L) else 99; t = np.where(sig <= L[i], np.clip((sig - a) / (L[i] - a), 0, 1), np.clip((b - sig) / (b - L[i]), 0, 1)).astype('f4'); o += B[i] * t.reshape(-1, *([1] * (x.ndim - 1)))
     return o
+def row_fix(L, z, n, path): # the bare earth goes (the field behind shows instead), the name on the bare metal box is painted in cream
+    from kit import rotz, roty
+    c = chans(path + '_z.exr'); i = [v for q, v in c.items() if q.startswith(('Object Index', 'IndexOB', 'Id'))][0]; i = i.reshape(i.shape[0], i.shape[1], -1)[..., 0]; h, w = z.shape; own = np.abs(i - 2) < .5; tx = n['tx']; ty = tx * h / w; v = (2 * (np.arange(h) + .5) / h - 1)[:, None] * ty; soil = (np.abs(1.36 - v * z) < .02) & ~own & (z < 1e6); soil = cv2.GaussianBlur(cv2.morphologyEx(soil.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype('f4'), (0, 0), .6); k = 1 - soil
+    for q in L: L[q] = L[q] * (k if L[q].ndim == 2 else k[..., None])
+    gg = np.random.default_rng(9); W_, STEP = .082, .74
+    for b in range(16):
+        yaw, tilt = gg.normal(0, .035), gg.normal(0, .022); gg.normal(0, .01); gg.normal(0, .08); gg.normal(0, .02)
+        if b != 5: continue
+        R = rotz(yaw) @ roty(tilt); o = np.array([n['x0'] + b * STEP, 0, n['zs'][b]]); lw, lh, cx, cz = .312, .104, -.008, .070; P = np.array([(cx - lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz - lh / 2), (cx - lw / 2, -W_ * 1.013, cz - lh / 2)]) @ R.T + o; X = P - np.array([n['k'], -2.62, 1.36]); u = (.5 + .5 * X[:, 0] / X[:, 1] / tx) * w; r = (.5 - .5 * X[:, 2] / X[:, 1] / ty) * h
+        if u.max() < 0 or u.min() > w: continue
+        A = cv2.imread('/home/claude/film/tex/labels/%02d.png' % b, -1); A = (A[..., 3] if A.ndim == 3 and A.shape[2] == 4 else A if A.ndim == 2 else A[..., 0]).astype('f4') / 255; H = cv2.getPerspectiveTransform(np.float32([[0, 0], [A.shape[1], 0], [A.shape[1], A.shape[0]], [0, A.shape[0]]]), np.stack([u, r], 1).astype(np.float32)); m = cv2.warpPerspective(cv2.GaussianBlur(A, (0, 0), A.shape[1] / (u.max() - u.min()) * .45), H, (w, h), flags=cv2.INTER_LINEAR) * own
+        q = cv2.erode(((np.abs(i - 2) < .5) & (z > 2.45) & (z < 2.66)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; lum = L['sky'].mean(-1) + L['sun'].mean(-1); t = lum > np.percentile(lum[q], 80)
+        for l in ('sky', 'sun'): col = np.median(L[l][q & t], 0) * 1.05; L[l][:] = L[l] * (1 - m[..., None]) + col * m[..., None]
 def s3(D, keys, W=2400, back='back', flag='flag'):
     n = None; ks = []
     for i, f in enumerate(keys):
-        n = json.load(open(D + f + '.json')); n['obj'] = n['cam']; n['kind'] = 'PERSP'; json.dump(n, open('/tmp/_k.json', 'w')); [os.path.lexists('/tmp/_k' + e) and os.remove('/tmp/_k' + e) for e in ('.exr', '_z.exr')]; os.symlink(D + f + '.exr', '/tmp/_k.exr'); os.symlink(D + f + '_z.exr', '/tmp/_k_z.exr'); d = holo('/tmp/_k', 's3_r%d' % i, mixf=lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7, lamp=False, crf=22, zf=2, keep=2); d['k'] = n['k']; ks.append(d)
+        n = json.load(open(D + f + '.json')); n['obj'] = n['cam']; n['kind'] = 'PERSP'; json.dump(n, open('/tmp/_k.json', 'w')); [os.path.lexists('/tmp/_k' + e) and os.remove('/tmp/_k' + e) for e in ('.exr', '_z.exr')]; os.symlink(D + f + '.exr', '/tmp/_k.exr'); os.symlink(D + f + '_z.exr', '/tmp/_k_z.exr'); d = holo('/tmp/_k', 's3_r%d' % i, mixf=lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7, lamp=False, crf=22, zf=2, keep=2, pane=(2.9, .56), fix=row_fix); d['k'] = n['k']; ks.append(d)
     B = layers(D + back); z = dist(D + back); nb = json.load(open(D + back + '.json')); g = [light(B['sun'], 's3_bs', 22), light(B['sky'], 's3_bk', 24)]; mask(B['a'], 's3_ba', 24); q = smooth(z, 300, k=2.); packz(np.sqrt(q / q.max()), 's3_bq', 15); F = layers(D + flag); fg = [light(F['sun'], 's3_fs', 18), light(F['sky'], 's3_fk', 20)]; mask(F['a'], 's3_fa', 18); m1 = json.load(open(W3 + 'meta.json'))['s1']
     return dict(keys=ks, plate=dict(camn(nb), g=g, q=float(q.max())), fg=fg, near=m1['near'], hinge=n['hinge'], x0=n['x0'], step=n['step'], sky=sky_('s4', 's3_sky'))
 def s4(D, up='up', cut='cut', wall='wall', W=2400):

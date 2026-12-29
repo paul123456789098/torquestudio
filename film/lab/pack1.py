@@ -3,8 +3,8 @@ from comp import *; from enc import *
 import enc
 TEALK = np.float32([.86, 1.0, 1.10])
 def camn(n): M = np.array(n['cam']); t = n['sensor'] / 2 / n['lens']; return dict(R=[[float(q) for q in r] for r in M[:3, :3]], p=[float(q) for q in M[:3, 3]], tx=t, ty=t * n['h'] / n['w'])
-def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=None, sharp=0.): # the house alone
-    L = layers(path); z = dist(path); n = json.load(open(path + '.json')); O = np.array(n['obj']); h, W = z.shape; f = mixf or (lambda L: L['sky'] * 1.1 * TEALK + L['sun'] * 2. + L['fill'] * .35); d = dict(R=[[float(q) for q in r] for r in O[:3, :3]], p=[float(q) for q in O[:3, 3]], kind=1 if n['kind'] == 'ORTHO' else 0)
+def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=None, sharp=0., pane=None, fix=None): # the house alone
+    L = layers(path); z = dist(path); n = json.load(open(path + '.json')); fix and fix(L, z, n, path); O = np.array(n['obj']); h, W = z.shape; f = mixf or (lambda L: L['sky'] * 1.1 * TEALK + L['sun'] * 2. + L['fill'] * .35); d = dict(R=[[float(q) for q in r] for r in O[:3, :3]], p=[float(q) for q in O[:3, 3]], kind=1 if n['kind'] == 'ORTHO' else 0)
     if d['kind']: d['tx'] = n['ortho'] / 2; d['ty'] = d['tx'] * h / W
     else: t = n['sensor'] / 2 / n['lens']; d['tx'], d['ty'] = t, t * h / W
     if not d['kind']: # laths that stuck out past the porch posts
@@ -12,8 +12,8 @@ def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=
         for k_ in L: L[k_] = L[k_] if k_ == 'a' else np.where(bad[..., None], 0, L[k_]).astype('f4')
     bg = z > 1e6; q = np.where(bg, -1e9, -z if d['kind'] else 1 / np.maximum(z, 1e-3)); a = L['a']; lo, hi = float(q[~bg].min()), float(q[~bg].max()); lo -= (hi - lo) * .02; N = np.where(bg, 0, (q - lo) / (hi - lo) * .98 + .02).astype('f4')
     H2, W2 = h // zf * zf, W // zf * zf; S = N[:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); A = a[:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); g = cv2.dilate(S, np.ones((5, 5), np.uint8)); S = np.where((S < .01) & (A > .004), g, S); S = np.where(S < .01, 0, S)
-    if keep is not None: # grass has no use for sharp distances: every blade would break off on its own
-        c_ = chans(path + '_z.exr'); i_ = [v for q_, v in c_.items() if q_.startswith(('Object Index', 'IndexOB', 'Id'))][0]; i_ = i_.reshape(i_.shape[0], i_.shape[1], -1)[..., 0][:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); m_ = ((np.abs(i_ - keep) > .5) & (S > 0)).astype('f4'); b_ = cv2.GaussianBlur(S * m_, (0, 0), 9) / np.maximum(cv2.GaussianBlur(m_, (0, 0), 9), 1e-4); S = np.where(m_ > 0, b_, S)
+    if keep is not None: # grass has no use for sharp distances: every blade would break off on its own, so all of it hangs on one pane
+        c_ = chans(path + '_z.exr'); i_ = [v for q_, v in c_.items() if q_.startswith(('Object Index', 'IndexOB', 'Id'))][0]; i_ = i_.reshape(i_.shape[0], i_.shape[1], -1)[..., 0][:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); own = np.abs(i_ - keep) < .5; own = cv2.dilate(cv2.morphologyEx(own.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), np.ones((3, 3), np.uint8)) > 0; S = np.where(own, S, 0); g = cv2.dilate(S, np.ones((3, 3), np.uint8)); S = np.where(own & (S < .01), g, S); pl = (1 / pane[0] - lo) / (hi - lo) * .98 + .02; pl = round(pl * 4095) / 4095; low_ = np.arange(S.shape[0])[:, None] / S.shape[0] > pane[1]; S = np.where((S < .01) & low_, pl, S); d['pl'] = float(pl)
     packz(S, name + '_z'); d['q'] = [lo, hi]; X = f(L); X = np.maximum(X + sharp * (X - cv2.GaussianBlur(X, (0, 0), 1.1)), X * .4) if sharp else X; d['g'] = light(X, name, crf, w); mask(a, name + '_a', 24, w)
     if lamp and 'lamp' in L: d['gl'] = light(L['lamp'], name + '_l', crf + 4, round((w or W) * lampw))
     d['w'], d['h'] = W, h; return d

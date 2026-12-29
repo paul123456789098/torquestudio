@@ -14,7 +14,7 @@ export class Shot8 {
   files() { return { s8_vk: {}, s8_vl: {}, s8_vs: {}, s8_va: {}, s8_vi: { near: 1 }, s8_vq: { map: 1 }, s8_wk: {}, s8_wr: {}, s8_wp: {}, s8_wa: {}, s8_wm: {} }; }
   size() {}
   draw(S, T, out) {
-    const g = this.F.g, m = this.m, P = m.plate, tx = P.tx * .97, ty = tx * S.asp, R = M.mul3(M.rz(-S.px * .006), M.mul3(P.R, M.rx(S.tilt + S.py * .004))), W = m.wall; this.last = { R, tx, ty };
+    const g = this.F.g, m = this.m, P = m.plate, tx = P.tx * .97 * Math.min(1, .62 / (P.tx * S.asp)), ty = tx * S.asp, R = M.mul3(M.rz(-S.px * .006), M.mul3(P.R, M.rx(S.tilt + S.py * .004))), W = m.wall; this.last = { R, tx, ty };
     g.draw(this.p, { uVk: T.s8_vk, uVl: T.s8_vl, uVs: T.s8_vs, uVa: T.s8_va, uVi: T.s8_vi, uVq: T.s8_vq, uWk: T.s8_wk, uWr: T.s8_wr, uWp: T.s8_wp, uWa: T.s8_wa, uWm: T.s8_wm, uF0: S.face, uTy: S.type.tex, uType: S.type.rect, uTc: S.type.col, uCam: M.col3(R), uPR: M.col3(P.R), uT: [tx, ty], uPt: [P.tx, P.ty], uGv: [...P.g, 0], uGw2: [W.g[0], W.g[1]], uWallK: W.g[2] * .9, uWin: W.win, uFit: S.fit || [1, 1, 0, 0], uPole: this.pole, uOn: S.on, uTime: S.t, uDy: S.dy, uQm: P.q, uRoom: S.room, uTrail: S.trail, uStar: S.star, uAsp: S.asp, uScl: S.scl || 1, uMist: S.mist === undefined ? 1 : S.mist, uMoon: 1, uX0: .455 + S.px * .006, uQuiet: S.quiet || [0, 0, 0, 0], uQk: S.qk || 0, uSide: S.side || 0, uBig: S.big || new Float32Array(20) }, out); this.sun = null;
   }
 }
