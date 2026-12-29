@@ -91,7 +91,7 @@ def porc(a):
 N7=40
 @shot('drop')
 def drop(a):
-    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('plate',(.74,.755,.78),.22,72.,'x',.12,.74,sm=.04,big=5.,amp=7.,tone=.20); ch=empty('chute'); load(a.geo+'set.npz',PM,ch,only=lambda k:k.startswith('chute.')); rig=empty('coin'); load(a.geo+'coin.npz',M,rig)
+    reset(); M=materials(); PM=mats.props(); PM['brushx']=mats.brushed('plate',(.74,.755,.78),.22,72.,'x',.12,.74,sm=.04,big=5.,amp=7.,tone=.20); ch=empty('chute'); load(a.geo+'set.npz',PM,ch,only=lambda k:k.startswith('chute.')); rig=empty('coin'); words(load(a.geo+'coin.npz',M,rig),M)
     v=np.array([(math.cos(q)*.89,math.sin(q)*.89,-.112) for q in np.arange(256)*2*np.pi/256]+[(0,0,-.112)]); mesh('back',v,np.array([(i,256,(i+1)%256) for i in range(256)]),None,M['pol'],rig)
     r=np.random.default_rng(9); P,N=dust.disc(r,500,.5,4.,.0); dust.dust('cd',P,N,.0022,M['dust'],5); P,N=dust.disc(r,90,0,.89,.0985); dust.dust('cd2',P,N,.0011,M['dust'],6,rig)
     G=stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.25,front=.9,right=.4,top=1.1)); bpy.data.objects['sweep'].location=(0,3.,-1.7)

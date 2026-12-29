@@ -1,8 +1,12 @@
 """Shot 1: the coin on its edge in a white daylight studio, seen through a macro probe lens."""
 import sys,os,json; _h=os.path.expanduser('~/claude-blend/assets/re_spiko/film'); sys.path.insert(0,_h if os.path.isdir(_h) else os.path.dirname(os.path.abspath(__file__)))
 from fb import *; import mats, dust
+def words(O,M): # raised letters and studs of the edge are handled more than the face
+    for k,q in (('letters.blue','word'),('caps.blue','word'),('ring.edge','ring')):
+        if k in O and q in M: O[k].data.materials[0]=M[q]
+    return O
 def coin(M,loc,yaw,spin=0.,tilt=0.,src=None,dusty=True,seed=1,scale=1.):
-    rig=empty('coin'); rig.matrix_basis=Matrix.Translation(loc)@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.radians(tilt),4,'X')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(spin),4,'Z'); O=load(src,M,rig)
+    rig=empty('coin'); rig.matrix_basis=Matrix.Translation(loc)@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.radians(tilt),4,'X')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(spin),4,'Z'); O=words(load(src,M,rig),M)
     a=np.arange(256)*2*np.pi/256; v=np.concatenate([np.stack([.89*np.cos(a),.89*np.sin(a),np.full(256,-.112)],1),[[0,0,-.112]]]); f=np.stack([np.arange(256),np.full(256,256),(np.arange(256)+1)%256],1); mesh('back',v,f,None,M['pol'],rig)
     if dusty:
         r=np.random.default_rng(seed); dm=M['dust']
@@ -40,7 +44,7 @@ def stage(M,table='lacquer',mix=None,front=-1.75,seen=(),cut=True,bokeh=True):
     fl=emitter('dark',lambda t,e:(setattr(e.inputs[0],'default_value',(.018,.085,.42,1)),t.L.new(t.m('MULTIPLY',t.rng(t.xyz(t.n('TexCoord').outputs['UV'])[1],.25,.85,1.,.25),.070),e.inputs[1]))); quad('flag',(0,-46,10),(150,70),(0,0,1),fl,cam=True); quad('flagR',(52,-4,10),(110,70),(0,0,1),fl,cam=True)
     r=np.random.default_rng(11); P,N=dust.disc(r,2600,0,3.4,0.); q=P[:,1]>-2.1; dust.dust('td',P[q],N[q],.0013,M['dust'],5); P,N=dust.disc(r,22,.5,2.,0.); dust.lint('tl',P,N,.10,.00045,M['dust'],6)
     return G
-def materials(): return dict(pol=mats.polished('pol'),satin=mats.satin('satin'),edge=mats.blued('edge',.13),blue=mats.blued('blue',.055),sun=mats.sunray('sun'),dust=mats.dustmat())
+def materials(): return dict(pol=mats.polished('pol'),satin=mats.band('satin'),edge=mats.aged('edge',run=0),ring=mats.aged('ring',.12,run=1,flat=.520),blue=mats.blued('blue',.055),word=mats.aged('word',.06,(30.,34.5),wear=.7,flat=.570),sun=mats.sunray('sun'),dust=mats.dustmat())
 if __name__=='__main__':
     import argparse; p=argparse.ArgumentParser(); A=p.add_argument
     A('--w',type=int,default=640); A('--h',type=int,default=0); A('--spp',type=int,default=32); A('--out',default='/home/claude/film/h'); A('--yaw',type=float,default=44); A('--spin',type=float,default=4.); A('--table',default='lacquer'); A('--cam',default='-.55,-4.9,.7'); A('--tgt',default='-.55,0,1.0'); A('--lens',type=float,default=40); A('--f',type=float,default=.22); A('--foc',default='-.36,-.55,1.0'); A('--crop',default=''); A('--k',default=''); A('--shift',default='0,0'); A('--geo',default='/home/claude/film/geo/coin.npz'); A('--ev',type=float,default=0.)

@@ -36,6 +36,47 @@ def blued(name,rough=.09,film=(29.5,35.),wear=1.):
     d=t.rng(t.noise(p,2.3,3,.55,.4),.32,.68,film[0],film[1]); t.L.new(d,t.b.inputs['Thin Film Thickness'])
     sm=smudge(t,p,3.7); s=scratches(t,p,180.,5,9.); lum=t.noise(p,30.,3,.5); n=t.bump(lum,7e-5*wear); n=t.bump(t.m('MULTIPLY',s,-1.),2.2e-5*wear,1.,n); t.L.new(n,t.b.inputs['Normal'])
     t.L.new(t.m('ADD',t.m('ADD',rough,t.m('MULTIPLY',sm,.06*wear)),t.m('MULTIPLY',s,.10*wear)),t.b.inputs['Roughness']); return m
+def point(t): return t.n('NewGeometry').outputs['Pointiness']
+def dot(t,p,v): x=t.n('VectorMath',operation='DOT_PRODUCT'); t.L.new(p,x.inputs[0]); x.inputs[1].default_value=tuple(v); return x.outputs['Value']
+def nicks(t,p,scale=300.,k=5,seed=3.,cut=(.67,.74)):
+    """hair scratches that lie right on a surface of any direction"""
+    r=np.random.default_rng(int(seed*10)); s=None
+    for i in range(k):
+        v=r.normal(size=3); v/=np.linalg.norm(v); u=np.cross(v,r.normal(size=3)); u/=np.linalg.norm(u); q=scale*r.uniform(.6,1.5); c=r.uniform(*cut)
+        n=t.noise(t.comb(t.m('MULTIPLY',dot(t,p,u),q/r.uniform(40,130)),t.m('MULTIPLY',dot(t,p,v),q),seed+i*7.31),1.,1.,.5); n=t.rng(n,c,c+.12,0,1,True); s=n if s is None else t.m('MAXIMUM',s,n)
+    return s
+def around(t,p): cx,cy,r,z=polar(t,p); return t.comb(t.m('ARCTAN2',cy,cx),z,0.),cx,cy,r,z
+def aged(name,rough=.12,film=(29.5,34.5),run=None,wear=1.,lines=1.,flat=.512):
+    """heat blued steel after some years in a pocket: on every ridge the oxide is thinner, violet at first, straw after it, gone in places; tool marks go across the edge (run=0), round it (run=1) or were polished out (None)"""
+    m=principled(name,Base_Color=(.50,.49,.485),Metallic=1.,Roughness=rough,Thin_Film_IOR=2.8); t=NT(m); p=t.pos(); k=point(t)
+    big=t.noise(p,2.3,3,.55,.4); mid=t.noise(p,52.,5,.70); fine=t.noise(p,330.,3,.62); grit=t.noise(p,1500.,2,.6)
+    q=t.m('ADD',k,t.m('ADD',t.m('MULTIPLY',t.m('SUBTRACT',mid,.5),.050),t.m('MULTIPLY',t.m('SUBTRACT',fine,.5),.030))); thin=t.rng(q,flat+.008,flat+.045,0,1,True); bare=t.m('MULTIPLY',t.rng(q,flat+.036,flat+.056,0,1,True),wear); dirt=t.m('MULTIPLY',t.rng(q,.470,.425,0,1,True),t.rng(mid,.3,.6,.4,1.))
+    d=t.m('ADD',t.rng(big,.32,.68,film[0],film[1]),t.m('ADD',t.m('MULTIPLY',t.m('SUBTRACT',mid,.5),2.4),t.m('MULTIPLY',thin,-5.5*wear))); d=t.m('MULTIPLY',d,t.m('SUBTRACT',1.,bare)); t.L.new(d,t.b.inputs['Thin Film Thickness']); t.L.new(t.mix(dirt,t.mix(bare,(.50,.49,.485),(.72,.73,.75)),(.10,.10,.11)),t.b.inputs['Base Color'])
+    s=nicks(t,p,300.,4,9.); n=t.bump(t.noise(p,26.,3,.5),1.5e-4*wear); r_=t.m('ADD',rough,t.m('MULTIPLY',t.m('SUBTRACT',fine,.5),.12))
+    if run is not None:
+        e,cx,cy,r,z=around(t,p); u=(lambda K,L:t.comb(t.m('MULTIPLY',cx,L),t.m('MULTIPLY',cy,L),t.m('MULTIPLY',t.m('ADD',z,t.m('MULTIPLY',r,1.7)),K))) if run else (lambda K,L:t.comb(t.m('MULTIPLY',cx,K),t.m('MULTIPLY',cy,K),t.m('MULTIPLY',z,L)))
+        a=t.noise(u(760.,3.) if run else u(620.,15.),1.,3,.65); b=t.noise(u(190.,5.) if run else u(170.,8.),1.,2,.6); n=t.bump(t.m('ADD',a,t.m('MULTIPLY',b,1.4)),7e-5*lines,1.,n); r_=t.m('ADD',r_,t.m('MULTIPLY',t.m('SUBTRACT',a,.5),.24*lines))
+    n=t.bump(grit,1.3e-5,1.,n); n=t.bump(t.m('MULTIPLY',s,-1.),3.2e-5*wear,1.,n); t.L.new(n,t.b.inputs['Normal'])
+    t.L.new(t.m('ADD',t.m('ADD',r_,t.m('MULTIPLY',smudge(t,p,3.7),.07)),t.m('ADD',t.m('MULTIPLY',s,.12),t.m('ADD',t.m('MULTIPLY',bare,.10),t.m('MULTIPLY',dirt,.35)))),t.b.inputs['Roughness']); return m
+def dirtmap():
+    """how far the nearest letter, stud or wall is on the unrolled edge, see mkdirt.py"""
+    im=bpy.data.images.get('dirt')
+    if im: return im
+    for q in (HERE,os.environ.get('SPIKO_GEO',''),'/home/claude/film/geo'):
+        f=os.path.join(q,'dirt.npz')
+        if os.path.exists(f): break
+    d=np.load(f)['d'].astype(np.float32)/255; h,w=d.shape; im=bpy.data.images.new('dirt',w,h,alpha=False); im.colorspace_settings.name='Non-Color'; a=np.ones((h,w,4),np.float32); a[...,:3]=d[...,None]; im.pixels.foreach_set(a.ravel()); im.pack(); return im
+def band(name,base=STEEL,rough=.20):
+    """the turned track with the words on it: lines of three sizes, single strokes that shine more or less, hair scratches, a little old dirt in the corners"""
+    m=principled(name,Base_Color=base,Metallic=1.,Roughness=rough,Anisotropic=.72); t=NT(m); p=t.pos(); ep,cx,cy,r,z=around(t,p)
+    def ln(K,L,seed,d=2.): return t.noise(t.comb(t.m('MULTIPLY',cx,L),t.m('MULTIPLY',cy,L),t.m('ADD',t.m('MULTIPLY',z,K),seed)),1.,d,.6)
+    a=ln(700.,5.,0.,3.); b=ln(210.,9.,5.); e=t.rng(ln(380.,3.4,13.,1.),.66,.78,0,1,True); fine=t.noise(p,620.,3,.6); s=None; g=np.random.default_rng(4)
+    for i in range(6): # most of them run with the lines, two cross the track
+        q=hair(t,ep,i*5.17,g.uniform(260,520),g.uniform(50,130),g.normal(0,.16) if i<4 else g.uniform(.5,2.6),g.uniform(.66,.73)); s=q if s is None else t.m('MAXIMUM',s,q)
+    h=t.m('SUBTRACT',t.m('ADD',a,t.m('MULTIPLY',b,1.7)),t.m('MULTIPLY',e,1.6)); n=t.bump(t.noise(p,24.,3,.5),1.5e-4); n=t.bump(h,1.0e-4,1.,n); n=t.bump(t.m('MULTIPLY',s,-1.),4.2e-5,1.,n); t.L.new(n,t.b.inputs['Normal']); tg=t.n('Tangent',direction_type='RADIAL',axis='Z'); t.L.new(tg.outputs[0],t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25
+    x=t.n('TexImage',interpolation='Linear',extension='REPEAT'); x.image=dirtmap(); th,_,_=t.xyz(ep); t.L.new(t.comb(t.m('DIVIDE',th,math.pi/2),t.m('DIVIDE',t.m('ADD',z,.04),.08),0.),x.inputs[0]); dirt=t.m('MULTIPLY',t.rng(x.outputs[0],.10,.85,0,1,True),t.rng(t.noise(p,120.,4,.65),.32,.62,.12,1.,True))
+    k=t.m('ADD',t.m('ADD',t.m('MULTIPLY',a,.50),t.m('MULTIPLY',b,.35)),t.m('MULTIPLY',fine,.15)); f=t.m('MULTIPLY',t.m('SUBTRACT',t.rng(k,.36,.64,.62,1.14),t.m('MULTIPLY',e,.20)),t.m('SUBTRACT',1.,t.m('MULTIPLY',dirt,.60))); t.L.new(t.comb(*[t.m('MULTIPLY',f,q) for q in base]),t.b.inputs['Base Color'])
+    t.L.new(t.m('ADD',t.m('ADD',t.rng(k,.36,.64,rough+.09,rough-.06),t.m('MULTIPLY',smudge(t,p,3.),.08)),t.m('ADD',t.m('MULTIPLY',s,.14),t.m('MULTIPLY',dirt,.22))),t.b.inputs['Roughness']); return m
 def paper(name,base=(.86,.865,.875),tooth=1.):
     """heavy white cotton paper"""
     m=principled(name,Base_Color=base,Metallic=0.,Roughness=.72,Specular_IOR_Level=.35); t=NT(m); p=t.pos()

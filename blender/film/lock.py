@@ -7,7 +7,7 @@ def scene(M,PM,geo,wallm):
     root=empty('wall'); root.rotation_euler=(math.pi/2,0,0); sl=group(geo+'props.npz',PM,'sleeve',root)
     # the wall itself, one sheet with a round opening
     a=np.arange(361)*2*np.pi/360; R=1.660; B=60.; ang=a[:-1]; inn=np.stack([R*np.cos(ang),R*np.sin(ang),np.zeros(360)],1); k=np.maximum(np.abs(np.cos(ang)),np.abs(np.sin(ang))); mid=inn*3.; mid[:,2]=0; out=np.stack([B*np.cos(ang)/k,B*np.sin(ang)/k,np.zeros(360)],1); v=np.concatenate([inn,mid,out]); i=np.arange(360); j=(i+1)%360; f=np.concatenate([np.stack([i,i+360,j+360],1),np.stack([i,j+360,j],1),np.stack([i+360,i+720,j+720],1),np.stack([i+360,j+720,j+360],1)]); mesh('sheet',v,f,np.tile([0,0,1.],(len(f),3,1)),wallm,root)
-    rig=empty('coin',(0,0,0),root); load(geo+'coin.npz',M,rig,only=lambda k:k.split('.')[0]!='caps'); Q=[]
+    rig=empty('coin',(0,0,0),root); words(load(geo+'coin.npz',M,rig,only=lambda k:k.split('.')[0]!='caps'),M); Q=[]
     z=np.load(geo+'props.npz')
     for n in range(NQ):
         e=empty(f'q{n}',(0,0,0),root); 

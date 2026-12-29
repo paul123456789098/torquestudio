@@ -5,8 +5,8 @@ def coins(M,F,geo,X,yaw=16.):
     R={}
     for i,w in enumerate(FACES):
         rig=empty('c_'+w); mm=dict(M); 
-        if w=='chf': mm['edge']=F['red']; mm['blue']=F['red']
-        load(geo+'coin.npz',mm,rig,only=(None if w=='eur' else (lambda k:k.split('.')[0] in('rimf','beads','ring','reeds','band','caps','letters'))),prefix=w+'_')
+        if w=='chf': mm.update(edge=F['red'],blue=F['red'],word=F['red'],ring=F['red'])
+        words(load(geo+'coin.npz',mm,rig,only=(None if w=='eur' else (lambda k:k.split('.')[0] in('rimf','beads','ring','reeds','band','caps','letters'))),prefix=w+'_'),mm)
         if w!='eur': load(geo+'faces.npz',F,rig,only=lambda k,w=w:k.startswith(w+'_'))
         a=np.arange(256)*2*np.pi/256; v=np.concatenate([np.stack([.89*np.cos(a),.89*np.sin(a),np.full(256,-.112)],1),[[0,0,-.112]]]); f=np.stack([np.arange(256),np.full(256,256),(np.arange(256)+1)%256],1); mesh('back'+w,v,f,None,M['pol'],rig)
         r=np.random.default_rng(40+i); P,N=dust.disc(r,90,0,.89,.0985); dust.dust('d'+w,P,N,.0011,M['dust'],i,rig); R[w]=rig

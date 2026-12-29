@@ -20,7 +20,7 @@ def coin_at(rig,t,G=None):
     if G: G['rotor'].rotation_euler[2]=math.radians(ROLL-r)          # the heavy half always hangs down
     rig.matrix_basis=Matrix.Translation(Vector((0,0,1))+DIR*math.radians(r))@Matrix.Rotation(math.radians(YAW),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(SPIN-r),4,'Z')
 def coin2(M,MM,geo,yaw=48.,spin=4.):
-    rig=empty('coin'); rig.matrix_basis=Matrix.Translation((0,0,1))@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(spin),4,'Z'); load(geo+'coin.npz',M,rig); G=mount(MM,rig,geo+'move.npz'); G['glass'].parent.matrix_basis=Matrix.Rotation(math.radians(ROLL-SPIN),4,'Z')@Matrix.Rotation(math.pi,4,'Y')
+    rig=empty('coin'); rig.matrix_basis=Matrix.Translation((0,0,1))@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(spin),4,'Z'); words(load(geo+'coin.npz',M,rig),M); G=mount(MM,rig,geo+'move.npz'); G['glass'].parent.matrix_basis=Matrix.Rotation(math.radians(ROLL-SPIN),4,'Z')@Matrix.Rotation(math.pi,4,'Y')
     r=np.random.default_rng(1); dm=M['dust']; P,N=dust.disc(r,150,0,.89,.0985); dust.dust('d1',P,N,.0011,dm,1,rig); P,N=dust.rimpts(r,130,.9995,-.10,.10); dust.dust('d2',P,N,.0011,dm,2,rig); P,N=dust.disc(r,4,.2,.86,.0985); dust.lint('l1',P,N,.075,.00042,dm,3,rig); P,N=dust.rimpts(r,7,1.0,-.10,.10); dust.lint('l2',P,N,.06,.0004,dm,4,rig)
     P,N=dust.disc(r,90,0,.87,.1285); dust.dust('d3',P,N,.0010,dm,7,G['glass']); return rig,G
 if __name__=='__main__':
