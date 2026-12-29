@@ -204,7 +204,7 @@ def motion(da,db,w0,la=None,lb=None,q=int(os.environ.get("MQ","78")),gw=int(os.e
                 if ly is not None:
                     # what the other picture does not show takes the distance of what it does show next to it
                     ok=(K&(cf>.12)).astype(np.float32); f_,n_=fill(np.log(np.maximum(zm,1.)).astype(np.float32),ok,5.); zm=np.where(ok>0,zm,np.where(n_>.01,np.exp(f_),zm)).astype(np.float32)
-            if still and A is not None:
+            if still and A is not None and shot!='row':
                 # a mirror, a lid, a jar: what is seen in it moves as if it stood elsewhere. true distance stays in the map, only the move is taken from the apparent one
                 zs=z.astype(np.float32); cz=[(zs,0.)]+[(zs*x,.0065) for x in(.93,.965,1.035,1.07)]
                 za,_=sweep(cz,A,B,t,to,cm,co,ob=ob); za=cv2.medianBlur(za.astype(np.float32),3); v0=np.where(K[...,None],v0,repro(za,cm,co))
