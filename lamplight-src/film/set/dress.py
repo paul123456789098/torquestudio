@@ -89,7 +89,7 @@ def foot(loc,r=1.02,h=.46):
             for j in range(k):
                 for q in range(m-1): fs.append((j*m+q,(j+1)*m+q,(j+1)*m+q+1,j*m+q+1))
             g.add(vs,fs,'foot_stone',None,True); g.add(vs[:m]+[(vs[0][0]*.6,vs[0][1]*.6,z0)],[tuple(range(m+1))[::-1]],'foot_stone'); g.add(vs[-m:]+[(vs[-1][0]*.6,vs[-1][1]*.6,z0)],[tuple(range(m+1))],'foot_stone')
-    ring(r,r*.70,-.02,h*.42,10); ring(r*.76,r*.30,h*.42-.004,h,8); g.lathe([(r*.34,h-.01),(r*.34,h+.001)],'foot_stone',48)
+    ring(r,r*.70,-.36,h*.42,10); ring(r*.76,r*.30,h*.42-.004,h,8); g.lathe([(r*.34,h-.01),(r*.34,h+.001)],'foot_stone',48)
     o=g.done('foot',0); o.location=loc; return o
 def drops(objs,n=6000,seed=1,r=(.0012,.0042),up=.15,scale=1.0):
     """rain on the machine: flat beads on whatever looks up or stands"""
