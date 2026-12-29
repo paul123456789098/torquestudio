@@ -73,7 +73,25 @@ def light(shot,f,d,cam=None):
     if shot=='cave' and cam: c=c+beam(z,cam[f])
     if shot=='row': h,w=c.shape[:2]; Y,X=np.mgrid[0:h,0:w].astype(np.float32); g=np.exp(-((X/w+.12)**2/.16+(Y/h-.10)**2/.30)); m=smooth_matte(np.clip((np.minimum(z,6e4)-600)/2600,0,1),c); c=c+(m*.80+.05)[...,None]*g[...,None]*np.array([.62,.36,.145],np.float32)
     return c
-def develop(shot,f,d,cam=None,look=None): return film(lens(light(shot,f,d,cam),dist=0.,**GLASS[shot]),**{**LOOK[shot],**(look or {})})
+def soft_(a,s): return cv2.GaussianBlur(a.astype(np.float32),(0,0),s,borderType=cv2.BORDER_REPLICATE)
+def spread(v,m,s=(3,6,12,24,48,96)):
+    """what is known where m is set, carried on softly to where it is not"""
+    m=m.astype(np.float32); o=None; W=None
+    for q in s:
+        k=soft_(m,q); x=soft_(v*(m[...,None] if v.ndim==3 else m),q)/np.maximum(k,1e-5)[...,None] if v.ndim==3 else soft_(v*m,q)/np.maximum(k,1e-5); w=np.clip(k*6.,0,1); w=w[...,None] if v.ndim==3 else w
+        if o is None: o,W=x*w,w
+        else: o,W=o+x*w*(1-W),W+w*(1-W)
+    return o/np.maximum(W,1e-4)
+def pool(c,z):
+    """the still under water: red goes first, and the daylight stands in it as shafts. at the rim of a soft stone the light is part stone, part the dark behind it, and each part has come through its own length of water"""
+    h,w=z.shape; k=w/2560; Y,X=np.mgrid[0:h,0:w].astype(np.float32); x=X/w; y=Y/h; K=np.array((5.5,2.0,2.3),np.float32)
+    # ripples comb what is mirrored high above the root. it is far out of focus, so it runs together
+    q=np.clip((.182-y)/.03,0,1); q=q*q*(3-2*q)*np.where(y<.106,1.,np.clip((np.abs(x-.535)-.012)/.012,0,1)); L=np.log2(np.maximum(c,1e-5)).astype(np.float32); c=np.where(q[...,None]>0,2.**(L+(cv2.GaussianBlur(L,(0,0),sigmaX=11*k,sigmaY=3*k)-L)*q[...,None]),c)
+    zz=cv2.medianBlur(z.astype(np.float32),5); zz=soft_(zz,max(.6,2.1*k)); n=(z<125).astype(np.float32); al=soft_(n,8*k); al=np.clip((al-.02)/.96,0,1)
+    zn=spread(np.minimum(z,125.).astype(np.float32),n); zf=np.where(al>.004,spread(np.maximum(zz,125.),(al<.004)),zz); an=np.exp(-K*np.maximum(zn,0)[...,None]/1000.); af=np.exp(-K*np.maximum(zf,0)[...,None]/1000.)
+    S=spread(c,al>.985); B=spread(c,al<.015); a_=al[...,None]; p=a_*S; r=(1-a_)*B; m=p/np.maximum(p+r,1e-6); a=an*m+af*(1-m); f=an*a_+af*(1-a_); g=sunshafts(x,y)
+    return c*a+(1-f)*np.array((.003,.013,.011),np.float32)+(1-f[...,1:2]**1.4)*g[...,None]*np.array((.16,.24,.17),np.float32)
+def develop(shot,f,d,cam=None,look=None): return film(lens(pool(d['rgb'],d['z']) if shot=='under' else light(shot,f,d,cam),dist=0.,**GLASS[shot]),**{**LOOK[shot],**(look or {})})
 # ── motion ──
 def small(v,z,k=4):
     """quarter size, the nearest thing in each block wins"""
