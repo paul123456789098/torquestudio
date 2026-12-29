@@ -1,6 +1,6 @@
 import {gl,cv,Prog,X,to,clear,blend,plain} from './gl.js'; import {META,pic} from './pack.js'; import * as LN from './lens.js'; import {ALL,PROGS,CAM,hall,glass,orig,slots,kig,jack,bonus,kamp,mobil,end,clamp,lerp,ss,damp,strike,slope,KNOB,UP,garland} from './scenes.js'; import {Title} from './titles.js'; import {snd} from './sound.js';
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)]; const root=document.documentElement; const Q=Object.fromEntries(new URLSearchParams(location.search)); const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EX={hero:1.35,danske:1.2,orig:1.3,slots:1.35,kigger:1.35,jackpot:1.35,bonus:1.7,kamp:1.8,mobil:1.15,omtanke:1.35};
+const EX={hero:1.35,danske:1.2,orig:1.3,slots:1.35,kigger:1.35,jackpot:1.35,bonus:1.7,kamp:1.8,mobil:1.15,omtanke:1.35}; if(UP){ EX.hero=1.08; EX.omtanke=1.12; EX.mobil=1.05 }
 let VW=0,VH=0,TOP=0,D=1,vh=1,q=1; const S=ALL.map(s=>({s,el:document.getElementById(s.id),e:0,x:0,p:0,rd:0,st:0})); { let o=0; for(const c of S){ c.a=o; o+=c.s.len; c.b=o } }
 const c={calm,t:0,dt:0,intro:0,vel:0,mouse:{x:.5,y:.5,fx:.5,fy:.5},over:0,lx:0,ly:0,blink:1,flick:1,pick:null,hand:[0,0],
   film(sc,ay=.5){ const a=VW/VH,A=sc.asp||16/9; let sx,sy; if(a>=A){sx=1;sy=A/a}else{sy=1;sx=a/A} sx/=1.014;sy/=1.014; const F=[sx,sy,(1-sx)*(sc.ax??.5),(1-sy)*(sc.ay??ay)]; if(sc.win) sc.win(F); F[2]+=c.hand[0]; F[3]+=c.hand[1]; return F },

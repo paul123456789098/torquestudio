@@ -24,15 +24,16 @@ def aged(svg,w,cm,out,seed=1,pin=.5,scr=26):
         cv2.polylines(leak,[np.int32(np.array(p)*16)],False,float(r.uniform(.1,.55)),max(1,int(ppc*.010)),cv2.LINE_AA,4)
     leak=cv2.GaussianBlur(leak,(0,0),max(.5,ppc*.004)); K=np.clip(key-leak*.8,0,1); im=ink*(1-K[...,None])+np.array([.010,.012,.014])*K[...,None]
     im=np.where(leak[...,None]*key[...,None]>.02,im*(1-leak[...,None]*key[...,None]*.6)+np.array([.55,.78,.95])*leak[...,None]*key[...,None]*.6,im); cv2.imwrite(T+out,(np.clip(im,0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,95]); return h
-def lampfield(cells,holes,W,H,w,out,seed=3):
+def lampfield(cells,holes,W,H,w,out,seed=3,ids_svg=None):   # ids_svg: the true outline of every lamp box, so that no box shows through its neighbour
     h=int(w*H/W); X,Y=np.meshgrid((np.arange(w)+.5)*W/w,(np.arange(h)+.5)*H/h); r=np.random.default_rng(seed); f=np.zeros((h,w),np.float32)
     for y in np.arange(3.2,H,8.2):
         for x in np.arange(3.6+(int(y)%2)*3.8,W,8.4): xx=x+r.normal(0,.5); yy=y+r.normal(0,.5); f+=r.uniform(.72,1.12)/(1+((X-xx)**2+(Y-yy)**2)/7.5)**1.35
-    f=.30+.62*f/f.mean()*.62; ids=np.zeros((h,w),np.uint8)
+    f=.30+.62*f/f.mean()*.62; ids=np.zeros((h,w),np.uint8); shape=None
+    if ids_svg: shape=raster(ids_svg,w)[...,2]; shape=cv2.resize(shape,(w,h),interpolation=cv2.INTER_NEAREST)
     for i,c in enumerate(cells):
         cx,cy,hw,hh=c[:4]
         if hw*hh>30: print('open field',c); continue
-        m=(abs(X-cx)<hw+.17)&(abs(Y-cy)<hh+.17); g=r.uniform(.86,1.1); xx=cx+r.normal(0,.18); yy=cy+r.normal(0,.18)
+        m=cv2.dilate((shape==i+1).astype(np.uint8),np.ones((3,3),np.uint8),iterations=max(1,int(.13*w/W)))>0 if shape is not None else (abs(X-cx)<hw+.17)&(abs(Y-cy)<hh+.17); g=r.uniform(.86,1.1); xx=cx+r.normal(0,.18); yy=cy+r.normal(0,.18)
         q=g*(.34+1.0/(1+((X-xx)**2+(Y-yy)**2)/(1.5+.10*hw*hh))**1.25); f=np.where(m,q,f); ids[m]=i+1
     np.save(T+'cells.npy',ids); cv2.imwrite(T+out,np.clip(f/1.6*255,0,255).astype(np.uint8)); print(out,f.min(),f.max(),f.mean())
 def prints(w,h,ppc,n,out,seed=5,wipe=1.,spots=None):
@@ -71,6 +72,6 @@ def prints(w,h,ppc,n,out,seed=5,wipe=1.,spots=None):
 def label(txt,w,h,ppc,size,out,font='900',sp=0):
     f=f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(w*ppc)}" height="{int(h*ppc)}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" fill="#fff"/>'+''.join(f'<text x="{x}" y="{y}" font-family="Albert Sans" font-weight="{font}" font-size="{s}" text-anchor="middle" letter-spacing="{sp}" fill="#000">{t}</text>' for t,x,y,s in txt)+'</svg>'; open('/tmp/l.svg','w').write(f); subprocess.run(['rsvg-convert','/tmp/l.svg','-o',T+out],check=True)
 if __name__=='__main__':
-    m=json.load(open(SP+'gen/main.json')); aged(SP+'gen/main_art.svg',8192,74.,'back.jpg'); lampfield(m['lamps'],m['holes'],74.,39.2,2048,'back_lf.png')
+    m=json.load(open(SP+'gen/main.json')); aged(SP+'gen/main_art.svg',8192,74.,'back.jpg'); lampfield(m['lamps'],m['holes'],74.,39.2,2048,'back_lf.png',ids_svg=SP+'gen/main_ids.svg' if os.path.exists(SP+'gen/main_ids.svg') else 'gen/main_ids.svg')
     prints(4096,2170,4096/74.,26,'glass_dirt.png',5,1.,[(60,37),(56,38),(20,38),(35,38),(63,33),(8,37)]); prints(4096,1024,4096/74.,34,'con_dirt.png',8,1.4,[(67,8),(64,10),(57,9),(47,9),(37,9),(26,9),(68,5),(3,9)])
     for t,s,o in(('HOLD',1.34,'lb_hold.png'),('NUDGE',1.20,'lb_nudge.png'),('START',1.32,'lb_start.png')): label([(t,4,4+s*.36,s)],8,8,96,s,o,sp=.05)

@@ -61,6 +61,7 @@ if E('SP_LG',0):
     for i,(cx,cy,r) in enumerate(J['dots']): o=cyl('ld',r*K,3.6,(LX(cx),YB-8,LZ(cy)),(math.pi/2,0,0),bev=.5,v=64,mat=emat(f'sd{i}',COLS[i],7.)); o.lightgroup='sign'
     if E('SP_LG',0): lamp('sl',(0,YB-60,104),(1.,.90,.74),190000,grp='sign',kind='AREA',size=(300,60),tgt=(0,YB-400,-40))
 # the headline hangs in the room: open channel letters full of bulbs on a steel frame
+BEF=set(D.objects)
 if E('SP_TXT',1):
     SY=E('SP_SY',330.); DP=13.; ret=m_plastic('ret',(.012,.040,.24),.26,.7); inn=NT('inn'); ob=inn.n('NewGeometry').outputs['Position']; inn.p(Base_Color=inn.mix(inn.ramp(inn.noise(ob,.09,5.,.65),.42,.75,0,.45),(.95,.60,.10),(.50,.27,.05)),Roughness=.36,Coat_Weight=.35,Coat_Roughness=.12,Normal=inn.bump(inn.noise(ob,.5,3.),.04,.3)); B_=json.load(open(FT+('/bulbs_v.json' if V_ else '/bulbs.json'))); ft=D.fonts.load(AS+'/albert-900.ttf',check_existing=True); bm_=[emat(f'mb{i}',(1.,.72,.40),E('SP_BE',34.)) for i in range(3)]; skt=m_chrome('skt',.2,(.75,.60,.36),.004,2.)
     sph=[]; 
@@ -78,6 +79,9 @@ if E('SP_TXT',1):
             g=nb%3; nb+=1; X=x_l+px*wd; Z=z+pz*wd; o=link(D.objects.new('mb',sph[g])); o.location=(X,SY-1.2+rnb.uniform(-.3,.3),Z); o.scale=(1,1.15,1); o.lightgroup=f's{g}'; q_=dup(ring); q_.location=(X,SY+DP/2-.4,Z); q_.scale=(1,3.2,1)
         for zz in (z+8,z+36): cyl('bar',1.6,290 if V_ else 520,(0,SY+DP/2+2.4,zz),(0,math.pi/2,0),v=24,mat=steel)
     for x in ((-128,128) if V_ else (-242,-80,80,242)): cyl('vp',1.4,Z1+(128 if V_ else 66),(x,SY+DP/2+5.2,(Z1-(128 if V_ else 66))/2),v=24,mat=steel)
+SGN=[o for o in D.objects if o not in BEF]
+if E('SP_PLATE',0):   # the room without the sign: the sign still lights it, only the lens does not see it
+    for o in SGN: o.visible_camera=False
 # way out, as in any public room
 lamp('ex',(XR-40,YB-20,70),(.05,1.,.35),2200,grp='amb',r=6); q('exb',(34,3,15),(XR-46,YB-3,72),emat('exm',(.03,.85,.28),2.2)).lightgroup='amb'
 lamp('am',(0,-120,150),(.42,.58,1.),60000,grp='amb',kind='AREA',size=(400,120),tgt=(0,400,-60)); lamp('am2',(0,YB/2,165),(1.,.74,.48),160000,grp='amb',kind='AREA',size=(420,1100),tgt=(0,YB/2,0))
@@ -91,4 +95,8 @@ if E('SP_PANO',0):   # what the round mirror over the door sees
     try: c.data.panorama_type='EQUIRECTANGULAR'
     except Exception: c.data.cycles.panorama_type='EQUIRECTANGULAR'
     c.location=(-236,-30,112); c.rotation_euler=(math.pi/2,0,0)
+if E('SP_ALPHA',0):   # the outline of the sign alone, cut by whatever stands in front of it
+    for o in D.objects:
+        if o.type=='MESH' and o not in SGN: o.is_holdout=True
+    C.scene.render.film_transparent=True; C.scene.cycles.use_denoising=False; C.scene.cycles.use_adaptive_sampling=False; mo=D.materials.new('mo'); C.view_layer.material_override=mo; C.scene.cycles.max_bounces=0
 shoot(FO+'/'+E('SP_TAG','wide'),GR if E('SP_G',0) else None,E('SP_X',0.))

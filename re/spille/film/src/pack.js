@@ -12,3 +12,5 @@ const put=f=>{ const p=q.then(async()=>{ await nap(); return f() }); q=p.catch((
 export const pic2D=async(n,o={})=>{ const b=await pic(n); return put(()=>{ const t=tex(b.width,b.height,o); up(t,b); b.close(); return t }) };
 export const picA=async(names,o={})=>{ const bs=await Promise.all(names.map(n=>pic(n))); return put(async()=>{ const t=texA(bs[0].width,bs[0].height,bs.length,o); for(let i=0;i<bs.length;i++){ up(t,bs[i],i); bs[i].close(); if(i%4===3) await nap() } if(o.mip) mips(t); return t }) };
 export const station=async n=>{ const m=META[n]; const [hi,sh,z]=await Promise.all([pic2D(n+'.avif'),picA([...Array(m.n)].map((_,i)=>`${n}_${i}.avif`)),m.z?pic2D(n+'_z.avif'):null]); return {hi,sh,z,m} };
+// the hall comes in two sheets: the lettering in front, the room behind it
+export const sheets=async n=>{ const [A,p,a]=await Promise.all([station(n),station(n+'_p'),pic2D(n+'_a.avif',{mip:true})]); return Object.assign(A,{p,a}) };

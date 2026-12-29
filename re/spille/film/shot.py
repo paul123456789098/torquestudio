@@ -1,3 +1,4 @@
+# a state may end in @x,y: where the hand is, 0..1
 # shot.py outprefix WxH[@dpr] state state ... : a state is id:p[:e] (section and place inside it), s=12.3 (scroll in screens) or i=1.4 (seconds of the opening)
 import asyncio,sys,json,time
 from playwright.async_api import async_playwright
@@ -15,7 +16,7 @@ async def main():
             await asyncio.sleep(.4)
         print('loaded',round(time.time()-t0,1),'s')
         for i,s in enumerate(sys.argv[3:]):
-            js='''async ({s})=>{ const f=window.__f; let S,intro=9; if(s.startsWith('s=')) S=+s.slice(2); else if(s.startsWith('i=')){ S=0; intro=+s.slice(2) } else { const [id,p]=s.split(':'); S=f.at(f.S.find(k=>k.s.id===id),+p) } f.set(S); f.c.nd=1; f.S.forEach(k=>{k.rd=1}); f.c.intro=intro-.6; const n0=f.c.t; for(let i=0;i<60;i++) f.step(.04,1e6); f.c.intro=intro; const t=performance.now(); f.c.nd=0; for(let i=0;i<10;i++) if(f.S[1].s.build) f.S[1].s.build(); f.step(.016,1e6); const px=new Uint8Array(4); const gl=document.getElementById('gl').getContext('webgl2'); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); return Math.round(performance.now()-t)+'ms sc='+f.sc.toFixed(2)+' err='+gl.getError() }'''
+            js='''async ({s})=>{ const f=window.__f; let S,intro=9; const M=f.c.mouse; M.in=false; if(s.includes('@')){ const [q,m]=s.split('@'),[x,y]=m.split(',').map(Number); s=q; M.in=true; M.x=x; M.y=y } if(s.startsWith('s=')) S=+s.slice(2); else if(s.startsWith('i=')){ S=0; intro=+s.slice(2) } else { const [id,p]=s.split(':'); S=f.at(f.S.find(k=>k.s.id===id),+p) } f.set(S); f.c.nd=1; f.S.forEach(k=>{k.rd=1}); f.c.intro=intro-.6; const n0=f.c.t; for(let i=0;i<60;i++) f.step(.04,1e6); f.c.intro=intro; const t=performance.now(); f.c.nd=0; for(let i=0;i<10;i++) if(f.S[1].s.build) f.S[1].s.build(); f.step(.016,1e6); const px=new Uint8Array(4); const gl=document.getElementById('gl').getContext('webgl2'); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); return Math.round(performance.now()-t)+'ms sc='+f.sc.toFixed(2)+' err='+gl.getError() }'''
             r=await pg.evaluate(js,{'s':s}); f=f'{out}{i:03d}.jpg'; await pg.screenshot(path=f,type='jpeg',quality=92); print(s,r,f)
         await b.close()
 asyncio.run(main())
