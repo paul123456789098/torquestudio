@@ -44,6 +44,8 @@ const LOOP='for(int k_=0;k_<12;k_++)';
 export const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 d){
  vec2 u0=seen(Co+d*40.,C,R,tx,as);float m=raw(s,u0),lo=m,hi=m;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-1.:1.):0.,i<2?0.:(i==2?-1.:1.))*rad;float v=raw(s,u0+o);lo=min(lo,v);hi=max(hi,v);}
  vec4 a=settle(s,C,R,tx,d,D2(hi));if(hi-lo>.012){vec4 b=settle(s,C,R,tx,d,D2(lo));bool ga=a.z<1.6,gb=b.z<1.6;a=(ga&&gb)?(a.w<b.w?a:b):ga?a:gb?b:(a.z<b.z?a:b);}
+ // thin things far from the first guess: a rail by the lens, a mast behind the stand
+ for(int i=0;i<2;i++){float e=i==0?9.:150.,v=D2(raw(s,seen(Co+d*e,C,R,tx,as)));if(abs(v-e)>e*.65)continue;vec4 b=settle(s,C,R,tx,d,v);if(b.z<1.6?(a.z>=1.6||b.w<a.w):b.z<a.z)a=b;}
 `+(balls?` // a ball that has its own path is not part of the still world
  {vec2 g=1.5/dn;float n=raw(s,a.xy);vec2 at=a.xy;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-g.x:g.x):0.,i<2?0.:(i==2?-g.y:g.y));float v=raw(s,a.xy+o);if(v>n){n=v;at=a.xy+o;}}float Dn=Df(s,at);vec3 dd=rayAt(a.xy,R,tx,as);
   ${LOOP}{int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;float l,w,mm;vec3 h;if(on(si,${Z}(i),C,dd,1.05,l,h,w,mm)&&Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w)){
@@ -68,10 +70,10 @@ const GEO=balls=>BASE(1)+(balls?TABLE:'')+find('A','bA','mA',balls)+find('B','bB
  // a frame always leaves a little room for the other one, which may see what is hidden in this one
  vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;
  if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;D=(a.w*wa+b.w*wb)/(wa+wb);}
- o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(wb/(wa+wb),D,a.z<1.6&&(two<.5||b.z<1.6)?max(a.w,two>.5?b.w:0.):2e4,0);}
+ o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(wb/(wa+wb),D,a.z<1.6&&(two<.5||b.z<1.6)?max(a.w,two>.5?b.w:0.):2e4,(wa>wb?a.z:b.z)>9.?1.:0.);}
 `;
 // second pass: over an edge the nearest answer is taken, elsewhere the answers are smooth
-export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||n.w>.5){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
+export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
 vec3 join(float m,vec2 ua,vec2 ub){return m<.004?col(A,ua):m>.996?col(B,ub):mix(col(A,ua),col(B,ub),m);}
 `;
 const WORDS=` // titles that stand in the scene
