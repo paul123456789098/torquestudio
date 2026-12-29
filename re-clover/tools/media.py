@@ -9,9 +9,9 @@ def cool_reds(d,k):
 DAY=dict(ex=.93,co=1.32,wb=(.975,1.035,1.215)); DAWN=dict(ex=-1.15,co=1.34,wb=(1.0,1.03,.985))
 IDS=[*range(0,39,2),39]   # the camera move: every second frame is shot, the page finds the way between them by depth
 NUM=dict(ex=.60,co=1.32,wb=(.945,1.05,1.285))
-REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=len(IDS),at=lambda i:('dolly',IDS[i]),ids=IDS,g=DAWN,red=.62,crf=15,gop=8,size=(2560,1400)),'cast':dict(n=49,g=DAY,crf=14,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
+REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=len(IDS),at=lambda i:('dolly',IDS[i]),ids=IDS,g=DAWN,red=.62,crf=15,gop=8,size=(2560,1400)),'cast':dict(n=43,at=lambda i:('cast',i+6),start=6,g=DAY,crf=14,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
 # big single plates for the places where the film stands still
-KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9)}; KW,KH=3072,1680
+KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9),'kdust':('cast',[3],DAY,0,9)}; KW,KH=3072,1680
 def src(name,i):
     for r,q in ((FIN,2),(PRX,1)):
         p=f'{r}/{name}/{i:03d}.exr'
@@ -31,6 +31,7 @@ def reel(name):
         F.append(o)
     m=enc.enc(name,F,c['crf'],c['gop'],W,H,preset=4 if fin==c['n'] else 9)
     if c.get('ids'): m['ids']=c['ids']
+    if c.get('start'): m['from']=c['start']
     if W>2048: m['codec']='av01.0.13M.10'
     json.dump(m,open(f'/home/claude/w2/media/{name}.json','w'))
 def key(name):
@@ -39,7 +40,7 @@ def key(name):
         p=f'{FIN}/{name}/{i:03d}.exr'; big=os.path.exists(p); p=p if big else src(n,i)[0]
         if not p: print(name,i,'nothing yet'); return
         a=np.maximum(rexr(p),0); a=cv2.resize(a,(KW,KH),interpolation=cv2.INTER_CUBIC if a.shape[1]<KW else cv2.INTER_AREA) if a.shape[:2]!=(KH,KW) else a; d=cool_reds(grade(np.maximum(a,0),**g),red); o=f'{T}/{i:03d}.png'; cv2.imwrite(o,(np.clip(d,0,1)[...,::-1]*65535+.5).astype(np.uint16),[cv2.IMWRITE_PNG_COMPRESSION,1]); F.append(o); print(name,i,'big' if big else 'stand-in')
-    m=enc.enc(name,F,crf,1,KW,KH,preset=4); m['codec']='av01.0.13M.10'; m['of']=n; m['ids']=[i*(2 if n=='focus' else 1) for i in I]; json.dump(m,open(f'/home/claude/w2/media/{name}.json','w'))
+    m=enc.enc(name,F,crf,1,KW,KH,preset=4); m['codec']='av01.0.13M.10'; m.update({} if name=='kdust' else dict(of=n)); m['ids']=[i*2 if n=='focus' else i-6 if n=='cast' else i for i in I]; json.dump(m,open(f'/home/claude/w2/media/{name}.json','w'))
 def white(a):
     # the stone itself is the grey card
     m=np.median(a.reshape(-1,3),0); return (m.mean()/np.maximum(m,1e-4)).astype(np.float32)
@@ -79,7 +80,7 @@ ALL['poster']=poster
 def stills():
     from PIL import Image
     import glob
-    S={'focus':[0,8],'dolly':[0,5,10,15,20],'cast':[0,8,12,16,20,26,31,36,40,44,48],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
+    S={'focus':[0,8],'dolly':[0,5,10,15,20],'cast':[0,2,6,10,14,20,25,30,34,38,42],'kdust':[0],'nums':[0,3,6,9,12],'wall':[0,1,5,9],'pano':list(range(8)),'table':[0,1],'value':[0,1]}; size={}; tot=0; D='/home/claude/w2/media/'
     for f in glob.glob(D+'*_*.webp'): os.remove(f)
     for n,I in S.items():
         fr=sorted(glob.glob(f'/tmp/gr_{n}/*.png')); 

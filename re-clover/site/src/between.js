@@ -16,10 +16,13 @@ export function makeBetween(K,G,W=1920,H=1050){const gl=K.gl,U=s=>Uint8Array.fro
   const uV=K.tex(512,rows,'RG32F','RG','FLOAT',f,{near:1}),uP=K.tex(G.ms,G.ms,'R8','RED','UNSIGNED_BYTE',U(G.p)),out=K.rt(W,H,'RGB10_A2','RGBA','UNSIGNED_INT_2_10_10_10_REV'),ma=K.rt(480,262,'RGBA8','RGBA','UNSIGNED_BYTE'),mb=K.rt(480,262,'RGBA8','RGBA','UNSIGNED_BYTE');
   const net=(i,j,k,m,A,B)=>{const a=G.m[Math.max(0,i-G.i0)],b=G.m[Math.max(0,j-G.i0)];K.use(pl,{uV,uP,uA:A||uP,uB:B||uP,uA0:a.slice(0,4),uA1:a.slice(4,8),uA2:a.slice(8),uB0:b.slice(0,4),uB1:b.slice(4,8),uB2:b.slice(8),uZa:G.q[Math.max(0,i-G.i0)],uZb:G.q[Math.max(0,j-G.i0)],uBx:G.b,uK:k,uH:G.z,uM:m});gl.drawArrays(gl.TRIANGLES,0,G.n)};
   const clear=r=>{K.to(r);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)};let was='';
-  /** the picture at the share k of the way from frame i to frame j */
-  return(A,B,i,j,k)=>{const Q=G.g[i].map((v,n)=>mix(v,G.g[j][n],k)),I=inv(Q),up=j>G.i0;clear(ma);if(up)net(i,i,0,1);clear(mb);if(up)net(j,j,0,1);
+  const at=x=>{const i=Math.min(G.g.length-2,Math.floor(x));return G.g[i].map((v,n)=>mix(v,G.g[i+1][n],x-i))};
+  /** the picture at the share k of the way from frame i to frame j; with x, the flat stone of frame i as it is seen from the place x */
+  const go=(A,B,i,j,k,x)=>{const Q=x===undefined?G.g[i].map((v,n)=>mix(v,G.g[j][n],k)):at(x),I=inv(Q),up=j>G.i0;clear(ma);if(up)net(i,i,0,1);clear(mb);if(up)net(j,j,0,1);
     K.to(out);K.use(pb,{uA:A,uB:B,uMa:ma.t,uMb:mb.t,uGa:T(mul(G.g[i],I)),uGb:T(mul(G.g[j],I)),uK:k,uS:[W,H]});K.tri();
-    if(up){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);net(i,j,k,0,A,B);gl.disable(gl.BLEND)}return out.t}}
+    if(up){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);net(i,j,k,0,A,B);gl.disable(gl.BLEND)}return out.t};
+  /** the way from the picture to the stone and back at the place x */
+  go.see=(x,plate=3)=>{const Q=at(x),I=inv(Q);return{I,gi:T(I),dm:T(mul(G.g[plate],I)),w:Q[7]*-1.4+Q[8]}};return go}
 
 // the camera move through the meadow: the lens stands between two of its places, every point of the picture is found in both frames by its distance
 const FLY=HEAD+`precision highp sampler2DArray;uniform sampler2D uA,uB;uniform sampler2DArray uD;uniform mat3 uMa,uMb;uniform vec3 uTa,uTb;uniform vec2 uL,uS;uniform float uK;out vec4 o;
