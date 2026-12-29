@@ -1,0 +1,7 @@
+// the drawers between two plans and at rest
+import{chromium}from'playwright';
+const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']}),p=await b.newPage({viewport:{width:1512,height:827},deviceScaleFactor:1});
+p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,900)));p.on('console',m=>{if(m.type()==='error')console.log('>',m.text().slice(0,900))});
+await p.addInitScript(()=>{window.__shot=true;window.__hold=true});await p.goto('file:///home/claude/work/film/site3/dist/sonde.html');await p.evaluate(()=>window.__S.all);
+const go=async(v,n,name)=>{const r=await p.evaluate(async({v,n})=>{const S=window.__S,s=S.by.price,vh=S.vh(),P=S.P();S.set(s.top-vh+1.3*vh);S.hand.in=false;if(v!==null){const e=document.querySelector('#spr');e.value=v;e.dispatchEvent(new Event('input'))}window.__t=window.__t||5;P.size(192,105);for(let i=0;i<n;i++){window.__t+=.04;S.draw(window.__t,.04)}P.size(innerWidth,innerHeight);P.pv={};window.__t+=.01;S.draw(window.__t,.001);window.__t+=.01;S.draw(window.__t,.001);P.gl.finish();document.documentElement.classList.add('live');return[s.sel,s.from,s.pos.map(q=>+q.toFixed(4)).join(','),s.go]},{v,n});await p.screenshot({path:`/tmp/s/pl_${name}.jpg`,type:'jpeg',quality:88});console.log(name,JSON.stringify(r))};
+await go(null,60,'a');await go(120,4,'b');await go(null,60,'c');await go(930,5,'d');await go(null,60,'e');await b.close();
