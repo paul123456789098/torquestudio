@@ -21,7 +21,7 @@ for k,e in ix.items():
     else: idx[k]=e
 print('parts KB',[len(p)//1024 for p in parts],'raw MB',round(sum(map(len,parts))/1e6,2))
 sh=lambda c: subprocess.check_call(c,shell=True,cwd=R)
-sh('npx esbuild src/main.js --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=/tmp/og2_app.js --log-level=warning'); sh('npx esbuild src/page.css --minify --outfile=/tmp/og2_page.css --log-level=warning')
+sh('npx esbuild src/main.js --bundle --minify --format=iife --target=es2022 --legal-comments=none --outfile=/tmp/og2_app.js --log-level=warning'); sh('npx esbuild src/page.css --minify --outfile=/tmp/og2_page.css --log-level=warning')
 js=open('/tmp/og2_app.js',encoding='utf8').read().replace('</script','<\\/script'); css=open('/tmp/og2_page.css',encoding='utf8').read(); b64=lambda x:base64.b64encode(bytes(x)).decode()
 fonts=''.join('@font-face{font-family:"%s";font-weight:%s;font-display:block;src:url(data:font/woff2;base64,%s) format("woff2")}'%(n_,w,b64(open(R+'fonts/'+f,'rb').read())) for n_,w,f in (('Special Gothic','400 700','sg.woff2'),('Special Gothic Expanded One','400','sge.woff2'),('Special Gothic Condensed One','400','sgc.woff2')))
 page=subprocess.check_output(['node',R+'tools/page.mjs']).decode(); still=R+'dev/poster.png'; img=''
@@ -49,6 +49,6 @@ strip='''<script>if(window.top===window.self){var b=document.createElement('div'
 '''
 loader='''<script>(function(){var W={},R={},P=function(i){return W[i]||(W[i]=new Promise(function(r){R[i]=r}))};window.__p=function(i){P(i);var e=document.getElementById('p'+i),s=e.textContent;e.remove();var d=Uint8Array.fromBase64?Promise.resolve(Uint8Array.fromBase64(s).buffer):fetch('data:application/octet-stream;base64,'+s).then(function(r){return r.arrayBuffer()});R[i](d)};window.__src=function(){var ix=JSON.parse(document.getElementById('ix').textContent);return Promise.resolve({ix:ix,get:function(k){var e=ix[k];return P(e.c).then(function(b){return new Uint8Array(b,e.o,e.n)})}})}})()</script>
 '''
-out=[head,strip,img,page,'\n<script type="application/json" id="ix">',json.dumps(idx,separators=(',',':'),ensure_ascii=True),'</script>\n',loader,'<script type="module">',js,'</script>\n']
+out=[head,strip,img,page,'\n<script type="application/json" id="ix">',json.dumps(idx,separators=(',',':'),ensure_ascii=True),'</script>\n',loader,'<script>',js,'</script>\n']
 for i in range(NP): out.append(f'<script type="text/plain" id="p{i}">{b64(parts[i])}</script><script>__p({i})</script>\n')
 out.append('</body>\n</html>\n'); h=''.join(out); open(OUT,'w',encoding='utf8').write(h); print('FILE',OUT,round(len(h.encode())/1e6,2),'MB','js KB',len(js)//1024,'fonts KB',len(fonts)//1024); assert '\u2014' not in page+strip, 'long dash'
