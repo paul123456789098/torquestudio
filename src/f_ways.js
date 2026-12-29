@@ -9,7 +9,7 @@ export function ways(X) {
   return {
     layout() { const y = scrollY, r = $('#band').getBoundingClientRect(), w = L.vw, h = w * A; P = { x: 0, y: r.bottom + y - h, w, h }; const s = $('#ways').getBoundingClientRect(); L.ways = { top: s.top + y, bottom: s.bottom + y }; if (L.m) { const W = 2.155 * w, H = W * A, q = lis.map(e => e.getBoundingClientRect()); P = { x: 0, y: q[0].top + y - .19 * H, w: W, h: H, r: [q[0].top + y - .19 * H, q[2].top + y - .19 * H], e: [q[0].bottom + y, q[2].top + y] }; } },
     tick(dt, t, y) {
-      const p = plate(y), v = L.vh; on = p.y < v && p.y + p.h > 0; this.on = L.ways.top - y < v && L.ways.bottom - y > 0; if (p.y > v * 1.6 || p.y + p.h < -v * .6) return false; const u = L.m ? clamp((v * .80 - p.y) / (v * .62)) : clamp((v * .86 - p.y) / (v * .86 - (v - p.h) * .5 + v * .02)); H.t = u * (N - 1); let busy = H.step(dt); for (const q of C) { const a = q.t.step(dt, false), b = q.e.step(dt); if (a || b) busy = true; } rest = busy || H.x < N - 1 ? 0 : rest + dt; return busy || (H.x >= N - 1 && rest < .5);
+      const p = plate(y), v = L.vh; on = p.y < v && p.y + p.h > 0; this.on = L.ways.top - y < v && L.ways.bottom - y > 0; if (p.y > v * 1.6 || p.y + p.h < -v * .6) return false; const u = L.m ? clamp((v * .80 - p.y) / (v * .62)) : clamp((v * .86 - p.y) / (v * .80 - Math.max(0, v - p.h))); H.t = u * (N - 1); let busy = H.step(dt); for (const q of C) { const a = q.t.step(dt, false), b = q.e.step(dt); if (a || b) busy = true; } rest = busy || H.x < N - 1 ? 0 : rest + dt; return busy || (H.x >= N - 1 && rest < .5);
     },
     draw(y) {
       const R = F.reel('ways'), f = R && (R.hold(H.x), R.at(H.x)), w = H.x > N - 6 ? F.still('ways') : null, a = smooth(rest, .05, .30), T = L.ways.top - y, B = L.ways.bottom - y;
