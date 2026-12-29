@@ -1,0 +1,5 @@
+# Lamplight: the street as a film
+
+`set/` builds the set in Blender (5.2) and shoots it: `film.py` holds the places, cameras and light, `moves.py` the camera paths between them, `takes.py` what is shot, `run.py` shoots whatever is still missing. `page/` turns the takes into the page: `mk.py` packs light layers and film frames (AV1, ten bit), `src/look.js` is the picture itself (light layers, thrown picture, mist, glow, film curve), `src/main.js` the page, `build.py prod` one HTML file.
+
+The street is built from the Amazon Lumberyard Bistro scene (Open Research Content Archive, 2017), CC BY 4.0: https://developer.nvidia.com/orca/amazon-lumberyard-bistro. It is changed: relit, wet, refurnished. Geometry: github.com/zeux/niagara_bistro, textures: github.com/Ludicon/bistro-gltf; `set/street/` converts them into `street.blend` and the texture folder, which are too large to keep here. Sky: EveningSkyHDRI022B by ambientCG, CC0. The lantern machine, the sign, the table, the tickets and the games' art belong to the project.
