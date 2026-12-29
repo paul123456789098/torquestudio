@@ -15,7 +15,7 @@ export class Drum{
   sx(x){const w=this.lo;return x>w?x:x<-w?0:(x+w)*(x+w)/(4*w)}
   // window height -> how far round the tread, from the point nearest to the lens
   psi(y){const a=Math.atan((this.y1-y)/(1417.5*this.k)),i=Math.asin(Math.min(1,(this.J?.D||.66)/.36*Math.sin(a)));return i-a}
-  kin(s){const rise=this.sx(this.L0-s),x=Math.max(0,s-this.S2),w=.30*this.H,E=x<w?G_*x*x/(2*w):G_*(x-w/2);return{yc:this.y1+rise-E,roll:s+rise-this.sx(this.L0)+E}}
+  kin(s){const rise=this.sx(this.L0-s),x=Math.max(0,s-this.S2),w=.30*this.H,E=x<w?G_*x*x/(2*w):G_*(x-w/2);return{yc:this.y1+rise-E+Math.max(0,6-s*.2),roll:s+rise-this.sx(this.L0)+E}}
   // for the shots behind it: height of the axle in the window; above it is what was before, below it what comes next
   axis(y){const s=y-this.at;return s<=0?1e6:s>=this.S3?-1e6:this.kin(s).yc}
   held(){return true}
@@ -38,7 +38,7 @@ export class Drum{
     if(!this.drag){const n=Math.max(1,Math.ceil(dt/.005)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.a*26-this.v*6.4)*h;this.a+=this.v*h}if(Math.abs(this.a)<.02&&Math.abs(this.v)<.5)this.a=this.v=0}
     const roll=K.roll-this.a,th=roll/(RF*this.k),v=this.lr==null?0:(roll-this.lr)/Math.max(dt,.004);this.lr=roll;this.turn=-th/TAU;this.bl=lerp(this.bl||0,Math.min(.030,Math.abs(v)/(RF*this.k)/TAU*.0045),.6);
     const x=this.par[0],ex=sm(seg(s,this.S2,this.S2+.6*H));this.w={W:1.0*(1-.25*Math.abs(x)),E:.30*(1+ex*.7),R:5.*(1+x*.35),Q:lerp(.10,1.5,ex),K:.42*(1-x*.6)};return true}
-  draw(cx){const{hdr,W=this.W,H=this.H}=cx,J=this.J,L=this.L,k=this.k,yc=this.yc;if(yc-this.R>H||yc+this.R<0)return;const D=L.w.mix(this.w),G=L.g.mix(this.w),Hh=L.h.mix(this.w);const vp=hdr.vp||[0,0,hdr.w,hdr.h];if(!this.ms||this.ms.w!==vp[2]||this.ms.h!==vp[3]){this.ms?.free();this.ms=smooth(vp[2],vp[3])}
+  draw(cx){if(this.s<=0)return;const{hdr,W=this.W,H=this.H}=cx,J=this.J,L=this.L,k=this.k,yc=this.yc;if(yc-this.R>H||yc+this.R<0)return;const D=L.w.mix(this.w),G=L.g.mix(this.w),Hh=L.h.mix(this.w);const vp=hdr.vp||[0,0,hdr.w,hdr.h];if(!this.ms||this.ms.w!==vp[2]||this.ms.h!==vp[3]){this.ms?.free();this.ms=smooth(vp[2],vp[3])}
     // drawn by itself with smooth edges, then laid over the picture
     this.ms.begin();gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
     this.prog.use({tD:D,tG:G,tH:Hh,...this.sk,tTiles:this.view.tiles,crop:[0,0,1,1],pv:this.pc,pl:J.plate,vw:[0,(H/2-yc)/k,k,0],par:[0,0,0,0],win:[W,H],wet:-1,fr:(cx.t/41|0)%64*3.7,gk:[.185,.27],at:[0,0,0],turn:this.turn,blur:this.bl,uTile:this.no,tR:this.tR,pr:[TW,this.q.len*M,this.qf*M/2.2619467-.25,0],tS:this.tS,ps:[this.q.s*M,this.q.sl*M,this.q.sw,this.ph?6:5]});draw(this.m);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);this.ms.end();into(hdr);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);this.put.use({a:this.ms});quad();gl.disable(gl.BLEND)}
