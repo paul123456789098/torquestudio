@@ -1,4 +1,4 @@
-export const META=__META__;
+import {META} from './meta.gen.js';export {META};
 export async function read(n){if(__DEV__){const r=await fetch('media/'+n);if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())}
   const el=document.getElementById('a:'+n);if(!el)throw 0;const s=el.textContent;await new Promise(r=>setTimeout(r,0));if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);
   const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a}
