@@ -14,7 +14,7 @@ def exr(p):
         while len(BOX)>2: BOX.pop(next(iter(BOX)))
         BOX[p]=load(p)
     return BOX[p]
-def clean(p): n=os.path.basename(p).removeprefix(PRE); return n.startswith(('hero2','turn')) or (n.startswith('t1@') and float(n[3:10])<14.25)
+def clean(p): return os.path.basename(p).removeprefix(PRE).startswith(('hero2','turn','crown','t1@','t1h@'))
 def frame(p): d=exr(p); d['clean']=clean(p); return d
 def picture(s,e,C): t,p,c,_=e; return kept(p,repr((s,t,LOOK[s],GLASS[s],c)),lambda:(np.clip(develop(s,t,frame(p),C),0,1)*65535+.5).astype(np.uint16)).astype(np.float32)/65535
 def moves(s,a,b,C): return kept(b[1],os.environ.get('MQ','78')+os.environ.get('GW','384')+repr((a[0],b[0],a[3],b[3],a[2],b[2]))+str(os.path.getmtime(a[1])),lambda:np.array(motion(frame(a[1]),frame(b[1]),0,ca=a[2],cb=b[2],ta=a[0],tb=b[0],ra=a[3],rb=b[3],still=s!='t1',va=picture(s,a,C),vb=picture(s,b,C),wet=s=='cave'),dtype=object),SRM)

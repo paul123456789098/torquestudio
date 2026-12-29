@@ -39,7 +39,7 @@ def can(k=1,open_=0.,closed=False,name='can',seg=384,lid=True,tab_deg=0.):
             for ang in(a0,a1): t=math.radians(ang); e=np.concatenate([np.stack([p[:,0]*math.sin(t),p[:,1],p[:,0]*math.cos(t)],1) for p in(wall,iw)]); n=len(wall); i=np.arange(n-1); part(nm+f'e{ang}',e,np.stack([i,i+1,i+1+n,i+n],1),cut,None,rot,gr)
     for nm in('seam','ring'): co,f,uv=lathe(np.array(PR[nm]),seg*2+1); part(nm,co,f,al)
     if lid:
-        z=np.load(GEO+('/panel_closed.npz' if closed else '/panel_open.npz')); part('panel',z['co']+[0,PR['panelY'],0],z['tri'],m_lid(k)); z=np.load(GEO+'/tab.npz'); part('tab',z['co']+[0,PR['panelY']+.62,0],z['tri'],m_metal(name+'tab',(.90,.895,.88),.18))
+        z=np.load(GEO+('/panel_closed_hi.npz' if closed else '/panel_open.npz')); part('panel',z['co']+[0,PR['panelY'],0],z['tri'],m_lid(k)); z=np.load(GEO+'/tab.npz'); part('tab',z['co']+[0,PR['panelY']+.62,0],z['tri'],m_metal(name+'tab',(.90,.895,.88),.18))
     return g
 
 def can_door(k=1,name='can',seg=300,sun_side=1):
@@ -99,23 +99,27 @@ def m_leaf():
     m=Mat('leaf'); u=m.uv(); c=m.attr('c').outputs['Vector']; a=m.n('TexImage',{'Vector':u},image=image(GEO+'/leaf_a.png','sRGB')).outputs[0]; t=m.n('VectorMath',{0:c,1:m.mul(a,2.25)},operation='MULTIPLY').outputs[0]; nm=m.n('TexImage',{'Vector':u},image=image(GEO+'/leaf_n.png')).outputs[0]
     h=m.n('SeparateColor',{0:nm}); p=m.obj(); mott=m.noise(p,.12,5,.6).outputs[0]; t=m.mix(m.math('MULTIPLY',m.ramp(mott,.45,.8),.35),t,(.30,.30,.045,1)); vein=m.math('SUBTRACT',1.,m.ramp(h.outputs[2],.35,.75)); cells=m.n('TexVoronoi',{'Vector':p,'Scale':1.6}).outputs[0]; hb=m.math('ADD',m.math('MULTIPLY',m.noise(p,1.1,4,.55).outputs[0],.6),m.math('MULTIPLY',cells,.25))
     nn=m.bump(hb,.10,.8,m.n('NormalMap',{'Color':nm,'Strength':1.0}).outputs[0]); b=m.bsdf(Base_Color=t,Roughness=m.mixf(cells,.34,.50),Normal=nn,Specular_IOR_Level=.5,Coat_Weight=.12,Coat_Roughness=.28)
-    tr=m.n('BsdfTranslucent',{0:m.n('VectorMath',{0:t,1:(1.55,1.75,.35)},operation='MULTIPLY').outputs[0],'Normal':nn}); return m.done(m.shmix(.42,b,tr))
+    vein=m.math('MAXIMUM',vein,m.ramp(m.math('ABSOLUTE',m.math('SUBTRACT',m.n('SeparateXYZ',{0:u}).outputs[0],.5)),.034,.012)); glow=m.n('VectorMath',{0:t,1:(3.15,3.05,.56)},operation='MULTIPLY').outputs[0]; glow=m.mix(m.math('MULTIPLY',vein,.62),glow,m.n('VectorMath',{0:glow,1:(.34,.33,.30)},operation='MULTIPLY').outputs[0]); tr=m.n('BsdfTranslucent',{0:glow,'Normal':nn}); return m.done(m.shmix(m.mixf(vein,.62,.36),b,tr))
 def m_plain(name,tr,rough=.45,gain=(1.1,1.1,1.),petal=False):
     m=Mat(name); c=m.attr('c').outputs['Vector']; u=m.uv(); p=m.obj()
     if petal:
+        c=m.mix(.34,c,(.36,.39,.72,1))
         x=m.n('SeparateXYZ',{0:u}); st=m.noise(m.scaled(u,(34,1.4,1)),1.,3,.55).outputs[0]; c=m.mix(m.math('MULTIPLY',m.ramp(st,.38,.70),.55),c,m.n('VectorMath',{0:c,1:(.55,.58,.80)},operation='MULTIPLY').outputs[0]); nn=m.bump(st,.12,.7)
     else: st=m.noise(m.scaled(u,(9,30,1)),1.,4,.6).outputs[0]; c=m.mix(m.math('MULTIPLY',st,.35),c,m.mul(c,.55)); nn=m.bump(st,.08,.6)
     b=m.bsdf(Base_Color=c,Roughness=rough,Normal=nn,Sheen_Weight=.25 if petal else .08,Sheen_Roughness=.4)
     if not tr: m.set(b.inputs['Subsurface Weight'],.25); m.set(b.inputs['Subsurface Radius'],(1.2,1.5,.5)); m.set(b.inputs['Subsurface Scale'],1.); return m.done(b)
     t=m.n('BsdfTranslucent',{0:m.n('VectorMath',{0:c,1:gain},operation='MULTIPLY').outputs[0],'Normal':nn}); return m.done(m.shmix(tr,b,t))
 def plant(parent=None,dew=1.,seed=3,below=True):
-    z=np.load(GEO+'/plant.npz'); v,f,mm,c,u=z['v'],z['f'],z['m'],z['c'],z['u']; ms={0:m_plain('stem',0),1:m_leaf(),2:m_plain('petal',.46,.52,(1.25,1.25,1.35),True),3:m_plain('anther',0,.5),4:m_plain('hair',.6,.5,(1.6,1.6,1.4))}; g=link(D.objects.new('plant',None)); g.parent=parent; r=np.random.default_rng(seed)
+    z=np.load(GEO+'/plant.npz'); v,f,mm,c,u=z['v'],z['f'],z['m'],z['c'],z['u']; ms={0:m_plain('stem',0),1:m_leaf(),2:m_plain('petal',.56,.52,(1.55,1.52,1.28),True),3:m_plain('anther',0,.5),4:m_plain('hair',.6,.5,(1.6,1.6,1.4))}; g=link(D.objects.new('plant',None)); g.parent=parent; r=np.random.default_rng(seed)
     for k in ms:
         s=f[mm[f[:,0]]==k]
         if not len(s): continue
         q=np.unique(s); rm=np.full(len(v),-1); rm[q]=np.arange(len(q)); o=mesh(f'pl{k}',B(v[q]),rm[s],ms[k],uv=np.stack([u[q][:,0],1-u[q][:,1]],1),attrs={'c':('FLOAT_VECTOR',c[q])}); o.parent=g
         if k in(1,2) and dew>0:
             a,b_,d=v[s[:,0]],v[s[:,1]],v[s[:,2]]; nn=np.cross(b_-a,d-a); ar=np.linalg.norm(nn,axis=1)/2; nn=nz(nn); nn*=np.sign(nn[:,1:2]+1e-9); w=ar*sm(.05,.6,nn[:,1]); N=int((2600 if k==1 else 900)*dew); i=r.choice(len(s),N,p=w/w.sum()); x=r.random((N,2)); e=x.sum(1)>1; x[e]=1-x[e]; p=a[i]+(b_[i]-a[i])*x[:,:1]+(d[i]-a[i])*x[:,1:]; R=.16*(1-r.random(N)*.985)**(-1/2.1); R=np.minimum(R,1.7 if k==1 else 1.1); y=p[:,1]>H-2; so=scatter(f'dewl{k}',drops_lib(f'dl{k}',6,4,seed+k,0,.78),B(p[y]-nn[i][y]*.02),R[y],quat_z(B(nn[i][y]),r=r)); so.parent=g
+        if k in(1,2) and dew>0:
+            # beads that gathered on the rims in the night, the heavy ones hang below
+            E_=np.sort(np.concatenate([s[:,[0,1]],s[:,[1,2]],s[:,[2,0]]]),1); ue,ct=np.unique(E_,axis=0,return_counts=True); ue=ue[ct==1]; a,b_=v[ue[:,0]],v[ue[:,1]]; ln=np.linalg.norm(b_-a,axis=1); cen=np.zeros((len(v),3)); w_=np.zeros(len(v)); fc=v[s].mean(1); [np.add.at(cen,s[:,j],fc) for j in range(3)]; [np.add.at(w_,s[:,j],1.) for j in range(3)]; outw=nz((a+b_)/2-(cen[ue[:,0]]+cen[ue[:,1]])/np.maximum(w_[ue[:,0]]+w_[ue[:,1]],1)[:,None]); wt=ln*(.25+.75*np.clip(.35-outw[:,1],0,1)); N=int((230 if k==1 else 90)*dew); i=r.choice(len(ue),N,p=wt/wt.sum()); x=r.random((N,1)); p=a[i]*(1-x)+b_[i]*x; R=np.minimum((.34 if k==1 else .20)*(1-r.random(N)*.97)**(-1/1.8),1.55 if k==1 else .75); y=p[:,1]>H-2; so=scatter(f'dewr{k}',drops_lib(f'dr{k}',5,4,seed+20+k,0.,1.1),B(p[y]+outw[i][y]*R[y][:,None]*.55-np.array([0,.25,0])*R[y][:,None]),R[y],None,seed=seed+k); so.parent=g
     return g
 
 # ── ground: crumbs of every size laid on a swell of earth ──
