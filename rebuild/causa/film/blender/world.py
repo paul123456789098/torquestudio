@@ -244,7 +244,7 @@ def aux(name,frames,pose): # not a picture but what the player needs to move bet
     log(name,'aux done')
 def mirror(p): # what the water sees: distance and number of everything, small and quick
     sc=bpy.context.scene; r=sc.render; c=sc.cycles; s=r.image_settings; cam=sc.camera; W,H=r.resolution_x,r.resolution_y; old=(c.samples,c.use_adaptive_sampling,c.use_denoising,c.max_bounces,c.pixel_filter_type,c.filter_width,c.transparent_max_bounces)
-    r.resolution_x,r.resolution_y=528,288; c.samples=1; c.use_adaptive_sampling=False; c.use_denoising=False; c.max_bounces=0; c.pixel_filter_type='BOX'; c.filter_width=.01; c.transparent_max_bounces=2; s.color_depth='32'; s.exr_codec='ZIP'; cam.data.dof.use_dof=False; keep=cam.matrix_world.copy(); sx=cam.data.shift_x; low=[o for o in bpy.data.objects if o.type=='MESH' and o.visible_camera and (o.pass_index in (1,2) or o.name.startswith(('debris','surf','rods','gull')))]
+    r.resolution_x,r.resolution_y=W//4,H//4; c.samples=1; c.use_adaptive_sampling=False; c.use_denoising=False; c.max_bounces=0; c.pixel_filter_type='BOX'; c.filter_width=.01; c.transparent_max_bounces=2; s.color_depth='32'; s.exr_codec='ZIP'; cam.data.dof.use_dof=False; keep=cam.matrix_world.copy(); sx=cam.data.shift_x; low=[o for o in bpy.data.objects if o.type=='MESH' and o.visible_camera and (o.pass_index in (1,2) or o.name.startswith(('debris','surf','rods','gull')))]
     for o in low: o.visible_camera=False
     cam.matrix_world=Matrix.Diagonal((1,1,-1,1))@keep@Matrix.Diagonal((-1,1,1,1)); cam.data.shift_x=-sx; r.filepath=os.path.dirname(p)+'/_tmp_b.exr'; bpy.ops.render.render(write_still=True); slim(r.filepath,p+'_b.exr')
     for o in low: o.visible_camera=True
