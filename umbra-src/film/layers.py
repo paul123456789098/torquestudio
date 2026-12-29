@@ -25,7 +25,7 @@ def flight(src,ids,name='E',crf=22,pcrf=28,key=8,cache='/tmp/film/lay/',scale=1.
     import encode as X; os.makedirs(cache,exist_ok=True); sm=[]; W=H=None
     for i in ids:
         f=cache+'%03d.npz'%i
-        if not os.path.exists(f): C=X.developed('E',grade.load(src+'E/E_%03d.exr'%i)); B0=X.developed('E',grade.load(src+'P/P_%03d.exr'%i)); zp=grade.depth(src+'P/P_%03d.exr'%i); up=lambda x,m: x if x.shape[:2]==C.shape[:2] else cv2.resize(x.astype(np.float32),(C.shape[1],C.shape[0]),interpolation=m); B=np.clip(up(B0,cv2.INTER_CUBIC),0,1); a=stencil(src+'K/K_%03d.exr'%i); F,al=clean(C,B,a,water(grade.depth(src+'E/E_%03d.exr'%i),up(zp,cv2.INTER_NEAREST))); q=far(grade.depth(src+'K/K_%03d.exr'%i),a); u=lambda x: (np.clip(x,0,1)*65535+.5).astype(np.uint16); np.savez(f,F=u(F),a=u(al),B=u(B0),q=q)
+        if not os.path.exists(f): C=X.developed('E',grade.clean(src+'E/E_%03d.exr'%i)); B0=X.developed('E',grade.clean(src+'P/P_%03d.exr'%i)); zp=grade.depth(src+'P/P_%03d.exr'%i); up=lambda x,m: x if x.shape[:2]==C.shape[:2] else cv2.resize(x.astype(np.float32),(C.shape[1],C.shape[0]),interpolation=m); B=np.clip(up(B0,cv2.INTER_CUBIC),0,1); a=stencil(src+'K/K_%03d.exr'%i); F,al=clean(C,B,a,water(grade.depth(src+'E/E_%03d.exr'%i),up(zp,cv2.INTER_NEAREST))); q=far(grade.depth(src+'K/K_%03d.exr'%i),a); u=lambda x: (np.clip(x,0,1)*65535+.5).astype(np.uint16); np.savez(f,F=u(F),a=u(al),B=u(B0),q=q)
     L=lambda i: np.load(cache+'%03d.npz'%i); d=d0=L(ids[0]); H,W=d['a'].shape; w,h=int(W*scale)//2*2,int(H*scale)//2*2; sw=240; sh=int(round(sw*h/w/2)*2); rs=lambda x: x if (w,h)==(W,H) else cv2.resize(x,(w,h),interpolation=cv2.INTER_LANCZOS4)
     def fg():
         for i in ids:

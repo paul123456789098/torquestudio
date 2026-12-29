@@ -60,7 +60,7 @@ class A(Set):
         n=2.; ax=np.arange(-620,900,n); ay=np.arange(-620,700,n); X,Y=np.meshgrid(ax,ay); w=ripples(X,Y,[(x,y,(a+t)/1000.,k) for x,y,a,k in RINGS])+.05*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
         if t>0: # the push that runs out under the splash
             m=np.zeros(X.shape,np.uint8); cv2.fillPoly(m,[np.stack([(s.c[:,0]-ax[0])/n,(s.c[:,1]-ay[0])/n],1).astype(np.int32)],255); d=cv2.distanceTransform(255-m,cv2.DIST_L2,5)*n; w=w+4.2*(1-math.exp(-t/5))*np.exp(-t/70)*np.exp(-((d-3-1.15*t)/(5+.30*t))**2)-1.6*(1-math.exp(-t/9))*np.exp(-(d/(12+.8*t))**2)
-        e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); w=w*np.clip(e/60,0,1); v=np.empty(X.size*3,np.float32); v[0::3]=X.ravel()*.01; v[1::3]=Y.ravel()*.01; v[2::3]=(w.ravel()+LEVEL)*.01; s.sheet.data.vertices.foreach_set('co',v); s.sheet.data.update()
+        e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); w=w*np.clip(e/60,0,1); v=np.empty(X.size*3,np.float32); v[0::3]=X.ravel()*.01; v[1::3]=Y.ravel()*.01; v[2::3]=(w.ravel()+getattr(s,'level',LEVEL))*.01; s.sheet.data.vertices.foreach_set('co',v); s.sheet.data.update()
     def frame(s,i):
         s.clear(); t=float(s.t[i]); u=i/(s.n-1); p=ST.pose(t); s.now=s.r.build(s,p,swing=5*math.exp(-max(0,t)/9)-9*(1-math.exp(-max(0,t)/11))*math.exp(-max(0,t)/38)); s.water(t)
         if t>.4: (b,br),(d,r,v)=SP.splash(s.c,s.N,s.T,t,7,late=s.late); s.add(melt(b,br,s.vox,smooth=5)) if len(b)>50 else None; [s.add(mesh('drops',vv*.01,ff,mat=MAT['liquid'])) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g) for k,e,g in ((r>=.30,.16,(12,8)),(r<.30,.22,(6,4)))) if len(vv)]
@@ -247,24 +247,48 @@ class X(E):
     AT=(.628,.371)
     def frame(s,i):
         s.clear(); k=(1,3,9,20)[i]; a=-math.radians(62); d=12.7; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,1.9); c=camera(p,(s.o[0],s.o[1],2.44),lens=66*k,f=4.5*k*(1.,1.,1.25,1.6)[i],focus=tuple(s.o) if i==0 else (2.498,-.466,2.943),blades=9,ratio=1.35); c.data.shift_x=(s.AT[0]-.5)*k; c.data.shift_y=-(s.AT[1]-.5)*k*1050/1600; s.add(c); return k
+class Run(Set):
+    """the flash: he comes at the lens out of the dark, a fifth closer with every one of them, and lands right in front of it"""
+    size=(1920,1050); n=16; level=2.7; CAM=(6.15,-.20,.50); VP=(.625,.545); LENS=50; water=A.water; clear=H.clear
+    T=[0,60,120,183,225,270,320,370,420,470,520,570,610,640,667]; WAY=dict(x=[0,0,6,40,190,470,900,1400,1930,2440,2890,3270,3500,3620,3700],z=[0,0,0,24,96,170,212,205,166,118,78,58,46,24,0],pitch=[.03,0,-.06,-.62,-1.05,-1.45,-1.62,-1.40,-.95,-.42,-.02,.20,.22,.12,.03],shin=[.02,.20,.42,.68,.95,1.28,1.50,1.42,1.05,.55,.05,-.22,-.22,-.10,.02])
+    def __init__(s):
+        super().__init__(); s.r=Runner(); FADE[0]=300; MAT['liquid']=liquid(.012,.0); s.k={k:ST.P(s.T,v) for k,v in s.WAY.items()}; s.c,s.N,s.T_,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9); s.late=7*ST.ss(-25,45,s.c[:,1])+3*ST.ss(170,290,s.c[:,0])
+        road(1,tiles=((-8,1),(-2,2)),level=s.level,rings=[(-900,-60,.09,1.),(-1500,90,.07,1.2),(420,90,.12,.6)]); s.sheet=[o for o in bpy.data.objects if o.name.startswith('water') and not o.name.startswith('water2')][0]
+        # the moments: every flash finds him 1.22 times closer than the one before
+        t=np.linspace(225,667,4000); d=s.CAM[0]*100-270-(s.k['x'](t)-3700); D=np.geomspace(float(d[0]),float(d[-1]),s.n-3); s.t=[float(np.interp(-q,-d,t)) for q in D]+[667+9.,667+22.,667+38.]; s.d=D
+        world((.0006,.0010,.0022),(.0016,.0026,.0052),(0,0,0),1.); at=(s.CAM[0]-10,s.CAM[1],s.CAM[2]); quiet(s.CAM,at,s.LENS,(-.3,-.2,.36-.125,1.2)); f1=QUIET[0]; quiet(s.CAM,at,s.LENS,(.555-.125,-.2,.705-.125,.62),soft=.03); f2=QUIET[0]; QUIET[0]=lambda q: (lambda v: v if v>.03 else 0.)(f1(q)*f2(q)); nights(math.pi,seed=41,n=34); QUIET[0]=None
+        r=np.random.default_rng(12); n=260; s.P=np.stack([r.uniform(-1500,330,n),r.uniform(-260,420,n),r.uniform(20,560,n)],1); s.Rr=np.clip(r.lognormal(.05,.35,n),.6,2.0)
+    def frame(s,i):
+        s.clear(); t=s.t[i]; q=t-667.
+        if q<=0: g=lambda k: float(s.k[k](t)); p=dict(z=g('z'),x=g('x')-3700.,pitch=g('pitch'),roll=0,give=0. if g('z')>0 else 1.,cop=110,sink=0,shin=g('shin'),toe=0)
+        else: p=ST.pose(q)
+        now=s.r.build(s,p,bead=420); s.water(max(q,-60.))
+        if q>.4: (b,br),(d,r,v)=SP.splash(s.c,s.N,s.T_,q,7,late=s.late); s.add(melt(b,br,.66,smooth=5)) if len(b)>50 else None; [s.add(mesh('drops',vv*.01,ff,mat=MAT['liquid'])) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g_) for k,e,g_ in ((r>=.30,.06,(16,10)),(r<.30,.10,(6,4)))) if len(vv)]
+        x=p['x']*.01+1.35; z=p['z']*.01+.6; at=(x,0.,z); L=s.add
+        L(spot((x+4.2,-9.5,z+6.2),(x+.1,0,z+.1),(1.,.975,.94),15500,17,.8,.55)); L(spot((x-11,-8.5,z+4.5),at,(.80,.90,1.),30000,22,.7,.35)); L(spot((x-10,9.5,z+4.0),at,(1.,.56,.24),30000,22,.7,.35)); L(spot((x+.6,.8,z+10),at,(.80,.90,1.),4200,22,.8,.9)); L(spot((x+10,3.4,1.1),(x+.7,0,z-.15),(.86,.93,1.),9500,13,.8,.5))
+        P=s.P+[0,0,0]; dd=np.abs(P[:,0]*.01-x)+.0; ok=dd<5.5; vv,ff=SP.drops_mesh(P[ok],s.Rr[ok],np.tile(np.array([.5,0,-7.5]),(int(ok.sum()),1)),.05,(16,10)); s.add(mesh('rain',vv*.01,ff,mat=MAT['liquid']))
+        c=camera(s.CAM,(s.CAM[0]-10,s.CAM[1],s.CAM[2]),lens=s.LENS,f=6.3,focus=(x+.9,0,z),blades=9,ratio=1.3); c.data.shift_x=-(s.VP[0]-.5); c.data.shift_y=(s.VP[1]-.5)*1050/1920; s.add(c); return t
 class CF(C):
     """the foam again, closer and closer: at rest, on the plain wall under the ribs (1 to 3), and pressed flat, into the slit where the plate is (4 to 6)"""
     AT=((.560,.800),(.615,.6355)); KS=(3,9,27)
     def frame(s,i):
         press=i>3; s.clear(); g=float(s.g[35 if press else 0]); p=dict(ST.pose(60)); p.update(give=g,sink=1.5+4.2*(g/11.5)**.6,cop=88.,shin=.06+.10*g/11.5,z=0,roll=0,pitch=0,toe=0,x=0); s.r.build(s,p,bead=650); k=s.KS[(i-1)%3]; a=s.AT[1 if press else 0]
-        c=camera((.55,-6.1,.62),(.47,-.2,.45-.02*g/11.5),lens=94*k,f=7.1*k*(1.,.8,.5)[(i-1)%3],focus=(.70,-.47,.2) if not press else (.70,-.50,.4),blades=9,ratio=1.35); c.data.shift_x=(a[0]-.5)*k; c.data.shift_y=-(a[1]-.5)*k*1050/1920; s.add(c); return k
+        c=camera((.55,-6.1,.62),(.47,-.2,.45-.02*g/11.5),lens=94*k,f=7.1*k*((1.,.8,.5) if press else (1.,1.4,1.9))[(i-1)%3],focus=(.70,-.47,.2) if not press else (.70,-.50,.4),blades=9,ratio=1.35); c.data.shift_x=(a[0]-.5)*k; c.data.shift_y=-(a[1]-.5)*k*1050/1920; s.add(c); return k
 class Q(Set):
     """inside the foam: a cut through cells a tenth of a millimetre wide. 0 the glow of the rubber comes up through them, 1 the street lamp from the side"""
-    size=(1920,1050); n=2; clear=H.clear
+    size=(1920,1050); n=2; clear=H.clear; FIELD='cells.npz'; K=1.
     def __init__(s):
-        super().__init__(); F=np.load(ROOT+'out/cells.npz'); h=F['h'].astype(np.float32); dx=float(F['dx']); H,W=h.shape; X,Y=np.meshgrid((np.arange(W)-W/2+.5)*dx,(np.arange(H)-H/2+.5)*dx); v=np.stack([X,-Y,h],-1).reshape(-1,3); a=np.arange((H-1)*W).reshape(H-1,W)[:,:-1].ravel(); m=N('cell'); fi=m.noise(9,3,.6); m.set(Base_Color=(.86,.83,.78),Roughness=m.mix(fi,.30,.44,'FLOAT'),Subsurface_Weight=1.,Subsurface_Scale=.15,IOR=1.45,Specular_IOR_Level=.5,Coat_Weight=.25,Coat_Roughness=.08,Normal=m.bumps((fi,.12))); m.b.inputs['Subsurface Radius'].default_value=(1.,.80,.62)
+        super().__init__(); F=np.load(ROOT+'out/'+s.FIELD); h=F['h'].astype(np.float32); dx=float(F['dx']); H,W=h.shape; X,Y=np.meshgrid((np.arange(W)-W/2+.5)*dx,(np.arange(H)-H/2+.5)*dx); v=np.stack([X,-Y,h],-1).reshape(-1,3); a=np.arange((H-1)*W).reshape(H-1,W)[:,:-1].ravel(); m=N('cell'); fi=m.noise(9,3,.6); m.set(Base_Color=(.86,.83,.78),Roughness=m.mix(fi,.30,.44,'FLOAT'),Subsurface_Weight=1.,Subsurface_Scale=.15,IOR=1.45,Specular_IOR_Level=.5,Coat_Weight=.25,Coat_Roughness=.08,Normal=m.bumps((fi,.12))); m.b.inputs['Subsurface Radius'].default_value=(1.,.80,.62)
         # closed below, so that light has to go through it
         rim=np.r_[np.arange(W),np.arange(1,H)*W+W-1,(H-1)*W+np.arange(W-2,-1,-1),np.arange(H-2,0,-1)*W]; b=v[rim].copy(); b[:,2]=-float(F['deep']); n0=len(v); V=np.concatenate([v,b]); k=len(rim); q=np.arange(k); side=np.stack([rim[q],rim[(q+1)%k],n0+(q+1)%k,n0+q],1); c_=np.arange(W-1); e_=n0+W+H-2; under=np.stack([n0+c_,n0+c_+1,e_+W-2-c_,e_+W-1-c_],1); mesh('cells',V,np.concatenate([np.stack([a,a+W,a+W+1,a+1],1),side,under]),mat=m.m); z=-float(F['deep']); world((.004,.005,.007),(.004,.005,.007),(0,0,0),1.); s.deep=z
     def frame(s,i):
         s.clear(); z=s.deep
         if i==0: s.add(area((2.1,0,z-.9),(2.1,0,0),6.0,4.6,(1.,.17,.022),720)); s.add(area((9,3.,3.),(0,0,0),2,2,(1.,.36,.10),14))
-        else: s.add(area((8.2,4.2,3.0),(1.,0,0),1.7,1.7,(.95,.97,1.),1050)); s.add(area((4.,-7,3.4),(2,0,0),3,1.4,(1.,.74,.50),130))
-        s.add(camera((0,-1.7,16.),(0,0,-.15),lens=57,f=6.5,focus=(0,0,-.12),blades=9,ratio=1.2)); return i
+        else: s.add(area((41.,21.,15.0),(1.,0,0),8.5,8.5,(.95,.97,1.),27500)); s.add(area((12.,-42,20.),(2,0,0),18,8.4,(1.,.74,.50),4600)) # far enough for the light to be the same over three times the width
+        s.add(camera((0,-1.7,16.),(0,0,-.15),lens=57*s.K,f=6.5*s.K,focus=(0,0,-.12),blades=9,ratio=1.2)); return i
+class QW(Q):
+    """the same cut three times wider, for the way back out"""
+    FIELD='cells2.npz'; K=1/3.
 class S(Set):
     """the last picture: an empty wet street, one window with a light in it. 0 the whole street, 1 closer. what is in the window is the shop itself"""
     size=(1920,1050); n=2; clear=H.clear; W_=(36.6,20.0); AT=(.700,.420); Z0=9.5
@@ -302,7 +326,7 @@ class S(Set):
         area((0,-60,95),(0,0,10),60,40,(.40,.58,1.),30000); l=area((0,.4,s.Z0+h*.62),(0,-60,-6),w*.9,h*.6,(1.,.86,.70),42000); l.visible_camera=False; l.visible_glossy=False
     def frame(s,i):
         s.clear(); k=(1.,2.35)[i]; w,h=s.W_; d=165.; f=36*d/(w/.262); cx,cz=0.,s.Z0+h/2; a=s.AT; c=camera((0,1.2-d,cz),(0,1.2,cz),lens=f*k,f=None); c.data.shift_x=-(a[0]-.5) if k==1 else 0.; c.data.shift_y=(a[1]-.5)*1050/1920 if k==1 else 0.; s.add(c); return i
-SHOTS={'CF':CF,'Q':Q,'S':S,'X':X,'P':P,'K':K,'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
+SHOTS={'R':Run,'CF':CF,'Q':Q,'QW':QW,'S':S,'X':X,'P':P,'K':K,'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
 def run(shot,frames,out,scale=1.,spp=64,until=None):
     todo=[i for i in frames if not os.path.exists('%s/%s_%03d.exr'%(out,shot,i))]
     if not todo: return

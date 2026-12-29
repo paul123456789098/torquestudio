@@ -19,16 +19,16 @@ def ripples(X,Y,rings,t=0.):
         r=np.hypot(X-x,Y-y); R=a*260; w=6+a*50; h+=k*np.exp(-((r-R)/w)**2)*np.cos((r-R)/(2.2+a*9))*np.exp(-a*5)
     return h
 LEVEL=1.7 # mm of water over the lowest stones: enough for the street to be a black mirror with a few stones standing out of it
-def road(step=1,rings=(),tiles=((-3,3),(-1,7)),bump=None):
+def road(step=1,rings=(),tiles=((-3,3),(-1,7)),bump=None,level=None):
     """the patch in the middle is repeated, mirrored, so the street is made of the same stone everywhere the lens can still tell"""
-    D=np.load(ROOT+'out/road.npz'); z,alb,mm,x0,y0=D['z'],D['alb'],float(D['mm']),float(D['x0']),float(D['y0']); v,f=grid(z,mm,x0,y0,step); H,W=z.shape; w,h=W*mm,H*mm; cx,cy=x0+w/2,y0+h/2; v=v-np.array([cx,cy,0]); a=mesh('road',v*.01,f,attr={'alb':alb[::step,::step].ravel(),'rock':alb[::step,::step].ravel()*0},mat=asphalt()); me=a.data; bpy.data.objects.remove(a)
+    lv=LEVEL if level is None else level; D=np.load(ROOT+'out/road.npz'); z,alb,mm,x0,y0=D['z'],D['alb'],float(D['mm']),float(D['x0']),float(D['y0']); v,f=grid(z,mm,x0,y0,step); H,W=z.shape; w,h=W*mm,H*mm; cx,cy=x0+w/2,y0+h/2; v=v-np.array([cx,cy,0]); a=mesh('road',v*.01,f,attr={'alb':alb[::step,::step].ravel(),'rock':alb[::step,::step].ravel()*0},mat=asphalt()); me=a.data; bpy.data.objects.remove(a)
     for i in range(tiles[0][0],tiles[0][1]+1):
         for j in range(tiles[1][0],tiles[1][1]+1): o=link(bpy.data.objects.new('road',me)); o.location=((cx+i*w)*.01,(cy+j*h)*.01,0); o.scale=(-1 if i%2 else 1,-1 if j%2 else 1,1)
     X0,X1=cx+(tiles[0][0]-.5)*w,cx+(tiles[0][1]+.5)*w; Y0,Y1=cy+(tiles[1][0]-.5)*h,cy+(tiles[1][1]+.5)*h; B=90000.; xs=[-B,X0,X1,B]; ys=[-B,Y0,Y1,B]; vv=[(x,y,-.2) for y in ys for x in xs]; ff=[(q*4+p,q*4+p+1,q*4+p+5,q*4+p+4) for q in range(3) for p in range(3) if not (p==1 and q==1)]; mesh('street',np.array(vv)*.01,np.array(ff),mat=asphalt(True),smooth=False)
     n=2.; ax=np.arange(-620,900,n); ay=np.arange(-620,700,n); X,Y=np.meshgrid(ax,ay); wz=ripples(X,Y,rings)+.05*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
     if bump is not None: wz=wz+bump(X,Y)
-    e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); wz*=np.clip(e/60,0,1); H2,W2=X.shape; q=np.arange((H2-1)*W2).reshape(H2-1,W2)[:,:-1].ravel(); wm=water(); mesh('water',np.stack([X,Y,wz+LEVEL],-1).reshape(-1,3)*.01,np.stack([q,q+1,q+W2+1,q+W2],1),mat=wm)
-    xs=[X0,ax[0],ax[-1],X1]; ys=[Y0,ay[0],ay[-1],Y1]; vv=[(x,y,LEVEL) for y in ys for x in xs]; mesh('water2',np.array(vv)*.01,np.array(ff),mat=wm,smooth=False)
+    e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); wz*=np.clip(e/60,0,1); H2,W2=X.shape; q=np.arange((H2-1)*W2).reshape(H2-1,W2)[:,:-1].ravel(); wm=water(); mesh('water',np.stack([X,Y,wz+lv],-1).reshape(-1,3)*.01,np.stack([q,q+1,q+W2+1,q+W2],1),mat=wm)
+    xs=[X0,ax[0],ax[-1],X1]; ys=[Y0,ay[0],ay[-1],Y1]; vv=[(x,y,lv) for y in ys for x in xs]; mesh('water2',np.array(vv)*.01,np.array(ff),mat=wm,smooth=False)
 # ---------------------------------------------------------------- the leg in the shoe
 LEG=dict(z=[60,90,110,130,150,175,200,235,270,310,350,395,440,480],w=[50,55,60,62,62,65,70,80,92,103,110,113,111,106],fr=[34,38,42,42,40,40,42,46,50,54,57,58,57,55],bk=[36,36,37,37,37,39,43,52,62,71,76,76,71,64])
 FADE=[0]

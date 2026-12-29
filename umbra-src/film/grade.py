@@ -10,6 +10,10 @@ def depth(p):
     for q in OpenEXR.File(p).parts:
         for n,c in q.channels.items():
             if n.split('.')[-1] in('Z','V') or 'Depth' in n: return c.pixels.astype(np.float32).reshape(c.pixels.shape[:2]) if c.pixels.ndim==2 else c.pixels[...,0].astype(np.float32)
+def calm(f,z,far=36.,k=.00125):
+    """what is far behind is out of focus anyway: whatever fleck is left in a blurred lamp goes, the edge of everything near stays"""
+    w=cv2.medianBlur(((z>far)*255).astype(np.uint8),11)>127; m=w.astype(np.float32); W=f.shape[1]; s=max(1.1,k*W); den=cv2.GaussianBlur(m,(0,0),s); num=cv2.GaussianBlur(f*m[...,None],(0,0),s); keep=cv2.GaussianBlur(cv2.erode(w.astype(np.uint8),np.ones((5,5),np.uint8)).astype(np.float32),(0,0),2.2)[...,None]; return (f*(1-keep)+num/np.maximum(den,1e-3)[...,None]*keep).astype(np.float32)
+def clean(p): return calm(load(p),depth(p))
 def agx(c,power=1.18,sat=1.12):
     A=np.array([[.856627153315983,.0951212405381588,.0482516061458583],[.137318972929847,.761241990602591,.101439036467562],[.11189821299995,.0767994186031903,.811302368396859]]); B=np.array([[1.1271005818144368,-.11060664309660323,-.016493938717834573],[-.1413297634984383,1.157823702216272,-.016493938717834257],[-.14132976349843826,-.11060664309660294,1.2519364065950405]])
     R=np.array([[.6274,.3293,.0433],[.0691,.9195,.0113],[.0164,.0880,.8956]]); Q=np.array([[1.6605,-.5876,-.0728],[-.1246,1.1329,-.0083],[-.0182,-.1006,1.1187]])

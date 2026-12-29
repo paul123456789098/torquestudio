@@ -4,7 +4,9 @@ import sys,os,json,struct,subprocess,numpy as np,cv2,glob,io,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import grade
 from PIL import Image
 OUT=os.environ.get('UMBRA_OUT','/home/claude/umbra/out/film/'); os.makedirs(OUT,exist_ok=True); TMP='/tmp/enc/'; os.makedirs(TMP,exist_ok=True)
-LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=.92),E=dict(e=1.05,vig=0.),F=dict(e=1.),H=dict(e=1.05),G=dict(e=1.),Z=dict(e=.74,mist=.007),Q=dict(e=1.,vig=.12),S=dict(e=1.15,vig=0.,ca=0.),CF=dict(e=.82,vig=0.,ca=0.))
+LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=.92),E=dict(e=1.05,vig=0.),F=dict(e=1.),R=dict(e=1.,vig=0.),H=dict(e=1.5),G=dict(e=1.),Z=dict(e=.74,mist=.007),Q=dict(e=1.,vig=0.,ca=0.),S=dict(e=1.15,vig=0.,ca=0.),CF=dict(e=.82,vig=0.,ca=0.))
+# from how far away on nothing has to be told apart any more, and how soft it may be
+CALM=dict(A=lambda i:(36.,.00125),C=lambda i:(36.,.00125),R=lambda i:(max(13.,1.35*38.55*.8178**min(12,i)+5),.0032))
 # a black flag in front of the lamps where the words stand
 FADEU=[1.]
 FA=[0.]
@@ -66,7 +68,7 @@ def reel(shot,src,crf=27,key=8,w=None,sw=240,hook=None,flow='dis',fw=320,ids=Non
     tiles=[]
     def gen():
         for k,(i,f) in enumerate(S):
-            im=grade.load(f); im=hook(im,k) if hook else im; c=developed(shot,im)
+            im=grade.calm(grade.load(f),grade.depth(f),*CALM[shot](i)) if shot in CALM else grade.load(f); im=hook(im,k) if hook else im; c=developed(shot,im)
             if c.shape[1]!=w or c.shape[0]!=h: c=cv2.resize(c,(w,h),interpolation=cv2.INTER_AREA if c.shape[1]>w else cv2.INTER_LANCZOS4)
             sm.append((np.clip(cv2.resize(c,(sw,sh),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); z=zmap(grade.depth(f),near,far); zs.append((cv2.resize(cv2.medianBlur(z.astype(np.float32),5),(sw,sh),interpolation=cv2.INTER_AREA)*255+.5).astype(np.uint8)); L.append(lum(c)) if flow else None; tiles.append(cv2.resize((np.clip(c,0,1)*[.2126,.7152,.0722]).sum(-1).astype(np.float32)*255,(w//16,h//16),interpolation=cv2.INTER_AREA)); yield c
     fr=av1(gen(),w,h,crf,key,shot); bad=worst(LAST[0],w,h,tiles); print('worst block',round(max(bad),1),'in picture',int(np.argmax(bad)),'median',round(float(np.median(bad)),1)); assert len(fr)==len(S),(len(fr),len(S)); cols=min(max(1,4096//sw),16); hd=dict(n=len(S),ids=[i for i,_ in S],w=w,h=h,key=key,codec='av01.0.08M.10',sw=sw,sh=sh,cols=cols,near=near,far=far); bl=dict(f=fr)
