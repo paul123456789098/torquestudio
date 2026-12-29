@@ -4,7 +4,7 @@ UP='/mnt/user-data/uploads/claude-blend/out/re_causa/film/'
 SUNS={}; SZ=tuple(int(v) for v in os.environ.get('SZ','2112x1152').split('x'))
 def dirs(m,W,H):
     c=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x.astype(f32),y.astype(f32)); d=np.stack([X,Y,-np.ones_like(X)],-1)@c[:3,:3].T.astype(f32); return d/np.linalg.norm(d,axis=-1,keepdims=True)
-EVX=(('sand',((34,0.),(42,.65))),('dusk',((0,1.1),(2,.9),(5,0.),(51,0.),(54,2.))),('final',((0,-1.1),(1,-.2),(2,0.)))) # the eye gets used to the dark, and to the morning
+EVX=(('sand',((36,0.),(41,.3),(44,.75),(45,.9),(48,1.))),('dusk',((0,1.),(2,.8),(5,0.),(51,0.),(54,2.))),('final',((0,-1.1),(1,-.2),(2,0.)))) # the eye gets used to the dark, and to the morning
 def eyes(src,k):
     for n,t in EVX:
         if n in src: return float(np.interp(k,[q[0] for q in t],[q[1] for q in t]))
@@ -14,7 +14,7 @@ def still_sea(rgb,z,src,k): # far water: what the hills throw on it must not end
     H,W=z.shape; i=np.rint(load(src+'%04d.exr'%k)['ViewLayer.Object Index.X'].astype(f32)); b=load(src+'%04d_b.exr'%k)['ViewLayer.Depth.Z'].astype(f32)[:,::-1]; b=cv2.resize(b,(W,H),interpolation=cv2.INTER_NEAREST); m=((i==2)&(b>700)).astype(f32); m=cv2.erode(m,np.ones((3,3),np.uint8)); w=np.clip((z-17.)/22.,0,1); w=(w*w*(3-2*w)*m)[...,None]
     n=cv2.GaussianBlur(m,(0,0),sigmaX=46.*W/2112,sigmaY=.01); q=cv2.GaussianBlur(rgb*m[...,None],(0,0),sigmaX=46.*W/2112,sigmaY=.01)/np.maximum(n,1e-4)[...,None]; return (rgb*(1-w)+q*w).astype(f32)
 def one(src,k,ev=-1.05,sun=(15.,-122.),**kw):
-    rgb,z,_=read(src+'%04d.exr'%k); m=json.load(open(src+'%04d.json'%k)); H,W=z.shape; sun=m.get('sun',sun); e,az=math.radians(sun[0]),math.radians(sun[1]); s=(math.sin(az)*math.cos(e),math.cos(az)*math.cos(e),math.sin(e)); D=dirs(m,W,H); q=m.get('sun_disc',0.); rgb=still_sea(rgb,z,src,k) if 'dusk' in src else rgb
+    rgb,z,_=read(src+'%04d.exr'%k); m=json.load(open(src+'%04d.json'%k)); H,W=z.shape; sun=m.get('sun',sun); e,az=math.radians(sun[0]),math.radians(sun[1]); s=(math.sin(az)*math.cos(e),math.cos(az)*math.cos(e),math.sin(e)); D=dirs(m,W,H); q=m.get('sun_disc',0.); rgb=still_sea(rgb,z,src,k) if 'dusk' in src or 'sand' in src and k>=42 else rgb
     if q>0: mu=np.degrees(np.arccos(np.clip(D@np.array(s,f32),-1,1))); far=(z>1.5e4)*q; rgb=rgb+far[...,None]*(np.array([60.,34.,12.],f32)*(1-np.clip((mu-.42)/.05,0,1))[...,None]+np.array([2.6,1.25,.42],f32)*np.exp(-mu/1.6)[...,None]+np.array([.55,.24,.09],f32)*np.exp(-mu/7.)[...,None])
     y=film(lens(vig(haze(rgb,z,D,s,**kw))),m.get('ev',ev)+eyes(src,k)); return cv2.resize(y,SZ,interpolation=cv2.INTER_AREA) if y.shape[1::-1]!=SZ else y
 if __name__=='__main__':

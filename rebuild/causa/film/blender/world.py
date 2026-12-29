@@ -26,8 +26,10 @@ def sky(el,az,strength=.32,sun=11.,col=(1.,.76,.50),angle=.8,aer=1.5,alt=30.,clo
     cl=ma('MULTIPLY',ma('MULTIPLY',mr(ma('ADD',ma('MULTIPLY',fib,.8),ma('MULTIPLY',rip,.24)),.40,.64),mr(field,.34,.56)),cloud,True); cl=ma('MULTIPLY',cl,mr(sp.outputs[2],.015,.16))
     hz=mr(sp.outputs[2],.30,.0); cc=N('ShaderNodeMix'); cc.data_type='RGBA'; K(cl,cc.inputs[0]); K(t.outputs[0],cc.inputs[6]); sc3=N('ShaderNodeMix'); sc3.data_type='RGBA'; sc3.inputs[0].default_value=1.; sc3.inputs[6].default_value=[v*2.6 for v in ccol]+[1]; sc3.inputs[7].default_value=[v*2.6 for v in ccol]+[1]; K(sc3.outputs[2],cc.inputs[7]); K(cc.outputs[2],b.inputs[0]); nt.links.new(b.outputs[0],o.inputs[0]); wd.cycles.sampling_method='AUTOMATIC'
     L=bpy.data.lights.new('sun','SUN'); L.angle=math.radians(angle); L.energy=sun; L.color=col; lo=bpy.data.objects.new('sun',L); bpy.context.scene.collection.objects.link(lo); lo.rotation_euler=sundir(el,az).to_track_quat('Z','Y').to_euler(); return lo
-def dusk_sky(az=12.,cseed=7.3,k=1.,low=(1.15,.50,.21),mid=(.74,.375,.30),up=(.265,.285,.41),high=(.068,.130,.275),top=(.022,.042,.115),glow=26.): # the sun has gone, the sky still remembers
-    wd=bpy.data.worlds.new('dusk'); bpy.context.scene.world=wd; wd.use_nodes=True; nt=wd.node_tree; nt.nodes.clear(); N=nt.nodes.new; K=nt.links.new
+def dusk_sky(az=12.,cseed=7.3,k=1.,low=(1.15,.50,.21),mid=(.74,.375,.30),up=(.265,.285,.41),high=(.068,.130,.275),top=(.022,.042,.115),glow=26.,into=None): # the sun has gone, the sky still remembers
+    wd=into or bpy.data.worlds.new('dusk'); nt=None
+    if into is None: bpy.context.scene.world=wd; wd.use_nodes=True; wd.node_tree.nodes.clear()
+    nt=wd.node_tree; N=nt.nodes.new; K=nt.links.new
     def nd(t,**q):
         x=N(t)
         for a,c in q.items(): setattr(x,a,c)
@@ -52,7 +54,9 @@ def dusk_sky(az=12.,cseed=7.3,k=1.,low=(1.15,.50,.21),mid=(.74,.375,.30),up=(.26
     def ns(s_,r_,sc_,d_,g_):
         m=N('ShaderNodeMapping'); K(cv.outputs[0],m.inputs[0]); m.inputs[2].default_value=(0,0,math.radians(r_)); m.inputs[3].default_value=sc_; q=N('ShaderNodeTexNoise'); K(m.outputs[0],q.inputs['Vector']); q.inputs['Scale'].default_value=s_; q.inputs['Detail'].default_value=d_; q.inputs['Roughness'].default_value=g_; q.inputs['Distortion'].default_value=.6; return q.outputs[0]
     cl=ma('MULTIPLY',mr(ns(.55,8.,(.26,1.5,1),8,.6),.44,.68),mr(ns(.16,18.,(.7,1.2,1),4,.5),.36,.58)); cl=ma('MULTIPLY',cl,mr(sp.outputs[2],.012,.10)); lit=mx(mr(z,.03,.42),(1.5,.62,.34),(.34,.19,.27)); c=mx(ma('MULTIPLY',cl,ma('MULTIPLY_ADD',near,.55,.35)),c,lit)
-    b=N('ShaderNodeBackground'); K(c,b.inputs[0]); b.inputs[1].default_value=k; o=N('ShaderNodeOutputWorld'); K(b.outputs[0],o.inputs[0]); wd.cycles.sampling_method='AUTOMATIC'; return wd
+    b=N('ShaderNodeBackground'); K(c,b.inputs[0]); b.inputs[1].default_value=k
+    if into is not None: return b
+    o=N('ShaderNodeOutputWorld'); K(b.outputs[0],o.inputs[0]); wd.cycles.sampling_method='AUTOMATIC'; return wd
 def land(x,y): # height of the sand; the water stands at 0
     big=fbm(x/19.+3.1,y/7.5+1.7,11,4)*.105+fbm(x/5.2,y/2.6,23,3)*.030; med=fbm(x/1.1,y/.8,31,3)*.010
     h=big+med+.004+.050*ss(13.5,7.,y+2.2*noise(x/6.,y/9.,77))-.030*ss(9.,16.,y)*ss(60,30,y); far=ss(70,120,y+10*noise(x/60,y/60,5)); h=h-far*.45+ss(-14.,-46.,y)*.9

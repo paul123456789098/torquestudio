@@ -1,7 +1,7 @@
 # shot 7. Three numbers cut in the beach and the tide that comes for them
 exec(compile(open(os.path.expanduser('~/claude-blend/assets/re_causa/film/lib.py')).read(),'lib','exec')) if 'Mt' not in globals() else None
 exec(compile(open(AS+'world.py').read().replace('from lib import *',''),'world','exec')); exec(compile(open(AS+'journey.py').read(),'journey','exec'))
-W,H,SPP,GPU,FR=CFG.get('w',2112),CFG.get('h',1152),CFG.get('spp',52),CFG.get('gpu',True),CFG.get('frames',list(range(43)))
+W,H,SPP,GPU,FR=CFG.get('w',2112),CFG.get('h',1152),CFG.get('spp',52),CFG.get('gpu',True),CFG.get('frames',list(range(49)))
 sc=reset(GPU,SPP,CFG.get('thr',.026)); sky(SUN['el'],SUN['az'],cseed=3.1); X=BO[0]+GX; BAR=400.
 G=np.load(AS+'digits.npz'); DG=G['d'].astype(f32)/255.; gx0,gx1,gy0,gy1=[float(v) for v in G['r']] # how deep, 0..1, over a rectangle of sand
 def shore(x,y): # flat wet sand that slopes a little to the sea, ripples only here and there
@@ -32,6 +32,21 @@ cam=camera((X,227,3.25),lens=36*.97/(2*.60),focus=27.,fstop=5.6,horizon=.655,W=W
 def cr(P,k):
     P=np.array(P,float); x=P[:,0]; m=np.gradient(P[:,1:],x,axis=0); i=int(np.clip(np.searchsorted(x,k)-1,0,len(x)-2)); h=x[i+1]-x[i]; t=(k-x[i])/h; t2,t3=t*t,t*t*t; return (2*t3-3*t2+1)*P[i,1:]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*P[i+1,1:]+(t3-t2)*h*m[i+1]
 KEY=[(-1,X,227.,3.25,X,277.,3.25),(2,X,227.4,4.6,X,268.,2.4),(5,X,227.,8.0,X,256.,.7),(8,X,226.4,11.2,X,248.4,0.),(10,X,226.2,12.,X,247.4,0.),(11,X,226.2,12.,X,247.4,0.)]
+DAY=NIGHT=None
 def pose(k):
-    q=min(k,10); v=cr(KEY,q); dn=float(ss(35.5,42.6,k)); v=v*(1-dn)+np.array([X,226.2,9.5,X,234.5,0.])*dn; lo=Vector(v[:3]); lk=Vector(v[3:6]); d=lk-lo; cam.location=lo; cam.rotation_euler=(math.pi/2+math.atan2(d.z,math.hypot(d.x,d.y)),0,-math.atan2(d.x,d.y)); e=float(ss(0,8,q)); cam.data.shift_y=(.655-.5)*H/W*0.; cam.data.dof.focus_distance=float(np.interp(q,[0,5,9],[40,22,21])); cam.data.dof.aperture_fstop=float(np.interp(q,[0,9],[4.,9.])); Y0=float(np.interp(k,[0,10,42],[279.,274.,228.])); flood(Y0); r=setsun(.95); r['s_']=1.; r['tide']=Y0; return r
+    global DAY,NIGHT
+    if DAY is None: # both skies in one: the evening comes in where the day goes out
+        DAY=bpy.context.scene.world; nt=DAY.node_tree; b0=[q for q in nt.nodes if q.type=='BACKGROUND'][0]; had=set(nt.nodes); b1=dusk_sky(into=DAY); mp=[q for q in nt.nodes if q.type=='MAPPING' and q not in had]; ms=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(b0.outputs[0],ms.inputs[1]); nt.links.new(b1.outputs[0],ms.inputs[2]); nt.links.new(ms.outputs[0],[q for q in nt.nodes if q.type=='OUTPUT_WORLD'][0].inputs[0]); NIGHT=(ms,mp)
+    sl=bpy.data.objects['sun']; sl.hide_render=k>=45
+    q=min(k,10); v=cr(KEY,q); lo=Vector(v[:3]); lk=Vector(v[3:6]); d=lk-lo; pt=math.atan2(d.z,math.hypot(d.x,d.y)); yw=-math.atan2(d.x,d.y); dn=float(ss(35.2,48.3,k)) # the camera comes down to the water while the sun goes into it
+    if dn>0: lo=Vector((lo.x,lo.y+5.*dn,lo.z*(.75/lo.z)**dn)); pt+=(math.radians(-19.)-pt)*dn
+    cam.location=lo; cam.rotation_euler=(math.pi/2+pt,0,yw); cam.data.shift_y=0.; cam.data.dof.focus_distance=float(np.interp(q,[0,5,9],[40,22,21])); cam.data.dof.aperture_fstop=float(np.interp(q,[0,9],[4.,9.])); Y0=float(np.interp(k,[0,10,36,42,48],[279.,274.,236.625,226.5,219.])); flood(Y0); tide.location.z=.055*float(ss(37,42,k))
+    r=setsun(.95); r['s_']=1.; r['tide']=Y0; n=float(ss(36.,44.6,k))
+    if n>0:
+        el=r['sun'][0]; e=el*(1-n)-1.1*n; az=r['sun'][1]; r['sun']=[e,az]; t=[q for q in DAY.node_tree.nodes if q.type=='TEX_SKY'][0]; t.sun_elevation=math.radians(e); sl.rotation_euler=sundir(e,az).to_track_quat('Z','Y').to_euler(); lo_=float(ss(-.35,.35,e)); sl.data.energy*=lo_*(.35+.65*float(ss(0,el,e))); sl.data.color=(1.,.42-.14*n,.13-.08*n); r['sun_disc']=1.
+    for o in bpy.data.objects:
+        if o.name.startswith('head'): o.visible_glossy=k<40.5 # the gap between the hills would lie on the water like a sheet of paper
+    m=float(ss(41.3,45.7,k)); NIGHT[0].inputs[0].default_value=m; r['ev']+=(-.35-r['ev'])*m; r['sun_disc']*=1-m
+    for q in NIGHT[1]: q.inputs[1].default_value=(0,0,0)
+    return r
 film(CFG.get('name','sand'),FR,pose,W,H,CFG.get('budget',520.))
