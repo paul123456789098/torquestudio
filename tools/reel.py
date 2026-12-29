@@ -19,7 +19,13 @@ def tidy(m,I0,I1,passes=2,R=4,far=2):
     """a soft outline is wide: the border between two motions walks outwards step by step until the thing in front takes its whole blur along"""
     for _ in range(passes): m=step(m,I0,I1,R,far)
     return m
-def right(a): m,b,c,k=a; cv2.setNumThreads(1); return tidy(m,b,c,**k)
+def right(a): m,b,c,k=a; cv2.setNumThreads(1); return tidy(m,b,c,**{q:v for q,v in k.items() if q!='melt'})
+def melt(F,G,I0,I1,lim=.55):
+    """Some things cover each other so fast that no motion explains them, a row of falling coins for one. There a drawn motion only tears the picture, so both maps are told to stand still and the page melts one frame into the next.
+    F: the way from the first picture to the second, G: from the second back to the first"""
+    h,w=F.shape[:2]; J,K=[cv2.resize(i,(w,h),interpolation=cv2.INTER_AREA).astype(np.float32) for i in (I0,I1)]; y,x=np.mgrid[0:h,0:w].astype(np.float32); g=lambda z:cv2.GaussianBlur(np.abs(z).sum(2),(0,0),4.); e0=g(K-J); o=np.zeros((h,w),bool)
+    for m,a,b in ((F,J,K),(G,K,J)): e=g(cv2.remap(b,x+m[...,0]/4,y+m[...,1]/4,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)-a); o|=(e>lim*e0)&(e>14)
+    o=cv2.dilate(cv2.morphologyEx(o.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),np.ones((5,5),np.uint8))>0; F[o]=0; G[o]=0; return float(o.mean())
 def step(m,I0,I1,R=4,far=2):
     """Motion comes at quarter size, so an outline in it is a staircase. Near every outline the pictures themselves say which of the motions around fits:
     an edge belongs to the thing in front, so its motion is carried a few pixels over the edge, and between frames the outline is cut by the picture and not by the map.
@@ -102,6 +108,7 @@ def reel(out,files,evs,crf=22,gop=8,codec='hevc',flow=True,fcrf=15,meta=None,cro
             import multiprocessing as mp
             n=len(V); L=lambda i:i%n if loop else min(max(i,0),n-1); k=clean if isinstance(clean,dict) else {}; A=[(v[...,:2],small[i],small[L(i+1)],k) for i,v in enumerate(V)]+[(-v[...,2:],small[i],small[L(i-1)],k) for i,v in enumerate(V)]
             with mp.get_context('fork').Pool(int(os.environ.get('JOBS','2'))) as pool: Q=pool.map(right,A,chunksize=2)
+            if k.get('melt'): z=[melt(Q[i],Q[n+L(i+1)],small[i],small[L(i+1)],k['melt']) for i in range(n) if L(i+1)!=i]; print('melts',round(100*max(z),1),'% of a picture at most')
             V=[np.concatenate([Q[i],-Q[n+i]],2) for i in range(n)]
         S=[max(2.,float(np.abs(v).max())*1.02) for v in V]; fh,fw=V[0].shape[:2]; fh=fh//2*2; fw=fw//2*2 # every frame has a scale of its own
         def flows(): # four fields in one grey picture: to the next frame x, y above, to the previous one x, y below
