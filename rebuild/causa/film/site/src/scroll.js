@@ -2,7 +2,7 @@
 import {clamp} from './mat.js';
 export const S={y:0,t:0,v:0}; let max=0,k=9,own=false; const touch=matchMedia('(pointer:coarse)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const setMax=()=>{max=document.documentElement.scrollHeight-innerHeight}; export const top=()=>max;
-export function jump(y,slow=0){ y=clamp(y,0,max); if(slow){k=slow;S.t=y;own=true}else if(!touch&&Math.abs(y-S.y)<innerHeight*3.2){k=3.2;S.t=y;own=true}else{scrollTo({top:y,behavior:'instant'});S.y=S.t=scrollY;own=false} }
+export function jump(y,slow=0,now=0){ if(now){scrollTo({top:y,behavior:'instant'});S.y=S.t=scrollY;own=false;return} y=clamp(y,0,max); if(slow){k=slow;S.t=y;own=true}else if(!touch&&Math.abs(y-S.y)<innerHeight*3.2){k=3.2;S.t=y;own=true}else{scrollTo({top:y,behavior:'instant'});S.y=S.t=scrollY;own=false} }
 export function nudge(d){ S.t=clamp(S.t+d,0,max); own=true; k=9 }
 export function initScroll(wake,yOf){ setMax(); S.y=S.t=scrollY;
   if(!touch)addEventListener('wheel',e=>{ if(e.ctrlKey||e.defaultPrevented||Math.abs(e.deltaX)>Math.abs(e.deltaY)||document.documentElement.classList.contains('menu-on'))return; e.preventDefault(); let d=e.deltaY; if(e.deltaMode===1)d*=34; else if(e.deltaMode===2)d*=innerHeight*.9; nudge(d); wake() },{passive:false});

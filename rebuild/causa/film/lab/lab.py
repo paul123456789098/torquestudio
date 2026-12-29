@@ -4,7 +4,7 @@ UP='/mnt/user-data/uploads/claude-blend/out/re_causa/film/'
 SUNS={}; SZ=tuple(int(v) for v in os.environ.get('SZ','2112x1152').split('x'))
 def dirs(m,W,H):
     c=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x.astype(f32),y.astype(f32)); d=np.stack([X,Y,-np.ones_like(X)],-1)@c[:3,:3].T.astype(f32); return d/np.linalg.norm(d,axis=-1,keepdims=True)
-EVX=(('sand',((36,0.),(39,.35),(41,.62),(43,.80),(45,.9),(48,1.))),('dusk',((0,1.),(7,0.),(56,0.),(59,2.))),('final',((0,-1.1),(1,-.2),(2,0.)))) # the eye gets used to the dark, and to the morning
+EVX=(('sand',((36,0.),(39,.35),(41,.62),(43,.80),(45,.9),(48,1.))),('pt_dusk',((0,1.),(7,0.),(98,0.),(105,2.))),('dusk',((0,1.),(7,0.),(56,0.),(59,2.))),('final',((0,-1.1),(1,-.2),(2,0.)))) # the eye gets used to the dark, and to the morning
 def eyes(src,k):
     for n,t in EVX:
         if n in src: return float(np.interp(k,[q[0] for q in t],[q[1] for q in t]))

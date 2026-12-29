@@ -8,10 +8,10 @@ def steel():
     M=Mt('steelp'); b=M.n('ShaderNodeBsdfPrincipled'); P=M.obj(); M.put(b.inputs['Base Color'],M.mix(M.ramp(M.noise(P,2.4,5,.7),.45,.62),lin('#4b4a48'),lin('#6e4a30'))); b.inputs['Metallic'].default_value=.45; b.inputs['Roughness'].default_value=.55; M.l(b.outputs[0],M.o.inputs[0]); return M.m
 def stick(co,fa,a,b,k):
     a,b=np.array(a,float),np.array(b,float); d=b-a; d/=np.linalg.norm(d); u=np.cross(d,[0,1,0] if abs(d[1])<.9 else [1,0,0]); u/=np.linalg.norm(u); v=np.cross(d,u); n=len(co)*16; t=np.linspace(0,2*np.pi,8,endpoint=False); q=(np.cos(t)[:,None]*u+np.sin(t)[:,None]*v)*k; co.append(np.concatenate([a+q,b+q])); fa.append(np.array([[n+i,n+(i+1)%8,n+8+(i+1)%8,n+8+i] for i in range(8)]))
-def mast(lines,x0,y,z1,E,ink,pid=3,lead=1.0,posts=None,foot=-.2,w=None,name='mast'): # a sign on a scaffold that stands in the water: lines from the top down
+def mast(lines,x0,y,z1,E,ink,pid=3,lead=1.0,posts=None,foot=-.2,w=None,name='mast',dp=.16): # a sign on a scaffold that stands in the water: lines from the top down
     out=[]; zz=[z1-E*.74-i*E*lead for i in range(len(lines))]; X1=x0
     for t,z in zip(lines,zz):
-        q=letters(t,AS+'culture-500.otf',E,.16,ink,bevel=.008,res=10); q.location=(x0,y,z); q.rotation_euler=(math.pi/2,0,0); q.pass_index=pid; bpy.context.view_layer.update(); X1=max(X1,x0+q.dimensions[0]); out.append(q)
+        q=letters(t,AS+'culture-500.otf',E,dp,ink,bevel=.008,res=10); q.location=(x0,y,z); q.rotation_euler=(math.pi/2,0,0); q.pass_index=pid; bpy.context.view_layer.update(); X1=max(X1,x0+q.dimensions[0]); out.append(q)
     X1=w and x0+w or X1; co=[];fa=[]; P=posts or np.linspace(x0+.35,X1-.35,4)
     for z in zz:
         for q in (.10,.44): stick(co,fa,(x0-.1,y+.20,z+E*q),(X1+.1,y+.20,z+E*q),.035)
