@@ -134,7 +134,7 @@ def s6(D, W=2400, pre='', only=None):
         L = layers(f)
         n = json.load(open(f + '.json')); w, h = n['w'], n['h']; b = n['box']; hh, ww = L['sun'].shape[:2]; x0, y0 = int(b[0] * w), int(b[2] * h)
         if 'eve' in L: z_ = dist(f); q_ = (x0, x0 + ww, h - y0 - hh, h - y0); L = mist(air6(rails(tidy(L, z_, n, 'spring', q_), z_, n, q_), z_), z_, n, 'spring', q_)
-        bx = [x0 / w, (x0 + ww) / w, y0 / h, (y0 + hh) / h]; r['ev'][e] = dict(box=bx, g=[light(L['sun'], f's6_{e}_s', 22), light(L['eve'], f's6_{e}_e', 26), light(L['sky'], f's6_{e}_k', 23)])
+        bx = [x0 / w, (x0 + ww) / w, y0 / h, (y0 + hh) / h]; r['ev'][e] = dict(box=bx, g=[light(L['sun'], f's6_{e}_s', 22), light(L['eve'], f's6_{e}_e', 26), light(L['sky'], f's6_{e}_k', 23)]); mask(L['a'], f's6_{e}_a', 22)
     return r
 def s7(D, S6, c=('c0', 'c1', 'c2'), b='bulb'):
     g = []

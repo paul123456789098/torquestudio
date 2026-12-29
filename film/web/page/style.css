@@ -28,7 +28,7 @@ em{font-style:italic;font-weight:400}.l{display:block;white-space:nowrap}h1{font
 .sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* header */
 header#hdr{position:fixed;inset:0 0 auto 0;height:8.4rem;padding:0 calc(50vw - 68.4rem);display:flex;align-items:center;z-index:20;transition:transform .5s var(--ease),background .3s}
-#hdr.solid{background:var(--teal)}#hdr.hide{transform:translateY(-101%)}
+#hdr.solid{background:rgba(0,48,60,.985)}#hdr.hide{transform:translateY(-101%)}
 .logo{display:flex;align-items:center;gap:1rem}.logo .mk{width:4.1rem;height:2.8rem}.logo .wd{width:15.7rem;height:2.5rem}
 nav{display:flex;gap:3.2rem;margin-left:auto;font-weight:500;font-size:1.65rem}nav a{padding:.8rem 0;background:linear-gradient(currentColor,currentColor) 0 100%/0 .15rem no-repeat;transition:background-size .4s var(--ease)}nav a:hover{background-size:100% .15rem}
 .acts{display:flex;gap:1rem;margin-left:3.6rem}.acts .btn{height:4.6rem;padding:0 2.2rem;font-size:1.55rem}.acts .btn.line{background:none;color:var(--cream);box-shadow:inset 0 0 0 .15rem currentColor}.acts .btn.line:hover{background:var(--cream);color:var(--teal)}
