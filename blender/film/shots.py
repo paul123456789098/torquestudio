@@ -65,7 +65,7 @@ def bolt(t): # fired by a spring: out in a blink, a hair too far, back
     return 1-math.exp(-t*7.2)*(math.cos(t*15.)+.30*math.sin(t*15.)) if t>0 else 0.
 @shot('lock')
 def lock(a): # all 24 at once; the page gives every sector its own moment
-    reset(); M=materials(); PM=mats.props(); root,rig,E=K.scene(M,PM,a.geo,mats.brushed('wallm',(.030,.050,.115),.34,300.,'x',.5,.7)); world((.03,.07,.25),.20)
+    reset(); M=materials(); PM=mats.props(); root,rig,E=K.scene(M,PM,a.geo,mats.brushed('wallm',(.024,.041,.094),.32,64.,'x',.10,.72,sm=.035,big=3.,amp=6.,tone=.22)); world((.03,.07,.25),.20)
     silk('key',(-9,-9,11),(12,9),(0,0,0),k=20,fall=2.2,hot=(.55,.45)); silk('strip',(12,-7,1),(2.2,14),(0,0,0),k=16,fall=2.2); silk('low',(-3,-12,-9),(14,4),(0,0,0),k=3.2,fall=1.6); silk('graze',(-14,-1.6,2),(3,12),(0,0,0),k=18,fall=1.5); silk('ring',(0,-13,8),(16,3),(0,0,0),k=4.,fall=1.2)
     camera((1.35,-9.2,-.95),(0,0,0),lens=46.5,focus=(-.5,-.12,-.3),fstop=.20)
     run(a,E,lambda f:K.fire(E,[bolt(f/N5*1.05)]*24),ev=lambda f:-.45)
@@ -106,7 +106,7 @@ def drop(a):
 N8=40; PIT=2*math.pi/60
 @shot('gear')
 def gear(a):
-    reset(); M=materials(); PM=mats.props(); root=empty('g'); root.matrix_basis=Matrix.Rotation(math.pi/2,4,'X'); w=empty('wheel',(0,0,0),root); load(a.geo+'props.npz',PM,w,only=lambda k:k.startswith('wheel.')); rk=empty('rack',(0,0,0),root)
+    reset(); M=materials(); PM=mats.props(); PM['brushy']=mats.brushed('racky',(.74,.755,.78),.20,84.,'y',.12,.75,sm=.03,big=3.,amp=6.,tone=.20); root=empty('g'); root.matrix_basis=Matrix.Rotation(math.pi/2,4,'X'); w=empty('wheel',(0,0,0),root); load(a.geo+'props.npz',PM,w,only=lambda k:k.startswith('wheel.')); rk=empty('rack',(0,0,0),root)
     # the rack stands on the left side of the wheel, teeth towards it; one stretch is ten teeth, the period of the wheel
     for j in range(-3,4): e=empty(f'r{j}',(0,j*10*PIT,0),rk); load(a.geo+'set.npz',PM,e,only=lambda k:k.startswith('rack10.'),prefix=f'{j}_')
     stage(M,cut=False,front=-90,bokeh=False,mix=dict(key=1.2,front=.9,right=.5)); 
