@@ -11,3 +11,7 @@ top=((i+j)%4)<2; h=np.where(top,warp,weft)
 def lines(shape,ax,s): a=r.standard_normal(shape); a=gaussian_filter1d(a,s,axis=ax,mode='wrap'); a=gaussian_filter1d(a,.7,axis=1-ax,mode='wrap'); return a/a.std()
 fw,ff=lines((n,n),1,160),lines((n,n),0,160); h=h+np.where(top,fw,ff)*.028; h=(h-h.min())/(h.max()-h.min()); m=gaussian_filter(top.astype(float),.8,mode='wrap')
 cv2.imwrite('../out/weave_h.png',(h*65535).astype(np.uint16)); cv2.imwrite('../out/weave_d.png',(m*255).astype(np.uint8)); g=np.where(top,fw,ff); g=np.clip(.5+g*.16,0,1); cv2.imwrite('../out/weave_f.png',(g*255).astype(np.uint8)); cv2.imwrite('/tmp/film/dev/x.jpg',cv2.resize((h*255).astype(np.uint8),(900,900),interpolation=cv2.INTER_AREA))
+# how steeply every fibre climbs or dives where it goes over and under
+sl=lambda s: np.gradient(wave(s),axis=1 if s is X_ else 0) if False else None
+def dwave(s): p=(s%4)/4; c=np.cos(2*np.pi*(p-.25)); return -np.sin(2*np.pi*(p-.25))*(1-np.tanh(3.2*c)**2)
+gx,gy=dwave(x/w+j),-dwave(y/w+i); g=np.where(top,gx,gy); g=g/np.abs(g).max(); cv2.imwrite('../out/weave_s.png',(np.clip(.5+.5*gaussian_filter(g,.8,mode='wrap'),0,1)*65535).astype(np.uint16))

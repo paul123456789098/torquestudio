@@ -4,13 +4,14 @@ import sys,os,json,struct,subprocess,numpy as np,cv2,glob,io,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import grade
 from PIL import Image
 OUT=os.environ.get('UMBRA_OUT','/home/claude/umbra/out/film/'); os.makedirs(OUT,exist_ok=True); TMP='/tmp/enc/'; os.makedirs(TMP,exist_ok=True)
-LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=1.2),E=dict(e=1.05,vig=0.),F=dict(e=1.),H=dict(e=1.05),G=dict(e=1.),Z=dict(e=1.05,mist=.007))
+LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=.92),E=dict(e=1.05,vig=0.),F=dict(e=1.),H=dict(e=1.05),G=dict(e=1.),Z=dict(e=.74,mist=.007))
 # a black flag in front of the lamps where the words stand
 FADEU=[1.]
-FLAG=dict(A=lambda x,y: 1-.97*(1-grade_ss(.24,.44,x))*(1-grade_ss(.58,.74,y)),B=lambda x,y: 1-.95*grade_ss(.60,.74,x),C=lambda x,y: 1-.85*(1-grade_ss(.18,.34,x)),H=lambda x,y: 1-.96*grade_ss(.60,.74,x)*FADEU[0])
+FA=[0.]
+FLAG=dict(A=lambda x,y: 1-np.maximum(.97*(1-grade_ss(.24,.44,x))*(1-grade_ss(.58,.74,y)),FA[0]*.93*(1-grade_ss(.27,.43,x))*grade_ss(.46,.66,y)),B=lambda x,y: 1-.95*grade_ss(.60,.74,x),C=lambda x,y: 1-.85*(1-grade_ss(.18,.34,x)),H=lambda x,y: 1-.98*grade_ss(.55,.69,x)*FADEU[0],Z=lambda x,y: 1-np.maximum(.975*(1-grade_ss(.60,.72,x))*(1-grade_ss(.50,.64,y)),grade_ss(.58,.76,y)))
 def developed(shot,f,**k):
     o=dict(LOOK.get(shot[0],{})); o.update(k); e=o.pop('e',1.)
-    if shot[0] in FLAG: h,w=f.shape[:2]; y,x=np.mgrid[0:h,0:w].astype(np.float32); k=np.clip(1-FLAG[shot[0]](x/w,y/h),0,1).astype(np.float32); L=(f*[.25,.6,.15]).sum(-1).astype(np.float32); f=f*(1-k*(1-1/(1+L/.04)))[...,None]
+    if shot[0] in FLAG: h,w=f.shape[:2]; y,x=np.mgrid[0:h,0:w].astype(np.float32); k=np.clip(1-FLAG[shot[0]](x/w,y/h),0,1).astype(np.float32); L=(f*[.25,.6,.15]).sum(-1).astype(np.float32); f=f*(1-k*(1-1/(1+L/(.016 if shot[0]=='H' else .04))))[...,None]
     return grade.film(f,e,grain=0,**o)
 def sources(shot,src): return [(int(os.path.basename(f)[len(shot)+1:-4]),f) for f in sorted(glob.glob(f'{src}/{shot}_*.exr'))]
 def ivf(path):
@@ -65,13 +66,17 @@ def reel(shot,src,crf=27,key=8,w=None,sw=240,hook=None,flow='dis',fw=320,ids=Non
     tiles=[]
     def gen():
         for k,(i,f) in enumerate(S):
-            im=grade.load(f); im=hook(im,k) if hook else im; FADEU[0]=1-grade_ss(.50,.74,k/max(1,len(S)-1)); c=developed(shot,im)
+            im=grade.load(f); im=hook(im,k) if hook else im; FADEU[0]=1-grade_ss(.50,.74,k/max(1,len(S)-1)); FA[0]=float(grade_ss(28.4,33.5,k)) if shot=='A' and len(S)>40 else 0.; c=developed(shot,im)
             if c.shape[1]!=w or c.shape[0]!=h: c=cv2.resize(c,(w,h),interpolation=cv2.INTER_AREA if c.shape[1]>w else cv2.INTER_LANCZOS4)
-            sm.append((np.clip(cv2.resize(c,(sw,sh),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); z=zmap(grade.depth(f),near,far); zs.append((cv2.resize(cv2.medianBlur(z.astype(np.float32),5),(sw,sh),interpolation=cv2.INTER_AREA)*255+.5).astype(np.uint8)); L.append(lum(c)) if flow=='dis' else None; tiles.append(cv2.resize((np.clip(c,0,1)*[.2126,.7152,.0722]).sum(-1).astype(np.float32)*255,(w//16,h//16),interpolation=cv2.INTER_AREA)); yield c
+            sm.append((np.clip(cv2.resize(c,(sw,sh),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); z=zmap(grade.depth(f),near,far); zs.append((cv2.resize(cv2.medianBlur(z.astype(np.float32),5),(sw,sh),interpolation=cv2.INTER_AREA)*255+.5).astype(np.uint8)); L.append(lum(c)) if flow else None; tiles.append(cv2.resize((np.clip(c,0,1)*[.2126,.7152,.0722]).sum(-1).astype(np.float32)*255,(w//16,h//16),interpolation=cv2.INTER_AREA)); yield c
     fr=av1(gen(),w,h,crf,key,shot); bad=worst(LAST[0],w,h,tiles); print('worst block',round(max(bad),1),'in picture',int(np.argmax(bad)),'median',round(float(np.median(bad)),1)); assert len(fr)==len(S),(len(fr),len(S)); cols=min(max(1,4096//sw),16); hd=dict(n=len(S),ids=[i for i,_ in S],w=w,h=h,key=key,codec='av01.0.08M.10',sw=sw,sh=sh,cols=cols,near=near,far=far); bl=dict(f=fr)
     if flow and len(S)>1:
+        def pair(a,b):
+            g=dis(a,b)
+            if flow!='plane': return g
+            h_,w_=a.shape; ys,xs=np.mgrid[12:h_-12:14,12:w_-12:14]; p=np.stack([xs,ys],-1).reshape(-1,2).astype(np.float32); d=g[ys,xs].reshape(-1,2); M,_=cv2.findHomography(p,p+d,cv2.RANSAC,1.2,maxIters=6000,confidence=.999); Y,X=np.mgrid[0:h_,0:w_].astype(np.float32); t=M[2,0]*X+M[2,1]*Y+M[2,2]; return np.stack([(M[0,0]*X+M[0,1]*Y+M[0,2])/t-X,(M[1,0]*X+M[1,1]*Y+M[1,2])/t-Y],-1).astype(np.float32) # one flat cloth that drifts; the lamp behind it is another matter
         q=[]
-        for k in range(len(S)-1): q.append([cv2.resize(cv2.medianBlur(g,5),(fw,fh),interpolation=cv2.INTER_AREA)/w for g in (dis(L[k],L[k+1]),dis(L[k+1],L[k]))])
+        for k in range(len(S)-1): q.append([cv2.resize(cv2.medianBlur(g,5),(fw,fh),interpolation=cv2.INTER_AREA)/w for g in (pair(L[k],L[k+1]),pair(L[k+1],L[k]))])
         fr_=float(min(.09,max(.004,np.percentile(np.abs(np.array(q)),99.9)*1.08))); fl=av1((np.clip(.5+np.vstack([np.hstack([a[...,0],a[...,1]]),np.hstack([b[...,0],b[...,1]])])/(2*fr_),0,1) for a,b in q),fw*2,fh*2,36,key,shot+'_flow',gray=True); hd.update(fw=fw*2,fh=fh*2,fr=round(fr_,5)); bl['m']=fl
     if shot=='E':
         dz=[solid(grade.depth(f),i) for i,f in S]; gh=dz[0].shape[0]; pad=[np.pad(d,((0,0),(0,1)),mode='edge') for d in dz]; dl=av1(pad,GW+1,gh,14,key,'E_depth',gray=True); hd.update(dw=GW+1,dh=gh,near=NEAR,far=FAR); bl['d']=dl
@@ -83,8 +88,11 @@ def make(shot,src,crf=None,key=8,w=None,**k):
         def h(im,i): # a flash lights only a pool round the shoe
             m=np.where(im.max((0,2))>1e-5)[0]; W=im.shape[1]; x=np.arange(W); L=m.min() if len(m) else 0; R=m.max() if len(m) else W; c=(L+R)/2 if L>4 and R<W-5 else (R-.150*W if L<=4 else L+.150*W); q=1-grade_ss(.085,.142,np.abs(x-c)/W); im=im*q[None,:,None].astype(np.float32); st['s']=im.copy() if st['s'] is None else st['s']+im; return st['s']
         k=dict(hook=h,flow=None,**k)
+    if shot=='G': # every box gets a little of its own lamp, so that all ten can be found in the dark
+        S=sources(shot,src); rest=sum(grade.load(f) for i,f in S if i>0); k=dict(hook=lambda im,i: im+rest*.036 if i==0 else im,**k)
     if shot in 'DG': k=dict(flow=None,**k)
     if shot=='E': k=dict(flow=None,**k)
+    if shot=='H': k=dict(flow='plane',**k)
     reel(shot,src,int(crf or CRF[shot]),int(key),w,**k)
 if __name__=='__main__':
     a=sys.argv; o={a[i][2:]:float(a[i+1]) for i in range(3,len(a)-1,2)}; make(a[1],a[2],o.get('crf'),o.get('key',8),o.get('w'))

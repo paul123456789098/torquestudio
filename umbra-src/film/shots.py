@@ -111,19 +111,27 @@ class C(Set):
         s.clear(); g=float(s.g[i]); p=dict(ST.pose(60)); p.update(give=g,sink=1.5+4.2*(g/11.5)**.6,cop=88.,shin=.06+.10*g/11.5,z=0,roll=0,pitch=0,toe=0,x=0); now=s.r.build(s,p,bead=4200)
         c=camera((.55,-6.1,.62),(.47,-.2,.45-.02*g/11.5),lens=94,f=7.1,focus=(.70,-.47,.4),blades=9,ratio=1.35); s.add(c); return g
 class D(Set):
-    """the plate on its own, over black water: a bare tube of light goes along it from heel to toe and the weave answers; frame = where the tube is"""
-    size=(1920,1050); n=64
+    """close on the plate, wet from the rain: a long lamp passes over it from left to right and the weave answers; frame = where the lamp is"""
+    size=(1920,1050); n=24; GLOW=.12
     def __init__(s):
         super().__init__(); p=raw('plate')['v']; X=np.linspace(15.7,276.4,1500); e=np.linspace(p[:,0].min(),p[:,0].max(),88); lo=[];hi=[];zz=[]
         for a in e: k=p[np.abs(p[:,0]-a)<2.6]; lo.append(k[:,1].min()); hi.append(k[:,1].max()); zz.append(np.median(k[:,2]))
         lo,hi,zz=(gaussian_filter1d(np.array(k),q,mode='nearest') for k,q in ((lo,1.6),(hi,1.6),(zz,3.))); cap=lambda x: np.sqrt(np.clip(1-np.clip((26-(x-15.7))/26,0,1)**2.4,0,1))*np.sqrt(np.clip(1-np.clip((30-(276.4-x))/30,0,1)**2.4,0,1)); L=np.interp(X,e,lo); H=np.interp(X,e,hi); c=cap(X); mid=(L+H)/2; L=mid+(L-mid)*np.maximum(c,.02); H=mid+(H-mid)*np.maximum(c,.02); Z=np.interp(X,e,zz); s.zx=lambda x: np.interp(x,X,Z)
         S=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(Z)))]; T=.9; b=.26; prof=[(1.,-T/2+b)]+[(1-0*b,-T/2+b)]; ny=260; q=np.linspace(-1,1,ny); ring=[(a,1) for a in q]+[(1.,0)]+[(a,-1) for a in q[::-1]]+[(-1.,0)]; V=[];UV=[]
         for a,k in ring:
-            half=(H-L)/2; y=mid+a*np.maximum(half-(b if k else 0),0)*1.; z=Z+k*T/2+.0011*(y-mid)**2; V.append(np.stack([X,y,z],1)); UV.append(np.stack([S/8.,(y+ (0 if k>=0 else 3))/8.],1))
+            half=(H-L)/2; y=mid+a*np.maximum(half-(b if k else 0),0)*1.; z=Z+k*T/2+.0011*(y-mid)**2; V.append(np.stack([X,y,z],1)); UV.append(np.stack([S/8.,(y+(0 if k>=0 else 3))/8.],1))
         m=len(ring); nx=len(X); V=np.stack(V,1); UV=np.stack(UV,1); A=np.arange(nx-1)[:,None]*m+np.arange(m)[None]; B=np.arange(nx-1)[:,None]*m+(np.arange(m)[None]+1)%m; f=np.stack([A,A+m,B+m,B],-1).reshape(-1,4)
         w=N('weave'); u=w.n('UVMap',uv_map='uv').outputs[0]
         def tex(n): t=w.n('TexImage',interpolation='Cubic'); t.image=img(ROOT+'out/'+n); w.t.links.new(u,t.inputs[0]); return t.outputs[0]
-        h,d,fb=tex('weave_h.png'),tex('weave_d.png'),tex('weave_f.png'); tg=w.n('Tangent',direction_type='UV_MAP',uv_map='uv'); v=w.obj(); sm=w.noise(5,4,.6,v); col=w.mix(fb,(.055,.056,.060),(.150,.152,.158)); w.set(Base_Color=col,Metallic=1.,Roughness=.34,Anisotropic=.86,Anisotropic_Rotation=w.math('MULTIPLY',w.math('SUBTRACT',1.,d),.25),Tangent=tg.outputs[0],Normal=w.bumps((h,.15)),Coat_Weight=1.,Coat_IOR=1.5,Coat_Roughness=w.mix(w.step(sm,.50,.72),.018,.075,'FLOAT'),Coat_Normal=w.bumps((h,.010),(w.noise(2.2,2,.5,v),.10)))
+        h,d,fb,sl=tex('weave_h.png'),tex('weave_d.png'),tex('weave_f.png'),tex('weave_s.png'); tg=w.n('Tangent',direction_type='UV_MAP',uv_map='uv'); v=w.obj(); sm=w.noise(5,4,.6,v); geo=w.n('NewGeometry'); s.lx=w.n('Value')
+        # a carbon fibre is a black mirror drawn out into a thread: it throws light only across itself. worked out here for the one long lamp there is, so that not a grain of noise is in it
+        def vec(op,a,b=None,k=None):
+            q=w.n('VectorMath',operation=op); w.t.links.new(a,q.inputs[0]); (w.t.links.new(b,q.inputs[1]) if b is not None else None); (w.put(q.inputs['Scale'],k) if k is not None else None); return q.outputs['Value' if op in('DOT_PRODUCT','LENGTH') else 'Vector']
+        P_,V_,N_=geo.outputs['Position'],geo.outputs['Incoming'],geo.outputs['Normal']; across=vec('CROSS_PRODUCT',N_,tg.outputs[0]); fine=w.math('SUBTRACT',w.noise(420,2,.6,v),.5); T_=vec('NORMALIZE',vec('ADD',w.mix(d,across,tg.outputs[0],'VECTOR'),vec('SCALE',N_,k=w.math('MULTIPLY_ADD',w.math('SUBTRACT',sl,.5),.50,w.math('MULTIPLY',w.math('SUBTRACT',fb,.5),.07))))); tot=0.
+        ys=np.linspace(-.75,2.6,9)
+        for y0 in ys:
+            c3=w.n('CombineXYZ'); w.t.links.new(s.lx.outputs[0],c3.inputs[0]); c3.inputs[1].default_value=float(y0); c3.inputs[2].default_value=s.LAMP['z']; l=vec('SUBTRACT',c3.outputs[0],P_); r=vec('LENGTH',l); L_=vec('NORMALIZE',l); H_=vec('NORMALIZE',vec('ADD',L_,V_)); q=vec('DOT_PRODUCT',T_,H_); q=w.math('MULTIPLY',q,q); g=w.math('ADD',w.math('EXPONENT',w.math('MULTIPLY',q,-1/(2*.085**2))),w.math('MULTIPLY',w.math('EXPONENT',w.math('MULTIPLY',q,-1/(2*.26**2))),.10)); tot=w.math('ADD',tot,w.math('MULTIPLY',g,w.math('DIVIDE',w.math('MAXIMUM',vec('DOT_PRODUCT',N_,L_),0.),w.math('POWER',r,3.2))))
+        glow_=w.math('MULTIPLY',tot,w.math('MULTIPLY',w.math('MULTIPLY_ADD',fb,1.5,.25),w.step(h,.06,.42))); e=w.n('Emission'); e.inputs[0].default_value=(1.,.955,.90,1); w.put(e.inputs[1],w.math('MULTIPLY',glow_,s.GLOW)); w.set(Base_Color=(.0045,.0046,.005),Roughness=w.mix(w.step(sm,.50,.72),.020,.070,'FLOAT'),IOR=1.5,Specular_IOR_Level=.5,Normal=w.bumps((h,.010),(w.noise(2.2,2,.5,v),.10))); ad=w.n('AddShader'); w.t.links.new(w.b.outputs[0],ad.inputs[0]); w.t.links.new(e.outputs[0],ad.inputs[1]); w.t.links.new(ad.outputs[0],w.out.inputs[0]); w.m.cycles.emission_sampling='NONE'
         mesh('plate',V.reshape(-1,3)*.01,f,UV.reshape(-1,2),mat=w.m)
         # rain on the lacquer: it stands up in beads, a few have run together
         r=np.random.default_rng(8); n=620; x=r.uniform(20,272,n); a=r.uniform(-.93,.93,n); y=np.interp(x,X,mid)+a*np.interp(x,X,(H-L)/2); R=np.clip(r.lognormal(-.35,.75,n),.12,3.3); keep=np.ones(n,bool); o=np.argsort(-R)
@@ -131,16 +139,10 @@ class D(Set):
             q_=o[k]
             if keep[q_]: g=np.hypot(x-x[q_],y-y[q_]); near=(g<(R+R[q_])*1.12); near[q_]=False; keep[near&(R<=R[q_])]=False
         x,y,R=x[keep],y[keep],R[keep]; vv,ff=SP.drops_mesh(np.zeros((len(x),3)),np.ones(len(x)),seg=(40,28)); k=len(vv)//len(x); vv=vv.reshape(len(x),k,3); an=np.arctan2(vv[...,1],vv[...,0]); wob=1+.10*np.sin(2*an+r.uniform(0,6.3,(len(x),1)))+.05*np.sin(3*an+r.uniform(0,6.3,(len(x),1))); fl=np.clip(.80-.11*R,.42,.80); vv=np.stack([vv[...,0]*wob,vv[...,1]*wob,vv[...,2]],-1)*R[:,None,None]; vv[...,2]*=fl[:,None]; P=np.stack([x,y,np.interp(x,X,Z)+T/2+.0011*(y-np.interp(x,X,mid))**2+R*fl*.34],1); mesh('beads',(vv+P[:,None]).reshape(-1,3)*.01,ff,mat=liquid(0.,0.,.80))
-        # black water under it
-        f=N('pool'); v=f.obj(); f.set(Base_Color=(.0012,.0014,.0018),Roughness=.012,IOR=1.33,Specular_IOR_Level=.5,Normal=f.bumps((f.noise(1.1,2,.5,v),.55),(f.noise(4.5,2,.5,v),.05))); mesh('pool',np.array([[-60,-60,-.34],[60,-60,-.34],[60,60,-.34],[-60,60,-.34]],float),np.array([[0,1,2,3]]),mat=f.m,smooth=False)
-        world((0,0,0),(.0006,.0009,.0016),(0,0,0),1.); g=np.random.default_rng(44)
-        for k in range(30): an=math.radians(40)+g.uniform(-.62,.62); di=g.uniform(150,420); ball((math.cos(an)*di,math.sin(an)*di,g.uniform(6,30)*di/300),g.uniform(.7,1.5)*di/260,[(1.,.42,.10),(1.,.60,.28),(.86,.92,1.)][g.choice(3,p=[.5,.25,.25])],float(np.clip(g.lognormal(1.9,.7),2,26)),12)
-        s.tube=emit('tube',(1.,.93,.84),150.)
+        world((0,0,0),(0,0,0),(0,0,0),0.); s.tube=emit('tube',(1.,.93,.84),130.)
+    LAMP=dict(x0=1.20,x1=3.00,z=1.02,w=.078,L=3.4,y=.9); CAM=dict(p=(1.80,-.98,.80),at=(1.88,.06,.34),lens=52,f=7.1,focus=(1.9,-.02,.22))
     def frame(s,i):
-        s.clear(); u=i/(s.n-1); x=.05+6.3*u**1.25; z=1.12
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.030,depth=2.7,location=(x,.15,z),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.data.materials.append(s.tube); s.live.append(o)
-        for a in (-1.22,1.52): bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.040,depth=.12,location=(x,a,z),rotation=(math.pi/2,0,0)); q=bpy.context.object; q.data.materials.append(MAT.setdefault('cap',simple('cap',(.02,.02,.022),.35))); s.live.append(q)
-        s.add(camera((-.80,-1.72,1.20),(1.12,.06,.20),lens=40,f=8.,focus=(.75,-.15,.28),blades=9,ratio=1.35)); return x
+        s.clear(); u=i/(s.n-1); q=s.LAMP; x=q['x0']+(q['x1']-q['x0'])*u; bpy.ops.mesh.primitive_cube_add(size=1,location=(x,q['y'],q['z'])); o=bpy.context.object; o.scale=(q['w'],q['L'],.02); o.data.materials.append(s.tube); s.live.append(o); s.lx.outputs[0].default_value=x; s.add(camera(s.CAM['p'],s.CAM['at'],lens=s.CAM['lens'],f=s.CAM['f'],focus=s.CAM['focus'],blades=9,ratio=1.35)); return x
 class E(Set):
     """150 ms in the air: the water it tore off the road hangs under it, the camera goes round by hand; frame = angle"""
     size=(1600,1050); n=90
@@ -227,7 +229,23 @@ class G(Set):
         if i==0: s.live+=[area((-3.6,-2.7,8.4),(-1.1,-.45,3.5),1.5,1.5,(1.,.88,.74),560,spread=58),area((6.5,-1.2,7.2),(-.4,0,3.5),1.0,3.2,(.55,.74,1.),330,spread=90),area((0,-15,6),(0,0,1.6),9,3,(.60,.76,1.),34),area((-6.4,1.9,5.8),(-1.2,-.2,3.6),.7,1.8,(1.,.60,.30),190,spread=100)]
         else: x,y,z=s.at[i-1]; s.live.append(spot((x+.05,y-2.3,z+3.0),(x,y+.05,z-.06),(1.,.78,.54),1650,40,.8,.13))
         c=camera((2.2,-17.2,3.5),(-.05,0.,2.94),lens=43,f=5.6,focus=(0,-1.7,2.2),blades=9,ratio=1.2); s.live.append(c); return i
-SHOTS={'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
+class P(E):
+    """the flight with nobody in it: the street on its own, so that what was behind the shoe is known"""
+    def __init__(s):
+        Set.__init__(s); s.o=np.array([1.32,0,3.05]); world((.0008,.0014,.0031),(.0022,.0036,.0070),(0,0,0),1.)
+        for k in range(4): nights(k*math.pi/2,seed=30+k,n=70)
+        road(1,rings=[(420,-170,.05,.9),(60,-240,.11,.8),(-180,120,.08,.8),(300,220,.13,.7)],tiles=((-3,3),(-3,3))); at=tuple(s.o); spot((-26,20,9),at,(.88,.94,1.),62000,16,.6,.35); spot((25,17,12),at,(1.,.50,.18),50000,16,.6,.35); spot((6,-31,10),(1.32,0,2.7),(.90,.95,1.),21000,11,.7,.30); area((2,1,14),at,3.5,3.5,(.76,.87,1.),260); glow((-13,10,7),at,4,(.82,.91,1.),60); glow((13,9,6),at,4,(1.,.47,.16),50); glow((3,-16,6),at,3.5,(.85,.93,1.),36)
+class K(E):
+    """the flight as a stencil: where the runner is, and how far"""
+    def __init__(s):
+        Set.__init__(s); s.r=Runner(); p=dict(ST.pose(214)); p['z']=236.; p['x']=0; p['pitch']=-.50; p['shin']=.62; p['toe']=0.; s.now=s.r.build(s,p,bead=3600); s.live=[]; s.o=np.array([1.32,0,3.05]); world((0,0,0),(0,0,0),(0,0,0),0.)
+        lib.sc.render.film_transparent=True; c=lib.sc.cycles; c.use_denoising=False; c.use_adaptive_sampling=False; c.max_bounces=0; lib.sc.view_layers[0].material_override=emit('one',(1.,1.,1.),1.)
+class X(E):
+    """the last picture of the flight again, three, nine and twenty times closer: the lens goes for the knit over the toes"""
+    AT=(.628,.371)
+    def frame(s,i):
+        s.clear(); k=(1,3,9,20)[i]; a=-math.radians(62); d=12.7; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,1.9); c=camera(p,(s.o[0],s.o[1],2.44),lens=66*k,f=4.5*k*(1.,1.,1.25,1.6)[i],focus=tuple(s.o) if i==0 else (2.498,-.466,2.943),blades=9,ratio=1.35); c.data.shift_x=(s.AT[0]-.5)*k; c.data.shift_y=-(s.AT[1]-.5)*k*1050/1600; s.add(c); return k
+SHOTS={'X':X,'P':P,'K':K,'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
 def run(shot,frames,out,scale=1.,spp=64,until=None):
     todo=[i for i in frames if not os.path.exists('%s/%s_%03d.exr'%(out,shot,i))]
     if not todo: return
