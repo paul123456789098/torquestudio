@@ -41,8 +41,13 @@ if g_.get('RUN',1):
     P,L,B=build2(g_.get('LITE',0),g_.get('SLIDE',1.)); night(L=L,**g_.get('NIGHT',{})); ZE=(60000,34000,25500,18500,12500,7200,-9000); al=hall.alarm(P,ZE,g_.get('AL',42.)); [group(f'z{k}',[l for i,l in al if i==k]) for k in range(6)]; racks.WAVE['k'].outputs[0].default_value=g_.get('GLOW',7.); racks.WAVE['a'].outputs[0].default_value=-1e6
     out=g_.get('OUT') or (os.path.expanduser('~/claude-blend/out/re_sonde/film/') if MAC else '/home/claude/work/film/out/')
     FOC=[(0,12000,700),(-300,11000,750),(-900,9000,900),(-1500,7400,1050),(-1900,Y_T-300,1150)]
+    def at(L,k):
+        i=int(k)
+        if i==k: return L[i]
+        mx=lambda u,v:tuple(mx(x,y) for x,y in zip(u,v)) if isinstance(u,(tuple,list)) else u+(v-u)*(k-i)
+        return {n:mx(L[i][n],L[i+1][n]) for n in L[i]} if isinstance(L[i],dict) else mx(L[i],L[i+1])
     for k in g_.get('KEYS',[4]):
-        A=dict(PATH[k],mm=30,f=2.8); A.update(g_.get('CAM',{})); fc=A.pop('focus',FOC[k]); o=camera(**A); o.data.dof.focus_distance=(Vector(fc)*U-o.location).dot(Vector((0,1,0))); n=f'{TAG}{k}'
+        A=dict(at(PATH,k),mm=30,f=2.8); A.update(g_.get('CAM',{})); fc=A.pop('focus',at(FOC,k)); o=camera(**A); o.data.dof.focus_distance=(Vector(fc)*U-o.location).dot(Vector((0,1,0))); n=TAG+str(k).replace('.','')
         if k==4 or g_.get('ALLOUT'): pass
         if g_.get('PLATE'): expose(out+n,W_,H_,S_,**g_.get('SH',{}))
         else: shoot(out+n+'.exr',W_,H_,S_,**g_.get('SH',{}))

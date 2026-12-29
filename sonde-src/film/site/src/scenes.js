@@ -1,4 +1,4 @@
-import{lerp,clamp,ss,camera}from'./projector.js';import*as M from'./lib3.js';
+import{lerp,clamp,ss,camera}from'./projector.js';import*as M from'./lib3.js';import{X}from'./store.js';
 const N3=[1,1,1];
 export const NIGHT={ev:.95,halo:.13,bloom:.09,vig:.34,ca:.0008,con:1.15,sat:1.05,grain:.030,fade:1,wb:N3,tint:[0,0,.006],weave:.5},DAY={ev:.35,halo:.10,bloom:.08,vig:.18,ca:.0007,con:1.4,sat:1.08,grain:.026,fade:1,wb:[1.02,1,.97],tint:[0,.001,.005],weave:.5};
 const moon={dens:.0105,dir:[-.0403,-.923,-.3827],col:[1.2,1.68,2.62],g:.62,pen:.0045,win:[8.8,6,12.2,1.1],win2:[54,9],mode:0,amb:[.009,.015,.026],amb2:[.045,.075,.13],wcol:[.17,.025,.002]};
@@ -12,17 +12,19 @@ const SP=[0,...SERV.map(s=>s[1]*.00014)];
 const U_=curve([[0,0],[.10,.10],[.44,.97],[.80,1.955],[1.16,2.045],[1.52,3.],[1.95,4]]),E_=curve([[.22,66],[.45,31],[.75,20],[1.05,13],[1.45,7.5],[1.95,-14]]),Z_=[[.60,0],[.70,1],[1.0,39],[1.36,60]];
 const cloud=t=>.07*Math.sin(t*.23)+.045*Math.sin(t*.61+1);
 const breathe=(t,k)=>[k*(Math.sin(t*.43)+.6*Math.sin(t*.97+1)),k*.7*(Math.sin(t*.51+2)+.5*Math.sin(t*1.13))];
+// the places on the aisle where the camera really stood
+const STOP=[[0,'h0'],[.5,'h05'],[1,'h1'],[1.5,'h15'],[2,'h2'],[2.5,'h25'],[3,'h3'],[3.5,'h35'],[4,'h4']];
 // x: how far the section has moved, in screens. 0: its frame touches the bottom edge. 1: it fills the screen
 export const SCENES={
-night:{keys:['h0','h1','h2','h3','h4','o4'],mode:'hall',push:SP.map(()=>0),lamp:1,
-  frame(s,x,c){const y=Math.max(0,x-1),K=s.K;let top=0;while(top<4&&K['h'+(top+1)])top++;const u=Math.min(U_(y),top),i=Math.min(Math.max(0,top-1),Math.floor(u)),f=u-i,A=K['h'+i],B=K['h'+(i+1)]||A;if(K.h4&&!K.h4.ids)K.h4.ids=SP.map(()=>0);if(K.o4&&!K.o4.ids)K.o4.ids=SP;
+night:{keys:['h0','h1','h2','h3','h4','o4','h35','h25','h15','h05'].filter(n=>X[n]),mode:'hall',push:SP.map(()=>0),lamp:1,
+  frame(s,x,c){const y=Math.max(0,x-1),K=s.K;let top=0;while(top<4&&K['h'+(top+1)])top++;const u=Math.min(U_(y),top),L=STOP.filter(q=>q[0]<=top&&K[q[1]]);let i=0;while(i<L.length-2&&u>=L[i+1][0])i++;const n=L[Math.min(i+1,L.length-1)],f=n===L[i]?0:(u-L[i][0])/(n[0]-L[i][0]),A=K[L[i][1]],B=K[n[1]];if(K.h4&&!K.h4.ids)K.h4.ids=SP.map(()=>0);if(K.o4&&!K.o4.ids)K.o4.ids=SP;
     let a=A,b=B===A?null:B,k=clamp(f*f*(3-2*f),.015,.985);const e=E_(y),D=lerp(12,2.6,ss(.5,3.8,u)),[bx,by]=breathe(c.t,.004);let any=0,all=1;const sl=SP.map((v,j)=>{if(!j)return 0;s.push[j]+=((s.hov===j?-.05:0)-s.push[j])*(1-Math.exp(-c.dt*11));const q=v*ss(0,1,(y-2.02-(j-1)*.03)/(.1+v*.85)),r=q>.02?Math.max(0,q+s.push[j]):q;any=Math.max(any,q/v);all=Math.min(all,q/v);return r});
     const out=any>0&&K.o4&&u>3.99;if(out){a=K.h4;b=K.o4;k=all>.9995&&!s.push.some(v=>Math.abs(v)>.0008)?1:lerp(.5,.93,ss(0,1,(any+all)/2))}
     const v=camera(A,out?K.h4:B,out?1:f,c.w,c.h,{x:c.hx*lerp(.022,.026,u/4)+bx,y:c.hy*lerp(.012,.013,u/4)+by,yaw:-c.hx*.030,pitch:c.hy*.016,D,px:.17}),al=clamp((66-e)/20);s.lamp+=((s.off?0:1)-s.lamp)*(1-Math.exp(-c.dt*9));const g=1+.10*Math.sin(c.t*.31)+.07*Math.sin(c.t*.77+1);s.view=v;
     return{a,b,k,view:v,W:[lerp(1,.82,al),s.lamp*(1+.015*Math.sin(c.t*9.)),.8,1.9],wave:[e,6,al,0],zw:ZE.slice(0,6).map((z,j)=>lerp(4.2,1.7,ss(1.4,3.8,u))*al*clamp((z-e)/(z-ZE[j+1]))),slide:out?sl:null,bre:[.022,c.t,1],air:{...moon,...LAMP(s.lamp),dens:lerp(.0088,.0060,ss(.5,3.6,u))*c.haze,col:moon.col.map(q=>q*g*lerp(1,.62,al)),wcol:[1.5,.33,.03].map(q=>q*lerp(1,.16,ss(1.2,3.6,u)))},film:{...NIGHT,ev:lerp(.88,1.32,ss(1,4,u)),nd:[...[-.94,.34].map((q,i)=>lerp(q,[-.30,.954][i],ss(2.6,3.9,u))),lerp(.02,.06,ss(2.6,3.9,u)),lerp(.9,1.15,ss(.2,1,y))],nd2:[.70,-.714,.02,1.15*ss(2.2,3.9,u)]}}}},
 zero:{keys:['zero'],mode:'clip',
   frame(s,x,c){const K=s.K.zero,n=s.clip?s.clip.length:0,cv=curve(Z_);if(s.kick){s.kick+=c.dt*.5;if(s.kick>1.38)s.kick=0}const fr=n?Math.min(n-1,cv(s.kick||x)*(n-1)/60):0,end=!n||fr>=n-1.02;s.want=Math.floor(fr);let t1=null,t2=null;if(!end){t1=s.clip.at(s.want);t2=s.clip.at(s.want+1)||t1}const[bx,by]=breathe(c.t,.00025),v=camera(K,K,0,c.w,c.h,{x:c.hx*.0032+bx,y:c.hy*.002+by,yaw:-c.hx*.02,pitch:c.hy*.011,D:.36,px:.26});s.view=v;
-    return{a:K,k:0,view:v,W:[1,1,0,0],t1,t2,u:{ck:end||!t1?0:1,cf:fr%1},air:null,film:{...NIGHT,ev:1.2,bloom:.10,grain:.032,nd:[-.9,.43,.05,.8]}}}},
+    return{a:K,k:0,view:v,W:[1,1,0,0],t1,t2,u:{ck:end||!t1?0:1,cf:fr%1>.5?1:0},air:null,film:{...NIGHT,ev:1.2,bloom:.10,grain:.032,nd:[-.9,.43,.05,.8]}}}},
 fix:{keys:['fix'],mode:'sum',lamp:1,
   frame(s,x,c){const K=s.K.fix,q=1-ss(.9,1.5,x),f=q*(.9+.1*Math.sin(c.t*6.3)*Math.sin(c.t*2.9)),on=s.off||x>1.86?0:1;s.lamp+=(on-s.lamp)*(1-Math.exp(-c.dt*(on?9:5)));const[bx,by]=breathe(c.t,.0009),v=camera(K,K,0,c.w,c.h,{x:c.hx*.007+bx,y:c.hy*.004+by,yaw:-c.hx*.02,pitch:c.hy*.011,D:.95,px:.24});s.view=v;return{a:K,k:0,view:v,W:[1,s.lamp*(1+.012*Math.sin(c.t*8.)),1.5*f,0],air:null,film:{...NIGHT,ev:.85,halo:.15}}}},
 morn:{keys:[]},
