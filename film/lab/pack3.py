@@ -56,19 +56,34 @@ def s5(D, f='ridge', W=2400):
 def air6(L, z): # the air between here and the wood
     h = 1 - np.exp(-np.minimum(z, 3e3) / 620.); h = np.where(z > 1e6, 0, h).astype('f4') * L['a']; h = cv2.GaussianBlur(h, (0, 0), .8)[..., None]
     L['sky'] = L['sky'] * (1 - h) + np.float32([.092, .118, .150]) * h; L['sun'] = L['sun'] * (1 - h) + np.float32([.066, .052, .040]) * h * .8; L['eve'] = L['eve'] * (1 - h) + np.float32([.076, .046, .026]) * h * .9; return L
+def rails(L, z, n, box=None): # two side rails without posts hang in the air: grass grows there instead
+    h, w = (n['h'], n['w']) if box else z.shape; _, e, d = rays(n, w, h)
+    if box: d = d[box[2]:box[3], box[0]:box[1]]
+    P = e + d * np.where(z > 1e6, 0, z)[..., None]; m = (np.abs(P[..., 0] + 3.25) < .075) & (P[..., 1] > 19.62) & (P[..., 1] < 52) & (z < 1e6) & (P[..., 2] < 2.2); m = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; m &= P[..., 1] > 19.6; q = z.shape[1] / 2400 if not box else n['w'] / 2400; left = m.copy(); free = ~m & (P[..., 1] > 19.7) & (z < 1e6)
+    if m.sum() < 4: return L
+    for s in (31, -31, 47, -47, 64, -64, 90, -90, 120, -120, 160, -160):
+        s = int(s * q) or 1; f = np.roll(free, s, 1); ok = left & f
+        for k in L: L[k][ok] = np.roll(L[k], s, 1)[ok]
+        left &= ~ok
+        if not left.any(): break
+    print('rails gone', int(m.sum()), 'left', int(left.sum())); return L
 def s6(D, W=2400, pre='', only=None):
     r = json.load(open(W3 + 'meta.json')).get('s6', {}) if only else {}
     for k in only or ('spring', 'summer', 'autumn', 'winter'):
-        L = air6(layers(D + pre + k), dist(D + pre + k)); n = json.load(open(D + pre + k + '.json')); f = lambda x: near_soft(x, .74, 2.6 * L['a'].shape[1] / 2400); r[k] = dict(g=[light(f(L['sun']), f's6_{k}_s', 23, W), light(f(L['eve']), f's6_{k}_e', 24, W), light(f(L['sky']), f's6_{k}_k', 24, W)], gl=light(L['lamp'], f's6_{k}_l', 26, W // 2), gy=sky_(k, f's6_{k}_y')['g']); mask(L['a'], f's6_{k}_a', 24, W); r['plate'] = camn(n)
+        z_ = dist(D + pre + k); n = json.load(open(D + pre + k + '.json')); L = air6(rails(layers(D + pre + k), z_, n), z_); f = lambda x: near_soft(x, .74, 2.6 * L['a'].shape[1] / 2400); r[k] = dict(g=[light(f(L['sun']), f's6_{k}_s', 23, W), light(f(L['eve']), f's6_{k}_e', 24, W), light(f(L['sky']), f's6_{k}_k', 24, W)], gl=light(L['lamp'], f's6_{k}_l', 26, W // 2), gy=sky_(k, f's6_{k}_y')['g']); mask(L['a'], f's6_{k}_a', 24, W); r['plate'] = camn(n)
     r['saz'] = [-42, -42 + 84 * .8]; r['ev'] = {}
     for e in ('swing', 'ladder', 'chairs', 'scope', 'umbrella'):
         f = D + ('ev_' + e)
         if not (os.path.exists(f + '.exr') and os.path.exists(f + '.json')): continue
         L = layers(f)
-        if 'eve' in L: L = air6(L, dist(f)); n = json.load(open(f + '.json')); w, h = n['w'], n['h']; b = n['box']; hh, ww = L['sun'].shape[:2]; x0, y0 = int(b[0] * w), int(b[2] * h); bx = [x0 / w, (x0 + ww) / w, y0 / h, (y0 + hh) / h]; r['ev'][e] = dict(box=bx, g=[light(L['sun'], f's6_{e}_s', 22), light(L['eve'], f's6_{e}_e', 26), light(L['sky'], f's6_{e}_k', 23)])
+        n = json.load(open(f + '.json')); w, h = n['w'], n['h']; b = n['box']; hh, ww = L['sun'].shape[:2]; x0, y0 = int(b[0] * w), int(b[2] * h)
+        if 'eve' in L: z_ = dist(f); L = air6(rails(L, z_, n, (x0, x0 + ww, h - y0 - hh, h - y0)), z_)
+        bx = [x0 / w, (x0 + ww) / w, y0 / h, (y0 + hh) / h]; r['ev'][e] = dict(box=bx, g=[light(L['sun'], f's6_{e}_s', 22), light(L['eve'], f's6_{e}_e', 26), light(L['sky'], f's6_{e}_k', 23)])
     return r
-def s7(D, S6, c='c0', b='bulb'):
-    L = layers(D + c); g = [light(L['warm'], 's7_cw0', 18, None, 6.), light(L['sky'], 's7_ck0', 20, None, 6.)]; mask(L['a'], 's7_ca0', 18); B = layers(D + b); light(B['warm'], 's7_bw', 22); mask(B['a'], 's7_ba', 22); L = layers(S6); sk = L['sky'] + (1 - L['a'])[..., None] * 0; gb = [light(cv2.GaussianBlur(sk, (0, 0), sk.shape[1] / 700), 's7_bg', 26, 900), light(np.maximum(cv2.GaussianBlur(L['lamp'], (0, 0), sk.shape[1] / 900), 0), 's7_bl', 24, 900, 6.)]; return dict(g=g, gb=gb, rect=[.05 / .40 + .018 / .40, (.027 + .045) / .48, .264 / .40, .325 / .48])
+def s7(D, S6, c=('c0', 'c1', 'c2'), b='bulb'):
+    g = []
+    for i, k in enumerate(c): L = layers(D + k); g.append([light(L['warm'], 's7_cw%d' % i, 20, None, 6.), light(L['sky'], 's7_ck%d' % i, 22, None, 6.)]); mask(L['a'], 's7_ca%d' % i, 20)
+    B = layers(D + b); light(B['warm'], 's7_bw', 22); mask(B['a'], 's7_ba', 22); L = layers(S6); sk = L['sky']; gb = [light(cv2.GaussianBlur(sk, (0, 0), sk.shape[1] / 700), 's7_bg', 26, 900), light(np.maximum(cv2.GaussianBlur(L['lamp'], (0, 0), sk.shape[1] / 900), 0), 's7_bl', 24, 900, 6.)]; return dict(g=g, gb=gb, rect=[.05 / .40 + .018 / .40, (.027 + .045) / .48, .264 / .40, .325 / .48])
 def s8(D, v='valley', w='wall', W=2400):
     from scipy.ndimage import distance_transform_edt as edt
     L = layers(D + v); z = dist(D + v); n = json.load(open(D + v + '.json')); g = [light(L['sky'], 's8_vk', 20, W), light(L['lamp'], 's8_vl', 18, W, 7.), light(L['street'], 's8_vs', 24, W // 2, 7.)]; mask(L['a'], 's8_va', 22, W); q = smooth(z, 300); packz(np.sqrt(q / q.max()), 's8_vq', 15); c = chans(D + v + '_z.exr'); i = [x for k, x in c.items() if k.startswith(('Object Index', 'IndexOB'))][0]; i = i.reshape(i.shape[0], i.shape[1], -1)[..., 0]; f = max(1, i.shape[1] // 1200); H_, W_ = i.shape[0] // f, i.shape[1] // f; i = i[:H_ * f, :W_ * f].reshape(H_, f, W_, f).max((1, 3)); d, ix = edt(i < 1.5, return_indices=True); r = i[ix[0], ix[1]]; r = np.where(d > 40, 128, r) / 255.; mask(r, 's8_vi', 6); P = dict(camn(n), g=g, q=float(q.max())); Dw = w if w[0] == '/' else D + w; L = layers(Dw); n = json.load(open(Dw + '.json')); lum = L['room'].max(-1); c = chans(Dw + '_z.exr'); i = [x for k, x in c.items() if k.startswith(('Object Index', 'IndexOB'))][0]; i = i.reshape(i.shape[0], i.shape[1], -1)[..., 0]; gl = np.abs(i - 5) < .5; ref = np.percentile(lum[gl], 70); m = np.clip((lum / ref - .80) / .14, 0, 1) * gl; m = cv2.GaussianBlur(m.astype('f4'), (0, 0), .8); mask(m, 's8_wm', 16); gw = [light(L['room'], 's8_wr', 20, W, 6.), light(L['sky'], 's8_wk', 20, W), light(L['porch'], 's8_wp', 22, W)]; mask(L['a'], 's8_wa', 20, W); C = camn(n); x, y, zz, ww, hh = n['win']; f_ = lambda a, b: (.5 + .5 * ((a - C['p'][0]) / (y - C['p'][1])) / C['tx'], .5 - .5 * ((b - C['p'][2]) / (y - C['p'][1])) / C['ty']); x0, y0 = f_(x - ww / 2, zz + hh / 2); x1, y1 = f_(x + ww / 2, zz - hh / 2); return dict(plate=P, wall=dict(g=gw, win=[x0, y0, x1 - x0, y1 - y0]))
@@ -76,5 +91,5 @@ if __name__ == '__main__':
     A = sys.argv[1:]; draft = 'draft' in A
     for k in A:
         if k == 'draft': continue
-        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12) if os.path.exists(O + 's3/r%d.json' % i) and os.path.exists(O + 's3/r%d_z.exr' % i)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 900, 't6') if draft else s6(O + 's6b/'), s7=lambda: s7('/tmp/', '/tmp/s6spring', 's7c0', 's7b') if draft else s7(O + 's7/', O + 's6b/spring'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
+        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12) if os.path.exists(O + 's3/r%d.json' % i) and os.path.exists(O + 's3/r%d_z.exr' % i)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 900, 't6') if draft else s6(O + 's6b/'), s7=lambda: s7('/tmp/', '/tmp/t6spring', ('s7c0',), 's7b') if draft else s7(O + 's7/', O + 's6b/spring'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
     report()

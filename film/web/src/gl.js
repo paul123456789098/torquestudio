@@ -7,8 +7,10 @@ export class GL {
   constructor(cv) {
     const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__keep, desynchronized: false }); if (!gl) throw new Error('no webgl2');
     this.cf = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); this.par = gl.getExtension('KHR_parallel_shader_compile'); this.an = gl.getExtension('EXT_texture_filter_anisotropic'); if (!this.cf) throw new Error('no float targets');
-    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); this.max = gl.getParameter(gl.MAX_TEXTURE_SIZE); this.P = new Set(); this.black = this.tex(null, { w: 1, h: 1, data: new Uint8Array([0, 0, 0, 0]) }); this.white = this.tex(null, { w: 1, h: 1, data: new Uint8Array([255, 255, 255, 255]) });
+    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); this.max = gl.getParameter(gl.MAX_TEXTURE_SIZE); this.P = new Set(); this.black = this.tex(null, { w: 1, h: 1, data: new Uint8Array([0, 0, 0, 0]) }); this.vnT = this.lattice(); this.white = this.tex(null, { w: 1, h: 1, data: new Uint8Array([255, 255, 255, 255]) });
   }
+  lattice() { // the grain every cloud, gust and mist is made of, reckoned once
+    const n = 256, d = new Float32Array(n * n), F = Math.fround, fr = x => F(x - Math.floor(x)); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = fr(F(x * F(.1031))), b = fr(F(y * F(.1031))), c = a; const k = F(F(a * F(b + F(33.33))) + F(F(b * F(c + F(33.33))) + F(c * F(a + F(33.33))))); a = F(a + k); b = F(b + k); c = F(c + k); d[y * n + x] = fr(F(F(a + b) * c)); } return this.tex(null, { w: n, h: n, data: d, r16f: true, rep: true }); }
   prog(fs, vs) { const gl = this.gl, mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram(), a = mk(gl.VERTEX_SHADER, vs || VS), b = mk(gl.FRAGMENT_SHADER, fs.startsWith('#version') ? fs : HEAD + fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); const o = { p, a, b, u: null }; this.P.add(o); return o; }
   ready() { const e = this.par && this.par.COMPLETION_STATUS_KHR; for (const o of this.P) if (!o.u && e && !this.gl.getProgramParameter(o.p, e)) return false; return true; }
   fin(o) { // first use: read the uniforms
@@ -16,7 +18,7 @@ export class GL {
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(o.p, i), k = a.name.replace(/\[0\]$/, ''), q = { l: gl.getUniformLocation(o.p, a.name), t: a.type, n: a.size }; if (a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_2D_ARRAY) { q.s = t; t += a.size; } o.u[k] = q; }
   }
   set(o, U) {
-    const gl = this.gl; for (const k in U) { const q = o.u[k]; if (!q) continue; const x = U[k]; switch (q.t) {
+    const gl = this.gl; if (o.u.uVn) { gl.activeTexture(gl.TEXTURE0 + o.u.uVn.s); gl.bindTexture(gl.TEXTURE_2D, this.vnT.t); gl.uniform1i(o.u.uVn.l, o.u.uVn.s); } for (const k in U) { const q = o.u[k]; if (!q) continue; const x = U[k]; switch (q.t) {
       case gl.FLOAT: q.n > 1 ? gl.uniform1fv(q.l, x) : gl.uniform1f(q.l, x); break; case gl.FLOAT_VEC2: gl.uniform2fv(q.l, x); break; case gl.FLOAT_VEC3: gl.uniform3fv(q.l, x); break; case gl.FLOAT_VEC4: gl.uniform4fv(q.l, x); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(q.l, false, x); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(q.l, false, x); break; case gl.INT: case gl.BOOL: gl.uniform1i(q.l, x | 0); break;
       case gl.SAMPLER_2D: case gl.SAMPLER_2D_ARRAY: gl.activeTexture(gl.TEXTURE0 + q.s); gl.bindTexture(q.t === gl.SAMPLER_2D ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, (x && x.tex) || (x && x.t) || this.black.t); gl.uniform1i(q.l, q.s); break; } }
   }
@@ -37,6 +39,7 @@ export class GL {
     const gl = this.gl, t = gl.createTexture(), w = o.w || src.width, h = o.h || src.height; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); const [a, b, c] = o.r16f ? [gl.R16F, gl.RED, gl.FLOAT] : o.r8 ? [gl.R8, gl.RED, gl.UNSIGNED_BYTE] : o.rgba16f ? [gl.RGBA16F, gl.RGBA, gl.FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texStorage2D(gl.TEXTURE_2D, o.mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, a, w, h); if (o.data) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, b, c, o.data); else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, b, c, src); this.par2(!o.near, o.mip, o.rep); if (o.mip) gl.generateMipmap(gl.TEXTURE_2D); return { t, w, h };
   }
+  room(w, h, o) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, o.mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, o.r8 ? gl.R8 : gl.RGBA8, w, h); this.par2(!o.near, o.mip, o.rep); return { t, w, h }; }
   store(w, h, r8) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, r8 ? gl.R8 : gl.RGBA8, w, h); this.par2(true); return { t, w, h }; }
   drop(x) { if (!x) return; if (x.f) this.gl.deleteFramebuffer(x.f); this.gl.deleteTexture(x.t); }
 }
