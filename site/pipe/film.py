@@ -20,9 +20,12 @@ def G(x,s):
     if f==1: return cv2.GaussianBlur(x,(0,0),max(.6,s))
     h,w=x.shape[:2]; q=cv2.resize(x,(max(2,w//f),max(2,h//f)),interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(q,(0,0),s/f),(w,h),interpolation=cv2.INTER_LINEAR)
 def dist(m,near,far): return near+(far-near)*np.clip(m,0,1)
-def air(x,m,k,near,far,tone=(.62,.52,.46)):
+def hazeof(x):
+    # the light of the whole place, far out of focus
+    h,w=x.shape[:2]; q=cv2.resize(np.minimum(x,3),(w//16,h//16),interpolation=cv2.INTER_AREA); return cv2.GaussianBlur(q,(0,0),w*.10/16)
+def air(x,m,k,near,far,tone=(.62,.52,.46),hz=None):
     if m is None or k<=0: return x
-    d=dist(m,near,far); a=(1-np.exp(-(d/210.)**1.25))*k; a=np.where(m>.995,0,a)[...,None]; h,w=x.shape[:2]; q=cv2.resize(np.minimum(x,3),(w//16,h//16),interpolation=cv2.INTER_AREA); hx=cv2.resize(cv2.GaussianBlur(q,(0,0),w*.10/16),(w,h),interpolation=cv2.INTER_LINEAR); mean=hx.mean(); hz=hx*.55+np.array(tone,'f')*mean/np.mean(tone)*.45; return x*(1-a)+hz*a
+    d=dist(m,near,far); a=(1-np.exp(-(d/210.)**1.25))*k; a=np.where(m>.995,0,a)[...,None]; h,w=x.shape[:2]; hx=cv2.resize(hazeof(x) if hz is None else hz,(w,h),interpolation=cv2.INTER_LINEAR); mean=hx.mean(); hz=hx*.55+np.array(tone,'f')*mean/np.mean(tone)*.45; return x*(1-a)+hz*a
 # the sun in the frame is far brighter than any film can hold: what the glass does with it. a ball crossing the disc dims it all
 SUN=23824.*2.
 def glare(x,m,k=1.,full=1.):

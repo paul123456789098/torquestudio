@@ -1,6 +1,6 @@
 # reel B: up from the seats, the stand counts, the balls pour, one seat stays
 from bowl import *; from anim import *; import seattext, balls, time
-P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1))
+P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1),cb=0)
 for a in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []:
     k,v=a.split('=',1); P[k]=v if isinstance(P[k],str) else eval(v)
 s=reset(); K=kit.build(s)
@@ -96,7 +96,7 @@ for f in LIST:
     t=time.time()
     if f>=10**6 or t>float(os.environ.get('TX_LIMIT','9e18')) or os.path.exists(f"{P['out']}_{f:04d}.exr") and 'TX_LIMIT' in os.environ: continue
     s.frame_set(f)
-    r0=r.copy(); r1=r.copy(); r0[:,0]=pans_at(f); r1[:,0]=pans_at(f+1); feed(pans,f,r0=r0,r1=r1); feed(BL,f,p0=balls_at(f),p1=balls_at(f+1)); h0,h1=hero_at(f),hero_at(f+1); jump=np.linalg.norm(h1-h0,axis=1)>4; h1[jump]=h0[jump]; feed(HB,f,p0=h0,p1=h1)
-    if P['mb']:
+    r0=r.copy(); r1=r.copy(); r0[:,0]=pans_at(f); r1[:,0]=pans_at(f+1); feed(pans,f,r0=r0,r1=r1); feed(BL,f,p0=balls_at(f),p1=balls_at(f+1)); h0,h1=hero_at(f),hero_at(f+1); jump=np.linalg.norm(h1-h0,axis=1)>4; h1[jump]=h0[jump]; h1=h0 if f>0 else h1; feed(HB,f,p0=h0,p1=h1)
+    if P['mb'] and P['cb']:
         for q in(f,f+1): setcam(q); [cam.keyframe_insert(k,frame=q) for k in('location','rotation_quaternion')]
     setcam(f); s.frame_set(f); bpy.context.view_layer.update(); s.render.filepath=f"{P['out']}_{f:04d}"; bpy.ops.render.render(write_still=True); print('FRAME',f,round(time.time()-t,1),flush=True)

@@ -75,6 +75,5 @@ for f in LIST:
     for (l,e),k in zip(lamps,light_at(f)):
         gn=1. if l.location.x>0 else .10; l.data.energy=(150000 if l.location.y>0 else 70000)*gn*k+.01
         if e: e.inputs['Strength'].default_value=900*k+.02
-    for q in(f,f+1):
-        setcam(q); [cam.keyframe_insert(k,frame=q) for k in('location','rotation_quaternion')]; x=ball_x(q); BALL.location=(x,BY,.1085); BALL.rotation_euler=(.35,(x-48.92)/.11+.55,.4); [BALL.keyframe_insert(k,frame=q) for k in('location','rotation_euler')]
+    x=ball_x(f); BALL.location=(x,BY,.1085); BALL.rotation_euler=(.35,(x-48.92)/.11+.55,.4)   # the visitor's hand moves the camera and the ball, so both are sharp; only the rain has its own speed
     setcam(f); s.frame_set(f); bpy.context.view_layer.update(); s.render.filepath=f"{P['out']}_{f:04d}"; bpy.ops.render.render(write_still=True); print('FRAME',f,round(time.time()-t,1),flush=True)

@@ -4,7 +4,7 @@ const r=await esbuild.build({entryPoints:['src/main.js'],bundle:true,format:'iif
 const F=(fam,w,f)=>`@font-face{font-family:'${fam}';font-weight:${w};font-display:swap;src:url(${b64('node_modules/@fontsource/'+f,'font/woff2')}) format('woff2')}`;
 const css=[F('Barlow',500,'barlow/files/barlow-latin-500-normal.woff2'),F('Barlow',600,'barlow/files/barlow-latin-600-normal.woff2'),F('Barlow Condensed',600,'barlow-condensed/files/barlow-condensed-latin-600-normal.woff2'),F('Barlow Condensed',700,'barlow-condensed/files/barlow-condensed-latin-700-normal.woff2')].join('')+fs.readFileSync('src/style.css','utf8');
 const A={};for(const f of fs.readdirSync('a')){const [n,e]=f.split('.');if(MIME[e]&&n!=='still')A[n]=full?b64('a/'+f,MIME[e]):'a/'+f;}
-const meta=fs.readFileSync('meta.json','utf8');let h=fs.readFileSync('src/index.html','utf8');
+const meta=fs.readFileSync(process.env.META||'meta.json','utf8');let h=fs.readFileSync('src/index.html','utf8');
 h=h.replace('/*CSS*/',()=>css).replace('<!--STILL-->',()=>fs.existsSync('a/still.webp')?`<img id="still" alt="" src="${full?b64('a/still.webp','image/webp'):'a/still.webp'}">`:'').replace('/*ASSETS*/',()=>`window.__A=${JSON.stringify(A)};window.__M=${meta}`).replace('/*JS*/',()=>r.outputFiles[0].text.replace(/<\/script/g,'<\\/script'));
 // the copy for sharing: pictures and film beside the page, marked as a concept wherever it is opened
 if(art){const D='art';fs.rmSync(D,{recursive:true,force:true});fs.mkdirSync(D+'/a',{recursive:true});for(const f of fs.readdirSync('a'))if(MIME[f.split('.').pop()])fs.copyFileSync('a/'+f,D+'/a/'+f);

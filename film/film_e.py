@@ -23,5 +23,5 @@ def place(f):
 def keys(f):
     c=X0+V_*f; r=lambda q:q*1.
     return [(0,(c+8.6,40.30,.34),(c-6,41.6,1.75),34,8.2,2.2),(36,(c+5.4,40.20,.30),(c-8,41.3,1.55),32,5.0,2.0),(72,(c+1.55,40.16,.27),(c-10,41.0,1.30),30,2.9,2.0)]
-cam=camera((0,0,10),(0,50,10),30,36,20,2.8); setup(P['W'],P['H'],P['spp'],P['out'],P['pct'],P['exr'],bounces=6,mblur=.5,thr=P['thr'],clamp=6); mist(.3,183)
+cam=camera((0,0,10),(0,50,10),30,36,20,2.8); setup(P['W'],P['H'],P['spp'],P['out'],P['pct'],P['exr'],bounces=6,mblur=None,thr=P['thr'],clamp=6); mist(.3,183)
 reel(s,P,cam,lambda f:aim(cam,path(keys(f),f),shake=hand(f,.35,7)),place)
