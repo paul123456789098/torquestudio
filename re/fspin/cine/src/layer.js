@@ -5,6 +5,9 @@ let P=null,one=null;const white=()=>one||=tex(new Uint8Array([255,255,255,255]),
 /* up to four grey pictures of one size become the channels of one: a graphics chip may only offer sixteen textures to a shader */
 const JN=`in vec2 vU;out vec4 o;uniform sampler2D a;void main(){o=vec4(texture(a,vU).r);}`;let J4=null;
 export const join=L=>{const a=L.find(Boolean),o=rt(a.w,a.h,'rgba8');J4||=new Prog(JN);into(o);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);L.forEach((t,i)=>{if(!t)return;gl.colorMask(i===0,i===1,i===2,i===3);J4.use({a:t});quad()});gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return o};
+/* where one set ends and the next begins the light falls away: from black at height a to full light at height b */
+const DM=`in vec2 vU;out vec4 o;uniform vec4 q;uniform vec2 e;void main(){float y=(q.w-gl_FragCoord.y)*q.z,k=clamp((y-e.x)/(e.y-e.x),0.,1.);o=vec4(vec3(k*k*(3.-2.*k)),1.);}`;let D4=null;
+export const dim=(cx,a,b)=>{D4||=new Prog(DM);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);D4.use({q:[0,0,1/cx.sc,cx.qh],e:[a,b]});quad();gl.disable(gl.BLEND)};
 /* a small screen does not need every pixel that was filmed */
 const LS=`in vec2 vU;out vec4 o;uniform sampler2D a;void main(){o=texture(a,vU);}`;let L4=null;
 export const less=(t,k,f='rgba8')=>{const o=rt(Math.round(t.w*k),Math.round(t.h*k),f);L4||=new Prog(LS);into(o);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);L4.use({a:t});quad();free(t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return o};

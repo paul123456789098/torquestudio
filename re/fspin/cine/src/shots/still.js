@@ -1,4 +1,4 @@
-import {gl,Prog,rt,into,quad,free} from '../gl.js'; import {json} from '../assets.js'; import {Layer,pic,WIN,CARD,card,Bokeh} from '../layer.js'; import {cl,lerp,sm,s2,seg,col,mul} from '../m.js';
+import {gl,Prog,rt,into,quad,free} from '../gl.js'; import {json} from '../assets.js'; import {Layer,pic,dim,WIN,CARD,card,Bokeh} from '../layer.js'; import {cl,lerp,sm,s2,seg,col,mul} from '../m.js';
 /* Shot two, after the race. Four things on the wet lane, one lens. The page pulls the focus: scroll, the list, or the thing itself under the hand. */
 const BLUR=`in vec2 vU;out vec4 o;uniform sampler2D a;uniform vec4 bx;uniform vec2 px;uniform float r,lod;void main(){vec2 u=mix(bx.xy,bx.zw,vU);vec4 c=vec4(0.);float w=0.;for(int i=0;i<44;i++){float q=sqrt((float(i)+.5)/44.),an=float(i)*2.39996;float k=.84+.34*smoothstep(.6,1.,q);c+=textureLod(a,u+vec2(cos(an),sin(an))*q*r*px,lod)*k;w+=k;}o=c/w;}`;
 // the ground runs through the focus: every point has its own disc
@@ -39,5 +39,5 @@ export class Still{
     const F=L.f.mix(w);into(hdr);gl.enable(gl.SCISSOR_TEST);cx.clip(0,cl(this.end+H-cx.y,0,H));const u={pl,vw,par:this.pr,win:[W,H]},q={q:[0,0,1/sc,cx.qh],im:J.inv,d:this.d};
     gl.disable(gl.BLEND);P.base.use({a:B,bl:this.bb,K,zf,fo:ph?1:0,vg:this.vg||0,...u,...q});quad();this.bk.draw({pv:this.pc,...u,K,zf,gain:315},i=>(i<5?this.five[i]:this.on)*(i%7===3?.86+.14*Math.sin(cx.t*.011+i):1));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);near.sort((a,b)=>b[0]-a[0]);for(const[z,n]of near){const r=this.br[n],e=1/z-this.pr[2];P.th.use({a:r.a,bl:r.rt,bx:r.x,vw,win:[W,H],of:[this.pr[0]*e,this.pr[1]*e],su:r.su,bu:[0,0,1,1],m:s2(seg(r.c*k,.7,2.2))});card()}
-    gl.blendFunc(gl.ONE,gl.ONE);P.air.use({f:F,nz:this.sk.tAir,t:cx.t/1000,fo:ph?1:0,vg:this.vg||0,...u,...q});quad();gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST)}
+    gl.blendFunc(gl.ONE,gl.ONE);P.air.use({f:F,nz:this.sk.tAir,t:cx.t/1000,fo:ph?1:0,vg:this.vg||0,...u,...q});quad();gl.disable(gl.BLEND);if(up>.5)dim(cx,H-up,H-up-Math.min(.38*H,up*1.7));gl.disable(gl.SCISSOR_TEST)}
 }

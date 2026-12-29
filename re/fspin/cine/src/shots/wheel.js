@@ -1,4 +1,4 @@
-import {gl,Prog,rt,into,quad,free,draw,tex} from '../gl.js'; import {json} from '../assets.js'; import {Layer,pic,less,WIN,CARD,card,Bokeh} from '../layer.js'; import {reelProg,lathe} from '../reel.js'; import {cl,lerp,sm,s2,seg,TAU,col,mul,inv} from '../m.js'; import {Sparks} from '../sparks.js';
+import {gl,Prog,rt,into,quad,free,draw,tex} from '../gl.js'; import {json} from '../assets.js'; import {Layer,pic,less,dim,WIN,CARD,card,Bokeh} from '../layer.js'; import {reelProg,lathe} from '../reel.js'; import {cl,lerp,sm,s2,seg,TAU,col,mul,inv} from '../m.js'; import {Sparks} from '../sparks.js';
 /* Shot three, the pit stop. A wheel on the car: turned by the page or by hand, a fifth of a turn for every word. Then it is pulled off towards the lens, and behind it stands the brake: spin it, press, it glows. */
 const D2=Math.PI/180,STEP=TAU/5;
 const FO=`float fall(vec2 v){return fo<=0.?1.:(1.-smoothstep(.66,.985,v.y))*smoothstep(0.,.14,v.y)*step(0.,v.y)*step(v.y,1.);}`;
@@ -95,7 +95,7 @@ void main(){vec2 v=plate();float y=(q.w-gl_FragCoord.y)*q.z;vec2 e=smoothstep(ve
     // air
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);if(pull<.98){const k=(1-s2(seg(pull,.3,.98)))*.23*(.15+.85*this.bg);if(gone<1){P.air.use({f,ed:0,nz:this.sk.tAir,t:T,g:k*(1-gone),fo,tp,...u,...q});quad()}if(mi){P.air.use({f:mi,ed:0,nz:this.sk.tAir,t:T,g:k*gone,fo,tp,...u,...qn});quad()}}if(e){P.air.use({f:e,ed:1,nz:this.sk.tAir,t:T,g:s2(seg(pull,.3,.98))*.23*(.15+.85*this.bg),fo:0,tp:[-2,-1],...ku,...kq});quad();this.sparks.draw(this,u,W,H)}
     if(wheelOn&&pull>.001){const o=pull,near=1/(1-.70*s2(o)),r=Math.max(0,(near-1)*K*.5/zf*1.25),R=this.Rd*1.30*near,mx=lerp(0,430,o*o*o+.15*o*o),my=lerp(0,150,s2(o))+320*o*o*o,x=this.c[0]+mx*(ph?.55:1)-(ph?0:(this.c[0]-dw/2)*(near-1)*.25),y=this.c[1]+my;const kk=[vw[0],vw[1],vw[2]];gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const RR=R+r;P.off.use({a:this.wr,bx:[x-RR,y-RR,x+RR,y+RR],vw:v0,win:[W,H],of:[0,0],r:r/(RR*2)*0+r/(R*2)*1,px:[1,1],lod:Math.max(0,Math.log2(r/(R*2)*this.wr.w*2/6))});card()}
-    gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST)}
+    gl.disable(gl.BLEND);{const up=this.s-this.pin;if(up>.5)dim(cx,H-up,H-up-Math.min(.42*H,up*1.5))}gl.disable(gl.SCISSOR_TEST)}
   hid(i){const h=this.hd||={};if(h[i]===undefined){const l=this.J.far[i],q=mul(this.J.pv,[l[0],l[1],l[2]]),P=this.J.plate,x=P[0]+(q[0]/q[3]*.5+.5)*(P[2]-P[0]),y=P[1]+(.5-q[1]/q[3]*.5)*(P[3]-P[1]);h[i]=Math.hypot(x-this.c[0],y-this.c[1])<this.Rd*1.04||y>300+(x<760?(760-x)*.10:0)||(x<690&&y>70&&y<520)}return h[i]}
   boxIn(b){const p=this.J.plate,[dw,dh]=this.J.design,X=x=>(x*dw-p[0])/(p[2]-p[0]),Y=y=>(y*dh-p[1])/(p[3]-p[1]);return[X(b[0]),Y(b[1]),X(b[2]),Y(b[3])]}
 }
