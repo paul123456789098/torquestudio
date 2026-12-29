@@ -15,3 +15,6 @@ export const kill=x=>{if(!x)return;gl.deleteTexture(x.t);if(x.f&&!Array.isArray(
 export const now={v:[0,0,1,1],s:null};
 export const back=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(...now.v);if(now.s){gl.enable(gl.SCISSOR_TEST);gl.scissor(...now.s);}else gl.disable(gl.SCISSOR_TEST);};
 export function onto(f,x,y,w,h){if(!f)now.v=[x|0,y|0,w|0,h|0];gl.bindFramebuffer(gl.FRAMEBUFFER,f?f.f:null);gl.viewport(x|0,y|0,w|0,h|0);}
+// two sheets of exact numbers written in one go
+export function fbo2(w,h){const F=[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT],a=tex(w,h,{fmt:F}),b=tex(w,h,{fmt:F}),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,a.t,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);return {f,a,b,w,h};}
+export const kill2=x=>{gl.deleteTexture(x.a.t);gl.deleteTexture(x.b.t);gl.deleteFramebuffer(x.f);};

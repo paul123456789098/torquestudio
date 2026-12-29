@@ -1,5 +1,5 @@
 // a reel on the screen: two neighbouring frames are moved to where the camera stands right now and joined
-import {CAM,TONE} from './glsl.js';import {prog,use,G,tex,sub} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';import * as pour from './pour.js';
+import {CAM,TONE} from './glsl.js';import {prog,use,G,tex,sub,back,fbo2,kill2} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';import * as pour from './pour.js';
 // the screen is cut into patches. most of them have no ball near and get a short program, the rest get the long one
 const TW=56,TH=30,TN=12;
 const VT=`#version 300 es
@@ -25,8 +25,8 @@ vec3 col(sampler2D s,vec2 uv){uv=cu(uv);vec2 T=vec2(textureSize(s,0)),p=vec2(cla
 vec4 settle(sampler2D s,vec3 C,mat3 R,float tx,vec3 d,float D){vec2 uv;for(int i=0;i<3;i++){uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*(i==2?Df(s,uv):D2(raw(s,uv)));D=length(P-Co);}
  uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*Df(s,uv);vec3 l=(P-Co)*Ro;vec2 b=(l.xy/max(-l.z,1e-3)-vw.xy)/vw.zw*.5+.5;float ux=cu(uv).x,off=max(0.,max(max(-ux,ux-1.),max(-uv.y,uv.y-1.))*60.);return vec4(uv,length((b-q)*px)+off,D);}
 `;
-export const BASE=CAM+TONE+`
-in vec2 q;out vec4 o;uniform sampler2D A,B,Pl,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash,nf,fq,ck;uniform vec4 pk;uniform vec2 dn,rad,cr,dof;
+export const BASE=(geo)=>CAM+TONE+(geo?'layout(location=0) out vec4 o1;layout(location=1) out vec4 o2;':'out vec4 o;')+`
+in vec2 q;uniform sampler2D A,B,Pl,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash,nf,fq,ck;uniform vec4 pk;uniform vec2 dn,rad,cr,dof;
 uniform vec3 Tp,Tx,Ty;uniform vec4 Tc;uniform float Tn,Td;
 `+READ;
 // every ball has a place now and in both frames next to it (the middle of the open shutter) and the way it went while the shutter was open: rows of a small table
@@ -61,26 +61,40 @@ const ball=(n,S,Z)=>`vec3 ball${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 P,int
 `;
 const hide=(n,S,Z)=>`bool hide${n}(vec3 dd,vec3 C){${LOOP}{int i=who(k_);if(i<0)break;vec4 s=${S}(i);if(s.z<-50.)continue;float l,w,mm;vec3 h;if(on(s,${Z}(i),C,dd,1.09,l,h,w,mm))return true;}return false;}
 `;
-// balls: with things that fly;  still: one camera for the whole reel and a picture of the place with nothing flying
-const FS=(balls,still)=>BASE+(balls?TABLE+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):find('A','bA','mA',balls)+find('B','bB','mB',balls))+`void main(){vec3 d=normalize(ray(q));
-`+(balls?` int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;kA=kB=kC=ivec4(0);{ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(${TW},${TH}));kA=ivec4(texelFetch(tile,c,0)*255.+.5);if(kA.w>0)kB=ivec4(texelFetch(tile,c+ivec2(0,${TH}),0)*255.+.5);if(kB.w>0)kC=ivec4(texelFetch(tile,c+ivec2(0,${2*TH}),0)*255.+.5);}
- ${LOOP}{int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
-`:'')+(still?` // the same point of the place is at the same spot of every frame; where a ball hid it, the clean picture knows it
- vec4 a=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as)))),b=a;float D=a.w;vec3 c,x,y;
-`+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb?col(Pl,a.xy):vec3(0);x=ha?e:col(A,a.xy);y=two<.5?x:hb?e:col(B,a.xy);
-`:` x=col(A,a.xy);y=two<.5?x:col(B,a.xy);
-`)+` c=mix(x,y,mixT);
-`:` // a frame always leaves a little room for the other one, which may see what is hidden in this one
- vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;vec3 c=col(A,a.xy);
- if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;c=(c*wa+col(B,b.xy)*wb)/(wa+wb);D=(a.w*wa+b.w*wb)/(wa+wb);}
-`)+(balls?` // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
- for(int l=0;l<2;l++){int j=l==0?m2:me;float tj=l==0?t2:tm,k=l==0?k2:km;if(j<0||(l==0&&km>=1.))continue;if(a.z<1.6&&(two<.5||b.z<1.6)&&max(a.w,two>.5?b.w:0.)<tj-.15-tol(tj))continue;
-  vec4 s=bN(j);vec3 e=s.xyz-Co,u=d*dot(e,d)-e;float g=length(u);vec3 P=g>s.w*.998?s.xyz+u/g*s.w*.998:Co+d*tj;float ka,kb=0.;vec3 x=ballA(A,Ca,Ra,ta,P,j,ka),y=x;if(two>.5)y=ballB(B,Cb,Rb,tb,P,j,kb);ka=ka*(1.-mixT)+1e-5;kb=kb*mixT+1e-6*two;c=mix(c,(x*ka+y*kb)/(ka+kb),k*k*(3.-2.*k));if(k>.5)D=tj;}
-`:'')+` // titles that stand in the scene
+const TILE=`kA=kB=kC=ivec4(0);{ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(${TW},${TH}));kA=ivec4(texelFetch(tile,c,0)*255.+.5);if(kA.w>0)kB=ivec4(texelFetch(tile,c+ivec2(0,${TH}),0)*255.+.5);if(kB.w>0)kC=ivec4(texelFetch(tile,c+ivec2(0,${2*TH}),0)*255.+.5);}
+`;
+// first pass: where this point of the world stood in both frames, which of them to believe, how far it is
+const GEO=balls=>BASE(1)+(balls?TABLE:'')+find('A','bA','mA',balls)+find('B','bB','mB',balls)+`void main(){vec3 d=normalize(ray(q));${balls?TILE:''}
+ // a frame always leaves a little room for the other one, which may see what is hidden in this one
+ vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;
+ if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;D=(a.w*wa+b.w*wb)/(wa+wb);}
+ o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(wb/(wa+wb),D,a.z<1.6&&(two<.5||b.z<1.6)?max(a.w,two>.5?b.w:0.):2e4,0);}
+`;
+// second pass: over an edge the nearest answer is taken, elsewhere the answers are smooth
+export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||n.w>.5){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
+vec3 join(float m,vec2 ua,vec2 ub){return m<.004?col(A,ua):m>.996?col(B,ub):mix(col(A,ua),col(B,ub),m);}
+`;
+const WORDS=` // titles that stand in the scene
  if(Tn>.0){vec3 n=cross(Tx,Ty);float t=dot(Tp-Co,n)/dot(d,n);if(t>0.){vec3 P=Co+d*t-Tp;vec2 u=vec2(dot(P,Tx)/dot(Tx,Tx),dot(P,Ty)/dot(Ty,Ty));if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(txt,vec2(u.x,1.-u.y)).a*Tn;float open=smoothstep(Td*.985,Td*1.0+.001,D);c=mix(c,Tc.rgb,k*open);}}}
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
-let P;export const build=()=>{P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};pour.build(find);};
+// balls: with things that fly;  still: one camera for the whole reel and a picture of the place with nothing flying
+const FS=(balls,still)=>BASE(0)+(balls?TABLE+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):TAKE)+`void main(){vec3 d=normalize(ray(q));
+`+(balls?` int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;${TILE} ${LOOP}{int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
+`:'')+(still?` // the same point of the place is at the same spot of every frame; where a ball hid it, the clean picture knows it
+ vec4 a=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as))));float D=a.w,Z=a.z<1.6?a.w:2e4;vec3 c,x,y;
+`+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb?col(Pl,a.xy):vec3(0);x=ha?e:col(A,a.xy);y=two<.5?x:hb?e:col(B,a.xy);
+`:` x=col(A,a.xy);y=two<.5?x:col(B,a.xy);
+`)+` c=mix(x,y,mixT);
+`:` vec4 g;vec2 ua,ub;take(d,g,ua,ub);float D=g.y,Z=g.z;vec3 c=join(g.x,ua,ub);
+`)+(balls?` // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
+ for(int l=0;l<2;l++){int j=l==0?m2:me;float tj=l==0?t2:tm,k=l==0?k2:km;if(j<0||(l==0&&km>=1.))continue;if(Z<tj-.15-tol(tj))continue;
+  vec4 s=bN(j);vec3 e=s.xyz-Co,u=d*dot(e,d)-e;float g=length(u);vec3 P=g>s.w*.998?s.xyz+u/g*s.w*.998:Co+d*tj;float ka,kb=0.;vec3 x=ballA(A,Ca,Ra,ta,P,j,ka),y=x;if(two>.5)y=ballB(B,Cb,Rb,tb,P,j,kb);ka=ka*(1.-mixT)+1e-5;kb=kb*mixT+1e-6*two;c=mix(c,(x*ka+y*kb)/(ka+kb),k*k*(3.-2.*k));if(k>.5)D=tj;}
+`:'')+WORDS;
+let P;export const build=()=>{P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),g0:prog(GEO(0),'',VT),g1:prog(GEO(1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};pour.build(find);};
+// the half-size sheet for the first pass
+let GX;export function sheet(w,h){const a=Math.max(8,Math.ceil(w/2)),b=Math.max(8,Math.ceil(h/2));if(!GX||GX.w!==a||GX.h!==b){if(GX)kill2(GX);GX=fbo2(a,b);}return GX;}
+export const start_=x=>{const gl=G();gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,x.w,x.h);};
 // a coarse map of the screen: up to twelve balls for each patch of it, the biggest first
 const TM=new Uint8Array(TW*TH*3*4),TC=new Uint8Array(TW*TH),BT=new Float32Array(MAX*20);let TX,BX;
 function table(q){BT.set(q.now.subarray(0,q.n*4),0);BT.set(q.a.subarray(0,q.n*4),MAX*4);BT.set(q.b.subarray(0,q.n*4),MAX*8);if(q.ma){BT.set(q.ma.subarray(0,q.n*4),MAX*12);BT.set(q.mb.subarray(0,q.n*4),MAX*16);}else BT.fill(0,MAX*12);BX||=tex(MAX,5,{near:1,fmt:[G().RGBA32F,G().RGBA,G().FLOAT],data:null});sub(BX,MAX,5,BT);return BX;}
@@ -97,6 +111,9 @@ export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o
  const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,cr:m.cr?[m.cr[0],1/(m.cr[1]-m.cr[0])]:[0,1],rad:o.rad||[.012,.02],want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title);
- const w=o.plate?'s':'n';if(o.plate)u.Pl=o.plate;
- if(o.balls){const q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(q.n){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.tile=tiles(q,o.cam,ca,cb,o.vw);u.want=1;use(P[w+1],u);patches();u.want=0;}}
- use(P[w+0],u);patches();return true;}
+ let q=null;if(o.balls){q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(!q.n)q=null;}
+ if(q){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.tile=tiles(q,o.cam,ca,cb,o.vw);}
+ // two rounds over the patches: the ones with balls, then the rest
+ const two_=(a,b)=>{if(q){u.want=1;use(b,u);patches();}u.want=q?0:-1;use(a,u);patches();};
+ if(o.plate){u.Pl=o.plate;two_(P.s0,P.s1);return true;}
+ const x=sheet(o.w,o.h);if(!o.same){start_(x);two_(P.g0,P.g1);back();}u.G1=x.a;u.G2=x.b;u.gz=[x.w,x.h];two_(P.n0,P.n1);return true;}

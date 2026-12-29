@@ -1,5 +1,5 @@
 // the pour: thirteen hundred balls. each of them is drawn where it is at this very moment, with the light the camera caught on it in the two frames next to it
-import {BASE,READ} from './strip.js';import {prog,use,G,tex,sub,fbo,back} from './gl.js';
+import {BASE,READ,TAKE,sheet,start_} from './strip.js';import {prog,use,G,tex,sub,fbo,back} from './gl.js';
 const N=1300;let D=null,P=null,BX;
 export async function load(url){const j=await (await fetch(url)).json(),z=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
 export const ready=f=>!!D&&f>=D.f0&&f<=D.f0+D.m-1;
@@ -20,21 +20,24 @@ const FM=`flat in vec3 p_,m_;in vec2 t_;out vec4 o;uniform vec3 C;uniform mat3 R
 void main(){vec3 d=normalize(Rm*vec3(t_,-1.)),e=p_-C;float l=length(e);vec3 h=e/l,r=d-h*dot(d,h),m=(m_-h*dot(m_,h))/l;float mm=dot(m,m),t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;if(length(r-m*t)>.46*grow/l+.0030)discard;o=vec4(1);}`;
 // the place without them. what a ball hides in both frames comes from a third film of the same place, shot without a single ball
 const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
-const FB=(find)=>BASE+find('A','','',0)+find('B','','',0)+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
-void main(){vec3 d=normalize(ray(q));vec4 a=findA(A,Ca,Ra,ta,d),b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;if(two>.5){b=findB(B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;}
- vec3 c;if(ca&&(two<.5||cb)){vec4 k=vec4(0,0,9,0);if(hasK>.5){k=findK(K,CK,RK,tK,d);c=colK(K,k.xy);}
+const FG=find=>BASE(1)+find('A','','',0)+find('B','','',0)+`uniform sampler2D MA,MB;
+void main(){vec3 d=normalize(ray(q));vec4 a=findA(A,Ca,Ra,ta,d),b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8,wb=0.;if(two>.5){b=findB(B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;wb=cb?0.:(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8;}
+ bool none=ca&&(two<.5||cb);o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(none?0.:wb/(wa+wb),a.w,2e4,none?1.:0.);}
+`;
+const FC=find=>BASE(0)+TAKE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
+void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>.5){vec4 k=vec4(0,0,9,0);if(hasK>.5){k=findK(K,CK,RK,tK,d);c=colK(K,k.xy);}
   // or else the nearest place that is not hidden
-  if(k.z>5.){vec2 g=a.xy;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=a.xy+s,w=b.xy+s;if(texture(MA,u).r<.3){g=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){g=w;ok=inB=true;break;}}
-   c=inB?col(B,g):col(A,g);}}
- else{float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8,wb=two<.5||cb?0.:(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8;c=wa>0.?col(A,a.xy)*wa:vec3(0);if(wb>0.)c+=col(B,b.xy)*wb;c/=wa+wb;}
+  if(k.z>5.){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;if(texture(MA,u).r<.3){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){p=w;ok=inB=true;break;}}
+   c=inB?col(B,p):col(A,p);}}
+ else c=join(g.x,ua,ub);
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
 // the balls themselves, the far ones first
-const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;
-void main(){p_=row(0).xyz;a_=row(1).xyz;b_=row(2).xyz;m_=mix(row(3).xyz,row(4).xyz,mixT);vec3 l=(p_-Co)*Ro;if(l.z>-.6){gl_Position=vec4(2,2,2,1);q=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.04+.5*length(m_))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.002;vec2 t=c+corner()*r;q=(t-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
-const FP=()=>BASE+`flat in vec3 p_,a_,b_,m_;const float R=.46;
+const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;flat out float big;uniform vec2 px;
+void main(){p_=row(0).xyz;a_=row(1).xyz;b_=row(2).xyz;m_=mix(row(3).xyz,row(4).xyz,mixT);vec3 l=(p_-Co)*Ro;if(l.z>-.6){gl_Position=vec4(2,2,2,1);q=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.04+.5*length(m_))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.002;vec2 t=c+corner()*r;big=R/-l.z/vw.z*px.x*.5;q=(t-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
+const FP=()=>BASE(0)+`flat in vec3 p_,a_,b_,m_;flat in float big;const float R=.46;
 // its light in a frame, and whether another one stood before it
-vec4 lit(sampler2D s,vec3 C,mat3 Rm,float tx,vec3 p,vec3 e,float L){if(p.z<-50.)return vec4(0);vec2 uv=seen(p+e,C,Rm,tx,as),uc=seen(p+e*.6,C,Rm,tx,as);float x=cu(uv).x;if(x<0.||x>1.||uv.y<0.||uv.y>1.)return vec4(0);float D=Df(s,uc),Y=length(p-C);float ok=L>.25?.6:abs(D-Y+.3)<.75+tol(Y)?1.:.03;return vec4(col(s,uv),ok);}
+vec4 lit(sampler2D s,vec3 C,mat3 Rm,float tx,vec3 p,vec3 e,float L){if(p.z<-50.)return vec4(0);vec2 uv=seen(p+e,C,Rm,tx,as),uc=seen(p+e*.6,C,Rm,tx,as);float x=cu(uv).x;if(x<0.||x>1.||uv.y<0.||uv.y>1.)return vec4(0);float D=Df(s,uc),Y=length(p-C);float ok=L>.25?.6:abs(D-Y+.3)<.75+tol(Y)?1.:.03;vec2 e2=cu(uv);return vec4(big>46.?col(s,uv):tx1(s,e2.x,e2.y*ck),ok);}
 void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.3)discard;vec3 h=e/l,u=d*b-e,m=m_-h*dot(m_,h);float L=length(m);vec3 w=L>1e-4?m/L:normalize(cross(h,vec3(.12,.31,.94)));float x=dot(u,w);vec3 v=u-w*x;float y=length(v),px1=b*2.*vw.z/px.x,cc=dof.x*abs(b-dof.y)/dof.y,s=sqrt(L*L+px1*px1+cc*cc);if(y>=R)discard;float c=sqrt(R*R-y*y);
  // the part of the open shutter during which it stood on this line
  float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
@@ -45,8 +48,8 @@ void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.
 const VW=`#version 300 es
 precision highp float;precision highp int;uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform vec3 Tp,Tx,Ty;out vec2 q,t_;
 void main(){int v=gl_VertexID;t_=vec2(v==1||v==2||v==4?1.:0.,v==2||v==4||v==5?1.:0.);vec3 l=(Tp+Tx*t_.x+Ty*t_.y-Co)*Ro;q=(l.xy/-l.z-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
-const FW=()=>BASE+`in vec2 t_;void main(){float k=texture(txt,vec2(t_.x,1.-t_.y)).a*Tn;o=vec4(grain(Tc.rgb,gl_FragCoord.xy),k);}`;
-export const build=find=>P={mask:prog(FM,'',VM),back:prog(FB(find)),ball:prog(FP(),'',VS),word:prog(FW(),'',VW)};
+const FW=()=>BASE(0)+`in vec2 t_;void main(){float k=texture(txt,vec2(t_.x,1.-t_.y)).a*Tn;o=vec4(grain(Tc.rgb,gl_FragCoord.xy),k);}`;
+export const build=find=>P={mask:prog(FM,'',VM),geo:prog(FG(find)),back:prog(FC(find)),ball:prog(FP(),'',VS),word:prog(FW(),'',VW)};
 const T=new Float32Array(N*20),now=new Float32Array(N*3),A=new Float32Array(N*3),B=new Float32Array(N*3),MA=new Float32Array(N*3),MB=new Float32Array(N*3),far=new Float32Array(N),HOLD=new Map(),SHOT=new Map(),seenI=new Uint8Array(N);let ord=[];
 const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
 // the places in a frame that was shot are worked out once
@@ -60,7 +63,7 @@ export function draw(u,f,fa,fb,key,clean,title){const gl=G(),c=u.Ro,o=u.Co,vw=u.
  const mk=(w,F)=>HOLD.has(key+F);if(!mk(0,fa)||!mk(1,fb))for(let i=0;i<n0;i++)if(!seenI[i]&&(a.P[i*3+2]>-50||b.P[i*3+2]>-50))put(m++,i);
  BX||=tex(N,5,{near:1,fmt:[gl.RGBA32F,gl.RGBA,gl.FLOAT],data:null});sub(BX,N,5,T);u.bt=BX;
  let went=false;const mask=(w,F,C,R,tx)=>{const k=key+F;let x=HOLD.get(k);if(x){HOLD.delete(k);HOLD.set(k,x);return x;}if(HOLD.size>=6){const o=HOLD.keys().next().value;x=HOLD.get(o);HOLD.delete(o);}x||=fbo(1024,560,[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE]);went=true;gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,1024,560);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);use(P.mask,{bt:BX,C,Rm:R,tx,as:u.as,wh:w,grow:1.06,first:0});inst(m);HOLD.set(k,x);return x;};
- u.MA=mask(0,fa,u.Ca,u.Ra,u.ta);u.MB=u.two?mask(1,fb,u.Cb,u.Rb,u.tb):u.MA;if(went)back();
- if(clean)Object.assign(u,clean);u.hasK=clean?1:0;use(P.back,u);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);let cut=n;if(title){cut=0;while(cut<n&&far[ord[cut]]>title.d)cut++;}
+ u.MA=mask(0,fa,u.Ca,u.Ra,u.ta);u.MB=u.two?mask(1,fb,u.Cb,u.Rb,u.tb):u.MA;
+ if(clean)Object.assign(u,clean);u.hasK=clean?1:0;const x=sheet(u.px[0],u.px[1]);start_(x);use(P.geo,u);gl.drawArrays(gl.TRIANGLES,0,3);back();u.G1=x.a;u.G2=x.b;u.gz=[x.w,x.h];use(P.back,u);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);let cut=n;if(title){cut=0;while(cut<n&&far[ord[cut]]>title.d)cut++;}
  const part=(p,q)=>{if(q<=p)return;u.first=p;use(P.ball,u);inst(q-p);};
  if(title){part(0,cut);use(P.word,{...u,Tp:title.p,Tx:title.x,Ty:title.y,Tc:[...title.c,1],Tn:title.k??1,txt:title.tex});gl.drawArrays(gl.TRIANGLES,0,6);part(cut,n);}else part(0,n);gl.disable(gl.BLEND);return true;}
