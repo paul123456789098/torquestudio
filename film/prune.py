@@ -1,6 +1,6 @@
-"""picks an even set of keys out of what has been shot so far: python3 prune.py <src> <dst>. links the frames, mends what has to be mended"""
+"""takes every key that has been shot so far, as long as no hole is too big: python3 prune.py <src> <dst>. links the frames, mends what has to be mended"""
 import sys,os,json,shutil,glob
-S,D=sys.argv[1],sys.argv[2]; N=dict(lamps=12,push=37,sheets=37,orb=17,board=1,docs=8,council=47,peers=10,cabinet=57,dome=37,desk2=8,foot=2); STEPS=dict(push=(1,2,3,4,6),sheets=(1,2,3,4,6),orb=(1,2,4),council=(1,2),cabinet=(1,2,4,7,8),dome=(1,2,4))
+S,D=sys.argv[1],sys.argv[2]; N=dict(lamps=12,push=37,sheets=37,orb=17,board=2,docs=8,council=47,peers=10,cabinet=57,dome=37,desk2=8,foot=2); GAP=dict(push=6,sheets=4,orb=4,council=4,cabinet=8,dome=4); MUST=dict(dome=(24,))
 have=lambda t,k: all(os.path.exists('%s/%s/%03d.%s'%(S,t,k,e)) for e in ('exr','json','npz'))
 # the first leaf frame is the last one of the way into the heart
 if have('push',36) and not have('sheets',0):
@@ -12,15 +12,14 @@ if have('peers',3):
     for k in range(10):
         if have('peers',k): p='%s/peers/%03d.json'%(S,k); j=json.load(open(p)); j['m']=good; json.dump(j,open(p,'w'))
 for t,n in N.items():
-    st=next((s for s in STEPS.get(t,(1,)) if all(have(t,k) for k in range(0,n,s))),None)
-    if st is None:
-        got=[k for k in range(n) if have(t,k)]; print('%-8s not complete: %d of %d'%(t,len(got),n),got); continue
-    K=list(range(0,n,st)); d='%s/%s'%(D,t); os.makedirs(d,exist_ok=True)
-    keep={'%03d'%k for k in K}
+    K=[k for k in range(n) if have(t,k)]; holes=[b-a for a,b in zip(K,K[1:])]
+    if not K or K[0]!=0 or K[-1]!=n-1 or max(holes or [1])>GAP.get(t,1) or any(k not in K for k in MUST.get(t,())):
+        print('%-8s not complete: %d of %d'%(t,len(K),n),K); continue
+    d='%s/%s'%(D,t); os.makedirs(d,exist_ok=True); keep={'%03d'%k for k in K}
     for f in os.listdir(d):
         if f[:3] not in keep: os.remove(d+'/'+f)
     for k in K:
         for e in ('exr','json','npz'):
             l='%s/%03d.%s'%(d,k,e)
             if not os.path.lexists(l): os.symlink(os.path.abspath('%s/%s/%03d.%s'%(S,t,k,e)),l)
-    print('%-8s %d keys, step %d'%(t,len(K),st))
+    print('%-8s %d of %d keys, largest hole %d'%(t,len(K),n,max(holes or [1])))
