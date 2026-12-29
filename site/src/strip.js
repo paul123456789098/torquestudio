@@ -35,7 +35,7 @@ uniform sampler2D tile,bt;uniform vec4 roll;uniform float mv_;ivec4 kA,kB,kC;int
 vec4 bN(int i){return texelFetch(bt,ivec2(i,0),0);}vec4 bA(int i){return texelFetch(bt,ivec2(i,1),0);}vec4 bB(int i){return texelFetch(bt,ivec2(i,2),0);}
 vec3 mA(int i){return mv_>.5?texelFetch(bt,ivec2(i,3),0).xyz:vec3(0);}vec3 mB(int i){return mv_>.5?texelFetch(bt,ivec2(i,4),0).xyz:vec3(0);}
 // does a ball stand on this line of sight in a frame, with the soft edge it left while the shutter was open. s: its place, mv: its way
-bool on(vec4 s,vec3 mv,vec3 C,vec3 dd,float k,out float l,out vec3 h,out float w,out float mm){vec3 e=s.xyz-C;l=length(e);h=e/l;vec3 r=dd-h*dot(dd,h),m=(mv-h*dot(mv,h))/l;mm=dot(m,m);float t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;w=(s.w*k+.75*dof.x*abs(l-dof.y)/dof.y)/l+.0022;return dot(dd,h)>0.&&length(r-m*t)<w;}
+bool on(vec4 s,vec3 mv,vec3 C,vec3 dd,float k,out float l,out vec3 h,out float w,out float mm){vec3 e=s.xyz-C;l=length(e);h=e/l;vec3 r=dd-h*dot(dd,h),m=(mv-h*dot(mv,h))/l;mm=dot(m,m);float t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;w=(s.w*k+.75*dof.x*abs(l-dof.y)/dof.y)/l+.0030;return dot(dd,h)>0.&&length(r-m*t)<w;}
 // how much of the pixel a ball covers now: its edge is as soft as its way during the shutter and the lens make it
 float edge(int i,vec3 d,out float t){vec4 s=bN(i);vec3 e=s.xyz-Co;float b=dot(e,d);t=1e9;if(b<.05)return 0.;vec3 u=d*b-e;float g=length(u),W=abs(dot(mix(mA(i),mB(i),mixT),u))/max(g,1e-4)+dof.x*abs(b-dof.y)/dof.y+b*2.*vw.z/px.x;t=b-sqrt(max(s.w*s.w-g*g,0.));return clamp((s.w-g)/W+.5,0.,1.);}
 `;

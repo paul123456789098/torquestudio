@@ -11,4 +11,7 @@ export function put(x,src){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTU
 export function sub(x,w,h,data){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,x.t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,x.f[1],x.f[2],data);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);}
 export function fbo(w,h,fmt){const x=tex(w,h,{fmt:fmt||(gl.hf?[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT]:null)}),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x.t,0);x.f=f;return x;}
 export const kill=x=>{if(!x)return;gl.deleteTexture(x.t);if(x.f&&!Array.isArray(x.f))gl.deleteFramebuffer(x.f);};
-export function onto(f,x,y,w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,f?f.f:null);gl.viewport(x|0,y|0,w|0,h|0);}
+// where we are drawing now: asking the card for it would make it finish everything first
+export const now={v:[0,0,1,1],s:null};
+export const back=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(...now.v);if(now.s){gl.enable(gl.SCISSOR_TEST);gl.scissor(...now.s);}else gl.disable(gl.SCISSOR_TEST);};
+export function onto(f,x,y,w,h){if(!f)now.v=[x|0,y|0,w|0,h|0];gl.bindFramebuffer(gl.FRAMEBUFFER,f?f.f:null);gl.viewport(x|0,y|0,w|0,h|0);}
