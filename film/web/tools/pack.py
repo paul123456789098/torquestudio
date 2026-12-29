@@ -80,7 +80,7 @@ def meshset(k,fn,skip=(),bay=False,add=()):
             if nm[:9]=='ribbon_in': mt='ribd'
             if bay and nm[:-2] in('back','num','side','fl','cl'): t=100+int(nm[-2:])
             if bay and nm.endswith('_side') and nm[:4]=='back': t=100+int(nm[4:6])
-            if only: t=116
+            if only: t=13
             g=G.setdefault(mt,[[],[],[],[],0]); g[0].append(v); g[1].append(f.ravel()+g[4]); g[2].append(np.full(len(v),t)); g[3].append(u); g[4]+=len(v)
     A=np.concatenate([np.concatenate(g[0]) for g in G.values()]); lo,hi=A.min(0),A.max(0); VV=[];II=[];P_=[];n=0;ni=0
     for mt,g in G.items():
@@ -136,6 +136,7 @@ if not os.path.exists(CACHE+'eve6.npy'):
     l=lum(S); bl=cv2.GaussianBlur(l,(0,0),50); cl=np.clip((l/bl-1)*3+.35,0,1); S*=(1+cl*.10*n(80,7,6))[...,None]; np.save(CACHE+'eve6.npy',S.astype(np.float32))
 x=np.load(CACHE+'eve6.npy'); g=.35; put('sky:eve',light(x*g,int(os.environ.get('SKQ','90'))),w=x.shape[1],h=x.shape[0],e=g,pad=.985)
 # ---- frames
+P0_=lambda pj: pj['bay']['c'][16][1]   # the floor of the room with the lamp
 L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
 for it in L:
     n=it['name']
@@ -163,7 +164,7 @@ for it in L:
         if n=='bay' and find('bay16a','0.000') and find('bay16l','0.000'): # ten in the evening as one picture, for the whole house and for the way there
             fa_,fl_=find('bay16a','0.000'),find('bay16l','0.000'); A_=exr.read(fa_+'.exr'); B_=exr.read(fl_+'.exr'); Po=exr.rgb(B_,'Position').astype(np.float32); hh,ww=Po.shape[:2]; rs=lambda x: cv2.resize(x.astype(np.float32),(ww,hh),interpolation=cv2.INTER_AREA); am=rs(exr.rgb(A_,'Combined')); al=rs(exr.rgb(A_,'Diffuse Color')); nn=rs(exr.rgb(A_,'Normal')); al2=exr.rgb(B_,'Diffuse Color').astype(np.float32); bo=exr.rgb(B_,'Combined').astype(np.float32); G=lambda x: cv2.GaussianBlur(x,(0,0),2.); irr=G(bo)/np.maximum(G(al2),1e-3)
             pj=json.load(open(F+'web/src/paths.json')); c16=pj['bay']['c'][16]; ln=pj['lan']; Lp=np.array([c16[0]+ln[0],ln[1],c16[1]+ln[2]+.13],np.float32); d_=Po-Lp; r2=(d_**2).sum(-1)+1e-6; turn=-math.radians(ln[3]); a_=np.arctan2(d_[...,0],d_[...,1])+turn; k_=np.floor(a_/(math.pi/3)+.5); b_=a_-k_*math.pi/3; AP_,UN_=.4572614,.40; s_=AP_/(np.hypot(d_[...,0],d_[...,1])*np.cos(b_)); u_=np.tan(b_)*AP_/UN_; v_=(d_[...,2]*s_+.13)/UN_; qx,qy=-u_/1.32+.5,(v_+.05)/1.09; sd=np.load(F+'geo/lantern_sdf.npy'); H_,W_=sd.shape[1:]; ki=(k_.astype(int)%6); f_=sd[ki,np.clip((qy*H_).astype(int),0,H_-1),np.clip((qx*W_).astype(int),0,W_-1)]*UN_; V_=np.clip(f_/.003+.5,0,1); V_[(qy<0)]=0; V_[qy>1]=1; V_[(s_>1)&(d_[...,2]<-.04)]=0
-            L_=-d_/np.sqrt(r2)[...,None]; nl=np.maximum((nn*L_).sum(-1),0); room=(al2.sum(-1)>1e-4); col=am+al*(irr*1.+30*np.array([1.,.74,.48],np.float32)*(nl*V_/r2/math.pi)[...,None])*(Po[...,1:2]>.02); np.savez(CACHE+'b16.npz',c=col.astype(np.float32)); sk_=skin(fa_,A_,am.shape) or (np.ones_like(col),np.zeros(col.shape[:2],np.float32)); sk_=(rs(sk_[0]),rs(sk_[1])) if sk_[0].shape!=col.shape else sk_; col=col/sk_[0]; M_=np.load(fa_+'.npy'); l=lum(col); g=float(np.clip(.20/np.exp(np.log(np.clip(l,1e-4,8)).mean()),.05,40.)); put('mask:16',grey_(cv2.resize(sk_[1],(768,420),interpolation=cv2.INTER_AREA),50)); put('bay:16',light(col*g,Q+2),m=[round(float(x),5) for x in M_[:3].ravel()],e=round(g,5),x=round(g,4),w=ww,h=hh,**{k:round(v,6) for k,v in json.load(open(fa_+'.json')).items()}); ks.append('16')
+            L_=-d_/np.sqrt(r2)[...,None]; nl=np.maximum((nn*L_).sum(-1),0); room=(al2.sum(-1)>1e-4); col=am+al*(irr*1.+30*np.array([1.,.74,.48],np.float32)*(nl*V_/r2/math.pi)[...,None])*(Po[...,1:2]>.02); np.savez(CACHE+'b16.npz',c=col.astype(np.float32)); sk_=skin(fa_,A_,am.shape) or (np.ones_like(col),np.zeros(col.shape[:2],np.float32)); sk_=(rs(sk_[0]),rs(sk_[1])) if sk_[0].shape!=col.shape else sk_; st_=((np.abs(Po[...,0]-Lp[0])<.46)&(np.abs(Po[...,1]-Lp[1])<.46)&(Po[...,2]<Lp[2]+.02)&(np.abs(nn[...,2])<.5)|(np.abs(Po[...,0]-Lp[0])<.40)&(np.abs(Po[...,1]-Lp[1])<.40)&(Po[...,2]>P0_(pj)+.02)&(Po[...,2]<Lp[2]+.02)).astype(np.float32); st_=cv2.dilate(st_,np.ones((5,5),np.uint8)); sk_=(sk_[0],np.minimum(sk_[1],1-st_)); col=col/sk_[0]; M_=np.load(fa_+'.npy'); l=lum(col); g=float(np.clip(.20/np.exp(np.log(np.clip(l,1e-4,8)).mean()),.05,40.)); put('mask:16',grey_(cv2.resize(sk_[1],(768,420),interpolation=cv2.INTER_AREA),50)); put('bay:16',light(col*g,Q+2),m=[round(float(x),5) for x in M_[:3].ravel()],e=round(g,5),x=round(g,4),w=ww,h=hh,**{k:round(v,6) for k,v in json.load(open(fa_+'.json')).items()}); ks.append('16')
 f=find('hall_a','0.000')
 if f:
     e=exr.read(f+'.exr'); c=exr.rgb(e,'Combined'); m=exr.rgb(e,'Diffuse Color').sum(-1)<1e-4; ix['skyc']=[round(float(v),4) for v in np.median(c[m],0)]
