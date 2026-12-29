@@ -21,4 +21,4 @@ How the page works
 - Grain changes 24 times a second; when nothing is touched only that and the leaves move.
 
 Phones (up to 1000 px): the same film in a column, words of pinned shots on their own slab of stone.
-Without WebGL2 or AV1 decoding the words stay on plain stone.
+Without AV1 decoding a handful of stills from each reel stands in; without WebGL2 the words stay on plain stone.

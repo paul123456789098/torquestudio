@@ -9,7 +9,7 @@ async def main():
         await pg.goto('http://localhost:8012/site/index.html'); await pg.wait_for_function("document.title=='ready'",timeout=90000); S=await pg.evaluate('__film.sec()'); mx=await pg.evaluate('document.documentElement.scrollHeight-innerHeight'); vh=780; T=lambda k,a=0:S[k]['t']+a*vh
         # place, seconds to get there, seconds to stay
         P=[(0,0,1.7),(T('about',.02),1.5,.7),(T('about')+S['about']['h']-vh*1.05,1.7,.4),(T('value',-.18),1.3,.9),(T('value')+S['value']['h']-vh,1.7,.3)]
-        h=S['process']['h']-vh; P+=[(S['process']['t']+h*.10,1.2,.2),(S['process']['t']+h*.98,6.2,.9)]
+        h=S['process']['h']-vh; P+=[(S['process']['t']+h*.10,1.2,.2),(S['process']['t']+h*.98,9.0,.9)]
         h=S['industries']['h']-vh; P+=[(S['industries']['t']+h*.25,1.5,.6),(S['industries']['t']+h*.5,1.0,.6),(S['industries']['t']+h*.75,1.0,.6),(S['industries']['t']+h*1.0,1.0,.7)]
         P+=[(T('services',.1),1.2,.5),(S['services']['t']+S['services']['h']-vh*1.1,1.4,.2)]; h=S['cases']['h']-vh; P+=[(S['cases']['t']+h*(i/5),1.0,.55) for i in range(0,6)]
         P+=[(T('team',.05),1.2,.6),(T('blog',-.05),2.0,.5),(T('contact',-.02),1.4,1.0),(mx,1.7,1.6)]
