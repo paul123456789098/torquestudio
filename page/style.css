@@ -99,6 +99,7 @@ cite{font-style:normal;display:block;font-size:calc(var(--f)*15);line-height:1.4
 mark{color:inherit;background:linear-gradient(rgba(255,214,20,.86),rgba(255,214,20,.86)) no-repeat 0 60%/calc(var(--k,0)*100%) 82%;mix-blend-mode:multiply}
 .pr{padding:calc(var(--f)*15)}.pr img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}.pr-1{left:calc(var(--f)*922);top:calc(var(--f)*1060);width:calc(var(--f)*560);height:calc(var(--f)*345);transform:rotate(2.4deg)}.pr-2{left:calc(var(--f)*84);top:calc(var(--f)*1710);width:calc(var(--f)*300);height:calc(var(--f)*372);transform:rotate(-3deg)}.pr-3{left:calc(var(--f)*116);top:calc(var(--f)*2142);width:calc(var(--f)*300);height:calc(var(--f)*372);transform:rotate(2.2deg)}.pr-4{left:calc(var(--f)*908);top:calc(var(--f)*2806);width:calc(var(--f)*520);height:calc(var(--f)*325);transform:rotate(1.9deg)}
 #vision{top:calc(var(--f)*930)}
+.gl .pg-0 h2,.gl .pg h3,.gl .sh h2,.gl .bay-3 p{filter:url(#ink)}/* printed: the ink lies unevenly on the tooth of the paper */
 .gl mark,.gl .hlm{background:none;box-shadow:none}.gl #posts a{background:none;mix-blend-mode:normal;color:var(--tx)}.gl .pr img{opacity:0}
 /* 03:00 again */
 .foot{height:100vh;z-index:8}.f0{position:absolute;left:calc(var(--f)*88);top:calc(50vh - var(--f)*190);width:calc(var(--f)*400)}.f0 h2{font-size:calc(var(--f)*56)}.f0 p{display:flex;flex-wrap:wrap;gap:12px;margin-top:calc(var(--f)*32)}
