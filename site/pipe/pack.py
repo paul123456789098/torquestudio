@@ -23,6 +23,8 @@ def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=
         c=[crop(f) for f in frames] if callable(crop) else [crop]; cw=int(round(W*(c[0][1]-c[0][0])/32))*32; X0=[max(0,min(W-cw,int(round(W*(a+b)/2-cw/2)))) for a,b in c]; wins=[(x/W,(x+cw)/W) for x in X0]; dw=int(round(dw*cw/W/8))*8; at=dict(zip(frames,X0)) if callable(crop) else dict.fromkeys(frames,X0[0])
     TH=H+8+dh; TH+=(-TH)%16
     cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{cw}x{TH}','-r','24','-i','-','-vf',f'addroi=x=0:y={H+8}:w={dw*(2 if fine else 1)}:h={dh}:qoffset=-1/4,scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p','-c:v','libx264','-preset',preset,'-crf',str(crf),'-bf','0','-g',str(gop),'-keyint_min',str(gop),'-sc_threshold','0','-refs','2','-profile:v','high','-color_primaries','bt709','-color_trc','iec61966-2-1','-colorspace','bt709','-color_range','tv','-x264-params','colorprim=bt709:transfer=iec61966-2-1:colormatrix=bt709:aq-mode=3:aq-strength=.9:deblock=-1,-1','-movflags','+faststart','-an',*extra,out]
+    DUMP=os.environ.get('DUMP')   # the same frames, kept whole, for other formats
+    if DUMP: out=os.path.join(DUMP,os.path.basename(out)[:-4]+'.mkv'); cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{cw}x{TH}','-r','24','-i','-','-c:v','libx264rgb','-preset','ultrafast','-qp','0','-g','1','-an',out]
     p=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     def one(f):
         x,m=F.load(src(f)); m=mm if mm is not None else m

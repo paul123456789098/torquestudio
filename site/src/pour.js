@@ -1,9 +1,9 @@
 // the pour: thirteen hundred balls. each of them is drawn where it is at this very moment, with the light the camera caught on it in the two frames next to it
 import {BASE,READ,TAKE,BRIM,OVER_,EDGE,sheet,start_} from './strip.js';import {prog,use,G,tex,put,sub,fbo,back} from './gl.js';
 const N=1300;let D=null,P=null,BX;
-export async function load(url){const j=await (await fetch(url)).json(),z=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
+export async function load(url){const one=typeof url==='function',j=one?JSON.parse(new TextDecoder().decode(url('pour'))):await (await fetch(url)).json(),z=one?url('pour_b'):Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
 // what chrome sees at this place: for the parts of a ball that other balls hid from the camera
-let EV=null;export async function mirror(url){const r=await fetch(url);if(!r.ok)return;const b=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=tex(1,1,{src:1,mip:1});put(t,b);EV=t;}
+let EV=null;export async function mirror(url){let q=await url;if(typeof q==='string'){const r=await fetch(q);if(!r.ok)return;q=await r.blob();}const b=await createImageBitmap(q,{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=tex(1,1,{src:1,mip:1});put(t,b);EV=t;}
 export const mirrored=()=>EV;
 export const ready=f=>!!D&&f>=D.f0&&f<=D.f0+D.m-1;
 // the place of ball i at film time f
