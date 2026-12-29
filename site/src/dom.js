@@ -15,7 +15,7 @@ export const html=()=>`
   <div class="it row" data-r="8.10,9.98"><h3>Tx HISTORICAL ODDS</h3><p>Five million fixtures. Three decades of betting model intelligence. The historical data archive serious quants actually use.</p>${btn('Find out more',L.u+'tx-lab/',' aria-label="Find out more about Tx HISTORICAL ODDS"')}</div>
  </div></div>
  <div class="it side a" data-r="10.75,12.02"><h3>Tx SOCCER ELITE</h3><p>Lacerta-powered soccer pricing across 350+ leagues. Sharper margins, market-leading latency, and coverage from La Liga to the lower tiers.</p>${btn('Find out more',L.u+'tx-soccer-elite/',' aria-label="Find out more about Tx SOCCER ELITE"')}</div>
- <div class="it side b" data-r="12.32,99"><h3>Tx LINE</h3><p>Blockchain-ready betting data with immutable odds feeds and on-chain audit trails. For operators who need provably fair infrastructure.</p>${btn('Find out more',L.u+'tx-line/',' aria-label="Find out more about Tx LINE"')}</div>
+ <div class="it side b" data-r="12.56,99"><h3>Tx LINE</h3><p>Blockchain-ready betting data with immutable odds feeds and on-chain audit trails. For operators who need provably fair infrastructure.</p>${btn('Find out more',L.u+'tx-line/',' aria-label="Find out more about Tx LINE"')}</div>
 </div></section>
 <section id="racing"><div class="fx"><div class="side c"><h3>Tx ALL SPORTED</h3><p class="k">SIX PRODUCTS. ONE FEED. EVERY EDGE.</p><p>Horse and greyhound racing, fully integrated. Odds, pre-race content, and live updates in one unified feed so you’re not juggling three providers.</p>${btn('Find out more',L.u+'tx-all-sported/',' aria-label="Find out more about Tx ALL SPORTED"')}</div></div></section>
 <section id="years"><div class="fx"><h2 class="sr">25 years of getting it right.</h2>

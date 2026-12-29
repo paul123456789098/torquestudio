@@ -28,20 +28,20 @@ const FC=find=>BASE(0)+TAKE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform 
 void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>.5){vec4 k=vec4(0,0,9,0);if(hasK>.5){k=findK(K,CK,RK,tK,d);c=colK(K,k.xy);}
   // or else the nearest place that is not hidden
   if(k.z>5.){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;if(texture(MA,u).r<.3){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){p=w;ok=inB=true;break;}}
-   c=inB?col(B,p):col(A,p);}}
+   c=inB?cB(p):cA(p);}}
  else c=join(g.x,ua,ub);
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
 // the balls themselves, the far ones first
-const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;flat out float big;uniform vec2 px;
-void main(){p_=row(0).xyz;a_=row(1).xyz;b_=row(2).xyz;m_=mix(row(3).xyz,row(4).xyz,mixT);vec3 l=(p_-Co)*Ro;if(l.z>-.6){gl_Position=vec4(2,2,2,1);q=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.04+.5*length(m_))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.002;vec2 t=c+corner()*r;big=R/-l.z/vw.z*px.x*.5;q=(t-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
-const FP=()=>BASE(0)+`flat in vec3 p_,a_,b_,m_;flat in float big;const float R=.46;
+const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;flat out float big;flat out vec2 vis;uniform vec2 px;
+void main(){p_=row(0).xyz;a_=row(1).xyz;b_=row(2).xyz;vis=vec2(row(1).w,row(2).w);m_=mix(row(3).xyz,row(4).xyz,mixT);vec3 l=(p_-Co)*Ro;if(l.z>-.6){gl_Position=vec4(2,2,2,1);q=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.04+.5*length(m_))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.002;vec2 t=c+corner()*r;big=R/-l.z/vw.z*px.x*.5;q=(t-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
+const FP=()=>BASE(0)+`flat in vec3 p_,a_,b_,m_;flat in float big;flat in vec2 vis;const float R=.46;
 // its light in a frame, and whether another one stood before it
-vec4 lit(sampler2D s,vec3 C,mat3 Rm,float tx,vec3 p,vec3 e,float L){if(p.z<-50.)return vec4(0);vec2 uv=seen(p+e,C,Rm,tx,as),uc=seen(p+e*.6,C,Rm,tx,as);float x=cu(uv).x;if(x<0.||x>1.||uv.y<0.||uv.y>1.)return vec4(0);float D=Df(s,uc),Y=length(p-C);float ok=L>.25?.6:abs(D-Y+.3)<.75+tol(Y)?1.:.03;vec2 e2=cu(uv);return vec4(big>46.?col(s,uv):tx1(s,e2.x,e2.y*ck),ok);}
+vec4 lit(sampler2D s,vec3 C,mat3 Rm,float tx,vec3 p,vec3 e,float v){if(p.z<-50.)return vec4(0);vec2 uv=seen(p+e,C,Rm,tx,as);float x=cu(uv).x;if(x<0.||x>1.||uv.y<0.||uv.y>1.)return vec4(0);float ok=.03+.97*v;vec2 e2=cu(uv);return vec4(big>46.?col(s,uv):tx1(s,e2.x,e2.y*ck),ok);}
 void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.3)discard;vec3 h=e/l,u=d*b-e,m=m_-h*dot(m_,h);float L=length(m);vec3 w=L>1e-4?m/L:normalize(cross(h,vec3(.12,.31,.94)));float x=dot(u,w);vec3 v=u-w*x;float y=length(v),px1=b*2.*vw.z/px.x,cc=dof.x*abs(b-dof.y)/dof.y,s=sqrt(L*L+px1*px1+cc*cc);if(y>=R)discard;float c=sqrt(R*R-y*y);
  // the part of the open shutter during which it stood on this line
  float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
- vec4 A_=lit(A,Ca,Ra,ta,a_,g,L),B_=two>.5?lit(B,Cb,Rb,tb,b_,g,L):A_;float ka=A_.a*(1.-mixT)+1e-5*step(.001,A_.a),kb=B_.a*mixT+1e-5*step(.001,B_.a);if(ka+kb<=0.)discard;vec3 z=(A_.rgb*ka+B_.rgb*kb)/(ka+kb);
+ cr=crA;vec4 A_=lit(A,Ca,Ra,ta,a_,g,vis.x),B_=A_;if(two>.5){cr=crB;B_=lit(B,Cb,Rb,tb,b_,g,vis.y);}float ka=A_.a*(1.-mixT)+1e-5*step(.001,A_.a),kb=B_.a*mixT+1e-5*step(.001,B_.a);if(ka+kb<=0.)discard;vec3 z=(A_.rgb*ka+B_.rgb*kb)/(ka+kb);
  o=vec4(grain(z*dim+flash,gl_FragCoord.xy),min(1.,k/top));}
 `;
 // words that stand among them
@@ -54,7 +54,13 @@ export const build=find=>P={mask:prog(FM,'',VM),geo:prog(FG(find)),back:prog(FC(
 const T=new Float32Array(N*20),now=new Float32Array(N*3),A=new Float32Array(N*3),B=new Float32Array(N*3),MA=new Float32Array(N*3),MB=new Float32Array(N*3),far=new Float32Array(N),HOLD=new Map(),SHOT=new Map(),seenI=new Uint8Array(N);let ord=[];
 const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
 // the places in a frame that was shot are worked out once
-function frame(f){let x=SHOT.get(f);if(x){SHOT.delete(f);SHOT.set(f,x);return x;}if(SHOT.size>=6){const k=SHOT.keys().next().value;x=SHOT.get(k);SHOT.delete(k);}x||={P:new Float32Array(N*3),M:new Float32Array(N*3)};for(let i=0;i<D.n;i++)shot(f,i,x.P,i*3,x.M);SHOT.set(f,x);return x;}
+function frame(f){let x=SHOT.get(f);if(x){SHOT.delete(f);SHOT.set(f,x);return x;}if(SHOT.size>=6){const k=SHOT.keys().next().value;x=SHOT.get(k);SHOT.delete(k);}x||={P:new Float32Array(N*3),M:new Float32Array(N*3)};x.V=null;for(let i=0;i<D.n;i++)shot(f,i,x.P,i*3,x.M);SHOT.set(f,x);return x;}
+// which balls the camera of a frame really saw: 1 in the open, 0 behind another one
+const CELL=new Map();
+function seenBy(x,C,R){if(x.V)return x.V;const n=D.n,V=x.V=new Float32Array(N),u=new Float32Array(n*4),g=.045;CELL.clear();let biggest=0;for(let i=0;i<n;i++){const p=i*3,X=x.P[p]-C[0],Y=x.P[p+1]-C[1],Z=x.P[p+2]-C[2],d=x.P[p+2]<-50?-1:-(X*R[6]+Y*R[7]+Z*R[8]);u[i*4+2]=d;if(d<.6)continue;u[i*4]=(X*R[0]+Y*R[1]+Z*R[2])/d;u[i*4+1]=(X*R[3]+Y*R[4]+Z*R[5])/d;const r=u[i*4+3]=.46/d;V[i]=1;if(Math.abs(u[i*4])>1.3||Math.abs(u[i*4+1])>1)continue;
+  // a ball is put into every cell it touches
+  for(let a=Math.floor((u[i*4]-r)/g);a<=Math.floor((u[i*4]+r)/g);a++)for(let b=Math.floor((u[i*4+1]-r)/g);b<=Math.floor((u[i*4+1]+r)/g);b++){const k=a*4096+b,L=CELL.get(k);L?L.push(i):CELL.set(k,[i]);}}
+ for(let i=0;i<n;i++){const d=u[i*4+2];if(d<.6)continue;const L=CELL.get(Math.floor(u[i*4]/g)*4096+Math.floor(u[i*4+1]/g));if(!L)continue;const r=u[i*4+3];let v=1;for(const j of L){if(j===i||u[j*4+2]>d-.3)continue;const s=Math.hypot(u[j*4]-u[i*4],u[j*4+1]-u[i*4+1]),k=(s-u[j*4+3]*.75)/(r*.7);if(k<v)v=k;}V[i]=v<0?0:v;}return V;}
 // u: what the reel would draw with, f: film time, fa and fb: the frames at hand
 export const moving={on:0};const off=new Float32Array(N*3),vel=new Float32Array(N*3);
 export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);
@@ -68,7 +74,7 @@ export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,
   const x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],d=-(x*c[6]+y*c[7]+z*c[8]);if(d<.6)continue;const r=1.2/d;if(Math.abs((x*c[0]+y*c[1]+z*c[2])/d-vw[0])>vw[2]+r||Math.abs((x*c[3]+y*c[4]+z*c[5])/d-vw[1])>vw[3]+r)continue;far[i]=d;ord.push(i);seenI[i]=1;}
  moving.on=live;ord.sort((p,q)=>far[q]-far[p]);n=ord.length;
  // the table: first the ones on the screen, far to near, then everything the two frames saw, for the masks
- const row=(r,Q,j,p)=>{const k=(r*N+j)*4;T[k]=Q[p];T[k+1]=Q[p+1];T[k+2]=Q[p+2];};const put=(j,i)=>{const p=i*3;row(0,now,j,p);row(1,a.P,j,p);row(2,b.P,j,p);row(3,a.M,j,p);row(4,b.M,j,p);};let m=0;for(;m<n;m++)put(m,ord[m]);
+ const row=(r,Q,j,p)=>{const k=(r*N+j)*4;T[k]=Q[p];T[k+1]=Q[p+1];T[k+2]=Q[p+2];};const va=seenBy(a,u.Ca,u.Ra),vb=u.two?seenBy(b,u.Cb,u.Rb):va,put=(j,i)=>{const p=i*3;row(0,now,j,p);row(1,a.P,j,p);row(2,b.P,j,p);row(3,a.M,j,p);row(4,b.M,j,p);T[(N+j)*4+3]=va[i];T[(2*N+j)*4+3]=vb[i];};let m=0;for(;m<n;m++)put(m,ord[m]);
  const mk=(w,F)=>HOLD.has(key+F);if(!mk(0,fa)||!mk(1,fb))for(let i=0;i<n0;i++)if(!seenI[i]&&(a.P[i*3+2]>-50||b.P[i*3+2]>-50))put(m++,i);
  BX||=tex(N,5,{near:1,fmt:[gl.RGBA32F,gl.RGBA,gl.FLOAT],data:null});sub(BX,N,5,T);u.bt=BX;
  let went=false;const mask=(w,F,C,R,tx)=>{const k=key+F;let x=HOLD.get(k);if(x){HOLD.delete(k);HOLD.set(k,x);return x;}if(HOLD.size>=6){const o=HOLD.keys().next().value;x=HOLD.get(o);HOLD.delete(o);}x||=fbo(1024,560,[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE]);went=true;gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,1024,560);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);use(P.mask,{bt:BX,C,Rm:R,tx,as:u.as,wh:w,grow:1.06,first:0});inst(m);HOLD.set(k,x);return x;};
