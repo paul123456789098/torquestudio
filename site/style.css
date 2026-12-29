@@ -66,7 +66,7 @@ main{position:relative;z-index:1}
 #cvb{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:0}body{position:relative}html.lock{overflow:hidden;overscroll-behavior:none;touch-action:none}
 @media(max-width:819px),(max-width:1099px) and (max-aspect-ratio:10/11){
 .tqc-bar{justify-content:space-between;padding:0 20px;gap:10px;font-size:14px}.tqc-bar p span{display:none}.tqc-bar a{font-size:13px}#hd{padding:0 20px}#hd nav{display:none}#hd button{margin-left:auto;height:54px}
-.sign{left:0;right:0;bottom:0;width:auto;background:#0a0b0c;color:#fff;padding:15px 20px calc(100lvh - 100svh + 21px)}.ord{font-size:min(9.6vw,58px);line-height:.94;max-width:8.4em}.note{display:none}.sub{left:20px;right:20px;bottom:calc(100lvh - 100svh + 9vh);font-size:20px}
+.sign{left:0;right:0;bottom:0;width:auto;background:#0a0b0c;color:#fff;padding:15px 20px calc(100lvh - 100svh + 21px)}.ord{font-size:min(9.6vw,58px);line-height:.94;max-width:8.4em}.note{display:none}.sub{left:20px;right:20px;bottom:var(--sb,calc(100lvh - 100svh + 9vh));font-size:20px}
 .blist .btn,.ibody .btn{width:100%;justify-content:center}
 #face::before{height:calc(96vh + var(--lf,0px))}#face .gh{left:20px;right:auto;top:auto;bottom:calc(5vh + 66px);font-size:min(18.6vw,9vh)}.fp{left:20px;right:20px;top:auto;bottom:5vh;width:auto}#twin .pin{place-items:end center;padding-bottom:calc(100lvh - 100svh + 7vh)}#twin .gh{font-size:13.6vw}
 #walk{padding:11vh 0 9vh}#walk .cmd{padding:0 20px;font-size:15.2vw}.lb{height:min(66vh,118vw)}.row{margin-top:26px}
