@@ -3,66 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sonde. The outage ended before you woke up.</title>
-<meta name="description" content="Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own. Concept brand.">
+<title>Sonde fixes outages while you sleep</title>
+<meta name="description" content="Sonde watches every request in production, finds the change that broke things and rolls it back. Nobody gets paged. Concept brand.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23FF4B1F%27/%3E%3Crect x=%276%27 y=%276%27 width=%2720%27 height=%278%27 rx=%272%27 fill=%27%23F3EEE4%27/%3E%3Crect x=%276%27 y=%2717%27 width=%2720%27 height=%273%27 rx=%271.5%27 fill=%27%23F3EEE4%27 opacity=%27.75%27/%3E%3Crect x=%276%27 y=%2723%27 width=%2720%27 height=%273%27 rx=%271.5%27 fill=%27%23F3EEE4%27 opacity=%27.75%27/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
 <body>
 <div id="film" aria-hidden="true"><img id="pre" alt="" src="data:image/avif;base64,/*PRE*/"><canvas id="gl"></canvas></div>
 <canvas id="over" aria-hidden="true"></canvas>
-<header class="hdr">
+<header class="hdr" id="hdr">
   <a class="logo" href="#top">Sonde</a>
-  <nav aria-label="Main"><a href="#detect">Last night</a><a href="#report">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#pricing">Pricing</a></nav>
+  <nav aria-label="Main"><a href="#c1">Last night</a><a href="#report">Report</a><a href="#stack">Integrations</a><a href="#policy">Control</a><a href="#pricing">Pricing</a></nav>
   <a class="btn btn-s" href="#contact">Book a demo</a>
 </header>
 <main id="top">
-<div id="reel"><div id="clock"><button id="run" aria-label="Play the film"><svg viewBox="0 0 14 16" aria-hidden="true"><path class="go" d="M1 .8 13.6 8 1 15.2z"/><path class="no" d="M1 1h4.4v14H1zM8.6 1H13v14H8.6z"/></svg><b aria-hidden="true">03:14:07</b></button></div>
-<section id="s-night" class="sc" style="--n:4" aria-label="Last night">
-  <div class="hero"><h1>The outage <br>ended before <br>you woke up.</h1><div class="foot"><p>Sonde watches every request in production, traces a failure to the line that caused it, and rolls it back on its own.</p><div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" id="roll" href="#detect">Play last night</a></div></div></div>
-  <span id="detect" class="at" style="--at:1.02"></span>
-  <div class="t t-detect"><h2>Checkout <br>gets slow.</h2><p>At 03:14:08 p99 latency on checkout-api jumps from 180 ms to 4.2 s. Sonde opens an incident on the second slow request, not the thousandth.</p></div>
-  <div class="rail"><div class="st"><div class="t t-trace"><h2>One request, followed <br>all the way down.</h2><p>Each unit slides out by the time it took. Four of them answer in milliseconds. ledger-db spends 3,912 ms waiting for a connection.</p><p id="ms" aria-hidden="true"><b>ledger-db</b> 3,912 ms</p></div></div></div>
-  <button id="lampA" class="hs" aria-label="Bedside lamp"></button>
-</section>
-<section id="s-zero" class="sc" style="--n:1.7" aria-label="The cause">
-  <div class="st"><div class="t t-zero"><h2>Someone <br>dropped a zero.</h2><p>Deploy #4127 cut the ledger connection pool from 40 to 4. Sonde ties the wait to the line that caused it, three minutes after it shipped.</p></div><button id="drop" class="hs" aria-label="Drop the zero again"></button></div>
-</section>
-<section id="s-fix" class="sc" style="--n:1.5" aria-label="The fix">
-  <div class="st"><div class="t t-fix"><h2>Rolled back. <br>Nobody paged.</h2><p>Sonde puts back deploy #4126, watches latency settle and closes the incident 44 seconds after it began.</p></div></div>
-  <button id="lampB" class="hs" aria-label="Bedside lamp"></button>
-</section>
+<div id="night" role="region" aria-label="Last night">
+<div class="over"><div id="say">
+  <div class="ch on" data-c="0"><h1><span>Sonde fixes</span> <span>outages while</span> <span>you sleep.</span></h1><p>It watches every request in production, finds the change that broke things and rolls it back. Nobody gets paged.</p><div class="cta"><a class="btn" href="#contact">Book a demo</a><a class="lnk" id="roll" href="#c1"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 .8 13.6 8 1 15.2z"/></svg><span>Play last night</span></a></div></div>
+  <div class="ch" data-c="1"><h2><span>Checkout</span> <span class="slow">slows down.</span></h2><div class="num hot" id="n1" aria-hidden="true">0.2 s</div><p>It is 3:14 a.m. and paying takes twenty times longer. Sonde notices on the second slow payment.</p></div>
+  <div class="ch" data-c="2"><div class="num hot" id="n3" aria-hidden="true">0.0 s</div></div>
+  <div class="ch r" data-c="2"><h2><span>One server</span> <span>is stuck.</span></h2><p>Sonde follows a single payment through nine services. Eight answer at once. The ledger database keeps it waiting.</p></div>
+  <div class="ch" data-c="3"><h2><span>Someone</span> <span>dropped a zero.</span></h2><p>Deploy #4127 changed one line. The database was left with 4 connections instead of 40, and payments had to stand in line.</p><div class="diff"><del>pool_size: 40</del><ins>pool_size: 4</ins></div></div>
+  <div class="ch" data-c="4"><h2><span>Sonde puts</span> <span>it back.</span></h2><div class="num" id="n2" aria-hidden="true">4.2 s</div><p>It rolls the deploy back on its own and stays until payments are fast again.</p></div>
+  <div class="ch" data-c="5"><h2><span>Your phone</span> <span>never rang.</span></h2><p>Found, fixed and closed in <b>44&nbsp;seconds</b>. The only thing left to do is sleep.</p></div>
+  <div id="band"><button id="run" aria-label="Play the film"><svg viewBox="0 0 14 16" aria-hidden="true"><path class="go" d="M1 .8 13.6 8 1 15.2z"/><path class="no" d="M1 1h4.4v14H1zM8.6 1H13v14H8.6z"/></svg></button><b id="face">3:14:07</b><div id="line"><svg id="gr" aria-hidden="true"><path class="rest"/><g id="past"><path class="low"/><path class="high"/><path class="low"/></g></svg><i id="dot"></i><ol><li style="flex-grow:0.8"><a id="c0" class="on" href="#c0">Asleep</a></li><li style="flex-grow:1.35"><a id="c1" href="#c1">Checkout slows down</a></li><li style="flex-grow:0.95"><a id="c2" href="#c2">Stuck server</a></li><li style="flex-grow:1.0"><a id="c3" href="#c3">Missing zero</a></li><li style="flex-grow:0.95"><a id="c4" href="#c4">Zero is back</a></li><li style="flex-grow:0.95"><a id="c5" href="#c5">Still asleep</a></li></ol></div><div id="now"><span>Checkout takes</span><b>0.2 s</b></div></div>
+</div></div>
+<section id="s-night" class="sc" style="--n:4.4" aria-hidden="true"><button id="lampA" class="hs" tabindex="-1" aria-label="Bedside lamp"></button></section>
+<section id="s-sign" class="sc" style="--n:3.35" aria-hidden="true"><button id="drop" class="hs" tabindex="-1" aria-label="Drop the zero again"></button></section>
+<section id="s-fix" class="sc" style="--n:1.7" aria-hidden="true"><button id="lampB" class="hs" tabindex="-1" aria-label="Bedside lamp"></button></section>
+</div>
 <section id="s-morn" aria-label="The report">
-  <span id="report" class="at" style="--at:.05"></span>
-  <div class="t t-morn"><h2>07:30. <br>Here is what <br>happened while <br>you slept.</h2><ol class="vh"><li>03:14:08 p99 latency on checkout-api crosses 800 ms.</li><li>03:14:09 Incident #218 opened. The page is held.</li><li>03:14:21 Slow traces meet at ledger-db, waiting for connections.</li><li>03:14:30 Cause found: deploy #4127 set pool_size from 40 to 4.</li><li>03:14:40 Rolled back to deploy #4126 under the night policy.</li><li>03:14:51 Latency under objective. Incident closed.</li></ol></div>
+  <span id="report" class="at" style="--at:.03"></span>
+  <div class="t t-morn"><h2>You read about it over coffee.</h2><p>One page, in plain words: what broke, why, and what Sonde did about it.</p><ol class="vh"><li>3:14:08 Checkout slows from 0.2 to 4.2 seconds.</li><li>3:14:21 The ledger database is the one waiting.</li><li>3:14:30 Deploy #4127 had cut its connections from 40 to 4.</li><li>3:14:40 Sonde rolls the deploy back.</li><li>3:14:52 Checkout is fast again. Nobody was woken up.</li></ol></div>
 </section>
-<section id="s-board" class="sc" style="--n:2.55" aria-label="The night in numbers">
-  <div class="st"><div id="nums"><button class="on"><b>44</b><span>seconds from the first slow request to recovery</span></button><button><b>212</b><span>checkouts delayed, none of them lost</span></button><button><b>0</b><span>people woken up</span></button></div></div>
+<section id="s-board" class="sc" style="--n:2.7" aria-label="The night in numbers">
+  <div class="st"><div id="nums"><button class="on"><b>44</b> seconds from the first slow payment to the fix</button><button><b>212</b> payments came in late, none of them were lost</button><button><b>0</b> people were woken up</button></div></div>
 </section>
-<section id="s-wall" class="sc" style="--n:2.05" aria-label="Stack">
-  <span id="stack" class="at" style="--at:0" data-o="0"></span>
-  <div class="t t-wall"><h2>It already speaks <br>your stack.</h2><p>One agent on every node. It reads what your services already send, and nothing in your code has to change.</p></div>
-  <ul class="vh"><li>Speaks OpenTelemetry</li><li>Runs on Kubernetes, ECS, bare metal</li><li>Reads Postgres, Kafka, Redis, gRPC</li><li>Reports to Slack, Linear, PagerDuty</li><li>Wakes nobody</li></ul>
+<section id="s-stack" class="sc" style="--n:2.35" aria-label="Integrations">
+  <span id="stack" class="at" style="--at:.5"></span>
+  <div class="st"><div class="t t-stack"><h2>Works with what you already run.</h2><p>One agent on every node. It reads what your services already send and speaks up where your team already talks. No code to change.</p></div></div>
+  <ul class="vh"><li>OpenTelemetry</li><li>Kubernetes</li><li>Postgres</li><li>Kafka</li><li>Redis</li><li>gRPC</li><li>Slack</li><li>Linear</li><li>PagerDuty</li></ul>
 </section>
-<section id="s-desk" class="sc" style="--n:1.5" aria-label="Policy">
-  <span id="policy" class="at" style="--at:.14"></span>
-  <div class="st"><div class="t t-desk"><h2>It only touches what <br>you let it touch.</h2><p id="pol" aria-live="polite"></p></div><div id="ctl" role="group" aria-label="Night policy"></div></div>
+<section id="s-desk" class="sc" style="--n:1.7" aria-label="Control">
+  <span id="policy" class="at" style="--at:.12"></span>
+  <div class="st"><div class="t t-desk"><h2>You decide what it may touch.</h2><p id="pol" aria-live="polite"></p></div><div id="ctl" role="group" aria-label="Night rules"></div></div>
 </section>
-<section id="s-cart" class="sc" style="--n:1.65" aria-label="Install">
+<section id="s-cart" class="sc" style="--n:1.75" aria-label="Install">
   <span id="install" class="at" style="--at:.5"></span>
-  <div class="st"><div class="t t-cart"><h2>Running in <br>three lines.</h2><dl><div><dt>4 min</dt><dd>median time to the first trace</dd></div><div><dt>1.2%</dt><dd>of CPU on each node</dd></div><div><dt>0</dt><dd>changes in your code</dd></div></dl></div><button id="glass" class="hs" aria-label="Copy the three lines"></button></div>
+  <div class="st"><div class="t t-cart"><h2>Three commands to install.</h2><ul><li><b>4 minutes</b> to the first trace</li><li><b>1.2%</b> of CPU on each node</li><li><b>0 changes</b> in your code</li></ul></div><button id="glass" class="hs" aria-label="Copy the three commands"></button></div>
 </section>
-<section id="s-price" class="sc" style="--n:1.55" aria-label="Pricing">
-  <span id="pricing" class="at" style="--at:.14"></span>
-  <div class="st"><div id="plans"><div><h3>Watch</h3><p>&euro;0. Up to 5M spans, traces and metrics, cause analysis, 3-day retention.</p><a href="#contact">Start free</a></div><div><h3>Respond</h3><p>&euro;490 a month. Up to 250M spans, everything in Watch, automatic rollback, 30-day retention, reports to Slack and Linear.</p><a href="#contact">Book a demo</a></div><div><h3>Fleet</h3><p>Custom. Unlimited spans, everything in Respond, your cloud or ours, SSO and audit log, a named engineer.</p><a href="#contact">Talk to us</a></div></div>
-  <div class="t t-price"><h2>Pay for what you watch.</h2><div class="sp"><label for="spr"><b id="sp">40M</b> spans a month</label><input id="spr" type="range" min="0" max="1000" step="1" value="520"></div></div></div>
+<section id="s-price" class="sc" style="--n:1.6" aria-label="Pricing">
+  <span id="pricing" class="at" style="--at:.12"></span>
+  <div class="st"><div class="t t-price"><h2>Pay for what you watch.</h2></div><div id="plans"><div><h3>Watch</h3><p>&euro;0. Up to 5M spans, traces and metrics, cause analysis, 3-day history.</p><a href="#contact">Start free</a></div><div><h3>Respond</h3><p>&euro;490 a month. Up to 250M spans, everything in Watch, automatic rollback, 30-day history.</p><a href="#contact">Book a demo</a></div><div><h3>Fleet</h3><p>Custom. Unlimited spans, everything in Respond, your cloud or ours, a named engineer.</p><a href="#contact">Talk to us</a></div></div>
+  <div class="sp"><label for="spr"><b id="sp">40M</b> spans a month</label><input id="spr" type="range" min="0" max="1000" step="1" value="520"></div></div>
 </section>
 <section id="s-final" class="sc" style="--n:2.2" aria-label="Good night">
   <span id="contact" class="at" style="--at:.35"></span>
-  <div class="st"><div class="t t-final"><h2>Sleep through <br>the next one.</h2><p>Thirty minutes. We replay one of your own incidents and show you where it would have ended.</p><a class="btn" href="mailto:hello@sonde.example?subject=Demo">Book a demo</a></div>
-  <footer><nav aria-label="Footer"><a href="#detect">Last night</a><a href="#report">Report</a><a href="#stack">Stack</a><a href="#policy">Policy</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="mailto:hello@sonde.example">hello@sonde.example</a></nav><p>Sonde is a concept brand. Design and build by Pavlo Lobodiuk.</p></footer></div>
+  <div class="st"><div class="t t-final"><h2>Sleep through the next one.</h2><p>Thirty minutes with us. We replay one of your own outages and show where Sonde would have ended it.</p><a class="btn" href="mailto:hello@sonde.example?subject=Demo">Book a demo</a></div>
+  <footer><nav aria-label="Footer"><a href="#c1">Last night</a><a href="#report">Report</a><a href="#stack">Integrations</a><a href="#policy">Control</a><a href="#install">Install</a><a href="#pricing">Pricing</a></nav><p><a href="mailto:hello@sonde.example">hello@sonde.example</a></p><p>Concept brand by Pavlo Lobodiuk</p></footer></div>
 </section>
-</div>
 </main>
 /*ASSETS*/
 <script>/*JS*/</script>

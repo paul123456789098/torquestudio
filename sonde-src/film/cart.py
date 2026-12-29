@@ -1,6 +1,6 @@
 # INSTALL: the crash cart from the aisle. A monitor with glass in front of it, a keyboard, the morning hall behind
 import sys,os; sys.path.insert(0,os.path.expanduser('~/claude-blend/assets/re_sonde/film') if os.path.isdir(os.path.expanduser('~/claude-blend')) else '/home/claude/work/film')
-g_=globals(); RUNC=g_.get('RUN',1); g_['RUN']=0
+g_=globals(); kCUP=g_.get('kCUP_',300); RUNC=g_.get('RUN',1); g_['RUN']=0
 from fx import *
 exec(compile(open(HERE+'/desk.py').read(),'desk','exec'),g_)
 SW,SH_=640,360; CX,CY,CZ=180,7600,1330      # screen size and centre
@@ -25,8 +25,8 @@ def cart():
         for i,w in enumerate(lay): ww=w*f; G.add(box(ww-2.6,18.4,11,2.6,3,(x+ww/2,y,30+rnd.uniform(-.3,.3))),'keyo' if (r==0 and i==0) else 'keyd' if (w!=1 or r==0 or i>=len(lay)-3) else 'keyc',K0); x+=ww
     P=[(kx+180,ky+84,kz+14),(kx+215,ky+130,kz+10),(kx+260,ky+210,kz+4),(kx+250,ky+330,kz+6),(kx+200,ky+420,kz-40),(kx+190,ky+450,kz-300)]; G.add(tube(racks.cat(P,12),3.2,10),'cblack')
     # a coffee can of pens and a roll of label tape
-    G.add(lathe([(0,2),(36,2),(38,0),(38,96),(36.6,97.6),(35.4,96),(35.4,6),(0,6)],56,'Z',(CX+300,CY-150,947),caps=False),'steel')
-    for k in range(5): a=rnd.random()*6; G.add(tube([(CX+300+math.cos(a)*8,CY-150+math.sin(a)*8,956),(CX+300+math.cos(a)*31,CY-150+math.sin(a)*31,1090+rnd.random()*30)],3.4,10),rnd.choice(['inkd','keyo','monb','cblue']))
+    G.add(lathe([(0,2),(36,2),(38,0),(38,96),(36.6,97.6),(35.4,96),(35.4,6),(0,6)],56,'Z',(CX+kCUP,CY-150,947),caps=False),'steel')
+    for k in range(5): a=rnd.random()*6; G.add(tube([(CX+kCUP+math.cos(a)*8,CY-150+math.sin(a)*8,956),(CX+kCUP+math.cos(a)*31,CY-150+math.sin(a)*31,1090+rnd.random()*30)],3.4,10),rnd.choice(['inkd','keyo','monb','cblue']))
     G.add(lathe([(26,0),(44,0),(45,1),(45,21),(44,22),(26,22),(25,21),(25,1),(26,0)],56,'Z',(CX-318,CY-140,947),caps=False),'tag')
     o=G.build(angle=36); s=G2=Group('scrn'); s.add(plate([rr(SW,SH_,8,0,0,8)],3,.0,1,'XZ',(CX,CY-1,CZ)),'scr'); q=s.build(); q.pass_index=1; return o
 if RUNC:
