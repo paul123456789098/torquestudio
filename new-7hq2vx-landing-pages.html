@@ -85,6 +85,10 @@ html.hz .hero{z-index:195;clip-path:none!important}html.hz .crow .pic:after{cont
 /* one sheet on three columns: the six ad sets give the grid, the rest stands on it */</style>
 <style id="tq-p3">.s-head h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.5rem,5.2vw,4.1rem);line-height:1.04;letter-spacing:-.025em}
 .pg-top{padding-top:clamp(120px,14.4vh,150px)!important}
+/* the hero of the general page pushes what follows down by a third of the screen; these pages have no hero */
+#top{margin-bottom:0!important}#top~*{translate:none!important}
+/* the first screen shows with the first paint, it does not wait for the script */
+.pg-top .reveal,.pg-top+#about .reveal{opacity:1;transform:none;transition:none;animation:pgIn .75s cubic-bezier(.2,.7,.2,1) both}@keyframes pgIn{from{opacity:0;transform:translateY(26px)}}@media(prefers-reduced-motion:reduce){.pg-top .reveal,.pg-top+#about .reveal{animation:none}}
 #sndBtn{z-index:210}@media(min-width:881px){#sndBtn.snd{right:58px;bottom:61px}}
 @media(max-width:880px){#sndBtn.snd{opacity:1!important;pointer-events:auto!important;transform:none!important;inset:auto 14px 14px auto!important;width:40px;height:40px;padding:0!important;gap:0!important;justify-content:center;border-radius:50%}#sndBtn #sndLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body.menu-open #sndBtn.snd{opacity:0!important;pointer-events:none!important}}
 main>section:last-of-type{padding-bottom:clamp(90px,9vw,140px)}
