@@ -19,7 +19,7 @@ files=''
 if prod:
     F=json.load(open(R+RAW+'film.json')); L=['film.json']+['g_%s.avif'%g for g in('velvet-sevens','cherry-fuse','gold-alley','rooftop-raccoon')]
     for k in 'HVCGRMTFX':
-        if k in F['pl']: p=F['pl'][k]; L+=[p['z']['f']]+[q['f'] for q in p['layers']]+[q['f'] for q in p.get('extra',[])]
+        if k in F['pl']: p=F['pl'][k]; L+=[p['z']['f']]+[q['f'] for q in p['layers']]+([p['over']['z']['f']]+[q['f'] for q in p['over']['layers']] if 'over' in p else [])+[q['f'] for q in p.get('extra',[])]
         for m in F['mv']:
             if m[0]==k: L+=[F['mv'][m][q]['f'] for q in 'czwk' if q in F['mv'][m]]
     files=''.join('<script type="text/plain" id="f:%s">%s</script>\n'%(f,pack(f)) for f in L)

@@ -24,10 +24,21 @@ def plate(F,k,out,W=2880,H=1620,spp=192,gpu=False):
     if k in 'TFM': bpy.data.objects['WHITE'].hide_render=True; bpy.data.objects['BEAM'].hide_render=True
     engine(W,H,spp,gpu=gpu); groups_only(PL[k]); d=shoot.shoot(out,PL[k],still=False); json.dump(dict(meta=MV.meta(dict(turn=TURN[k],th=[CELL[k]/4]*3,aim=AIM[k],four=k=='X')),lamp=list(LAMP),lc=list(LC),mix=MIX[k]),open(out+'.json','w')); F.P['arm'].hide_render=False; FI.split(F,False); return d
 LIVE=('HV','VC','CG','GR','RM')              # here the drums are drawn by the page: the frame only says where they show
+def mark(F):
+    vl=bpy.context.scene.view_layers[0]
+    if any(a.name=='own' for a in vl.aovs): return
+    for nm,O in(('own',list(F.P.values())+[F.foot,bpy.data.objects['beads']]),('tab',F.table['parts'])):
+        v=vl.aovs.add(); v.name=nm; v.type='VALUE'
+        for m in {s.material for o in O for s in o.material_slots if s.material and s.material.node_tree}:
+            n=m.node_tree.nodes.new('ShaderNodeOutputAOV'); n.aov_name=nm; n.inputs['Value'].default_value=1
 def frame(F,mv,i,out,W=2304,H=1296,spp=64,gpu=False):
+    mark(F)
     if F.mode!='m': merge(F,True); F.mode='m'
     for q in F.seen: q.lightgroup='skin'
-    o=MV.at(mv[0],mv[1],MV.U[mv][i]); MV.put(F,o); FI.split(F,mv in LIVE); engine(W,H,spp,gpu=gpu); on=o['aim'][3]>0; g=['rest']+(['skin'] if mv in LIVE else [])+(['white'] if on else [])+(['beam'] if on and not o['four'] else []); groups_only(g); d=shoot.shoot(out,g,still=False); FI.split(F,False); json.dump(MV.meta(o),open(out+'.json','w')); return d
+    o=MV.at(mv[0],mv[1],MV.U[mv][i]); MV.put(F,o); FI.split(F,mv in LIVE); engine(W,H,spp,gpu=gpu); on=o['aim'][3]>0; g=['rest']+(['skin'] if mv in LIVE else [])+(['white'] if on else [])+(['beam'] if on and not o['four'] else []); groups_only(g); d=shoot.shoot(out,g,extra=('own',)+(('tab',) if mv in('MT','TF') else ()),still=False); e=pin(out[:-len(os.path.basename(out))]+'_z'+os.path.basename(out).lstrip('_')) if gpu or os.environ.get('PIN') else 0; FI.split(F,False); json.dump(MV.meta(o),open(out+'.json','w')); return d+e
+def pin(out):
+    """the same moment through a pinhole: one ray through the middle of every pixel, distance only"""
+    sc=bpy.context.scene; c=sc.camera.data; y=sc.cycles; keep=(c.dof.use_dof,y.samples,y.pixel_filter_type,y.filter_width,y.max_bounces); c.dof.use_dof=False; y.samples=1; y.pixel_filter_type='BOX'; y.filter_width=.01; y.max_bounces=0; sc.render.resolution_x,sc.render.resolution_y=(1920,1080) if sc.render.resolution_x>900 else (480,270); d=shoot.zonly(out,'16'); c.dof.use_dof,y.samples,y.pixel_filter_type,y.filter_width,y.max_bounces=keep; return d
 def depth(F,out,W,H):
     """plain distance, no lens: one ray through the middle of every pixel"""
     sc=bpy.context.scene; c=sc.camera.data; f=c.dof.use_dof; c.dof.use_dof=False; engine(W,H,1); sc.cycles.pixel_filter_type='BOX'; sc.cycles.filter_width=.01; b=sc.cycles.max_bounces; sc.cycles.max_bounces=0; groups_only([]); L=[o for o in bpy.data.objects if o.type=='LIGHT' and not o.hide_render]
@@ -36,6 +47,15 @@ def depth(F,out,W,H):
     for o in L: o.hide_render=False
     c.dof.use_dof=f; sc.cycles.pixel_filter_type='BLACKMAN_HARRIS'; sc.cycles.filter_width=1.5; sc.cycles.max_bounces=b; return d
 
+def air(F,k,out,W,H,spp,gpu):
+    """how much air lies before everything in a place: anti-aliased and out of focus exactly like the picture"""
+    regroup(F,k); stand(F,k); CN.show(F,F.coins,130 if k in 'GRMTFX' else None); FI.split(F,False); F.P['arm'].hide_render=k in 'HVCGR'
+    if k in 'TFM': bpy.data.objects['WHITE'].hide_render=True; bpy.data.objects['BEAM'].hide_render=True
+    sc=bpy.context.scene; engine(W,H,spp,gpu=gpu); b=sc.cycles.max_bounces; sc.cycles.max_bounces=0; groups_only([]); L=[o for o in bpy.data.objects if o.type=='LIGHT' and not o.hide_render]
+    for o in L: o.hide_render=True
+    d=shoot.monly(out)
+    for o in L: o.hide_render=False
+    sc.cycles.max_bounces=b; F.P['arm'].hide_render=False; json.dump(dict(k=k),open(out+'.json','w')); return d
 def box(sc,P,W,H,pad=.012):
     from bpy_extras.object_utils import world_to_camera_view as w2c
     q=[w2c(sc,sc.camera,p) for p in P]; x0,x1,y0,y1=min(v.x for v in q)-pad,max(v.x for v in q)+pad,min(v.y for v in q)-pad*W/H,max(v.y for v in q)+pad*W/H; r=sc.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=max(0,x0),min(1,x1),max(0,y0),min(1,y1); return [max(0,x0),max(0,1-y1),min(1,x1),min(1,1-y0)]
@@ -53,6 +73,26 @@ def alone(F,objs,out,W,H,spp,gpu,P,pad=.012):
     sc.render.film_transparent=True; engine(W,H,spp,gpu=gpu); sc.render.film_transparent=True; groups_only([]); b=box(sc,P,W,H,pad); d=shoot.shoot(out,['all'],still=False); nobox(); sc.render.film_transparent=False
     for o in L: o.is_holdout=False
     return d,b
+def own(F,k):
+    """what stands close to the lens and moves against the street: the lantern on its foot, or the cafe table"""
+    return list(F.table['parts']) if k=='T' else list(F.P.values())+list(F.seen)+[bpy.data.objects['beads'],F.foot]
+def dressed(F,k):
+    regroup(F,k); stand(F,k); CN.show(F,F.coins,130 if k in 'GRMTFX' else None); F.P['arm'].hide_render=k in 'HVCGR'; w=k in 'TFM'; bpy.data.objects['WHITE'].hide_render|=w; bpy.data.objects['BEAM'].hide_render|=w
+def side(out): d,n=os.path.split(out); return os.path.join(d,'_z'+n.lstrip('_'))
+def under(F,k,out,W,H,spp,gpu):
+    """the street behind it: the lens looks through the near thing, its light and its shadow stay"""
+    dressed(F,k); FI.split(F,False); O=own(F,k)
+    for o in O: o.visible_camera=False
+    engine(W,H,spp,gpu=gpu); g=[q for q in PL[k] if q not in('skin','kg','kl','candle')]; groups_only(g); d=shoot.shoot(out,g,still=False)+pin(side(out))
+    for o in O: o.visible_camera=True
+    F.P['arm'].hide_render=False; json.dump(dict(k=k),open(out+'.json','w')); return d
+def over(F,k,out,W,H,spp,gpu):
+    """the near thing alone, the street cut out around it"""
+    dressed(F,k); FI.split(F,k!='T'); O=own(F,k); sc=bpy.context.scene; L=[o for o in bpy.data.objects if o.type=='MESH' and o not in O and not o.is_holdout]
+    for o in L: o.is_holdout=True
+    engine(W,H,spp,gpu=gpu); sc.render.film_transparent=True; g=[q for q in PL[k] if q!='white']; groups_only(g); b=box(sc,[o.matrix_world@Vector(c) for o in O if not o.hide_render for c in o.bound_box],W,H,.012); d=shoot.shoot(out,['all']+g,still=False); nobox(); d+=pin(side(out)); sc.render.film_transparent=False
+    for o in L: o.is_holdout=False
+    FI.split(F,False); F.P['arm'].hide_render=False; json.dump(dict(k=k,box=b),open(out+'.json','w')); return d
 NARM=9
 def armtip(F,a): M=F.P['arm'].parent.matrix_world; c,s=math.cos(a),math.sin(a); return [M@Vector((.470+x+dx,-z*s+dy,.632+z*c+dz)) for x,z in((.067,.485),(.0,.03),(.036,.26)) for dx in(-.07,.07) for dy in(-.07,.07) for dz in(-.07,.07)]
 def arm(F,k,j,out,W,H,spp,gpu):
