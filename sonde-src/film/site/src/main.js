@@ -92,12 +92,12 @@ async function load(){const rank=s=>{const x=(cur+vh-s.top)/vh,len=s.h/vh;return
   while(jobs.length){jobs.sort((a,b)=>rank(a.s)-rank(b.s)||S.indexOf(a.s)-S.indexOf(b.s)||(a.i??0)-(b.i??0));const j=jobs.shift();try{await j.f()}catch(e){console.error(j.s.id,e)}await tick()}ready()}
 let ready;const all=new Promise(r=>ready=r);
 // ---- the clock: full speed while something moves, twenty four frames a second when it rests
-let pt=0,ld=0,n24=-1,lag=[],trial=0,was=1,tries=0,first=true;
+let pt=0,ld=0,n24=-1,lag=[],trial=0,back=0,tries=0,first=true;
 function size(){dpr=Math.min(devicePixelRatio||1,2);const w=Math.round(vw*dpr*scale),h=Math.round(vh*dpr*scale);P.size(w,h)}
 function loop(ms){requestAnimationFrame(loop);if(window.__hold)return;const t=ms/1000,dt=Math.min(.05,t-pt||.016);pt=t;const y0=cur;scroller(dt);const k=1-Math.exp(-dt*3.4),mx=(hand.x-c.hx)*k,my=(hand.y-c.hy)*k;c.hx+=mx;c.hy+=my;const mv=Math.abs(cur-y0)>.02||Math.abs(mx)+Math.abs(my)>.00012||need||pull||playing,n=Math.floor(t*24);if(document.hidden||!mv&&n===n24)return;n24=n;need=false;if(!by.night.K.h0)return;
   size();tell();draw(t,clamp(t-ld,.004,.05));ld=t;if(first){first=false;R.classList.add('live');window.__first=performance.now()}
-  // if the machine cannot keep up, a slightly smaller picture is tried once; if that does not help, sharpness stays
-  if(mv&&!window.__shot&&pt>3){lag.push(dt);if(lag.length>=110){lag.sort((a,b)=>a-b);const m=lag[55];lag=[];if(trial){if(m>trial*.8){scale=was;tries=9}trial=0}else if(m>.0215&&tries<2&&scale>.75){was=scale;trial=m;scale-=.13;tries++}}}}
+  // if the machine cannot keep up, a slightly smaller picture is tried; if that does not help, sharpness stays, and it comes back as soon as there is room
+  if(mv&&!window.__shot&&pt>3){lag.push(dt);if(lag.length>=110){lag.sort((a,b)=>a-b);const m=lag[55];lag=[];if(trial){if(m>trial*.82){scale=1;tries=9}trial=0}else if(scale<1){if(m<.0125&&back<2){scale=1;back++}}else if(m>.024&&tries<3){trial=m;scale=.86;tries++}}}}
 addEventListener('resize',()=>{const o=S.find(s=>cur+vh*.5<s.top+s.h)||S.at(-1),f=(cur-o.top)/o.h;layout();cur=tgt=clamp(o.top+f*o.h,0,max());fly=null;scrollTo(0,cur);last=scrollY});
 try{P=new Projector($('#gl'),!!window.__shot);layout();document.fonts.ready.then(()=>Promise.all(['400 40px SG','640 40px SG','400 40px SGX'].map(f=>document.fonts.load(f)))).then(()=>{by.wall.st=P.canvas(null,Dr.wall());by.wall.dirty=1;layout()});load();requestAnimationFrame(loop);$('#gl').addEventListener('webglcontextlost',e=>{e.preventDefault();R.classList.remove('live')})}catch(e){console.error(e);R.classList.add('nogl')}
 window.__S={play,get playing(){return playing},grade:{NIGHT,DAY},tell,by,S,c,P:()=>P,all,draw,layout,vh:()=>vh,set(y){cur=tgt=last=y;scrollTo(0,y);last=scrollY},hand,size,go,get scale(){return scale}};
