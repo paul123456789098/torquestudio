@@ -91,8 +91,10 @@ def build(col=None, lit=True, under=True, lamps=1., seed=3, lod=0, porch=True, g
         # crossed laths under the porch
         C, S, R = [], [], []
         for d in (-1, 1):
-            for x in np.arange(-LX + .1, LX + .3, .15):
-                if abs(x) > 1.02: C.append((x, -LY - 2.24 - .004 * d, -.50)); S.append((.76, .006, .032)); R.append(roty(d * math.radians(46)))
+            for x in np.arange(-LX - .2, LX + .3, .15):
+                if abs(x) < .8 or abs(x) > LX + .28: continue
+                r_ = roty(d * math.radians(46)); lo, hi = (1.045, LX - .01) if x > 0 else (-LX + .01, -1.045); t0, t1 = sorted(((lo - x) / r_[0, 0], (hi - x) / r_[0, 0])); t0, t1 = max(t0, -.38), min(t1, .38) # laths end at the posts
+                if t1 - t0 > .05: C.append(np.array([x, -LY - 2.24 - .004 * d, -.50]) + r_[:, 0] * (t0 + t1) / 2); S.append((t1 - t0, .006, .032)); R.append(r_)
         tri.boxes(C, S, np.array(R), ch=.001, seed=12); tri.boxes([(sx * (LX + 1.04) / 2, -LY - 2.255, -.74) for sx in (-1, 1)], [(LX - 1.04, .022, .08)] * 2, ch=.003)
         # a lantern by the door, a bench, pots
         lan = np.array([1.32, -LY - .17, 1.92]); irn.boxes([lan + (0, .12, .05), lan + (0, .05, .18), lan + (0, 0, .13), lan + (0, 0, -.13)], [(.09, .02, .16), (.02, .16, .02), (.15, .15, .02), (.12, .12, .02)], ch=.003); irn.boxes([lan + (sx * .055, sy * .055, 0) for sx in (-1, 1) for sy in (-1, 1)], [(.010, .010, .25)] * 4, ch=.001); irn.lathe([(.10, .14), (.06, .20), (.02, .235), (.0, .24)], lan, 4); lam.lathe([(0, .055), (.022, .045), (.03, .0), (.02, -.05), (0, -.06)], lan, 16)

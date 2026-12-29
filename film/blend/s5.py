@@ -3,7 +3,7 @@ import sys, os, math, time, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy, stage, field, plants, props, tree, house, mats as M
 A = dict(a.split('=') for a in (globals().get('ARGS') or sys.argv[1:]) if '=' in a); W = int(A.get('w', 700)); spp = int(A.get('spp', 10)); out = A.get('o', '/tmp/s5')
-SUN = (-138., 13.); D = 64.; TX = .50; T0, T1 = .30, -.86 # what the picture covers above and below the horizon, as tangents
+SUN = (-138., 13.); D = 64.; TX = .50; T0, T1 = .30, -1.0 # what the picture covers above and below the horizon, as tangents
 s = stage.reset(None if A.get('gpu') else False); C = s.collection; g = np.random.default_rng(11); t0 = time.time(); XS = (-21.4, -1.8, 16.4)
 def land(x, y): r = D + 1.6 * math.sin(x * .07 + 1.); d = r - y; z = -.235 * max(d - 5, 0) ** 1.03 if d > 0 else -.10 * max(-d - 7, 0) ** 1.2; return z + .30 * math.sin(x * .16 + y * .09) * min(1, abs(d) / 12) + .22 * math.sin(x * .33 - y * .21) * min(1, abs(d) / 12) + .5 * math.sin(x * .05 + .6)
 path = lambda i, y: XS[i] + (D - 8 - y) * (.05, -.04, -.10)[i] + 1.1 * math.sin((D - y) * .11 + i * 2.)
