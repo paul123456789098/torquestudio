@@ -1,5 +1,5 @@
 # reels for the page. Takes the best picture there is of every frame: final from the Mac, else a draft
-import sys,os,glob; sys.path.insert(0,'/home/claude/work/film'); from pack import pack
+import sys,os,glob; sys.path.insert(0,'/home/claude/work/film'); from pack import pack; from grade import look; from lids import tidy,width
 O='/home/claude/work/film/out/'; M='/home/claude/work/film/mac/'; D='/home/claude/work/dev2/a/'
 gf=lambda n:'no' if n in ('r','p_r') else (lambda p:p if os.path.exists(p) else None)('/home/claude/work/film/gf_'+n+'.npz')
 def join(n,fp,fr,h='2'):
@@ -11,6 +11,13 @@ def mt(n,k):
     import numpy as np; p='/home/claude/work/film/mt_'+n+'.npz'
     if not os.path.exists(p): return None
     q=np.load(p); return dict(a=q['a'],m=q['m']) if len(q['m'])==k else None
+def still(n,fr,path):
+    """where the light of the void stands behind the jar only the jar moves, the light does not"""
+    import numpy as np; from grade import alone; q=np.load(path)['f'].astype(np.float32); N,h,w=q.shape[:3]; b=n[-1]; vd=(lambda f:max(0.,min(1.,(f-34)/11.))) if b=='s' else (lambda f:1-max(0.,min(1.,(f-20)/11.))); st=lambda t:t*t*(3-2*t)
+    for i in range(N):
+        k=max(st(vd(fr[i])),st(vd(fr[i+1])))
+        if k>.01: m=np.maximum(alone(n,fr[i],w,h),alone(n,fr[i+1],w,h)); m=np.clip(m*1.6,0,1)*k+(1-k); q[i]*=m[...,None]
+    P='/home/claude/work/film/gf_'+n+'_q.npz'; np.savez_compressed(P,f=q.astype(np.float16)); return P
 def pick(frames,dirs):
     have={}
     for d in reversed(dirs):
@@ -27,7 +34,7 @@ if __name__=='__main__':
             a=False; s,k=pick(range(13),[M+'h2',M+'s1',O+'shv'])
             if w>=1920 and all('/h2/' in x for x in s): W_,H_=2560,1400   # the first picture is shown at the full sharpness of the screen
         if n=='s': s,k=pick([6]+list(range(21,53)),[M+'s1',O+'shv']); a=False
-        if n in 'vhs': print(n,'have',k,'of',len(s)); pack(n,s,a,D+n+'.bin',W_,H_,q,meta=meta,gflow=GV if n=='v' else gf(n))
+        if n in 'vhs': print(n,'have',k,'of',len(s)); pack(n,s,a,D+n+'.bin',W_,H_,q,meta=meta,gflow=GV if n=='v' else still('s',[6]+list(range(21,53)),gf('s')) if n=='s' else gf(n),look=[look(n,f) for f in (fp if n=='v' else range(13) if n=='h' else [6]+list(range(21,53)))])
     def many(dirs,fr): 
         s,k=pick(fr,dirs); return s,k
     L2=sorted(list(range(47))+[f+.5 for f in [4,5,6,7,8,9,10,11,12,13]+list(range(20,38))]); P2=sorted(list(range(100,116))+[f+.5 for f in range(103,113)]); full=lambda fr,d:pick(fr,[M+d])[1]==len(fr) if glob.glob(M+d+'/*.exr') else False
@@ -38,11 +45,11 @@ if __name__=='__main__':
     J=dict(l=(FP['l'] if 'l' in FP else list(range(47)),[M+'ln3',M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln3',M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su3',M+'su2',O+'suv'],False),p=(P2 if 'p' in FP else list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
     for n in sys.argv[3:]:
         if n in J:
-            fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,loop=lp,gflow=join(n,FP[n],J[n][0]) if n in FP else gf(n),meta=dict(fp=FP[n]) if n in FP else {},matte=mt(n,len(s)))
+            fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,look=[look(n,f) for f in fr],loop=lp,gflow=(lambda g:still('l',fr,g) if n=='l' else g)(join(n,FP[n],J[n][0]) if n in FP else gf(n)),meta=dict(fp=FP[n]) if n in FP else {},matte=mt(n,len(s)))
         if n=='z':
             import json,struct,io; from pack import *; s,k=pick(range(5),[M+'zm',O+'zmv']); b=[]
             for i,p in enumerate(s):
-                a=film(load(p),**LOOK); W=2560 if w>1200 else 1280; H=round(W/(1.25 if i==4 else 1.8286)/2)*2; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_AREA if a.shape[1]>W else cv2.INTER_CUBIC); f=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f,'AVIF',quality=q,speed=6,subsampling='4:4:4'); b.append(f.getvalue())
+                g=look('z',i); g.pop('void'); a=film(opened(lacquer(tidy(load(p),width(i,0))),**g.pop('open')),**{**LOOK,**g}); W=2560 if w>1200 else 1280; H=round(W/(1.25 if i==4 else 1.8286)/2)*2; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_AREA if a.shape[1]>W else cv2.INTER_CUBIC); f=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f,'AVIF',quality=q,speed=6,subsampling='4:4:4'); b.append(f.getvalue())
             hd=dict(n=5,w=W,h=H,a=0,loop=0,f=[]); o=0
             for x in b: hd['f'].append([o,len(x)]); o+=len(x)
             j=json.dumps(hd,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(D+'z.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(b)); print('z have',k,round(o/1e6,2),'MB')
