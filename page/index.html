@@ -9,7 +9,6 @@
 <style>/*CSS*/</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-1%" y="-6%" width="102%" height="112%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".22 .3" numOctaves="4" seed="9"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.62 1.25" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter></svg>
 <canvas id="film" aria-hidden="true"></canvas>
 <p class="banner">Vera Health raises $32M to give every clinician in the world the best medical knowledge in seconds. <a href="https://www.verahealth.ai/blog/vera-health-raises-32-million" target="_blank" rel="noopener">Read the announcement →</a></p>
 <header class="bar" id="bar">
@@ -27,48 +26,38 @@
     <div class="hero">
       <h1>Clinical insights in&nbsp;seconds.</h1>
       <p class="sub">Curated, contextual, and always up to date.</p>
-      <div class="asks"><form class="ask" id="ask" autocomplete="off">
-        <label class="vh" for="askin">Ask a clinical question</label>
-        <textarea id="askin" rows="1" placeholder="Ask a clinical question"></textarea>
-        <span class="ask-row"><button type="button" class="ib" id="att" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="fchip" id="chip" hidden><span></span><button type="button" aria-label="Remove">×</button></span><input type="file" id="file" hidden accept="image/*,.pdf"><button class="ib go" type="submit" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></span>
-        </form>
-      <ol class="srcs" id="srcs">
-        <li><button type="button" data-go="d5">Clinical guidelines</button></li>
-        <li><button type="button" data-go="d3">Medical calculators</button></li>
-        <li><button type="button" data-go="d2">Drug references</button></li>
-        <li><button type="button" data-go="d1">Clinical trials</button></li>
-        <li><button type="button" data-go="retrieve">Peer-reviewed sources</button></li>
-      </ol></div>
+      <form class="ask" id="ask" autocomplete="off">
+        <button type="button" class="ib" id="att" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="ask-in"><label class="vh" for="askin">Ask a clinical question</label><textarea id="askin" rows="1" placeholder="Ask a clinical question"></textarea><span class="fchip" id="chip" hidden><span></span><button type="button" aria-label="Remove">×</button></span></div>
+        <input type="file" id="file" hidden accept="image/*,.pdf">
+        <button class="ib go" type="submit" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </form>
     </div>
-    <div class="beat b0" id="how"><h2>The world’s medical knowledge, made clear and actionable.</h2><img class="pl" alt="" src="img:pl-leaves.webp" width="1200" height="900" loading="lazy"></div>
-    <div class="beat" id="retrieve">
+    <div class="tt" id="tt"><i id="how"></i><i id="retrieve"></i><i id="grade"></i><i id="refine"></i><div class="tts">
       <p class="ask-line" aria-hidden="true"><span class="qt" data-q="Can I use age-adjusted D-dimer to rule out PE?"></span></p>
-      <h3>Retrieve</h3><p class="lead">Find the right clinical sources.</p>
-      <p>Vera searches over 60 million curated <i class="w" data-v=".10">peer-reviewed papers</i>, <i class="w" data-v=".15">clinical guidelines</i>, <i class="w" data-v=".20">drug references</i>, <i class="w" data-v=".25">trials</i>, and <i class="w" data-v=".30">protocols</i> to find sources relevant to the question.</p>
-    </div>
-    <div class="beat" id="grade">
-      <h3>Grade</h3><p class="lead">Rank sources by quality, not just relevance.</p>
-      <p>Vera evaluates the strength of each source before it builds the answer, evaluating <i class="w" data-v=".45">study type</i>, <i class="w" data-v=".49">recency</i>, <i class="w" data-v=".53">authority</i>, <i class="w" data-v=".57">patient population</i>, and <i class="w" data-v=".61">clinical relevance</i>.</p>
-    </div>
-    <div class="beat" id="refine">
-      <h3>Refine</h3><p class="lead">Adapt the answer to the clinical context.</p>
-      <p>Every question is treated as unique, and the answer is built from the ground up. Vera crafts each response based on <i class="w" data-v=".74">specialty</i>, <i class="w" data-v=".78">use case</i>, <i class="w" data-v=".82">patient context</i>, <i class="w" data-v=".86">local guidance</i>, and the <i class="w" data-v=".90">type of action</i>.</p>
-    </div>
+      <div class="ti t0"><h2>The world’s medical knowledge, made clear and&nbsp;actionable.</h2><img class="pl" alt="" src="img:pl-leaves.webp" width="1200" height="900" loading="lazy"></div>
+      <div class="ti"><h3>Retrieve</h3><p class="lead">Find the right clinical sources.</p>
+        <p class="tx">Vera searches over 60 million curated <i class="w" data-v=".10">peer-reviewed papers,</i> <i class="w bl" data-v=".15">clinical guidelines,</i> <i class="w" data-v=".20">drug references,</i> <i class="w bl" data-v=".25">trials,</i> and <i class="w" data-v=".30">protocols</i> to find sources relevant to the question.</p></div>
+      <div class="ti"><h3>Grade</h3><p class="lead">Rank sources by quality, not just relevance.</p>
+        <p class="tx">Vera evaluates the strength of each source before it builds the answer, evaluating <i class="w bl" data-v=".45">study type,</i> <i class="w bl" data-v=".49">recency,</i> <i class="w bl" data-v=".53">authority,</i> <i class="w bl" data-v=".57">patient population,</i> and <i class="w bl" data-v=".61">clinical relevance.</i></p></div>
+      <div class="ti"><h3>Refine</h3><p class="lead">Adapt the answer to the clinical context.</p>
+        <p class="tx">Every question is treated as unique, and the answer is built from the ground up. Vera crafts each response based on <i class="w bl" data-v=".74">specialty,</i> <i class="w bl" data-v=".78">use case,</i> <i class="w bl" data-v=".82">patient context,</i> <i class="w bl" data-v=".86">local guidance,</i> and the <i class="w bl" data-v=".90">type of action.</i></p></div>
+    </div></div>
   </div>
 </section>
 
 <!-- morning: the papers of one question, the lens goes along the desk -->
 <section class="sc docs" id="leaf" data-s="docs">
   <div class="stage"><div class="strip" id="strip">
-    <div class="pg pg-0"><h2>From information to informed answers.</h2></div>
+    <div class="pg pg-0"><h2>From information to <span class="hm">informed answers.</span></h2></div>
     <article class="pg pg-5" id="d5"><header><b>05</b><span>Clinical guidelines</span></header>
         <div class="doc">
         <p class="k">American College of Emergency Physicians<br>Clinical policy, 2026, Emergency Medicine</p>
         <h3>High Blood Pressure</h3>
         <p class="s">Asymptomatic elevation in adults<br>Outpatient care after an emergency visit</p>
         <div class="cols">
-        <div><h4>Scope of the policy</h4><p class="hl" tabindex="0">This topic concerns adults with elevated blood pressure and no symptoms suggesting an acute hypertensive emergency. It focuses on outpatient medication decisions at emergency department discharge. The cited ACEP policy examines the evidence for starting treatment and arranging follow-up after the emergency visit.</p></div>
-        <div><h4>Evidence &amp; recommendations</h4><p class="hl" tabindex="0">Published recommendations reflect a review of the available research. Evidence strength and clinical context inform the source policy. See the complete policy for details.</p><h4>Selected topics</h4><p class="hl" tabindex="0">Discharge medication decisions. Follow-up after emergency care. Evidence and clinical context.</p></div>
+        <div><h4>Scope of the policy</h4><p class="hl" tabindex="0">This topic concerns adults with elevated blood pressure and no symptoms suggesting an acute hypertensive emergency. It focuses on outpatient medication decisions at emergency department discharge. The cited ACEP policy examines the evidence for starting treatment and arranging <span class="nb">follow-up</span> after the emergency visit.</p></div>
+        <div><h4>Evidence &amp; recommendations</h4><p class="hl" tabindex="0">Published recommendations reflect a review of the available research. Evidence strength and clinical context inform the source policy. See the complete policy for details.</p><h4>Selected topics</h4><p class="hl" tabindex="0">Discharge medication decisions. <span class="nb">Follow-up</span> after emergency care. Evidence and clinical context.</p></div>
         </div>
         <p class="ft">Illustrative example. Original illustrative overview, not an official ACEP document. Source policy: Ann Emerg Med. 2025;86:e1–e11. doi: 10.1016/j.annemergmed.2024.09.016</p>
         </div>
@@ -169,7 +158,7 @@
 <section class="sc jar dark" id="safe" data-s="dome">
   <div class="stage"><img class="pl" alt="" src="img:pl-dome.webp" width="1200" height="1000" loading="lazy"></div>
   <div class="flow">
-    <div class="sf-t"><h2>Built for the most sensitive healthcare data</h2><p>Vera follows the highest international security and privacy standards healthcare organisations and providers expect.</p><a class="b b-fill" href="https://trust.verahealth.ai/" target="_blank" rel="noopener">Trust Center</a><p class="vh">HIPAA, GDPR, SOC 2, NIST AI RMF</p></div>
+    <div class="sf-t"><h2>Built for the most sensitive healthcare data</h2><p>Vera follows the highest international security and privacy standards healthcare organisations and providers expect.</p><ul><li>HIPAA</li><li>GDPR</li><li>SOC 2</li><li>NIST AI RMF</li></ul><a class="b b-fill" href="https://trust.verahealth.ai/" target="_blank" rel="noopener">Trust Center</a></div>
     <div class="faq" id="faq"><h2>Frequently asked questions</h2>
       <div class="flaps" id="flaps"><div class="flap"><button type="button" aria-expanded="false"><span>What is Vera and how does it work?</span><i></i></button><div class="slip"><p>Vera is a clinical decision-support search engine. When you type a question, Vera instantly searches more than 60 million peer-reviewed papers, guidelines, and real-world care pathways, ranks what is most relevant, and delivers a concise, practical summary. Every key statement is linked to its original source, so you can read the evidence yourself and document your reasoning with confidence.</p></div></div><div class="flap"><button type="button" aria-expanded="false"><span>What should I use Vera for?</span><i></i></button><div class="slip"><p>Use Vera whenever you need fast, evidence-based clarity at the bedside or in clinic: confirming the latest dosing or guideline threshold, comparing treatment options, checking contraindications, preparing for hand-over questions, or catching up on an unfamiliar topic between patients.</p></div></div><div class="flap"><button type="button" aria-expanded="false"><span>How is Vera different from other tools?</span><i></i></button><div class="slip"><p>Most ‘AI assistants’ generate advice first and look for citations second, which can hide errors. Vera does the reverse. It starts as a purpose-built medical search engine, retrieves high-quality studies and guidelines, applies transparent evidence-grading logic similar to a guideline methodologist, then generates a concise answer with in-line citations you can audit.</p></div></div><div class="flap"><button type="button" aria-expanded="false"><span>How much does it cost to use?</span><i></i></button><div class="slip"><p>Vera is free for licensed clinicians and trainees. Just sign up with your professional credentials to get unlimited searches and ongoing updates at no charge.</p></div></div></div></div>
   </div>

@@ -7,7 +7,7 @@ def unproj(c,z):
     h,w=z.shape; x=(np.arange(w)+.5)/w; y=1-(np.arange(h)+.5)/h; X,Y=np.meshgrid((x-c['cx'])/c['fx'],(y-c['cy'])/c['fy']); return c['C']+(np.stack([X,Y,np.ones_like(X)],-1)*z[...,None])@c['B'].T
 def proj(c,P): q=(P-c['C'])@c['B']; return np.stack([c['cx']+c['fx']*q[...,0]/q[...,2],c['cy']+c['fy']*q[...,1]/q[...,2]],-1)
 def council(K):
-    B=json.load(open('/home/claude/film/geo/council.json')); z=0
+    B=json.load(open('/home/claude/film/geo/council3.json')); z=0
     for b in B[::-1]: b['z']=z; b['c']=z+b['T']/2; z+=b['T']+.012
     H=z; pull=lambda zc,b:2.5*math.exp(-abs((zc-b['c'])/2.9)**2.6*.9)
     def mv(k,j,P,ID):
@@ -16,13 +16,12 @@ def council(K):
         return P+D,on
     return mv
 def glass(src):
-    """the jar is seen through: what counts is what stands under it. of the glass itself only what the eye holds on to keeps its own place: the letters (1), the rim, the knob and the outline of the vault (2). -> NNN_m.npz"""
-    E=cv2.imread('/home/claude/film/tex/etch.png',0).astype(np.float32)/255; E=cv2.dilate(E,np.ones((13,25),np.uint8)); hh,ww=E.shape
+    """the jar is seen through: what counts is what stands under it. of the glass itself only what the eye holds on to keeps its own place: the rim, the knob and the outline of the vault (2). -> NNN_m.npz"""
     for j in sorted(glob.glob(src+'/[0-9]*.json')):
         a,b=j[:-5]+'_z.npz',j[:-5]+'_b.npz'
         if not(os.path.exists(a) and os.path.exists(b)): continue
-        k=json.load(open(j)); f=np.load(a); z,o=f['z'],f['id']==1; zb=np.load(b)['z']; P=unproj(camera(k),np.clip(z.astype(np.float64),1,1e3)); L=P-np.array([0,0,k['h']]); an=(np.arctan2(L[...,1],L[...,0])/(2*np.pi)+.75)%1.; v=(L[...,2]-17.2)/4.4
-        tx=np.where((v>0)&(v<1)&(L[...,1]*k['m'][7]>0),E[np.clip(((1-v)*hh).astype(int),0,hh-1),np.clip((an*ww).astype(int),0,ww-1)],0.); d=cv2.distanceTransform(o.astype(np.uint8),cv2.DIST_L2,5); q=np.where(o&(tx>.3),1,np.where(o&((L[...,2]<.9)|(L[...,2]>26.4)|(d<np.where(L[...,2]>8.,26,9))),2,0)).astype(np.uint8); np.savez_compressed(j[:-5]+'_m.npz',z=np.where(q>0,z,zb).astype(np.float32),id=q)
+        k=json.load(open(j)); f=np.load(a); z,o=f['z'],f['id']==1; zb=np.load(b)['z']; P=unproj(camera(k),np.clip(z.astype(np.float64),1,1e3)); L=P-np.array([0,0,k['h']])
+        d=cv2.distanceTransform(o.astype(np.uint8),cv2.DIST_L2,5); q=np.where(o&((L[...,2]<.9)|(L[...,2]>26.4)|(d<np.where(L[...,2]>8.,26,9))),2,0).astype(np.uint8); np.savez_compressed(j[:-5]+'_m.npz',z=np.where(q>0,z,zb).astype(np.float32),id=q)
 def dome(K):
     C=[camera(k) for k in K]; az=[math.atan2(c['C'][0],-c['C'][1]) for c in C]
     def mv(k,j,P,ID):

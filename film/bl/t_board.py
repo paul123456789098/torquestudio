@@ -10,4 +10,4 @@ def at(u):
     k=int(u); c.rotation_mode='XYZ'; c.location=(0,-116,0); c.rotation_euler=(math.pi/2,0,0)
     for o in SUN: o.hide_render=k==0
     for o in SKY: o.hide_render=k==1
-FINISHED=roll('board',[(0,0),(1,1)],at,c,left=left)
+FINISHED=roll('board3',[(0,0),(1,1)],at,c,left=left)

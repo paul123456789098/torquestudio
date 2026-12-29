@@ -53,6 +53,10 @@ def stock(name='stock',col=(.80,.775,.715),tooth=1.):
     """heavy uncoated paper: fibres, a little cloud when light passes, soft tooth"""
     s=N(name); uv=s.attr('uv0').outputs['Vector']; f1=s.noise(uv,30.,6,.75); f3=s.noise(uv,8.5,3,.55); f4=s.noise(s.scale(uv,(1.,1.35,1.)),17.,3,.6); f2=s.noise(s.scale(uv,(3.,22.,1.)),1.,5,.7,'3D',1.5); cl=s.noise(uv,.55,4,.6); c=s.mix(1.,col,s.ramp(f1,[(.25,(.925,.92,.905)),(.75,(1.045,1.045,1.045))]),'MULTIPLY'); c=s.mix(1.,c,s.ramp(cl,[(.3,(.965,.96,.95)),(.7,(1.015,1.012,1.01))]),'MULTIPLY'); c=s.mix(s.ramp(f2,[(.70,0.),(.80,.16)]),c,(.52,.46,.38))
     nb=s.bump(s.math('ADD',s.math('MULTIPLY',f1,1.),s.math('MULTIPLY',f2,.35)),.42*tooth,.010,s.bump(s.math('ADD',f3,s.math('MULTIPLY',f4,.6)),.85*tooth,.050)); d=s.set(s.n('BsdfDiffuse'),Color=c,Roughness=.7,Normal=nb); t=s.set(s.n('BsdfTranslucent'),Color=c,Normal=nb); m=s.n('MixShader'); m.inputs[0].default_value=.14; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
+def fine(name='fine',col=(.86,.85,.825)):
+    """a good smooth sheet: calendered, only a breath of cloud in it, no tooth. what makes it paper is how it lies and how light goes through"""
+    s=N(name); uv=s.attr('uv0').outputs['Vector']; f=s.noise(uv,26.,4,.6); cl=s.noise(uv,.42,3,.55); c=s.mix(1.,col,s.ramp(f,[(.25,(.988,.987,.985)),(.75,(1.008,1.008,1.008))]),'MULTIPLY'); c=s.mix(1.,c,s.ramp(cl,[(.3,(.985,.984,.980)),(.7,(1.006,1.005,1.004))]),'MULTIPLY'); nb=s.bump(f,.05,.004,s.bump(s.noise(uv,1.6,3,.5),.05,.03))
+    d=s.set(s.n('BsdfDiffuse'),Color=c,Roughness=.5,Normal=nb); t=s.set(s.n('BsdfTranslucent'),Color=c,Normal=nb); m=s.n('MixShader'); m.inputs[0].default_value=.12; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
 def lathe(prof,mat,n=72,name='l',squash=1.):
     """prof: (z, radius)"""
     a=np.linspace(0,2*np.pi,n,endpoint=False); V=np.concatenate([np.stack([r*np.cos(a),r*np.sin(a)*squash,np.full(n,z)],1) for z,r in prof]); m=len(prof); I=np.arange(n*m).reshape(m,n); F=np.stack([I[:-1],np.roll(I,-1,1)[:-1],np.roll(I,-1,1)[1:],I[1:]],-1).reshape(-1,4); o=rawmesh(name,V,F,None,None,(mat,)); md=o.modifiers.new('e','EDGE_SPLIT'); md.split_angle=math.radians(38); return o
@@ -86,7 +90,7 @@ def cup(x,y,z,rim=4.1,rot=0.,empty=False):
     if empty:
         q=P.node_tree; T_=N('worn'); g=T_.sep(T_.n('TexCoord').outputs['Object']); w=T_.noise(T_.n('TexCoord').outputs['Object'],1.1,4,.6); lv=T_.math('MULTIPLY_ADD',w,.5,g[2]); st_=T_.ramp(T_.math('DIVIDE',lv,10.),[(.10,.95),(.17,.35),(.30,.22),(.62,.16),(.665,.62),(.69,.05),(.72,0.)]); rr=T_.math('SQRT',T_.math('ADD',T_.math('MULTIPLY',g[0],g[0]),T_.math('MULTIPLY',g[1],g[1]))); ins=T_.math('LESS_THAN',rr,T_.math('MULTIPLY_ADD',g[2],.128,2.86)); col=T_.mix(T_.math('MULTIPLY',st_,ins),srgb('#efece6'),(.16,.062,.020)); P=T_.end(T_.set(T_.n('BsdfPrincipled'),Base_Color=col,Roughness=.18).outputs[0])
     O=[lathe([(0,0),(0,2.7),(.12,2.9),(.5,3.0),(4,3.7),(H-.12,rim),(H,rim-.10),(H-.06,rim-.24),(H-.4,rim-.30),(4,3.4),(1.,2.75),(.7,2.4),(.7,0)],P,128),lathe([(H-1.5,0),(H-1.5,rim-.38),(H-1.44,rim-.33)] if not empty else [(1.12,0),(1.12,2.70),(1.17,2.74)],cm,128)]; hd=tube([(rim-.35,0,H-1.7),(rim+1.5,0,H-1.8),(rim+2.2,0,H-3.4),(rim+1.4,0,H-5.2),(rim-.6,0,H-5.8)],.42,P); O.append(hd); return group(O,(x,y,z),(0,0,rot),name='cup')
-def above(cx,cy,W=1506.,z=120.):
+def above(cx,cy,W=1512.,z=120.):
     """the lens straight over the point (design px), W design px wide"""
     c=cam((cx/PX,-cy/PX,z),(cx/PX,-cy/PX,0),50,None); c.rotation_mode='XYZ'; c.rotation_euler=(0,0,0); c.data.type='ORTHO'; c.data.ortho_scale=W/PX; c.data.clip_end=400; return c
 def sun(at,el=34.,az=128.,power=1.,col=None,size=16.,dist=210.):

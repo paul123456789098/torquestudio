@@ -1,6 +1,6 @@
 """takes every key that has been shot so far, as long as no hole is too big: python3 prune.py <src> <dst>. links the frames, mends what has to be mended"""
 import sys,os,json,shutil,glob
-S,D=sys.argv[1],sys.argv[2]; N=dict(lamps=20 if os.path.exists(sys.argv[1]+'/lamps/019.json') else 12,push=37,sheets=37,orb=17,board=2,docs=8,council=47,peers=10,cabinet=57,dome=37,desk2=8,foot=2); GAP=dict(push=6,sheets=4,orb=4,council=4,cabinet=8,dome=4); MUST=dict(dome=(24,))
+S,D=sys.argv[1],sys.argv[2]; N=dict(lamps=20 if os.path.exists(sys.argv[1]+'/lamps/019.json') else 12,push=37,sheets=37,orb=17,board=2,docs=8,council=47,peers=10,cabinet=57,dome=37,desk2=10,foot=2); GAP=dict(push=6,sheets=4,orb=4,council=4,cabinet=8,dome=4); MUST=dict(dome=(24,))
 have=lambda t,k: all(os.path.exists('%s/%s/%03d.%s'%(S,t,k,e)) for e in ('exr','json','npz'))
 # the first leaf frame is the last one of the way into the heart
 if have('push',36) and not have('sheets',0):

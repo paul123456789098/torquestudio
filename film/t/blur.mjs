@@ -1,0 +1,7 @@
+// a frame in full flight, at the density of his screen: node t/blur.mjs out W H "name:expr:pxPerFrame" ...
+import { createRequire } from 'module';const require=createRequire('/opt/npm-tools/node_modules/');const { chromium } = require('playwright');import fs from 'fs';
+const [out,W,H,...S]=process.argv.slice(2),FILE=process.env.FILE||'/tmp/w3.html',DPR=+(process.env.DPR||2);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:+W,height:+H},deviceScaleFactor:DPR});const p=await c.newPage();
+await p.addInitScript(()=>{window.__hold=1});await p.goto('file://'+FILE);await p.waitForFunction(()=>window.__v&&document.fonts.status==='loaded',null,{timeout:90000});
+for(const s of S){const [n,e,q]=s.split(':');await p.evaluate(async([e,q])=>{const v=__v,vh=innerHeight,top=id=>document.getElementById(id).getBoundingClientRect().top+scrollY;let y=eval(e);let t=window.__t||performance.now();scrollTo(0,y-6*q);for(let k=0;k<120;k++){t+=42;v.step(t,.042,k<3);await new Promise(r=>setTimeout(r,k<6?30:6));if(k>24&&v.film.r.still)break}for(let k=0;k<7;k++){t+=8.3;scrollTo(0,y+(k-6)*q);v.step(t,.0083,true);await new Promise(r=>setTimeout(r,30))}window.__t=t},[e,+q]);const o=await p.screenshot({type:'png'});fs.writeFileSync(`${out}_${n}.png`,o);console.log(n)}
+await b.close();

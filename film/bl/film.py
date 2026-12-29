@@ -88,7 +88,7 @@ def snap(path,ids=False):
     np.savez_compressed(path+'.npz',**ex)
     if MAC: sp=oi.ImageSpec(W,H,3,oi.HALF); sp.attribute('compression','dwaa:35'); w_=oi.ImageOutput.create(path+'.exr'); w_.open(path+'.exr',sp); w_.write_image(rgb.astype(np.float32)); w_.close()
     else: OpenEXR.File({'compression':OpenEXR.DWAA_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':rgb.astype(np.float16)}).write(path+'.exr')
-PROBE=dict(lamps=(0,1,4,5),push=(36,),sheets=(18,36),orb=(),board=(0,),docs=(0,1),council=(20,),cabinet=(4,22),peers=(2,3),dome=(24,),desk2=(0,1),foot=(0,1))
+PROBE=dict(lamps=(0,1,4,5),push=(36,),sheets=(18,36),orb=(),board=(0,),docs=(0,1),council=(20,),cabinet=(4,22),peers=(2,3),dome=(24,),desk2=(0,1),foot=(0,1),docs3=(0,1),desk3=(0,1),docs4=(0,1),desk4=(0,1),docs5=(0,1),desk5=(0,1),council3=(16,),cabinet3=(13,28),cabinet4=(42,),board3=(0,1),dome3=(24,))
 def roll(name,keys,pose,cam_,ids=False,left=lambda:1e9,out=None,need=22):
     """renders the keys that are not there yet; every key leaves its camera next to it"""
     d=(out or globals().get('OUTF') or '/home/claude/film/frames')+'/'+name; os.makedirs(d,exist_ok=True); done=True; st=globals().get('STEP',1)

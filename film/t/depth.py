@@ -1,5 +1,5 @@
 # sharp depth of every key of a task, one ray a pixel, the lens shut to a pinhole: nice python3.13 t/depth.py <task> [take]. writes frames/final/<take>/NNN_z.npz: 1280x720, the nearest of four. BARE=1: without the glass, into NNN_b.npz
-import sys,os,time,re; _op=open; FILM='/home/claude/film'; OUTF=FILM+'/frames/final'; ONLY=sys.argv[2] if len(sys.argv)>2 else None; BARE=os.environ.get('BARE')
+import sys,os,time,re; _op=open; FILM='/home/claude/film'; OUTF=os.environ.get('OUTF',FILM+'/frames/final'); ONLY=sys.argv[2] if len(sys.argv)>2 else None; BARE=os.environ.get('BARE')
 src=_op(FILM+'/bl/t_%s.py'%sys.argv[1]).read(); src=re.sub(r'start\(2560,1440,\d+\)','start(2560,1440,1,False)',src); src=re.sub(r'\broll\(','zroll(',src)
 def zroll(name,keys,pose,cam_,ids=False,left=None,out=None,need=0):
     if ONLY and name!=ONLY: return True

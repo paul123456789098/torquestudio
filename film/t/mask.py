@@ -1,5 +1,5 @@
 # where the cards of the five stacks are, as the lens sees them: soft edges and all. nice python3.13 t/mask.py  -> frames/final/cabinet/NNN_c.png. the page colours exactly these points
-import sys,os,time,re; _op=open; FILM='/home/claude/film'; OUTF=FILM+'/frames/final'
+import sys,os,time,re; _op=open; FILM='/home/claude/film'; OUTF=os.environ.get('OUTF',FILM+'/frames/final')
 src=_op(FILM+'/bl/t_cabinet.py').read(); src=re.sub(r'start\(2560,1440,\d+\)','start(2560,1440,32,False)',src); src=re.sub(r'\broll\(','zroll(',src)
 def zroll(name,keys,pose,cam_,ids=False,left=None,out=None,need=0):
     import bpy,numpy as np,OpenEXR,cv2

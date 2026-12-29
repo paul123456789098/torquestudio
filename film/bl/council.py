@@ -2,17 +2,12 @@
 import os,sys
 _h=globals().get('FILM_BL') or (os.path.expanduser('~/claude-blend/assets/re_vera/film/bl') if sys.platform=='darwin' else '/home/claude/film/bl')
 exec(compile(open(_h+'/desk.py').read(),'desk','exec'))
-CC=['#1f3f78','#e4dccb','#2f6ea6','#23262d','#7b2530','#c9d6de','#24493d','#8fb7d3','#3a4654','#d8c49a','#173057','#9c4a35','#dfe3e4','#2b5b86','#4b5a3c','#1d2430','#b9cbd8','#5c2231']
-FO=['g','k','s','g','g','n','g','n','s','k','g','g','n','s','g','s','n','g']
-def cloth_ink(name,col,stamp,foil,pitch,wear=.5,dust=.10):
-    m=cloth(name,col,pitch,stamp=stamp,wear=wear,sheen=.10,dust=dust); nt=m.node_tree
-    for n in nt.nodes:
-        if n.type=='BSDF_GLOSSY' or n.bl_idname=='ShaderNodeBsdfAnisotropic':
-            c={'g':(.93,.70,.36),'s':(.80,.83,.86)}.get(foil)
-            if c: n.inputs[0].default_value=(*c,1); n.inputs['Roughness'].default_value=.27
-            else:
-                d=nt.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(*(srgb('#14161b') if foil=='k' else srgb('#173057')),1); l=n.outputs[0].links[0]; to=l.to_socket; nt.links.new(d.outputs[0],to)
-    return m
+CC=['#1c3a72','#e6dfcf','#2a659c','#1f232b','#74212c','#cdd9e1','#1f4438','#8fb9d6','#36424f','#dac79f','#152c52','#8a3b2a','#e1e5e6','#27557f','#46543a','#1b222e','#bccedb','#561d2b']
+GOLD_=(.93,.72,.38); PALE_=(.90,.92,.94); DEEP_=srgb('#10203a')
+FO=['g','k','s','g','g','k','g','k','s','k','g','g','k','s','g','s','k','g']
+def bind(name,col,stamp,foil,pitch=.032,soft=.30,wear=.05):
+    """fine bookcloth, letters that cover: gold and white on the dark ones, deep blue on the light ones"""
+    return cloth(name,col,pitch,stamp=stamp,wear=wear,sheen=.06,dust=.0,soft=soft,ink={'g':GOLD_,'s':PALE_,'k':DEEP_}[foil],metal=foil=='g')
 def pagesm():
     s=N('pg'); P=s.n('TexCoord').outputs['Object']; q=s.sep(P); a=s.noise(s.vec(s.math('MULTIPLY',q[0],.5),s.math('MULTIPLY',q[1],.5),s.math('MULTIPLY',q[2],46.)),1.,4,.7); b=s.noise(P,1.2,4,.6); c=s.ramp(a,[(.28,(.36,.31,.23)),(.55,(.70,.64,.53)),(.8,(.82,.77,.66))]); c=s.mix(1.,c,s.ramp(b,[(.3,.8),(.7,1.05)]),'MULTIPLY'); return s.end(s.set(s.n('BsdfDiffuse'),Color=c,Roughness=.7,Normal=s.bump(a,.8,.02)).outputs[0])
 def box(name,x0,x1,y0,y1,z0,z1,mat,bev=.05,uv=None):
@@ -21,13 +16,13 @@ def box(name,x0,x1,y0,y1,z0,z1,mat,bev=.05,uv=None):
     return o
 class Council:
     def __init__(s):
-        s.B=json.load(open(GEO+'/council.json')); pg=pagesm(); z=0.; s.R=list(range(len(s.B)))[::-1]   # the first name lies on top
+        s.B=json.load(open(GEO+'/council3.json')); pg=pagesm(); z=0.; s.R=list(range(len(s.B)))[::-1]   # the first name lies on top
         for k in s.R:
-            b=s.B[k]; b['z']=z; T,W,D=b['T'],b['W'],b['D']; cm=cloth_ink('cc%d'%k,srgb(CC[k%len(CC)]),TEX+'/council/c%02d.png'%k if not MAC else TEX+'/council_c%02d.png'%k,FO[k%len(FO)],[.045,.055,.05][k%3]); O=[box('bt',-W/2,W/2,-D/2+.55,D/2,0,.26,cm),box('tp',-W/2,W/2,-D/2+.55,D/2,T-.26,T,cm),box('pg',-W/2+.32,W/2-.32,-D/2+.35,D/2-.32,.24,T-.24,pg,.03)]
+            b=s.B[k]; b['z']=z; T,W,D=b['T'],b['W'],b['D']; cm=bind('cc%d'%k,srgb(CC[k%len(CC)]),TEX+'/council3/c%02d.png'%k if not MAC else TEX+'/council3_c%02d.png'%k,FO[k%len(FO)]); O=[box('bt',-W/2,W/2,-D/2+.55,D/2,0,.26,cm),box('tp',-W/2,W/2,-D/2+.55,D/2,T-.26,T,cm),box('pg',-W/2+.32,W/2-.32,-D/2+.35,D/2-.32,.24,T-.24,pg,.03)]
             O.append(spine(dict(t=T,W=W),cm,front=-D/2,bulge=b['bulge'],n=40)); e=group(O,(b['dx'],b['dy'],z),(0,0,math.radians(b['rot'])),name='book%d'%k); b['e']=e; b['c']=z+T/2; z+=T+.012
         s.H=z
     def set(s):
-        wl=N('plaster'); P=wl.n('TexCoord').outputs['Object']; a=wl.noise(P,.05,6,.62); f=wl.noise(P,1.6,6,.65); c=wl.mix(1.,srgb('#a9cbe4'),wl.ramp(a,[(.3,.86),(.7,1.06)]),'MULTIPLY'); w=wl.end(wl.set(wl.n('BsdfDiffuse'),Color=c,Roughness=.8,Normal=wl.bump(f,.25,.12)).outputs[0]); rawmesh('wall',[(-260,46,-60),(260,46,-60),(260,46,240),(-260,46,240)],[(0,1,2,3)],None,None,(w,)); tb=plain('table',srgb('#dfe6ea'),.42,0,.4,(.6,.05,.05)); rawmesh('table',[(-260,-90,0),(260,-90,0),(260,46,0),(-260,46,0)],[(0,1,2,3)],None,None,(tb,))
+        wl=N('plaster'); P=wl.n('TexCoord').outputs['Object']; a=wl.noise(P,.05,6,.62); f=wl.noise(P,1.6,6,.65); c=wl.mix(1.,srgb('#a9cbe4'),wl.ramp(a,[(.3,.96),(.7,1.02)]),'MULTIPLY'); w=wl.end(wl.set(wl.n('BsdfDiffuse'),Color=c,Roughness=.8,Normal=wl.bump(f,.05,.05)).outputs[0]); rawmesh('wall',[(-260,46,-60),(260,46,-60),(260,46,240),(-260,46,240)],[(0,1,2,3)],None,None,(w,)); tb=plain('table',srgb('#e4eaee'),.46,0,.35); rawmesh('table',[(-260,-90,0),(260,-90,0),(260,46,0),(-260,46,0)],[(0,1,2,3)],None,None,(tb,))
         T=Vector((0,-6,s.H*.55)); d=Vector((-.62,-.60,.50)).normalized(); L=bpy.data.lights.new('sun','AREA'); L.shape='DISK'; L.size=4.2; L.energy=3100000; L.color=(1.,.90,.76); o=link(bpy.data.objects.new('sun',L)); o.location=T+d*330; o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False
         # the window the sun comes through: bars between panes
         C=T+d*170; r=Vector((0,0,1)).cross(d).normalized(); u=d.cross(r).normalized(); bk=plain('bar',(.02,.02,.02),.9)
@@ -40,4 +35,4 @@ class Council:
         """u 0..1: from the cup on the top book to the lowest"""
         top=s.H+23.; zc=top+(s.B[-1]['c']+4.4-top)*u; s.zc=zc
         for b in s.B: q=(zc-b['c'])/2.9; b['p']=2.5*math.exp(-abs(q)**2.6*.9); b['e'].location=(b['dx'],b['dy']-b['p'],b['z'])
-        setcam(c,(0,-112.7,zc+4.2),(0,-7.7,zc),100,4.,(0,-9.2,zc),(-.185,0)); return dict(zc=round(zc,4))
+        setcam(c,(0,-112.7,zc+4.2),(0,-7.7,zc),100,8.,(0,-8.6,zc),(-.2176,0)); return dict(zc=round(zc,4))

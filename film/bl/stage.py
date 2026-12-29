@@ -128,12 +128,18 @@ def weave(s,vec,pitch):
     # every yarn has its own thickness
     yx=s.noise(s.vec(s.math('MULTIPLY',x,.9),s.math('MULTIPLY',y,.03),0.),1.,2,.5,'2D'); yy=s.noise(s.vec(s.math('MULTIPLY',x,.03),s.math('MULTIPLY',y,.9),5.),1.,2,.5,'2D'); yarn=s.math('ADD',s.math('MULTIPLY',yx,par),s.math('MULTIPLY',yy,s.math('SUBTRACT',1.,par)))
     return s.math('MULTIPLY',h,s.math('MULTIPLY_ADD',yarn,.9,.5)),yarn
-def cloth(name,col,pitch=.05,byvol=False,sheen=.35,bumpk=.8,wear=.3,attr='uv0',stamp=None,rough=.85,dust=.12):
+def cloth(name,col,pitch=.05,byvol=False,sheen=.35,bumpk=.8,wear=.3,attr='uv0',stamp=None,rough=.85,dust=.12,soft=1.,ink=None,metal=False):
+    """soft: how much of the weave is seen, 1 coarse buckram, .2 a fine smooth cloth. ink: the stamp is solid colour that always reads, metal: with a sheen on it"""
+    q_=lambda v:tuple(1-(1-x)*soft for x in v)
     s=N(name); uv=s.attr(attr).outputs['Vector']; h,yarn=weave(s,uv,pitch); P=s.n('TexCoord').outputs['Object']; base=pick(s,s.sep(s.attr('info').outputs['Color'])[2],CLOTH) if byvol else col
-    dk=s.mix(1.,base,(.45,.45,.47),'MULTIPLY'); lt=s.mix(1.,base,(1.45,1.45,1.42),'MULTIPLY'); c=s.mix(s.math('MULTIPLY',h,s.math('MULTIPLY_ADD',yarn,.8,.6),clamp=True),dk,lt)
+    dk=s.mix(1.,base,q_((.45,.45,.47)),'MULTIPLY'); lt=s.mix(1.,base,q_((1.45,1.45,1.42)),'MULTIPLY'); c=s.mix(s.math('MULTIPLY',h,s.math('MULTIPLY_ADD',yarn,.8,.6),clamp=True),dk,lt)
     pt=s.ramp(s.n('NewGeometry').outputs['Pointiness'],[(.505,0.),(.60,1.)]); nw=s.noise(P,1.3,6,.68); w=s.math('MULTIPLY',pt,s.ramp(nw,[(.38,0.),(.62,1.)])); c=s.mix(s.math('MULTIPLY',w,wear),c,s.mix(.6,base,(.62,.58,.52))); c=s.mix(s.ramp(s.noise(P,.35,6,.62),[(.35,0.),(.85,dust)]),c,(.60,.58,.55))
-    st=s.ramp(s.noise(P,.18,5,.6),[(.35,(.86,.86,.88)),(.65,(1.06,1.06,1.05))]); c=s.mix(1.,c,st,'MULTIPLY'); nb=s.bump(h,bumpk,pitch*.45)
+    st=s.ramp(s.noise(P,.18,5,.6),[(.35,q_((.86,.86,.88))),(.65,q_((1.06,1.06,1.05)))]); c=s.mix(1.,c,st,'MULTIPLY'); nb=s.bump(h,bumpk*soft,pitch*.45)
     p=s.set(s.n('BsdfPrincipled'),Base_Color=c,Roughness=rough,Normal=nb); p.inputs['Specular IOR Level'].default_value=.25; p.inputs['Sheen Weight'].default_value=sheen; p.inputs['Sheen Roughness'].default_value=.4; p.inputs['Sheen Tint'].default_value=(.75,.86,1.,1)
+    if stamp and ink is not None:
+        t=s.img(stamp,s.attr('st').outputs['Vector'],True,'CLIP').outputs[0]; nt=s.bump(s.math('MULTIPLY_ADD',h,.12*soft,s.math('MULTIPLY',t,-1.)),.35,.012); d=s.set(s.n('BsdfDiffuse'),Color=ink,Roughness=.4,Normal=nt); m=s.n('MixShader')
+        if metal: g=s.set(s.n('BsdfAnisotropic'),Color=tuple(min(1.,x*1.15) for x in ink),Roughness=.34,Normal=nt); k=s.n('MixShader'); k.inputs[0].default_value=.38; s.l(d.outputs[0],k.inputs[1]); s.l(g.outputs[0],k.inputs[2]); d=k
+        s.l(t,m.inputs[0]); s.l(p.outputs[0],m.inputs[1]); s.l(d.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
     if stamp:
         t=s.img(stamp,s.attr('st').outputs['Vector'],True,'CLIP').outputs[0]; rub=s.ramp(s.math('MULTIPLY_ADD',h,-.5,s.noise(P,3.,6,.75)),[(.12,1.),(.30,.12)]) ; k=s.math('MULTIPLY',t,s.ramp(s.math('ADD',s.noise(P,2.2,6,.72),s.math('MULTIPLY',h,.35)),[(.50,.25),(.66,1.)]))
         g=s.set(s.n('BsdfAnisotropic'),Color=(.93,.70,.36),Roughness=.30,Normal=s.bump(s.math('MULTIPLY_ADD',h,.45,s.math('MULTIPLY',t,-1.6)),.7,.02)); m=s.n('MixShader'); s.l(k,m.inputs[0]); s.l(p.outputs[0],m.inputs[1]); s.l(g.outputs[0],m.inputs[2]); return s.end(m.outputs[0])
