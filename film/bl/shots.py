@@ -21,8 +21,8 @@ def bay(i):
 # hour: height of the sun, its side (+ from the right), strength, colour, sky strength
 DAY={6:(1.3,42,4.0,(1.,.42,.17),.10),7:(4.6,37,7.5,(1.,.58,.29),.12),8:(9.5,34,10.5,(1.,.70,.42),.14),9:(16,30,13.,(1.,.79,.56),.15),10:(24,25,14.,(1.,.85,.66),.16),11:(33,17,15.,(1.,.89,.74),.17),12:(43,7,15.5,(1.,.91,.78),.18),13:(46,-5,15.5,(1.,.91,.78),.18),14:(40,-14,15.,(1.,.89,.74),.17),15:(31,-22,14.,(1.,.86,.68),.16),16:(22,-28,13.,(1.,.80,.58),.15),17:(13.5,-33,11.5,(1.,.72,.45),.14),18:(6.2,-37,9.,(1.,.60,.31),.13),19:(2.2,-41,5.5,(1.,.42,.16),.11)}
 def hour(h):
-    if h in DAY: el,ph,st,co,sk=DAY[h]; sun(el,180-ph,st,co); sky(max(el,1.5),180-ph,sk); return el,180-ph
-    c,k={20:((.20,.31,.62),1.15),21:((.13,.21,.46),.55),22:((.10,.17,.40),.34),23:((.09,.16,.38),.26),0:((.09,.16,.36),.26),1:((.08,.15,.35),.20),2:((.08,.15,.35),.24),3:((.09,.16,.36),.24),4:((.11,.19,.40),.42),5:((.34,.38,.58),1.7)}[h]
+    if h in DAY: el,ph,st,co,sk=DAY[h]; sun(el,180-ph,st,co); sky(max(el,1.5),180-ph,sk,sat=.62); return el,180-ph
+    c,k={20:((.20,.31,.62),1.15),21:((.15,.22,.44),1.05),22:((.13,.19,.38),.80),23:((.12,.18,.36),.80),0:((.12,.18,.36),.85),1:((.12,.17,.34),.72),2:((.12,.17,.34),.78),3:((.12,.18,.36),.80),4:((.14,.20,.38),1.0),5:((.34,.38,.58),1.7)}[h]
     w=bpy.context.scene.world or bpy.data.worlds.new('w'); bpy.context.scene.world=w; w.use_nodes=True; t=w.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputWorld'); b=t.nodes.new('ShaderNodeBackground'); g=t.nodes.new('ShaderNodeTexGradient'); r=t.nodes.new('ShaderNodeValToRGB'); tc=t.nodes.new('ShaderNodeTexCoord'); mp=t.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(0,math.pi/2,0); t.links.new(tc.outputs['Generated'],mp.inputs[0]); t.links.new(mp.outputs[0],g.inputs[0]); t.links.new(g.outputs[0],r.inputs[0]); hz=(1.5,1.05,.85) if h in (5,20) else (1.25,1.15,1.05); r.color_ramp.elements[0].color=(*[a*q for a,q in zip(c,hz)],1); r.color_ramp.elements[1].position=.6; r.color_ramp.elements[1].color=(*c,1); t.links.new(r.outputs[0],b.inputs[0]); b.inputs[1].default_value=k; t.links.new(b.outputs[0],o.inputs[0]); return None
 def cams(shot,t):
     """position, look direction (unit), hfov, roll"""
@@ -57,8 +57,8 @@ def reset():
     for b in (bpy.data.meshes,bpy.data.materials,bpy.data.lights,bpy.data.cameras,bpy.data.images):
         for q in list(b):
             if q.users==0: b.remove(q)
-def person(k,loc,turn=0.,cam=False,mat=None,sc=1.):
-    d=_P.setdefault('d',np.load(GEO+'people.npz')); o=obj('p_'+k,mesh('p_'+k,d['V_'+k],d['F_'+k],None,True),mat or flat('cloth',(.05,.045,.04),.9,.1)); o.location=loc; o.rotation_euler=(0,0,math.radians(turn)); o.scale=(sc,)*3; o.visible_camera=cam; o.visible_glossy=cam; return o
+def person(k,loc,turn=0.,cam=False,mat=None,sc=1.,cut=0.):
+    d=_P.setdefault('d',np.load(GEO+'people.npz')); f=d['F_'+k]; f=f[d['V_'+k][f][:,:,2].mean(1)>cut] if cut else f; o=obj('p_'+k,mesh('p_'+k,d['V_'+k],f,None,True),mat or flat('cloth',(.05,.045,.04),.9,.1)); o.location=loc; o.rotation_euler=(0,0,math.radians(turn)); o.scale=(sc,)*3; o.visible_camera=cam; o.visible_glossy=cam; return o
 _M2={}
 def pm(k):
     """paints and cloths of the props"""
@@ -97,7 +97,7 @@ def room(i,h,kind='full'):
     for n in ('cleft','cright','cnear','wing'):
         o=bpy.data.objects.get(n)
         if o: bpy.data.objects.remove(o,do_unlink=True)
-    P=lambda k,dx,y,turn=0.,**q: person(k,(x+dx,y,z),turn,**q); T=lambda k,dx,y,dz=0.,turn=0.,**q: put(k,(x+dx,y,z+dz),turn,**q)
+    P=lambda k,dx,y,turn=0.,**q: person(k,(x+dx,y,z),turn,**(dict(cut=.26,**q) if y<0 else q)); T=lambda k,dx,y,dz=0.,turn=0.,**q: put(k,(x+dx,y,z+dz),turn,**q)
     if h==6: block(x,z,3.35)
     if h==7: P('w_stretch',1.7,-.75,-170); T('chair',-2.1,3.6,0,-35)
     if h==8: T('table',-1.3,3.1,0,4); T('chair',-1.9,2.35,0,172); T('chair',-.4,4.0,0,12); T('cup',-1.55,3.0,.742,40); T('cup',-.85,3.25,.742,-60); P('m_cup',2.2,-.8,75); P('w_stand',2.9,-.5,120)
@@ -162,13 +162,16 @@ def build(shot,live=False,kind='full',cfg={}):
 def grown():
     """the same front ten years on: paler, streaked under the edges, and the creeper has come"""
     d=np.load(GEO+'ivy.npz'); m=M('leaf'); u=m.n('ShaderNodeUVMap',uv_map='UV'); x=m.n('ShaderNodeSeparateXYZ'); m.l(u.outputs[0],x.inputs[0]); r=m.n('ShaderNodeValToRGB'); e=r.color_ramp; m.l(x.outputs[0],r.inputs[0])
-    for i,(p,c) in enumerate(((.0,(.035,.075,.018)),(.42,(.070,.125,.026)),(.60,(.19,.16,.030)),(.74,(.30,.095,.018)),(1.,(.26,.022,.010)))):
+    for i,(p,c) in enumerate(((.0,(.085,.170,.045)),(.42,(.150,.260,.060)),(.60,(.36,.31,.065)),(.74,(.52,.180,.035)),(1.,(.46,.048,.022)))):
         q=e.elements[i] if i<2 else e.elements.new(p); q.position=p; q.color=(*c,1)
     b=m.n('ShaderNodeBsdfPrincipled'); m.l(r.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.48; b.inputs['Specular IOR Level'].default_value=.4; t=m.n('ShaderNodeBsdfTranslucent'); h=m.n('ShaderNodeHueSaturation'); h.inputs['Value'].default_value=1.7; m.l(r.outputs[0],h.inputs['Color']); m.l(h.outputs[0],t.inputs[0]); k=m.n('ShaderNodeMixShader'); k.inputs[0].default_value=.38; m.l(b.outputs[0],k.inputs[1]); m.l(t.outputs[0],k.inputs[2]); m.l(k.outputs[0],m.o.inputs['Surface'])
-    v=bpy.context.view_layer; a=v.aovs.add(); a.name='tau'; a.type='VALUE'; o=m.n('ShaderNodeOutputAOV')
-    try: o.aov_name='tau'
-    except Exception: o.name='tau'
-    m.l(x.outputs[1],[i for i in o.inputs if i.name=='Value'][0]); obj('ivy',mesh('ivy',d['V'],d['F'],d['U']),m.m)
+    one=m.n('ShaderNodeValue'); one.outputs[0].default_value=1.
+    for nm,src in (('tau',x.outputs[1]),('cov',one.outputs[0])):
+        v=bpy.context.view_layer; a=v.aovs.add(); a.name=nm; a.type='VALUE'; o=m.n('ShaderNodeOutputAOV')
+        try: o.aov_name=nm
+        except Exception: o.name=nm
+        m.l(src,[i for i in o.inputs if i.name=='Value'][0])
+    obj('ivy',mesh('ivy',d['V'],d['F'],d['U']),m.m)
     for n in ('fa','fas'):
         w=_mt[n]; T=w.node_tree; p=[q for q in T.nodes if q.type=='BSDF_PRINCIPLED'][0]; L=p.inputs['Base Color'].links[0].from_socket; g=T.nodes.new('ShaderNodeNewGeometry'); mp=T.nodes.new('ShaderNodeMapping'); T.links.new(g.outputs['Position'],mp.inputs[0]); mp.inputs['Scale'].default_value=(3.1,3.1,.16); z=T.nodes.new('ShaderNodeTexNoise'); T.links.new(mp.outputs[0],z.inputs['Vector']); z.inputs['Scale'].default_value=1.; z.inputs['Detail'].default_value=5.; c=T.nodes.new('ShaderNodeValToRGB'); T.links.new(z.outputs[0],c.inputs[0]); c.color_ramp.elements[0].position=.40; c.color_ramp.elements[0].color=(1.25,1.24,1.21,1); c.color_ramp.elements[1].position=.66; c.color_ramp.elements[1].color=(.72,.71,.67,1); y=T.nodes.new('ShaderNodeMix'); y.data_type='RGBA'; y.blend_type='MULTIPLY'; y.inputs[0].default_value=1.; T.links.new(L,y.inputs[6]); T.links.new(c.outputs[0],y.inputs[7]); T.links.new(y.outputs[2],p.inputs['Base Color'])
 def shmap(fn,el,az,c,ext,n=1024):

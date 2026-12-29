@@ -4,11 +4,11 @@ PX,PZ=9.0,5.6; OW,OH=8.0,4.6; CW=1.0; DP=5.8; NC,NR=6,4; W0=-NC*PX/2; HOURS=[(6+
 def bay(i):
     """centre x and floor z of frame i; the strip runs like film through a gate: right, down, left, down"""
     r=i//NC; c=i%NC; c=c if r%2==0 else NC-1-c; return W0+PX*(c+.5),CW+PZ*(NR-1-r)
-s=Set()
-face=box(W0-CW/2,0,-W0+CW/2,NR*PZ+CW+1.0); hol=[]
+s=Set(); EX=.35
+face=box(W0-CW/2-EX,0,-W0+CW/2+EX,NR*PZ+CW+1.0); hol=[]
 for i in range(24):
     x,z=bay(i); hol.append(box(x-OW/2,z,x+OW/2,z+OH))
-slab(s,'front','fa',face.difference(unary_union(hol)),(0,0,0),(1,0,0),(0,0,1),1.0,uv0=(W0-CW/2,0),side='fas',back=False)
+slab(s,'front','fa',face.difference(unary_union(hol)),(0,0,0),(1,0,0),(0,0,1),1.0,uv0=(W0-CW/2-.5,0),side='fas',back=False)
 for i in range(24):
     x,z=bay(i); a,b=x-OW/2,x+OW/2; n='%02d'%HOURS[i]; g,w=L.line(n,'sgc',2.75,.05,.02); g=translate(g,b-.85-w,.86)
     back=box(0,0,OW,OH); g=translate(g,-a,0); g=g if i!=16 else box(-9,-9,-8,-8)

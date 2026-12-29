@@ -77,7 +77,7 @@ import subprocess
 if not os.path.exists(CACHE+'eve.npy'):
     open(CACHE+'eve.py','w').write("import bpy,numpy as np\ni=bpy.data.images.load('/home/claude/og/film/scans/EveningSkyHDRI022B_2K_HDR.exr'); W,H=i.size; np.save('%seve.npy',np.array(i.pixels[:],np.float32).reshape(H,W,-1)[...,:3])"%CACHE); subprocess.run(['python3.13',CACHE+'eve.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 a=np.load(CACHE+'eve.npy'); H,W=a.shape[:2]; a=a[H//2:]   # upper half, horizon first
-x=np.roll(a,-W//4,1)[:,::1]; g=.35; v=enc(x*g); v=cv2.resize(v,(1536,384),interpolation=cv2.INTER_AREA); put('sky:eve',avif(v[::-1],62),w=1536,h=384,e=g)
+x=np.roll(a,-W//4,1)[:,::1]; g=.35; v=enc(x*g); v=cv2.resize(cv2.GaussianBlur(v,(0,0),1.1),(2048,512),interpolation=cv2.INTER_AREA); im=Image.fromarray((np.clip(v[::-1],0,1)*255+.5).astype(np.uint8)); o=io.BytesIO(); im.save(o,'AVIF',quality=84,speed=3,subsampling='4:4:4'); put('sky:eve',o.getvalue(),w=2048,h=512,e=g)
 # ---- frames
 L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
 for it in L:
@@ -88,7 +88,10 @@ for it in L:
     elif n=='court_o':
         f=find(n,'1.000')
         if f:
-            key('court:o',n,'1.000',w=FW); t=np.clip(exr.read(f+'.exr')['ViewLayer.tau.X'],0,1); t=cv2.resize(t,(min(1920,t.shape[1]),min(1920,t.shape[1])*t.shape[0]//t.shape[1]//2*2),interpolation=cv2.INTER_AREA); grey('court:t',np.repeat((t*255).astype(np.uint8)[...,None],3,2),72)
+            key('court:o',n,'1.000',w=FW); d_=exr.read(f+'.exr'); t=np.clip(d_['ViewLayer.tau.X'],0,1).astype(np.float32); cv=np.clip(d_.get('ViewLayer.cov.X',(t>.05).astype(np.float32)),0,1).astype(np.float32); sz=(min(1920,t.shape[1]),min(1920,t.shape[1])*t.shape[0]//t.shape[1]//2*2)
+            A_=t.copy(); W_=cv.copy(); out=np.where(cv>.6,t/np.maximum(cv,1e-3),0); ok=cv>.6
+            for r_ in(1.5,4,12,40): g_=cv2.GaussianBlur(A_,(0,0),r_*t.shape[1]/1280)/np.maximum(cv2.GaussianBlur(W_,(0,0),r_*t.shape[1]/1280),1e-4); w_=cv2.GaussianBlur(W_,(0,0),r_*t.shape[1]/1280)>.02; k_=(~ok)&w_; out[k_]=g_[k_]; ok|=k_
+            q3=np.stack([out,cv,np.zeros_like(cv)],-1); im=Image.fromarray((np.clip(cv2.resize(q3.astype(np.float32),sz,interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); o_=io.BytesIO(); im.save(o_,'AVIF',quality=78,speed=4,subsampling='4:4:4'); put('court:t',o_.getvalue(),w=sz[0],h=sz[1])
     elif n[:6]=='hall_i' or n=='bay16l':
         f=find(n,it['keys'][0])
         if f: # light that has bounced, without the colour of the wall it lies on

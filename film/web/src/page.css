@@ -15,7 +15,7 @@ h1,h2,h3,p,ol,address{margin:0;font-style:normal;font-weight:inherit}a{color:inh
 .card p{font-size:min(2vw,calc(var(--v)*3.6));line-height:1.28;letter-spacing:-.014em;max-width:27em;margin-top:1.5em}
 .sky{padding:0 2.7vw;pointer-events:none}
 .sky h2{font-weight:600;font-size:min(6.2vw,calc(var(--v)*12.4));line-height:1;letter-spacing:-.034em;max-width:13em;text-wrap:balance}
-.corn{transform-origin:0 0;pointer-events:none;display:flex;gap:1.6em;white-space:nowrap;font-weight:600;letter-spacing:-.018em;line-height:1;width:auto}
+.corn{font-size:100px;transform-origin:0 0;pointer-events:none;display:flex;gap:1.6em;white-space:nowrap;font-weight:600;letter-spacing:-.018em;line-height:1;width:auto}
 .corn .n{min-width:6.4em}.corn b{font-weight:600;font-variant-numeric:tabular-nums}
 .end{color:var(--cream);pointer-events:none;height:var(--fh);display:flex;flex-direction:column;--u:min(1vw,calc(var(--v)*1.9))}.end a,.end input,.end label{pointer-events:auto}
 .ask{flex:none;display:flex;align-items:center;gap:1.1vw;height:6.3vw;padding:0 2.7vw;font-weight:600;font-size:3.35vw;letter-spacing:-.026em}

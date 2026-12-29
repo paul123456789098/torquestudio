@@ -12,7 +12,7 @@ export function dom(E,M,poke){ const root=document.documentElement, run=$('#run'
   function frame(s,st){ const as=vw/vh, f=st.f?st.f*Math.min(1,as/AS):1, half=vh/2;
     put(head,0,-s*vh,0,s<.3); { const a=T.hall-.17,b=T.card+.06; put(card,0,vh-(s-a)/(b-a)*(vh+hb),0,s>a&&s<b); }
     // a line written in the sky: stays at its height above the horizon while the lens comes down
-    { let y=0,v=false; if(st.ct!=null&&s<T.court&&!st.k){ const tilt=Math.asin(cl(st.d[2],-1,1)),d=1.0-tilt; v=Math.abs(d)<1.2; y=half-Math.tan(cl(d,-1.2,1.2))/(f/as)*half-hs/2; v=v&&y<vh&&y>-hs; } put(sky,0,y,0,v); }
+    { let y=0,v=false; if(st.ct!=null&&s<T.court&&!st.k){ const tilt=Math.asin(cl(st.d[2],-1,1)),d=1.02-tilt; v=Math.abs(d)<1.2; y=half-Math.tan(cl(d,-1.2,1.2))/(f/as)*half-hs/2; v=v&&y<vh&&y>-hs; } put(sky,0,y,0,v); }
     // the cornice of the house
     { const v=s>T.back-.12&&s<T.dusk; let x=0,y=0,k=0; if(v){ const m=half/(f/as)/(-st.p[1]); k=m*1.42/100; x=vw/2+(-26.6-st.p[0])*m; y=half-(23.42-st.p[2]-0)*m-(st.d[2]/st.d[1])*-1*half/(f/as)-50*k; const d=days(s); if(d!==dl){ dl=d; num.textContent=d.toLocaleString('en-US').replace(',',' '); let i=0; YEARS.forEach((q,j)=>{ if(d>=q[0]) i=j; }); if(i!==yl){ yl=i; line.textContent=YEARS[i][1]; } } corn.style.opacity=1-ss(T.years+.2,T.years+.5,s); } put(corn,x,y,k,v); }
     // the ledge and what is written on it
