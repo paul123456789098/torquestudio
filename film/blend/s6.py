@@ -5,7 +5,7 @@ import bpy, stage, field, plants, props, tree, house, mats as M
 from kit import Batch, rotx, roty, rotz, material
 from mathutils import Matrix, Vector
 A = dict(a.split('=') for a in (globals().get('ARGS') or sys.argv[1:]) if '=' in a); W = int(A.get('w', 700)); spp = int(A.get('spp', 12)); SE = A.get('season', 'spring'); ev = A.get('ev', ''); out = A.get('o', '/tmp/s6' + SE + ev); TX = .5625; HX, HY, YAW = 8.2, 35., math.radians(-15.)
-SUN = dict(spring=(-66., 27., (1., .83, .62), 4.4, .15), summer=(-72., 38., (1., .87, .68), 4.6, .15), autumn=(-60., 13., (1., .66, .36), 5.0, .17), winter=(-52., 9., (1., .62, .40), 3.2, .20))[SE]
+SUN = dict(spring=(-122., 17., (1., .80, .56), 4.6, .15), summer=(-126., 25., (1., .86, .66), 4.6, .15), autumn=(-116., 13., (1., .74, .46), 4.8, .17), winter=(-118., 10., (1., .72, .50), 3.4, .20))[SE]; EVE = dict(spring=(138., 11., (1., .60, .32), 4.6), summer=(140., 12., (1., .62, .34), 4.6), autumn=(136., 9., (1., .54, .26), 4.8), winter=(134., 7., (1., .50, .30), 3.4))[SE]
 s = stage.reset(None if A.get('gpu') else False); C = s.collection; g = np.random.default_rng(21); t0 = time.time(); OX, OY = 19.6, 38.5
 def land(x, y): return .55 * math.exp(-((x - HX) / 15) ** 2 - ((y - HY) / 13) ** 2) + .16 * math.sin(x * .09 + 2) * math.sin(y * .07) + max(0, y - 70) * .010 - .05 * sum(math.exp(-((y - 14.6 - .25 * math.sin(x * .2) - q) / .24) ** 2) for q in (-.8, .8))
 gz = land(HX, HY); R = rotz(YAW); door = np.array([HX, HY, 0]) + R @ np.array([0, -7.2, 0]); FY = 19.4 # the fence
@@ -87,7 +87,8 @@ for r, h in ((600, 14), (1300, 40), (2700, 95)): a = np.radians(np.linspace(-50,
 me = bpy.data.meshes.new('beh'); me.from_pydata([(-500, 195, land(0, 195)), (500, 195, land(0, 195)), (500, 700, 3), (-500, 700, 3)], [], [(0, 1, 2, 3)]); me.materials.append(fm); C.objects.link(bpy.data.objects.new('beh', me))
 BOX = {}
 if ev: import s6ev; BOX = s6ev.add(ev, dict(HX=HX, HY=HY, gz=gz, YAW=YAW, OX=OX, OY=OY, land=land, C=C, e=e))
-sun, d = stage.sky(SUN[1], SUN[0], SUN[4], SUN[3], SUN[2], size=.6 if SE != 'winter' else 2.); stage.group('sun', [sun]); bpy.context.view_layer.lightgroups.add(name='sky'); s.world.lightgroup = 'sky'; stage.group('lamp', [o for k, o in obs.items() if o.type == 'LIGHT' or k == 'lamp'])
+for n_, x_, y_, z_ in (('oak2', -18.6, 13.6, 1.25), ('elm2', -15., -1.5, 1.1), ('elm1', 21.5, 3.5, 1.15), ('elm2', 40., 12., 1.3)): o = bpy.data.objects.new('gobo', TT[('oak2', 'elm1', 'elm2', 'poplar').index(n_)]); o.location = (x_, y_, land(x_, max(y_, 2))); o.scale = (z_,) * 3; o.rotation_euler = (0, 0, x_); C.objects.link(o) # trees beside the camera throw their shadows into the picture
+sun, d = stage.sky(SUN[1], SUN[0], SUN[4], SUN[3], SUN[2], size=.6 if SE != 'winter' else 2.); stage.group('sun', [sun]); l_ = bpy.data.lights.new('eve', 'SUN'); l_.energy = EVE[3]; l_.color = EVE[2]; l_.angle = math.radians(.8); o = bpy.data.objects.new('eve', l_); a_, e_ = math.radians(EVE[0]), math.radians(EVE[1]); o.rotation_euler = Vector((math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_))).to_track_quat('Z', 'Y').to_euler(); C.objects.link(o); stage.group('eve', [o]); bpy.context.view_layer.lightgroups.add(name='sky'); s.world.lightgroup = 'sky'; stage.group('lamp', [o for k, o in obs.items() if o.type == 'LIGHT' or k == 'lamp'])
 cam = stage.camera((0, 0, 1.95), (0, 30, 3.0), 18 / TX, fstop=5.6, focus=30.); stage.settings(W, round(W * 827 / 1512), spp, bounces=5, transparent=True)
 if BOX: r = s.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = BOX
 print('set', round(time.time() - t0, 1), flush=True); stage.multi(out); stage.note(out, sun=SUN[:2], box=list(BOX) if BOX else None)
