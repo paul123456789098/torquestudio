@@ -7,7 +7,7 @@ export function paints(E){ const L={}; let n=0; const put=(k,lines,o)=>{ const l
   W.STEPS.forEach((s,i)=>{ put('b'+i,[s[1]],{px:104}); const w=wrap(s[2],Math.ceil(s[2].length/3)+5); put('t'+i,w,{px:Math.min(74,220/w.length/1.16),wg:500}); });
   HRS.forEach((h,i)=>{ put('d'+i,[W.DAY[h]],{px:118}); });
   W.WORK.forEach((w,i)=>{ put('w'+i,[w[0]],{px:130}); put('f'+i,[w[1]],{px:74,wg:500}); }); }
-  const more=async wait=>{ for(let i=0;i<rest.length;i++){ put(...rest[i]); if(i%4===3) await wait(); } E.paintDone(); };
+  const more=async job=>{ for(const q of rest) await job(()=>put(...q)); await job(()=>E.paintDone()); };
   const po=new Float32Array(40),pu=new Float32Array(40),pv=new Float32Array(40),pc=new Float32Array(40); let c=0;
   const flat=(k,x,y,z,em,col,a,al=.5,set=0)=>{ const q=L[k]; if(!q||a<=.002||c>=10) return; const w=2048*em/q.px,h=256*em/q.px,t=q.w*em/q.px; po.set([x-t*al-q.x0*em/q.px,y,z-h/2,q.l],c*4); pu.set([w,0,0,0],c*4); pv.set([0,0,h,set],c*4); pc.set([...col,a],c*4); c++; };
   const drum=(k,ang,z,em,shift,col,a)=>{ const q=L[k]; if(!q||a<=.002||c>=10) return; const w=2048*em/q.px,h=256*em/q.px; po.set([ang+(shift+w/2-q.x0*em/q.px)/9,0,z-h/2+.099*(shift+w/2),q.l],c*4); pu.set([w,0,0,9],c*4); pv.set([.099,0,h,0],c*4); pc.set([...col,a],c*4); c++; };

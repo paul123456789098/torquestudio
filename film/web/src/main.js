@@ -13,8 +13,8 @@ const STEP=.68; function stroll(dt,s=0){ const g=-13.2+Math.round((walk(s)+13.2)
 let ready=false; const still=matchMedia('(prefers-reduced-motion: reduce)').matches; const L=[P.bay.c[16][0]+P.lan[0],P.lan[1],P.bay.c[16][1]+P.lan[2]];
 async function boot(){
   await Promise.all([...['micro','lw_tall','lg','bw','fin','floor','g8'].map(k=>E.getSheet(k)),E.getMesh('hall'),E.getSdf('hall'),document.fonts.load('600 20px "Special Gothic"'),document.fonts.load('40px "Special Gothic Condensed One"')]); const ind=await atlas(); E.ind=ind; await live('hall_a',ind); await E.getPic('pud',{}); const sc=E.ix.skyc||[1,1.1,1.3]; E.skyH={a:sc.map((v,i)=>v*[1.25,1.12,1][i]),b:sc.map((v,i)=>v*[.55,.72,.95][i]),g:1}; E.skyE=1/E.ix['sky:eve'].e; await Promise.all([...Array(12).keys(),'s'].map(k=>E.getMesh('w'+k))); M.wx=-2.6; M.wy=walk(D.scr())-1.36; M.wv=0; M.man='ws'; stroll(0);
-  D.paint(); ready=true; document.documentElement.classList.add('live'); D.wake(); if(dev) document.title='ready';
-  const skins=(async()=>{ for(const k of ['sl','sf','rib','ceil','sfw','fa','bk','cf']) await E.getSheet(k); })(); for(const m of ['slit','well','court','lantern','hallS']) await E.getMesh(m); await E.getPic('sky:eve',{r:1}); E.shade('slit',[0,22,8],60); E.shade('well',[0,0,17],50); E.shade('court',[0,-25,12],110); await E.getSdf('lantern'); await E.getPic('tile',{rep:true,mip:true}); await D.more(()=>new Promise(r=>setTimeout(r,0))); E.want(want||[]);
+  D.paint(); ready=true; E.on=1; document.documentElement.classList.add('live'); D.wake(); if(dev) document.title='ready';
+  const skins=(async()=>{ for(const k of ['sl','sf','rib','ceil','sfw','fa','bk','cf']) await E.getSheet(k); })(); for(const m of ['slit','well','court','lantern','hallS']) await E.getMesh(m); await E.getPic('sky:eve',{r:1}); E.shade('slit',[0,22,8],60); E.shade('well',[0,0,17],50); E.shade('court',[0,-25,12],110); await E.getSdf('lantern'); await E.getPic('tile',{rep:true,mip:true}); await D.more(f=>E.job(f)); E.want(want||[]);
   const small=Object.values(E.keys); const q=async()=>{ for(let k;k=small.shift();) await E.small(k).catch(e=>console.error('small',k.nm,e.message)); }; await Promise.all([q(),q(),q()]);
   await live('hall_s',await atlas('hall_j')||ind); if(E.ix['court:o']){ const e=E.ix['court:o'],a=await E.getPic('court:o',{r:1}); await E.getPic('court:t'); E.live.old={a,i:a,m:keyVP(e.m,e.f||P.court.f,e.w/e.h,e.s||0),e:[1/e.e,1,0,0],g:1/e.e}; } const bi=await E.getPic('bay16l',{r:1}); await live('bay16a',bi); if(E.live.bay16a) E.live.bay16a.e[1]=1; await skins; window.__all=1; if(dev) document.title='ready all'; E.n=0; dirty=1; }
 // ---- the hand on the film
@@ -47,7 +47,7 @@ function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) ret
   if(s<T.hall&&stroll(dt,s)) spin=true;
   M.days=D.days(s); { const x=(s-T.L0)/T.lan*7; M.intro=1-ss(.46,.64,x); M.names=ss(.66,.84,x); } D.type(dt,s); if(s>T.dusk-.3) setType();
   if(M.cut===2&&(E.ready((want||[]).slice(0,3))||(M.cutt+=dt)>1.2)) M.cut=0; M.cutv+=((M.cut||0)>0?1-M.cutv:-M.cutv)*k(M.cut?22:9); if(M.cutv<.004&&!M.cut) M.cutv=0;
-  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.landed()){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
+  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.work(calm?5:2.2)){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
   if(M.cutv>0){ const f=st.fade||[1,.985,.95,0],a=Math.max(f[3],M.cutv); st.fade=a===f[3]?f:[1,.985,.95,a]; }
   E.want(want=st.want||[]); D.frame(s,st);
   const g=inDay(s)?(drag?'held':'grab'):''; if(g!==seen){ seen=g; cv.classList.toggle('grab',g==='grab'); }

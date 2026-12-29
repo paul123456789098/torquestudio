@@ -14,11 +14,18 @@ def part(k):
     if p[0] in('bay','mask'): return 6 if int(s)<9 else 7
     if k in('mesh:lantern','sdf:lantern','tile') or k[:3]=='bay': return 8
     return 9
-NP=10; parts=[bytearray() for _ in range(NP)]; idx={}
+# no piece is larger than about a megabyte: opening one must not hold the picture
+idx={}; C={}
 for k,e in ix.items():
-    if isinstance(e,dict) and 'o' in e and 'n' in e:
-        c=part(k); p=parts[c]; p+=b'\0'*((-len(p))%4); d=D[e['o']:e['o']+e['n']]; idx[k]={**{a:v for a,v in e.items() if a not in('o','n')},'o':len(p),'n':len(d),'c':c}; p+=d
+    if isinstance(e,dict) and 'o' in e and 'n' in e: C.setdefault(part(k),[]).append((k,e))
     else: idx[k]=e
+parts=[]
+for c in sorted(C):
+    parts.append(bytearray())
+    for k,e in C[c]:
+        if len(parts[-1]) and len(parts[-1])+e['n']>1.25e6: parts.append(bytearray())
+        p=parts[-1]; p+=b'\0'*((-len(p))%4); idx[k]={**{a:v for a,v in e.items() if a not in('o','n')},'o':len(p),'n':e['n'],'c':len(parts)-1}; p+=D[e['o']:e['o']+e['n']]
+NP=len(parts)
 print('parts KB',[len(p)//1024 for p in parts],'raw MB',round(sum(map(len,parts))/1e6,2))
 sh=lambda c: subprocess.check_call(c,shell=True,cwd=R)
 sh('npx esbuild src/main.js --bundle --minify --format=iife --target=es2022 --legal-comments=none --outfile=/tmp/og2_app.js --log-level=warning'); sh('npx esbuild src/page.css --minify --outfile=/tmp/og2_page.css --log-level=warning')
