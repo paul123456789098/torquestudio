@@ -5,8 +5,14 @@ EVT=[(0,-1.0),(.14,-.95),(.30,-.55),(.46,-.55),(.62,-1.30),(.78,-1.95),(1,-1.85)
 def ev_take(f): # same exposure ride as on set
     t=f/104; K=EVT; i=min(max(sum(1 for k in K if k[0]<=t)-1,0),len(K)-2); a,b=K[i],K[i+1]; s=(t-a[0])/(b[0]-a[0]); s=s*s*(3-2*s); return a[1]+(b[1]-a[1])*s
 A=827/1512
+def spline1(K,t): # as on set, see blender/film/week.py
+    T=np.array([k[0] for k in K],float); V=np.array([k[1] for k in K],float); n=len(T); m=np.zeros_like(V)
+    for i in range(1,n-1): d0=(V[i]-V[i-1])/(T[i]-T[i-1]); d1=(V[i+1]-V[i])/(T[i+1]-T[i]); w=np.where(d0*d1>0,2*d0*d1/np.where(d0+d1==0,1,d0+d1),0.); m[i]=.55*w+.45*(d0*(T[i+1]-T[i])+d1*(T[i]-T[i-1]))/(T[i+1]-T[i-1])
+    i=int(np.clip(np.searchsorted(T,t)-1,0,n-2)); h=T[i+1]-T[i]; s=np.clip((t-T[i])/h,0,1); return (2*s**3-3*s**2+1)*V[i]+(s**3-2*s**2+s)*h*m[i]+(-2*s**3+3*s**2)*V[i+1]+(s**3-s**2)*h*m[i+1]
+def slide(i,W): # the lens board slides during the take, and the renderer forgets to count that in: the way it adds between frame i and the next one, in pixels
+    K=[(0,(-.155,.02)),(.32,(-.10,0)),(.52,(-.10,0)),(.70,(-.13,0)),(1,(-.15,0))]; d=(spline1(K,(i+1)/104)-spline1(K,i/104))*W; return np.array([-d[0],d[1]],np.float32)
 # name: frames, exposure, crop (blender border), aspect, quality
-SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22),turn=dict(d='turn_a',n=80,ev=-1.,crop=(.33,1.,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.85,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.85,crop=(.45,1,0,.60),crf=22,loop=1),
+SH=dict(take=dict(d='take_a',n=104,ev=ev_take,crf=22,slide=slide),turn=dict(d='turn_a',n=80,ev=-1.,crop=(.33,1.,0,1),crf=21,loop=1),days=dict(d='days_a',n=42,ev=-1.85,crf=23,loop=1),beat=dict(d='beat_a',n=24,ev=-1.85,crop=(.45,1,0,.60),crf=22,loop=1),
  ways=dict(d='ways_a',n=72,ev=-1.,asp=800/1512,crf=22),lock=dict(d='lock_a',n=14,ev=-.45,crop=(.2,.8,0,1),crf=20,flow=0),porc=dict(d='porc_a',n=44,ev=-1.,crop=(.36,1,0,1),crf=22),year=dict(d='year_a',n=100,ev=-.62,crf=23),gear=dict(d='gear_a',n=40,ev=-1.,crop=(.30,1,0,1),crf=22,loop=1),drum=dict(d='drum_a',n=60,ev=-1.3,asp=900/1512,crf=22,loop=1),night=dict(d='night_a',n=54,ev=-.25,crf=22,flow=0),fin=dict(d='fin_a',n=96,ev=-1.,crf=22),drop=dict(d='drop_a',n=40,ev=-1.,asp=620/1512,crop=(.36,.92,0,1),crf=22),word=dict(d='word_a',n=36,ev=.45,asp=560/1512,crf=22,flow=0),roll=dict(d='roll_a',n=45,ev=-.8,asp=1.,crf=22,loop=1))
 X3=[(i-1.5)*2.75 for i in range(4)]
 for i,w in enumerate(('usd','eur','gbp','chf')): c=.5+X3[i]/11.87; SH['spin_'+w]=dict(d='spin_'+w,n=40,ev=-1.,asp=800/1512,crop=(c-.112,c+.140,0.,.76),crf=21,loop=1)
@@ -32,7 +38,7 @@ if __name__=='__main__':
                     H=int(round(W*s.get('asp',A)/2)*2)
                     if int(c[3]*H)-int(c[2]*H)==x.height: break
         else: H=x.height
-        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)),scale=a.scale,grade={} if k in('roll','word') else dict(place=(region(c,W,H,x.width,x.height),H/W)))
+        ev=s['ev']; h=reel(o,F,[ev(i) if callable(ev) else ev for i in range(len(F))],crf=s['crf']+a.crf,codec=a.codec,flow=bool(s.get('flow',1)),scale=a.scale,loop=bool(s.get('loop')),slide=s.get('slide'),grade={} if k in('roll','word') else dict(place=(region(c,W,H,x.width,x.height),H/W)))
         J[k]=dict(r=[round(q,6) for q in region(c,W,H,h['w']/a.scale,h['h']/a.scale)],n=s['n'],loop=s.get('loop',0),plate=[W,H])
         if k=='gear': # how far the rack goes in one loop, in heights of the plate: the page moves it pixel for pixel
             m=[]
