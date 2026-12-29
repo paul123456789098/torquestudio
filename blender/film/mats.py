@@ -154,7 +154,7 @@ def enamel(name,col,N=180,M_=26.):
 def redsteel(name,rough=.07,wear=1.):
     m=polished(name,(.52,.008,.030),rough,wear); return m
 def faces(): return dict(sun=sunray('sunf'),blue=blued('bluef',.055),red=redsteel('redf'),pol=polished('polf'),flag=sunray('flagf',(.80,.815,.84),.18,.8,.8),en_red=enamel('en_red',(.55,.0015,.010)),en_navy=enamel('en_navy',(.0012,.014,.20)))
-def brushed(name,base=(.70,.715,.74),rough=.2,K=420.,axis='x',L=1.6,aniso=.8,film=None,metal=1.,coat=0.,sm=.06,big=1.,amp=1.,tone=0.):
+def brushed(name,base=(.70,.715,.74),rough=.2,K=420.,axis='x',L=1.6,aniso=.8,film=None,metal=1.,coat=0.,sm=.06,big=1.,amp=1.,tone=0.,ridge=None,wear=1.):
     """long straight lines; the grain runs along `axis`; amp cuts it deeper, tone lets single strokes shine more or less"""
     m=principled(name,Base_Color=base,Metallic=metal,Roughness=rough,Anisotropic=aniso,Coat_Weight=coat,Coat_Roughness=.06); t=NT(m); p=t.pos(); x,y,z=t.xyz(p); u,v=(x,y) if axis=='x' else (y,x)
     a=t.noise(t.comb(t.m('MULTIPLY',u,L),t.m('MULTIPLY',v,K),t.m('MULTIPLY',z,K)),1.,3,.65); b=t.noise(t.comb(t.m('MULTIPLY',u,L*.4),t.m('MULTIPLY',v,K*.22),t.m('MULTIPLY',z,K*.22)),1.,3,.6); h=t.m('ADD',a,t.m('MULTIPLY',b,1.4))
@@ -163,9 +163,12 @@ def brushed(name,base=(.70,.715,.74),rough=.2,K=420.,axis='x',L=1.6,aniso=.8,fil
     t.L.new(worlddir(t,1. if axis=='x' else 0.,0. if axis=='x' else 1.),t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25; r=t.m('ADD',rough,t.m('MULTIPLY',smudge(t,t.scale(p,1./big),4.),sm))
     if tone:
         k=t.m('ADD',t.m('MULTIPLY',a,.6),t.m('MULTIPLY',b,.4)); f=t.rng(k,.34,.66,1-tone,1+tone*.55); c=t.comb(*[t.m('MULTIPLY',f,q) for q in base]); t.L.new(c,t.b.inputs['Base Color']); r=t.m('ADD',r,t.rng(k,.34,.66,tone*.16,-tone*.12))
-    t.L.new(r,t.b.inputs['Roughness'])
-    if film: t.b.inputs['Thin Film IOR'].default_value=2.8; t.b.inputs['Thin Film Thickness'].default_value=film
-    return m
+    if film:
+        t.b.inputs['Thin Film IOR'].default_value=2.8; t.b.inputs['Thin Film Thickness'].default_value=film
+        if ridge: # the oxide is thinner on the ridges and gone where hands pass most
+            mid=t.noise(p,14.,5,.70); fine=t.noise(p,90.,3,.62); q=t.m('ADD',point(t),t.m('ADD',t.m('MULTIPLY',t.m('SUBTRACT',mid,.5),.060),t.m('MULTIPLY',t.m('SUBTRACT',fine,.5),.040))); thin=t.rng(q,ridge+.010,ridge+.055,0,1,True); bare=t.m('MULTIPLY',t.rng(q,ridge+.045,ridge+.075,0,1,True),wear)
+            d=t.m('ADD',t.m('ADD',film,t.m('MULTIPLY',t.m('SUBTRACT',t.noise(p,1.1,3,.55,.4),.5),2.4)),t.m('ADD',t.m('MULTIPLY',t.m('SUBTRACT',mid,.5),.9),t.m('MULTIPLY',thin,-5.5*wear))); t.L.new(t.m('MULTIPLY',d,t.m('SUBTRACT',1.,bare)),t.b.inputs['Thin Film Thickness']); r=t.m('ADD',r,t.m('MULTIPLY',bare,.10))
+    t.L.new(r,t.b.inputs['Roughness']); return m
 def props():
     S=(.76,.775,.80)
     return dict(bez=turned('bez',(.72,.735,.76),.17,420.),pol_b=polished('ppol_b',(.80,.815,.84),.05),sideb=principled('psideb',Base_Color=(.62,.64,.67),Metallic=1.,Roughness=.26),dark=flat('pdark',(.004,.005,.009),.6,.2),floorb=guilloche('pfloor',150,30.,.9,.13,32.),wallb=principled('pwallb',Base_Color=(.52,.54,.58),Metallic=1.,Roughness=.22),blue=blued('pblue',.06),ink=flat('pink',(.004,.012,.07),.35,.5),pol=polished('ppol',(.80,.815,.84),.05),quills=polished('pquill',(.82,.835,.86),.035,.6),
