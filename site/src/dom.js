@@ -9,7 +9,7 @@ export const html=()=>`
  <h2 class="sr">Every piece of the data stack. One provider.</h2>
  <p class="it cap" data-r="1.02,1.60"><span class="sr">8 ms </span>Avg. feed latency</p><p class="it cap" data-r="1.60,2.15"><span class="sr">99.9% </span>Uptime SLA</p><p class="it cap" data-r="2.15,2.70"><span class="sr">5M+ </span>Historical fixtures</p><p class="it cap" data-r="2.70,3.22"><span class="sr">25 yrs </span>In the industry</p>
  <div class="lb"><div class="lbi">
-  <div class="it row one" data-r="4.40,5.42"><p>Live odds, verified scores, historical depth, racing, and on-chain access. One system, no gaps.</p></div>
+  <div class="it row one" data-r="4.40,5.42"><p>Live odds, verified scores, historical depth, racing, and on-chain access.<br>One system, no gaps.</p></div>
   <div class="it row" data-r="5.52,7.02"><h3>Tx FUSION ODDS</h3><p>The fastest live odds feed in the market. 8–10ms latency. Real-time updates. Built for trading teams who can’t afford to be second. <span>Aggregated from 250+ bookmakers across 30+ sports and 100+ market types.</span></p>${btn('Find out more',L.u+'tx-fusion-odds/',' aria-label="Find out more about Tx FUSION ODDS"')}</div>
   <div class="it row" data-r="7.10,8.02"><h3>Tx SCORES</h3><p>The only verified, in-venue play-by-play data for US college football and basketball. Accuracy that comes from being in the building.</p>${btn('Find out more',L.u+'tx-scores/',' aria-label="Find out more about Tx SCORES"')}</div>
   <div class="it row" data-r="8.10,9.98"><h3>Tx HISTORICAL ODDS</h3><p>Five million fixtures. Three decades of betting model intelligence. The historical data archive serious quants actually use.</p>${btn('Find out more',L.u+'tx-lab/',' aria-label="Find out more about Tx HISTORICAL ODDS"')}</div>

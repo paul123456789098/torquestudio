@@ -32,10 +32,17 @@ void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.00
  vec3 x=L(am,uv)*wa+up(m0,uv,g)*wm.x+up(m1,uv,g)*wm.y+up(m2,uv,g)*wm.z+up(m3,uv,g)*wm.w;vec3 P=Cp+rayAt(uv,Rp,tp,as)*D;
  // the spot: a round beam from the roof
  vec3 S=vec3(0,-90,54);float c=dot(normalize(P-S),normalize(sp-S)),an=acos(clamp(c,-1.,1.));float sd=spk*(1.-smoothstep(.052,.074,an))*(1.+.35*exp(-an*an*900.))+spk*.035*exp(-an*14.);vec3 sx=F*sd*far*vec3(1.,.97,.90);x+=sx;
- // the two far masts look into the lens: a core, a veil and a shaft of lit air towards the grass
- for(int i=0;i<2;i++){float w=i==0?wm.x:wm.z;if(w<.01)continue;vec3 l=(vec3(i==0?90.:-90.,90.,48.6)-Co)*Ro;vec2 m=l.xy/-l.z,p=(vw.xy+(q*2.-1.)*vw.zw)-m;float r=length(p)/vw.z;vec2 t=normalize(vec2(i==0?-.62:.62,-1.));float al=dot(p,t)/vw.z,ac=abs(dot(p,vec2(-t.y,t.x)))/vw.z;float sh=smoothstep(0.,.05,al)*exp(-al*1.9)*exp(-pow(ac/(.035+al*.42),2.));x+=w*vec3(1.,.95,.86)*(.10*exp(-r*7.)+.35*exp(-r*30.)+.026*sh);}
  // paint on the grass takes whatever light falls there
- if(tk>0.&&P.z<.7&&far>.5){vec3 H=Co+d*(-Co.z/d.z);vec2 t=(H.xy-tr.xy)/tr.zw;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float gF=dot(F,vec3(.3,.6,.1));float lo=dot(Ll(fl,uv,3.),vec3(.3,.6,.1));float k=texture(txt,vec2(t.x,1.-t.y)).r;float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.35)*vec3(2.35,2.40,2.30)*mix(.82,1.06,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
+ if(tk>0.&&P.z<.7&&far>.5){vec3 H=Co+d*(-Co.z/d.z);vec2 t=(H.xy-tr.xy)/tr.zw;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float gF=dot(F,vec3(.3,.6,.1));float lo=dot(Ll(fl,uv,3.),vec3(.3,.6,.1));float k=texture(txt,vec2(t.x,1.-t.y)).r;float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.35)*vec3(3.3,3.3,3.12)*mix(.82,1.06,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
+ // damp air of the evening. over the town it swallows the far lights, so the ground runs into the sky without a line
+ if(far<.5){vec3 hz=vec3(.0235,.0205,.0225)*wa;float e=d.z;if(e<-.0005){float s=(Co.z+30.)/-e;x=mix(hz,x*vec3(1.25,1.15,1.05),exp(-s/2600.));}else x=mix(x,hz,exp(-e*7.)*.96);}
+ // every lit mast fills the air around it: what a line of sight gathers from a lamp on its way to the grass
+ {vec3 air=vec3(0);for(int i=0;i<4;i++){float w=i==0?wm.x:i==1?wm.y:i==2?wm.z:wm.w;if(w<.004)continue;vec3 S_=vec3(i==0||i==1?90.:-90.,i==0||i==2?90.:-90.,48.6)-Co;float b=dot(S_,d),h=sqrt(max(dot(S_,S_)-b*b,1.)),D_=min(D,520.);air+=w*(i==0||i==2?1.:.16)*pow((atan((D_-b)/h)+atan(b/h))/h*9.,1.35)/9.;}
+  x+=air*vec3(1.,.955,.87)*(.34+.08*sin(P.x*.03+time*.05)*sin(P.y*.021-time*.04));}
+ // the two far masts look into the lens: a core, a star of the iris and a shaft of lit air towards the grass
+ for(int i=0;i<2;i++){float w=i==0?wm.x:wm.z;if(w<.01)continue;vec3 l=(vec3(i==0?90.:-90.,90.,48.6)-Co)*Ro;vec2 m=l.xy/-l.z,p=(vw.xy+(q*2.-1.)*vw.zw)-m;float r=length(p)/vw.z;vec2 t=normalize(vec2(i==0?-.62:.62,-1.));float al=dot(p,t)/vw.z,ac=abs(dot(p,vec2(-t.y,t.x)))/vw.z;float sh=smoothstep(0.,.05,al)*exp(-al*1.7)*exp(-pow(ac/(.030+al*.40),2.)),a=atan(p.y,p.x),st=pow(abs(cos(a*4.+.35)),90.)*exp(-r*27.)*.60+pow(abs(cos(a*4.+1.25)),160.)*exp(-r*17.)*.16;x+=w*vec3(1.,.955,.87)*(.42*exp(-r*30.)+st+.050*sh);}
+ // a night game is a hard picture: deep shade, bright grass
+ x=max(x,0.);{float l=dot(x,vec3(.3,.59,.11));x=max(mix(vec3(l),x,1.16),0.)*pow(max(l,1e-4)/.13,.24);}
  o=out4(x,uv);}
 `;
 // ------------------------------------------------------------ boards and the big screen: a blank lamp, the picture on it is ours

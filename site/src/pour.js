@@ -55,12 +55,12 @@ const T=new Float32Array(N*20),now=new Float32Array(N*3),A=new Float32Array(N*3)
 const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
 // the places in a frame that was shot are worked out once
 function frame(f){let x=SHOT.get(f);if(x){SHOT.delete(f);SHOT.set(f,x);return x;}if(SHOT.size>=6){const k=SHOT.keys().next().value;x=SHOT.get(k);SHOT.delete(k);}x||={P:new Float32Array(N*3),M:new Float32Array(N*3)};x.V=null;for(let i=0;i<D.n;i++)shot(f,i,x.P,i*3,x.M);SHOT.set(f,x);return x;}
-// which balls the camera of a frame really saw: 1 in the open, 0 behind another one
-const CELL=new Map();
-function seenBy(x,C,R){if(x.V)return x.V;const n=D.n,V=x.V=new Float32Array(N),u=new Float32Array(n*4),g=.045;CELL.clear();let biggest=0;for(let i=0;i<n;i++){const p=i*3,X=x.P[p]-C[0],Y=x.P[p+1]-C[1],Z=x.P[p+2]-C[2],d=x.P[p+2]<-50?-1:-(X*R[6]+Y*R[7]+Z*R[8]);u[i*4+2]=d;if(d<.6)continue;u[i*4]=(X*R[0]+Y*R[1]+Z*R[2])/d;u[i*4+1]=(X*R[3]+Y*R[4]+Z*R[5])/d;const r=u[i*4+3]=.46/d;V[i]=1;if(Math.abs(u[i*4])>1.3||Math.abs(u[i*4+1])>1)continue;
-  // a ball is put into every cell it touches
-  for(let a=Math.floor((u[i*4]-r)/g);a<=Math.floor((u[i*4]+r)/g);a++)for(let b=Math.floor((u[i*4+1]-r)/g);b<=Math.floor((u[i*4+1]+r)/g);b++){const k=a*4096+b,L=CELL.get(k);L?L.push(i):CELL.set(k,[i]);}}
- for(let i=0;i<n;i++){const d=u[i*4+2];if(d<.6)continue;const L=CELL.get(Math.floor(u[i*4]/g)*4096+Math.floor(u[i*4+1]/g));if(!L)continue;const r=u[i*4+3];let v=1;for(const j of L){if(j===i||u[j*4+2]>d-.3)continue;const s=Math.hypot(u[j*4]-u[i*4],u[j*4+1]-u[i*4+1]),k=(s-u[j*4+3]*.75)/(r*.7);if(k<v)v=k;}V[i]=v<0?0:v;}return V;}
+// how much of every ball the camera of a frame really saw: 1 in the open, 0 behind other ones. a small map of the nearest balls answers it
+const GW=344,GH=212,GC=.0075,ZB=new Float32Array(GW*GH),US=new Float32Array(N*4);
+function over(i,f){const u=US[i*4],v=US[i*4+1],r=US[i*4+3],x0=Math.max(0,Math.ceil(u-r)),x1=Math.min(GW-1,Math.floor(u+r)),y0=Math.max(0,Math.ceil(v-r)),y1=Math.min(GH-1,Math.floor(v+r));let c=0;for(let y=y0;y<=y1;y++){const e=y-v,w=r*r-e*e;for(let x=x0;x<=x1;x++){const g=x-u;if(g*g<=w){f(y*GW+x);c++;}}}if(!c){const x=Math.round(u),y=Math.round(v);if(x>=0&&x<GW&&y>=0&&y<GH)f(y*GW+x);}}
+let zd=0,hits=0,all=0;const near_=k=>{if(zd<ZB[k])ZB[k]=zd;},look_=k=>{all++;if(ZB[k]>zd-.3)hits++;};
+function seenBy(x,C,R){if(x.V)return x.V;const n=D.n,V=x.V=x.Vb||=new Float32Array(N);V.fill(0);ZB.fill(1e9);for(let i=0;i<n;i++){const p=i*3,q=i*4,X=x.P[p]-C[0],Y=x.P[p+1]-C[1],Z=x.P[p+2]-C[2],d=x.P[p+2]<-50?-1:-(X*R[6]+Y*R[7]+Z*R[8]);US[q+2]=d;if(d<.6)continue;US[q]=(X*R[0]+Y*R[1]+Z*R[2])/d/GC+GW/2;US[q+1]=(X*R[3]+Y*R[4]+Z*R[5])/d/GC+GH/2;US[q+3]=.44/d/GC;zd=d;over(i,near_);}
+ for(let i=0;i<n;i++){zd=US[i*4+2];if(zd<.6)continue;hits=all=0;over(i,look_);V[i]=all?hits/all:1;}return V;}
 // u: what the reel would draw with, f: film time, fa and fb: the frames at hand
 export const moving={on:0};const off=new Float32Array(N*3),vel=new Float32Array(N*3);
 export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);

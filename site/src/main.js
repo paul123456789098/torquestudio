@@ -72,7 +72,7 @@ function flood(s){const n=s<.10?-1:s<.78?0:s<1.44?1:s<2.10?2:3;if(n!==FL.want){F
 function years(sec,x,y,w,h,s){const p=P.F;if(!p.on)return false;const w4=FL.w||[0,0,0,0];
  const F=frame(p.cam,p.as,w,h,{...(V.ph?{}:{}),cut:V.ph?.02:0,fy:V.ph?0:1,z:.97,par:3.2,foc:95});sec.F=F;const d=ray(F,S.px-sec.x/V.W,S.py-sec.y/V.h),o=F.cam.p;let H=null;if(d[2]<-.02){const t=-o[2]/d[2];const q=[o[0]+d[0]*t,o[1]+d[1]*t,0];if(q[1]<48)H=q;}if(!H){const q=hit(o,d);if(q)H=[q[0],q[3],q[2]];}if(!H)H=[0,60,14];if(V.ph&&!S.touch)H=[Math.sin(S.t*.5)*30,Math.sin(S.t*.37)*16,0];FL.sp=FL.sp.map((v,i)=>v+(H[i]-v)*(1-Math.exp(-S.dt*9)));
  const lit=w4.reduce((m,v)=>m+v,0),sp=.62*(1-.55*clamp(lit*.6));const tq=T['p'+Math.max(0,FL.i)],ground0=(v)=>{const q=ray(F,.5,v),k=-F.cam.p[2]/q[2];return q[2]<0?F.cam.p[1]+q[1]*k:40;};const yb=Math.max(-33,ground0(1-(sec.lb+(V.ph?10:14)*V.u)/V.h)),st0=V.ph?1.75:1.55,tw=V.ph?Math.min(tq.w/tq.h*(29-yb)/st0,46):Math.min(74,tq.w/tq.h*(29-yb)/st0),th=tw*tq.h/tq.w*st0;
- paint('ground',{...pl(p,F),wm:w4.map((v,i)=>v*(i%2?1.15:.92)),wa:1,spk:sp,sp:FL.sp,lodg:p.lod??1,txt:tq.tex,tr:[-tw/2,yb,tw,th],tk:1,ev:-.12,time:S.t});return true;}
+ paint('ground',{...pl(p,F),wm:w4.map((v,i)=>v*(i%2?1.5:1.25)),wa:1.15,spk:sp*1.25,sp:FL.sp,lodg:p.lod??1,txt:tq.tex,tr:[-tw/2,yb,tw,th],tk:1,ev:.22,time:S.t});return true;}
 const ray=(F,u,v)=>toWorld(F.cam,[F.vw[0]+(u*2-1)*F.vw[2],F.vw[1]-(v*2-1)*F.vw[3],-1]);
 // the corners of a lit field in the frame
 const field=(F,O,U,V,a,b,h)=>{const c=[[a,0],[b,0],[b,h],[a,h]].map(([x,y])=>see(F.cam,[0,1,2].map(i=>O[i]+U[i]*x+V[i]*y)));const k=F.vw[2];return {qa:[c[0][0]/k,c[0][1]/k,c[1][0]/k,c[1][1]/k],qb:[c[2][0]/k,c[2][1]/k,c[3][0]/k,c[3][1]/k]};};
