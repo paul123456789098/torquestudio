@@ -76,7 +76,7 @@ def spring(t,w=13.,z=5.2): return 1-math.exp(-z*t)*(math.cos(w*t)+z/w*math.sin(w
 LAY=[(0.,0.,1.,1.),(9.,13.,.93,.55),(-9.,-13.,.93,.55),(4.5,-25.,.86,.50),(-4.5,25.,.86,.50),(13.,30.,.76,.42),(-13.,-30.,.76,.42)]
 @shot('porc')
 def porc(a):
-    reset(); M=materials(); PM=mats.props(); PM['porc']=mats.brushed('pporc2',(.50,.49,.485),.10,150.,'y',5.,.62,film=32.2,sm=.05,amp=2.6,tone=.10); meta=json.load(open(a.geo+'set.json')); z=np.load(a.geo+'set.npz'); root=empty('p'); root.matrix_basis=Matrix.Rotation(math.radians(-24),4,'Z')@Matrix.Translation((0,0,-meta['low']*1.0+.002))@Matrix.Rotation(math.pi/2,4,'X')
+    reset(); M=materials(); PM=mats.props(); PM['porc']=mats.quill('quills',film=32.0,rough=.165,amp=6.,haze=1.5,K=95.,bare=.8); meta=json.load(open(a.geo+'set.json')); z=np.load(a.geo+'set.npz'); root=empty('p'); root.matrix_basis=Matrix.Rotation(math.radians(-24),4,'Z')@Matrix.Translation((0,0,-meta['low']*1.0+.002))@Matrix.Rotation(math.pi/2,4,'X')
     part=lambda k,par: mesh(k,z[k+'|v'],z[k+'|f'],z[k+'|n'],PM['porc'],par); part('body.porc',root); B=[]
     for i,b in enumerate(meta['blades']):
         me=None

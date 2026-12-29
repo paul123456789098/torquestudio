@@ -173,3 +173,16 @@ def props():
     S=(.76,.775,.80)
     return dict(bez=turned('bez',(.72,.735,.76),.17,420.),pol_b=polished('ppol_b',(.80,.815,.84),.05),sideb=principled('psideb',Base_Color=(.62,.64,.67),Metallic=1.,Roughness=.26),dark=flat('pdark',(.004,.005,.009),.6,.2),floorb=guilloche('pfloor',150,30.,.9,.13,32.),wallb=principled('pwallb',Base_Color=(.52,.54,.58),Metallic=1.,Roughness=.22),blue=blued('pblue',.06),ink=flat('pink',(.004,.012,.07),.35,.5),pol=polished('ppol',(.80,.815,.84),.05),quills=polished('pquill',(.82,.835,.86),.035,.6),
         brushx=brushed('brushx',S,.19),brushy=brushed('brushy',S,.19,axis='y'),brusha=brushed('brusha',S,.2,120.),gsun=sunray('gsun',S,.16),gturn=turned('gturn',S,.16,420.),flinb2=guilloche('flinb2',140,34.,.8,.12,32.),ruby=ruby('pruby'),pol_f=polished('pol_f',(.80,.815,.84),.045),word=blued('pword',.07,(29.,34.)),porc=blued('pporc',.06,(29.,34.5)))
+def edge(t,r=.012,n=6):
+    """how close a sharp edge is, whatever the mesh: the rounded normal against the true one"""
+    b=t.n('Bevel'); b.samples=n; b.inputs['Radius'].default_value=r; x=t.n('VectorMath',operation='DOT_PRODUCT'); t.L.new(b.outputs[0],x.inputs[0]); t.L.new(t.n('NewGeometry').outputs['Normal'],x.inputs[1]); return t.m('SUBTRACT',1.,x.outputs['Value'])
+def quill(name,axis='x',film=32.2,rough=.115,K=210.,amp=1.,bare=1.,haze=1.):
+    """a blued steel quill finished by hand: ground along its length on a stone, wiped with a finger, bare on the ridges where hands pass"""
+    m=principled(name,Base_Color=(.50,.49,.485),Metallic=1.,Roughness=rough,Anisotropic=.45,Thin_Film_IOR=2.8); t=NT(m); p=t.pos(); x,y,z=t.xyz(p); u,v=(x,y) if axis=='x' else (y,x)
+    g=lambda L,k,o,d=2.: t.noise(t.comb(t.m('MULTIPLY',u,L),t.m('MULTIPLY',v,k),t.m('ADD',t.m('MULTIPLY',z,k),o)),1.,d,.62)
+    a=g(3.2,K,0.,3.); b=g(1.4,K*.24,9.); deep=t.rng(g(1.9,K*.55,17.,1.),.68,.80,0,1,True); lum=t.noise(p,19.,3,.5); fine=t.noise(p,210.,3,.62); mid=t.noise(p,31.,5,.68)
+    n=t.bump(lum,2.2e-4*haze); n=t.bump(t.m('SUBTRACT',t.m('ADD',a,t.m('MULTIPLY',b,1.5)),t.m('MULTIPLY',deep,1.6)),1.15e-4*amp,1.,n); s=nicks(t,p,120.,5,4.,(.68,.75)); n=t.bump(t.m('MULTIPLY',s,-1.),1.1e-4,1.,n); t.L.new(n,t.b.inputs['Normal'])
+    e=edge(t); q=t.m('ADD',e,t.m('ADD',t.m('MULTIPLY',t.m('SUBTRACT',mid,.5),.10),t.m('MULTIPLY',t.m('SUBTRACT',fine,.5),.06))); worn=t.m('MULTIPLY',t.rng(q,.05,.10,0,1,True),bare); near=t.rng(q,.012,.06,0,1,True)
+    d=t.m('ADD',t.m('ADD',film,t.m('MULTIPLY',t.m('SUBTRACT',t.noise(p,1.3,3,.55,.4),.5),1.6)),t.m('MULTIPLY',near,-1.3)); t.L.new(t.m('MULTIPLY',d,t.m('SUBTRACT',1.,worn)),t.b.inputs['Thin Film Thickness']); t.L.new(t.mix(worn,(.50,.49,.485),(.74,.75,.77)),t.b.inputs['Base Color'])
+    h=t.rng(t.noise(p,3.1,6,.66,1.2),.50,.62,0,1,True); r=t.m('ADD',t.m('ADD',rough,t.m('MULTIPLY',t.m('SUBTRACT',a,.5),.20)),t.m('ADD',t.m('MULTIPLY',h,.085*haze),t.m('ADD',t.m('MULTIPLY',s,.16),t.m('MULTIPLY',worn,.10)))); t.L.new(r,t.b.inputs['Roughness'])
+    t.L.new(worlddir(t,1. if axis=='x' else 0.,0. if axis=='x' else 1.),t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25; return m
