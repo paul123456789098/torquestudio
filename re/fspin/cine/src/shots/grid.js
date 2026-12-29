@@ -80,8 +80,8 @@ export class Grid{
     for(let j=0;j<5;j++){const d=this.want[j]-this.lamp[j];if(d){this.lamp[j]+=d*(1-Math.exp(-dt*(d>0?22:16)));if(Math.abs(d)<.003)this.lamp[j]=this.want[j]}}
     // what is printed on the reels changes on the far side
     const cv=s>.10*H&&this.cv;for(let i=0;i<3;i++){const T=this.total(i),bl=Math.abs(T-sp[i].prev);for(let k=0;k<6;k++){const f=(((k/6-T)%1)+1)%1,back=f>.36&&f<.66;if(!!this.show[i][k]!==!!cv&&(back||jump||!this.drawn||bl>.33||(cv&&this.at==='slots')||(!cv&&s<=0&&bl===0))){this.show[i][k]=cv?1:0;this.tl[i][k]=cv?9+i*6+k:HERO[i][k]}else if(this.show[i][k]&&back)this.next(i,k)}const v=(T-sp[i].prev)/Math.max(dt,.004);sp[i].prev=T;sp[i].b=jump?0:lerp(sp[i].b,Math.min(.16,Math.abs(v)/48),.6);sp[i].sv=v;if(this.vis!==false&&!jump&&Math.abs(v)>1.2&&!this.o.ph)this.spray?.emit([(i-1)*(this.J?.pitch||.465),0,this.J?.ax||.395],-v,Math.min(1,(Math.abs(v)-1.2)/2.5),dt)}this.spray?.step(dt)
-    // the film opens in the dark: the lamps come up one after another, then the rest of the set
-    if(this.ready&&this.t0==null&&this.vis)this.t0=t;const I=this.o.cut?9:(t-(this.t0??t))/1000;if(I<2.6&&this.mode===''&&s<.05*H){this.want=[0,1,2,3,4].map(j=>I>.25+j*.24?1:0);this.fade=s2(seg(I,0,.5));this.up=sm(seg(I,.9,2.5))}else{this.fade=1;this.up=Math.min(1,(this.up??1)+dt*1.2)}
+    // the film opens in full light with the reels already running; they stop one after another on three sevens
+    if(this.ready&&this.t0==null&&this.vis){this.t0=t;this.up=this.fade=1;if(!this.o.cut&&s<.05*H&&this.mode===''){this.lamp=[1,1,1,1,1];if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sp.forEach((w,i)=>{const e=Math.round(w.a*6)/6;w.v=0;w.run={t:.42+.08*i,T:2.3+i*.55,from:e-3-i,to:e}})}}
     if(this.at==='slots')for(let i=0;i<3;i++)if(!sp[i].run)this.label(i);this.words(s);       // when the lamps go out the names and the buttons go with them
    
     // the light of the set
@@ -95,7 +95,7 @@ export class Grid{
   scr(P){const v=mul(this.pv,P),p=this.J.plate,d=[p[0]+(v[0]/v[3]*.5+.5)*(p[2]-p[0])+this.pr[0]*(1/v[3]-this.pr[2]),p[1]+(.5-v[1]/v[3]*.5)*(p[3]-p[1])+this.pr[1]*(1/v[3]-this.pr[2])];return[this.W/2+(d[0]-this.vw[0])*this.vw[2],this.H/2+(d[1]-this.vw[1])*this.vw[2],v[3]]}
   draw(cx){const P=this.P,w=this.w,{hdr,sc,W=this.W,H=this.H}=cx,J=this.J,T=cx.t/1000;this.cam();const b=P.mix('b',w),D=P.mix('w',w),G=P.mix('g',w),Hh=P.mix('h',w),pm=P.mix('p',w),F=P.mix('f',w);
     // air: where the tyres are in the window and how fast they turn
-    const om=this.spin.map(s=>s.b*48*Math.sign(s.v||s.run||s.sv||1)),ty=[0,1,2].flatMap(i=>{const c=this.scr(this.spot(i)),e=J.stack?[0,c[1]+this.k0*30]:this.scr(this.spot(i,.36));const r=Math.abs(c[1]-e[1])/H;return[c[0]/W,1-c[1]/H,r*.62,r]});this.smoke.step(cx.dt,T,{asp:W/H,tyre:ty,om,drift:.05,low:1,fade:.95});
+    const om=this.spin.map(s=>s.b*48*((s.sv||s.v||1)<0?-1:1)||0),ty=[0,1,2].flatMap(i=>{const c=this.scr(this.spot(i)),e=J.stack?[0,c[1]+this.k0*30]:this.scr(this.spot(i,.36));const r=Math.abs(c[1]-e[1])/H;return[c[0]/W,1-c[1]/H,r*.62,r]});this.smoke.step(cx.dt,T,{asp:W/H,tyre:ty,om,drift:.05,low:1,fade:.95});
     into(hdr);gl.enable(gl.SCISSOR_TEST);cx.clip(0,this.o.last?cl(this.h-this.s,0,H):H);
     const u={pl:J.plate,vw:this.vw,par:this.pr,win:[W,H]},q={q:[0,0,1/sc,cx.qh],im:J.inv,d:this.d};this.base.use({a:b,...u,...q,pm,wr:this.wr,tt:this.tt,f:F,sm:this.smoke.out,nz:this.sk.tAir,pc:J.pcrop,M:this.Mt,wk:J.wr,pk:this.o.last?0:1-seg(this.A,.02,.55),t:T,back:1,fo:this.o.fall||0,K:J.K||56,zf:J.zf||3.35,fogk:.55});quad();
     gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(this.o.cull||gl.BACK);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);this.reel.use({tD:D,tG:G,tH:Hh,...this.sk,tTiles:this.tiles,crop:J.crop,pv:this.pc,...u,wet:0,fr:(cx.t/41|0)%64*3.7,gk:[1.,1.]});
