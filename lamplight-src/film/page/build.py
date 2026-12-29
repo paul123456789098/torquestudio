@@ -13,7 +13,7 @@ h=open(R+'/src/page.html').read(); font=lambda f,w,n:"@font-face{font-family:%s;
 h=h.replace('/*fonts*/',''.join(font(*a) for a in (('Kanit',600,'kanit-600.woff2'),('Kanit',700,'kanit-700.woff2'),('Prompt',400,'prompt-400.woff2'),('Prompt',500,'prompt-500.woff2'))))
 I='/home/claude/torquestudio/lamplight/img/'; h=h.replace('<!--logo-->','<img alt="Lamplight Gaming" width="131" height="46" src="data:image/webp;base64,%s">'%b64(I+'logo-white.f65ed542.webp')); h=h.replace('<!--icon-->','<link rel="icon" href="data:image/png;base64,%s">'%b64(I+'favicon.44823519.png'))
 h=h.replace('<!--faq-->',''.join('<div%s><h3>%s</h3><p>%s</p></div>'%('' if i==0 else ' hidden',q,a) for i,(q,a) in enumerate(Q))).replace('<!--windows-->',''.join('<button class="w" type="button" aria-label="%s"></button>'%q for q,_ in Q))
-if os.path.exists(R+RAW+'first.avif'): h=h.replace('<!--first-->','<img id="first" alt="" src="data:image/avif;base64,%s">'%b64(R+RAW+'first.avif'))
+if os.path.exists(R+RAW+'first.avif'): h=h.replace('<!--first-->','<div id="first" aria-hidden="true"><img alt="" src="data:image/avif;base64,%s"></div>'%b64(R+RAW+'first.avif'))
 if os.path.exists(R+RAW+'coin.webp'): cw=json.load(open(R+RAW+'film.json')).get('coinw',.06); h=h.replace('<!--coin-->','<div id="coin" aria-hidden="true"><img alt="" style="width:calc(%.4f*max(100vw,177.78vh))" src="data:image/webp;base64,%s"></div>'%(cw*1.028,b64(R+RAW+'coin.webp')))
 files=''
 if prod:
