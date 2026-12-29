@@ -130,7 +130,7 @@ def machine(loc,turn=0,pics=('g_velvet-sevens.jpg',)*3,e=.5,k=1.6,rain=5000):
     for i in range(3): P['skin%d'%i].data.materials.clear(); P['skin%d'%i].data.materials.append(lantern.l_skin('sk%d'%i,file=pics[i],col=i,e=e)); P['skin%d'%i].lightgroup='drums'
     P['mantle'].lightgroup='drums'; P['roof'].lightgroup='drums'; bpy.context.view_layer.update()
     if rain:
-        import dress; dress.drops([P[q] for q in('roof','cage','glass','base','arm','bracket')],rain,r=(.0016,.0058)).parent=None
+        import dress; dress.drops([P[q] for q in('roof','cage','glass','base','bracket')],rain,r=(.0016,.0058)).parent=None
     return P,E
 def camera(p,t,mm=28,focus=None,f=2.8,shift=(0,0),roll=0):
     sc=bpy.context.scene; c=bpy.data.cameras.get('film') or bpy.data.cameras.new('film'); o=bpy.data.objects.get('film') or bpy.data.objects.new('film',c)

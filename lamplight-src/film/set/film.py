@@ -36,7 +36,7 @@ CELL=dict(H=0,V=0,C=1,G=2,R=3,M=0,T=0,F=0,X=0)
 # ---- light of every place, on top of the base strength
 MIX=dict(
  H=dict(sky=1,lamps=1,shop=1,sign=1,drums=1),V=dict(sky=.62,lamps=.60,shop=.90,sign=.5,drums=1),C=dict(sky=.60,lamps=.55,shop=.90,sign=.45,drums=1),G=dict(sky=.58,lamps=.62,shop=1,sign=.45,drums=1.1),R=dict(sky=.58,lamps=.60,shop=1,sign=.45,drums=1),
- M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.50,lamps=1.2,shop=1.2,sign=1,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.30,lamps=.80,shop=1.5,sign=.35,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.34,lamps=.80,shop=.72,sign=1.4,drums=2.2,**{'w%d'%i:.7 for i in range(8)}))
+ M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.28,lamps=.78,shop=1.05,sign=.8,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.30,lamps=.80,shop=1.5,sign=.35,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.34,lamps=.80,shop=.72,sign=1.4,drums=2.2,**{'w%d'%i:.7 for i in range(8)}))
 BASE=dict(sky=1.0,lamps=1.0,shop=1.0,sign=1.0,drums=1.0,beam=1.0)
 class Film: mode=''
 def atlas_skin(i):

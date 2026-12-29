@@ -3,7 +3,7 @@ import math
 from mathutils import Vector
 import film as FI
 from film import SH,LC,TURN,CELL,MIX,AIM,cam,setcam,lights,aim,reels,D2R
-N=dict(HV=36,VC=36,CG=44,GR=36,RM=36,MT=36,TF=48,FX=48)
+N=dict(HV=19,VC=19,CG=45,GR=19,RM=19,MT=19,TF=25,FX=25)
 ss=lambda x: (lambda t:t*t*(3-2*t))(max(0,min(1,x)))
 def lin(a,b,t): return a+(b-a)*t
 def lg(a,b,t): return math.exp(lin(math.log(a),math.log(b),t))

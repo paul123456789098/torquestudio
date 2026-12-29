@@ -1,0 +1,10 @@
+// what must not hold up the picture: unpacking of film frames and distances. Runs beside the page, or inside it where that is not allowed
+const LV=(w,h)=>{ const a=w*h; return a<=1100000?'05':a<=2400000?'08':'12' };
+export function hands(post){ const spare=[]; const grab=n=>{ let k=-1; for(let i=0;i<spare.length;i++) if(spare[i].byteLength>=n&&(k<0||spare[i].byteLength<spare[k].byteLength)) k=i; return k>=0&&spare[k].byteLength<n*1.5?spare.splice(k,1)[0]:new ArrayBuffer(n) };
+  const film=({id,w,h,data})=>new Promise(ok=>{ let k=0,busy=Promise.resolve(),dead=false; const bad=e=>{ if(!dead){ dead=true; post({t:'err',id,m:String(e)}) } ok() };
+    const d=new VideoDecoder({output:f=>{ const i=k++; busy=busy.then(async()=>{ try{ if(dead) return; const n=f.allocationSize(),b=grab(n),L=await f.copyTo(new Uint8Array(b,0,n)); post({t:'f',id,i,b,L:L.map(q=>[q.offset,q.stride])},[b]) }catch(e){ bad(e) }finally{ f.close() } }) },error:bad});
+    try{ d.configure({codec:`av01.0.${LV(w,h)}M.10`,codedWidth:w,codedHeight:h,hardwareAcceleration:'prefer-software',optimizeForLatency:true}); data.forEach((q,i)=>d.decode(new EncodedVideoChunk({type:i?'delta':'key',timestamp:i*1000,data:q}))) }catch(e){ return bad(e) }
+    d.flush().then(()=>busy).then(()=>{ try{ d.close() }catch{} if(!dead) post({t:'end',id}); ok() },bad) });
+  // distance: 1/z in whole steps, every point told from its three neighbours
+  const far=async({id,data,w,h,bits,zn})=>{ try{ const s=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); const a=new Uint8Array(await new Response(s).arrayBuffer()),n=w*h,q=new Uint16Array(n),o=new Float32Array(n),k=1/(zn*((1<<bits)-1)); for(let y=0,i=0;y<h;y++) for(let x=0;x<w;x++,i++){ const r=a[i]<<8|a[n+i],e=(r>>>1)^-(r&1),l=x?q[i-1]:0,u=y?q[i-w]:0,c=x&&y?q[i-w-1]:0; const v=(l+u-c+e)&65535; q[i]=v; o[i]=v*k } post({t:'z',id,b:o.buffer},[o.buffer]) }catch(e){ post({t:'err',id,m:String(e)}) } };
+  return m=>{ if(m.t==='film') film(m); else if(m.t==='far') far(m); else if(m.t==='back'&&spare.length<8) spare.push(m.b) } }

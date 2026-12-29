@@ -1,6 +1,6 @@
 import {init,gl,tex,fbo,target,bind,texImg,kill,clamp,lerp,smooth} from './gl.js';
 import {Look,T,A} from './look.js';
-import {bytes,json,decode,lay,still,far,cut,can} from './media.js';
+import {bytes,json,pics,still,far,cut,can,pour,waiting,onWork} from './media.js';
 import {cam,cu,beams,artTex,NONE,LC,LAMP,LEAK,GAMES} from './scene.js';
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],now=()=>window.__t??performance.now()/1000,D2R=Math.PI/180;
 const PL='HVCGRMTFX',MV=['HV','VC','CG','GR','RM','MT','TF','FX'],N=PL.length; const calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,24 +14,26 @@ const yOf=i=>{ const q=SEG.find(q=>q.t==='stay'&&q.i===i); if(q) return q.a; con
 // ---------------------------------------------------------------- places: layers of light, decoded when the film comes near
 const P={}; 
 const nearMap=z=>{ const n=fbo(tex(120,68,{fmt:'r16f',mag:gl.NEAREST,min:gl.NEAREST})); look.pass(look.p.near,n,{t:T(z),uWay:-1}); return n };
-async function loadPlace(k){ if(P[k]) return; const m=MF.pl[k],o=P[k]={k,m,c:cam(m.cam),ok:false,at:0,t:{}}; try{ const z=m.z; o.t.z=await far(await bytes(z.f),z.w,z.h,z.bits,z.zn); o.t.nz=nearMap(o.t.z); for(const q of m.layers){ const d=await bytes(q.f); o.t[q.n]=await still(look,d,q.w,q.h,{mono:!!q.mono}) } if(m.extra) for(const q of m.extra) o.t[q.n]=texImg(await pic(q.f)); o.ok=true; o.at=now(); dirty() }catch(e){ console.error(k,e) } }
+async function loadPlace(k){ if(P[k]) return; const m=MF.pl[k],o=P[k]={k,m,c:cam(m.cam),ok:false,at:0,t:{}}; try{ const z=m.z; o.t.z=await far(await bytes(z.f),z.w,z.h,z.bits,z.zn,.4); o.t.nz=nearMap(o.t.z); for(const q of m.layers){ const d=await bytes(q.f); o.t[q.n]=await still(look,d,q.w,q.h,{mono:!!q.mono,prio:.4}) } if(m.extra) for(const q of m.extra) o.t[q.n]=texImg(await pic(q.f)); o.ok=true; o.at=now(); dirty() }catch(e){ console.error(k,e) } }
 function dropPlace(k){ const o=P[k]; if(!o||!o.ok) return; for(const q in o.t){ const t=o.t[q]; if(t instanceof WebGLFramebuffer) kill(t); else gl.deleteTexture(t) } delete P[k] }
 const keep={}; const _b=bytes; async function pic(f){ const b=new Blob([await store(f)],{type:f.endsWith('webp')?'image/webp':'image/avif'}); return createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}) }
 async function store(f){ return keep[f]??=await _b(f) }
 // ---------------------------------------------------------------- moves: short runs of frames, kept near the playhead
-const C={}; const POOL=[],DPOOL=[]; let busyRuns=0; const MAXF=()=>LOW?26:46; let LOW=false;
-function openMove(i){ const k=MV[i]; if(C[k]) return C[k]; const m=MF.mv[k]; return C[k]={i,k,m,fr:new Array(m.n).fill(null),run:{},data:null,dd:null,cams:m.cams.map(cam)} }
-async function run(c,g){ const m=c.m; if(c.run[g]) return; c.run[g]=1; busyRuns++; try{ if(!c.data){ const [a,b]=await Promise.all([bytes(m.f),bytes(m.df)]); c.data=cut(a,m.sizes); c.dd=cut(b,m.dsizes) } const a=g*m.gop,b=Math.min(m.n,a+m.gop); const got=[]; for(let i=a;i<b;i++) got[i-a]=c.fr[i]||{};
-  await Promise.all([decode(c.data.slice(a,b),m.w,m.h,async(f,i)=>{ const t=POOL.pop()||fbo(tex(m.w,m.h,{fmt:'rgb10'})); await lay(look,f,m.w,m.h,false,t); got[i].c=t; fresh(c,a+i,got[i]) }),decode(c.dd.slice(a,b),m.dw,m.dh,async(f,i)=>{ const t=DPOOL.pop()||{d:fbo(tex(m.dw,m.dh,{fmt:'r16f'})),n:fbo(tex(120,68,{fmt:'r16f',mag:gl.NEAREST,min:gl.NEAREST}))}; await lay(look,f,m.dw,m.dh,true,t.d); look.pass(look.p.near,t.n,{t:T(t.d),uWay:1}); got[i].d=t; fresh(c,a+i,got[i]) })]) }catch(e){ console.error(c.k,g,e) } busyRuns--; c.run[g]=2; dirty() }
-function fresh(c,i,q){ if(q.c&&q.d){ c.fr[i]=q; dirty() } }
-function freeRun(c,g){ const m=c.m; for(let i=g*m.gop;i<Math.min(m.n,(g+1)*m.gop);i++){ const q=c.fr[i]; if(q){ POOL.push(q.c); DPOOL.push(q.d); c.fr[i]=null } } delete c.run[g] }
+const C={}; let busyRuns=0,LOW=false; const MAXF=()=>LOW?20:32;
+const FREE={},take=(w,h,f,o)=>FREE[w+'.'+h+f]?.pop()||fbo(tex(w,h,{fmt:f,...o})),give=(t,f)=>{ (FREE[t.w+'.'+t.h+f]??=[]).push(t) }; const FMT={c:'rgb10',w:'rgb10',z:'r16f',k:'r8'};
+function openMove(i){ const k=MV[i]; if(C[k]) return C[k]; const m=MF.mv[k]; return C[k]={i,k,m,fr:new Array(m.n).fill(null),run:{},data:null,cams:m.cams.map(cam)} }
+const unpack=async m=>{ const o={}; await Promise.all(['c','z','w','k'].filter(q=>m[q]).map(async q=>{ o[q]=cut(await bytes(m[q].f),m[q].sizes) })); return o };
+async function run(c,g){ const m=c.m; if(c.run[g]) return; c.run[g]=1; busyRuns++; try{ const D=await (c.data??=unpack(m)),Q=Object.keys(D),a=g*m.gop,b=Math.min(m.n,a+m.gop),got=[]; for(let i=a;i<b;i++) got.push({n:0});
+  const near=(i,q)=>Math.abs(c.i+(a+i)/(m.n-1)-st.s)-(q==='c'?0:.0005); // what is closest to the playhead is poured first
+  await Promise.all(Q.map(q=>{ const v=m[q]; return pics(look,D[q].slice(a,b),v.w,v.h,q==='z'||q==='k',i=>near(i,q),()=>take(v.w,v.h,FMT[q]),(t,i)=>{ const e=got[i]; e[q]=t; if(q==='z'){ e.near=take(120,68,'r16f',{mag:gl.NEAREST,min:gl.NEAREST}); look.pass(look.p.near,e.near,{t:T(t),uWay:1}) } if(++e.n===Q.length){ c.fr[a+i]=e; dirty() } }) })) }catch(e){ console.error(c.k,g,e) } busyRuns--; c.run[g]=2; dirty() }
+function freeRun(c,g){ const m=c.m; for(let i=g*m.gop;i<Math.min(m.n,(g+1)*m.gop);i++){ const e=c.fr[i]; if(e){ for(const q in FMT) if(e[q]) give(e[q],FMT[q]); give(e.near,'r16f'); c.fr[i]=null } } delete c.run[g] }
 const pos=(i,u)=>i+u;                                   // place in the whole film, in moves
 function feed(){ if(!MF) return; const s=st.s,t=st.ts; // what is nearest comes first, a little more of it ahead than behind
-  const want=[]; for(let i=0;i<MV.length;i++){ if(Math.abs(i+.5-s)>1.7&&Math.abs(i+.5-t)>1.2) continue; const m=MF.mv[MV[i]],G=m.f?Math.ceil(m.n/m.gop):0; for(let g=0;g<G;g++){ const x=i+(g+.5)/G,d=x-t,h=.5/G; want.push([Math.max(0,Math.abs(d)-h)*((d>0)===(st.dir>=0)?1:1.35),i,g]) } } want.sort((a,b)=>a[0]-b[0]); let n=0; const live=new Set();
+  const want=[]; for(let i=0;i<MV.length;i++){ if(Math.abs(i+.5-s)>1.7&&Math.abs(i+.5-t)>1.2) continue; const m=MF.mv[MV[i]],G=m.c?Math.ceil(m.n/m.gop):0; for(let g=0;g<G;g++){ const x=i+(g+.5)/G,d=x-t,h=.5/G; want.push([Math.max(0,Math.abs(d)-h)*((d>0)===(st.dir>=0)?1:1.35),i,g]) } } want.sort((a,b)=>a[0]-b[0]); let n=0; const live=new Set();
   for(const [d,i,g] of want){ const c=openMove(i),m=c.m; if(n+m.gop>MAXF()) break; n+=m.gop; live.add(c.k+g); if(!c.run[g]&&busyRuns<2&&st.first) run(c,g) }
   for(const k in C){ const c=C[k]; for(const g in c.run) if(c.run[g]===2&&!live.has(k+g)) freeRun(c,+g) }
   const near=[...PL].map((k,i)=>[Math.min(Math.abs(i-s),Math.abs(i-t)*1.01),k]).sort((a,b)=>a[0]-b[0]); for(const [d,k] of near){ if(d<1.25){ if(!P[k]){ if(!plBusy){ plBusy=true; loadPlace(k).finally(()=>{ plBusy=false; dirty() }) } } } else if(d>1.9&&P[k]?.ok&&!LOWKEEP.has(k)) dropPlace(k) } }
-let plBusy=false; const LOWKEEP=new Set();
+let plBusy=false,starving=false; onWork(()=>{ idle=0; if(window.__t!==undefined){ if(waiting()) pour(1e9) } else next() }); const LOWKEEP=new Set();
 // ---------------------------------------------------------------- cameras between cameras
 const qOf=R=>{ const m=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],t=m[0]+m[4]+m[8]; let q; if(t>0){ const s=Math.sqrt(t+1)*2; q=[(m[7]-m[5])/s,(m[2]-m[6])/s,(m[3]-m[1])/s,s/4] } else if(m[0]>m[4]&&m[0]>m[8]){ const s=Math.sqrt(1+m[0]-m[4]-m[8])*2; q=[s/4,(m[1]+m[3])/s,(m[2]+m[6])/s,(m[7]-m[5])/s] } else if(m[4]>m[8]){ const s=Math.sqrt(1+m[4]-m[0]-m[8])*2; q=[(m[1]+m[3])/s,s/4,(m[5]+m[7])/s,(m[2]-m[6])/s] } else { const s=Math.sqrt(1+m[8]-m[0]-m[4])*2; q=[(m[2]+m[6])/s,(m[5]+m[7])/s,s/4,(m[3]-m[1])/s] } return q };
 const rOf=q=>{ const [x,y,z,w]=q; return new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]) };
@@ -40,22 +42,26 @@ function moved(c,dx,dy){ const R=c.R; return {R,p:[c.p[0]+R[0]*dx+R[3]*dy,c.p[1]
 function camAt(s){ const i=Math.min(Math.floor(s),N-2),u=s-i,m=MF.mv[MV[i]]; const c=openMove(i).cams,f=clamp(u)*(m.n-1),a=Math.min(m.n-2,Math.floor(f)); return between(c[a],c[a+1],f-a) }
 const mark=(k,s)=>{ const i=Math.min(Math.floor(s),N-2),u=clamp(s-i),m=MF.mv[MV[i]],f=u*(m.n-1),a=Math.min(m.n-2,Math.floor(f)); return lerp(m.cams[a][k],m.cams[a+1][k],f-a) };
 // ---------------------------------------------------------------- drums, lever, throw
-const HOME={H:0,V:0,C:.25,G:.5,R:.75,M:0}; const reel={th:[0,0,0],v:[0,0,0],on:null,k:null}; const lever={x:0,t:0,v:0,hold:false};
+const HOME={H:0,V:0,C:.25,G:.5,R:.75,M:0}; const reel={off:[0,0,0],v:[0,0,0],on:null}; const lever={x:0,t:0,v:0,hold:false};
 const AIMS={}; const sway={x:0,y:0,tx:0,ty:0}; let flash=0,wave=0,chase=0;
 const spring=(o,k,c,dt)=>{ const a=(o.t-o.x)*k-o.v*c; o.v+=a*dt; o.x+=o.v*dt };
-function pull(then=true){ if(reel.on) return; const i=Math.round(st.ts),k=PL[i]; if(!'HVCGRM'.includes(k)) return; lever.until=now()+.30; reel.on={t0:now()+.16,k,then,from:reel.th.slice()}; say('Spinning'); dirty() }
-function turnReels(t,dt){ const o=reel.on; if(!o) { return } const T=[.90,1.20,1.50],base=HOME[o.k]; let done=true; for(let c=0;c<3;c++){ const e=t-o.t0,u=clamp(e/T[c]); const n=3+c,to=base+n; if(u<1) done=false; const x=e<=0?0:1-Math.pow(1-u,2.6)*(1+1.2*u); const y=o.from[c]+(to-o.from[c])*clamp(x,0,1.02); reel.v[c]=Math.min(.22,Math.abs(y-reel.th[c])/Math.max(dt,.004)*.011); reel.th[c]=y }
+function pull(then=true){ if(reel.on) return; const i=Math.round(st.ts),k=PL[i]; if(!'HVCGRM'.includes(k)) return; lever.until=now()+.30; reel.on={t0:now()+.16,k,then,from:reel.off.slice()}; say('Spinning'); dirty() }
+function turnReels(t,dt){ const o=reel.on; if(!o){ reel.v.fill(0); return } const T=[.90,1.20,1.50]; let done=true; for(let c=0;c<3;c++){ const e=t-o.t0,u=clamp(e/T[c]),to=3+c; if(u<1) done=false; const x=e<=0?0:1-Math.pow(1-u,2.6)*(1+1.2*u); const y=o.from[c]+(to-o.from[c])*clamp(x,0,1.02); reel.v[c]=Math.min(.22,Math.abs(y-reel.off[c])/Math.max(dt,.004)*.011); reel.off[c]=y }
   if(t-o.t0>1.12&&o.then&&!o.gone){ o.gone=true; const i=PL.indexOf(o.k); if(i<5) fly(yOf(i+1),2.6) }
-  if(done){ for(let c=0;c<3;c++){ reel.th[c]=base; reel.v[c]=0 } reel.on=null; flash=1; say(GAMES[Math.round(base*4)%4].replace('-',' ')) } }
+  if(done){ reel.off.fill(0); reel.v.fill(0); reel.on=null; flash=1; say(GAMES[Math.round(HOME[o.k]*4)%4].replace('-',' ')) } }
+// how the lantern stands at a moment of the film: turn of the drums, direction of the throw, thickness of the haze
+function lightAt(s){ const i=Math.min(Math.floor(s),N-2),m=MF.mv[MV[i]],f=clamp(s-i)*(m.n-1),a=Math.min(m.n-2,Math.floor(f)),t=f-a,A=m.cams[a],B=m.cams[a+1],l=(p,q)=>p+(q-p)*t; const four=A.four; let L=[]; if(four) L=MF.pl.X.beams; else if(A.aim[3]>0||B.aim[3]>0) L=[{yaw:l(A.aim[0],B.aim[0]),pit:l(A.aim[1],B.aim[1]),hw:l(A.aim[2],B.aim[2]),k:1}];
+  return {th:[0,1,2].map(c=>l(A.th[c],B.th[c])),turn:l(A.turn,B.turn),mist:l(A.mist,B.mist),four,L} }
+function throwU(s,back){ const o=lightAt(s),p=back===undefined?o:lightAt(back); const L=o.L.map(b=>({...b,yaw:b.yaw+sway.x*(o.four?.6:1),pit:b.pit+sway.y,k:b.k*(1+.55*flash)})); return {o,u:{tArt:A(art),uTh:o.th.map((v,c)=>v+reel.off[c]),uSw:reel.v.map((v,c)=>Math.max(v,Math.min(.2,Math.abs(o.th[c]-p.th[c])))),...beams(L),uLeak:LEAK.map(v=>v*(o.four?.1:1)),uAir:[now()%900,calm.matches?0:.62]}} }
 const say=t=>{ $('#say').textContent=t };
 // ---------------------------------------------------------------- one picture
 let fa,fb,dpr=1; function resize(){ cw=innerWidth; chh=innerHeight; let d=Math.min(devicePixelRatio||1,3200/cw)*quality; W=Math.round(cw*d); H=Math.round(chh*d); cv.width=W; cv.height=H; if(fa){ kill(fa); kill(fb) } fa=fbo(tex(W,H,{fmt:'rgba16f'})); const fw=Math.min(W,2400); fb=fbo(tex(fw,Math.round(fw*H/W),{fmt:'rgb10'})); const a=cw/chh,z=1.028; fit=a>16/9?[1/z,16/9/a/z]:[a/(16/9)/z,1/z]; layout(); windows(); st.y=scrollY; dirty() }
-let quality=1; const GR=.021; const G=new Float32Array(15);
+let quality=1; const GR=.015; const G=new Float32Array(15);
 const SH={H:[[.17,.86,.42,.24,.62]],V:[[.70,.86,.40,.24,.55]],C:[[.74,.88,.40,.24,.6]],G:[[.74,.86,.40,.25,.72]],R:[[.2,.88,.42,.24,.66]],M:[[.90,.5,.30,.6,.45]],T:[[.13,.34,.34,.44,.5]],F:[[.62,.93,.62,.17,.66]],X:[[.16,.74,.42,.42,.74]]};
 function shades(s){ const i=Math.min(Math.floor(s),N-1),u=s-i,a=SH[PL[i]][0],b=i<N-1?SH[PL[i+1]][0]:a; const v=new Float32Array(12),k=[0,0,0]; v.set(a.slice(0,4),0); k[0]=a[4]*(1-smooth(0,.42,u)); if(i<N-1){ v.set(b.slice(0,4),4); k[1]=b[4]*smooth(.58,1,u) } v.set([.5,-.04,1.2,.17],8); k[2]=.42; return {uSh:v,uShK:k} }
-function placeU(o,T0,t){ const k=o.k,m=o.m,c=o.c,tx=o.t,z={...NONE,...cu('uS',c),...cu('uT',T0),tZ:T(tx.z),tNz:T(tx.nz),tArt:A(art),uLod:Math.max(0,Math.log2(m.w/W)-.1),uTh:reel.th,uSw:reel.v}; const L=m.order; G.fill(1); L.forEach((n,i)=>{ z['t'+i]=T(tx[n]) }); for(let i=L.length;i<5;i++) z['t'+i]=T(tx[L[0]]); z.uN=L.length; const g=(n,v)=>{ const i=L.indexOf(n); if(i>=0) G.fill(v,i*3,i*3+3) };
+function placeU(o,T0,W_){ const k=o.k,m=o.m,c=o.c,tx=o.t,z={...NONE,...cu('uS',c),...cu('uT',T0),tZ:T(tx.z),tNz:T(tx.nz),uLod:Math.max(0,Math.log2(m.w/W)-.1),...W_.u}; const L=m.order; G.fill(1); L.forEach((n,i)=>{ z['t'+i]=T(tx[n]) }); for(let i=L.length;i<5;i++) z['t'+i]=T(tx[L[0]]); z.uN=L.length; const g=(n,v)=>{ const i=L.indexOf(n); if(i>=0) G.fill(v,i*3,i*3+3) };
   const any=T(tx[L[0]]); for(const n of ['tSkin','tWhite','tF0','tArm','tRev','tMask']) z[n]=any; const a=m.cam.turn*D2R; z.uTurn=[Math.cos(a),Math.sin(a)]; if(tx.skin){ z.tSkin=T(tx.skin); z.uSkin=1 }
-  if(tx.white){ z.tWhite=T(tx.white); const B=m.beams.map(b=>({...b,yaw:b.yaw+sway.x*(m.beams.length>1?.6:1),pit:b.pit+sway.y,k:b.k*(1+.55*flash)})); Object.assign(z,beams(B)); z.uLeak=LEAK.map(v=>v*(m.leak??1)) }
+  if(tx.white) z.tWhite=T(tx.white); else z.uBeams=0;
   if(k==='H'){ const q=MF.sign; z.uSignA=[...q.c,q.w]; z.uSignB=[q.r[0],q.r[1],0,q.h]; z.uWave=[chase,wave,.5]; }
   if(k==='M'){ g('base',lerp(1,.5,walk)); g('drums',part[1]); g('kg',part[0]); g('kl',part[2]); z.uSkin=lerp(part[1],Math.min(1.1,.24+part[1]*.55),walk) }
   if(k==='F'&&tx.fr){ z.tF0=T(tx.fr); z.uWa=win.slice(0,4); z.uWb=win.slice(4) }
@@ -70,13 +76,15 @@ function armU(o,T0){ const m=o.m,n=m.arm.n,x=lever.x,at=(x,t=m.cam.turn)=>{ cons
 const part=[1,1,1],partT=[1,1,1]; const win=[1.6,.05,.05,.05,.05,.05,.05,.05]; let candle=1;
 // the scratched tickets, for the film
 function paper(){ const o=P.T,no=T(C[MV[Math.min(Math.floor(st.s),N-2)]].fr.find(Boolean).c); if(!rub.any||!o?.ok||!o.t.rev||Math.abs(st.s-6)>1) return {uRevR:[0,0,0,0],tRev:no,tMask:no}; return {uRevR:o.m.rev,uTk:rub.axes,tRev:T(o.t.rev),tMask:T(rub.tex()),...cu('uW',o.c)} }
-function render(){ const s=st.s,i=Math.min(Math.floor(s),N-2),u=clamp(s-i); const near=u<.5?i:i+1,kn=PL[near],o=P[kn]; let T0=camAt(s); const f0=lerp(MF.pl[PL[i]].focus,MF.pl[PL[i+1]].focus,u); T0=moved(T0,(st.mx*.016+st.bx)*f0,(-st.my*.010+st.by)*f0);
-  // how much of the still place and how much of the moving film
-  const d=near===i?u:1-u; let x=o?.ok?1-smooth(.006,.036,d):0; const age=o?.ok?clamp((now()-o.at)/.35):0; x*=age; let film=false;
-  const c=openMove(i),m=c.m,f=u*(m.n-1); let a=Math.min(m.n-2,Math.floor(f)),b=a+1; if(x<1){ let g0=a,g1=b; while(g0>=0&&!c.fr[g0]) g0--; while(g1<m.n&&!c.fr[g1]) g1++; if(g0<0&&g1>=m.n){ if(!o?.ok) return false; x=1 } else { if(g0<0) g0=g1; if(g1>=m.n) g1=g0; film=true; let w=g1>g0?clamp((f-g0)/(g1-g0)):0; if(w>.5){ [g0,g1]=[g1,g0]; w=1-w } const A0=c.fr[g0],B0=c.fr[g1]; const dt=(j)=>{ const r=(mark('turn',s)-m.cams[j].turn)*D2R; return [Math.cos(r),Math.sin(r)] }; const back=camAt(clamp(s-clamp(st.v,-3,3)*.010,i,i+1)); const bl=calm.matches?0:Math.abs(st.v)>.05?1:0,sr=(mark('turn',clamp(s-clamp(st.v,-3,3)*.010,i,i+1))-mark('turn',s))*D2R,spin=[Math.cos(sr),Math.sin(sr)]; const Tv=moved(back,(st.mx*.016+st.bx)*f0,(-st.my*.010+st.by)*f0);
-      look.pass(look.p.clip,fb,{...cu('uA',c.cams[g0]),...cu('uB',c.cams[g1]),...cu('uT',T0),...cu('uV',Tv),a0:T(A0.c),a1:T(B0.c),d0:T(A0.d.d),d1:T(B0.d.d),n0:T(A0.d.n),n1:T(B0.d.n),uSpin:spin,uCa:dt(g0),uCb:dt(g1),uF:w,uBlur:bl,uLC:LC,uFit:fit,uOff:off,...paper()}) } }
-  if(x>0){ const z=placeU(o,T0,now()); z.uAir=[now()%900,calm.matches?0:.62*x]; const r=(mark('turn',s)-o.m.cam.turn)*D2R; z.uSpunS=Math.abs(r)>1e-4?[Math.cos(r),Math.sin(r)]:[1,0]; look.air(z,o.m.mist||0); look.place({...z,uFit:fit,uOff:off},fa) }
-  look.pass(look.p.show,null,{a:T(x>0?fa:fb),b:T(film?fb:fa),uX:!film?-1:1-x,uK:st.k,...shades(s),uR:[W,H],uSeed:Math.floor(now()*24)%97*1.37,uGr:GR}); return true }
+function render(){ const s=st.s,i=Math.min(Math.floor(s),N-2),u=clamp(s-i); const near=u<.5?i:i+1,kn=PL[near],o=P[kn]; let T0=camAt(s); const f0=lerp(MF.pl[PL[i]].focus,MF.pl[PL[i+1]].focus,u),dx=(st.mx*.016+st.bx)*f0,dy=(-st.my*.010+st.by)*f0; T0=moved(T0,dx,dy);
+  const sb=clamp(s-clamp(st.v,-3,3)*.010,i,i+1),W_=throwU(s,sb),turn=W_.o.turn;
+  // how much of the still place and how much of the film
+  const d=near===i?u:1-u; let x=o?.ok?1-smooth(.006,.036,d):0; const age=o?.ok?clamp((now()-o.at)/.35):0; x*=age; let film=false; starving=false;
+  const c=openMove(i),m=c.m,f=u*(m.n-1); let a=Math.min(m.n-2,Math.floor(f)),b=a+1; if(x<1){ let g0=a,g1=b; while(g0>=0&&!c.fr[g0]) g0--; while(g1<m.n&&!c.fr[g1]) g1++; starving=g0!==a||g1!==b; if(g0<0&&g1>=m.n){ if(!o?.ok) return false; x=1 } else { if(g0<0) g0=g1; if(g1>=m.n) g1=g0; film=true; let w=g1>g0?clamp((f-g0)/(g1-g0)):0; if(w>.5){ [g0,g1]=[g1,g0]; w=1-w } const A0=c.fr[g0],B0=c.fr[g1]; const dt=j=>{ const r=(turn-m.cams[j].turn)*D2R; return [Math.cos(r),Math.sin(r)] },sr=(mark('turn',sb)-turn)*D2R,ta=turn*D2R,bx=j=>m.k?m.k.box[j]:[0,0,0,0];
+      const z={...NONE,...cu('uA',c.cams[g0]),...cu('uB',c.cams[g1]),...cu('uT',T0),...cu('uV',moved(camAt(sb),dx,dy)),a0:T(A0.c),a1:T(B0.c),d0:T(A0.z),d1:T(B0.z),n0:T(A0.near),n1:T(B0.near),w0:T(A0.w||A0.c),w1:T(B0.w||B0.c),s0:T(A0.k||A0.c),s1:T(B0.k||B0.c),uKa:bx(g0),uKb:bx(g1),uWh:m.w?1:0,uSpin:[Math.cos(sr),Math.sin(sr)],uCa:dt(g0),uCb:dt(g1),uF:w,uBlur:0,...W_.u,uTurn:[Math.cos(ta),Math.sin(ta)],...paper()};
+      look.air(z,m.w?W_.o.mist:0,look.p.flow); look.place({...z,uBlur:!calm.matches&&Math.abs(st.v)>.05?1:0,uFit:fit,uOff:off},fb,look.p.ffinal) } }
+  if(x>0){ const z=placeU(o,T0,W_); const r=(turn-o.m.cam.turn)*D2R; z.uSpunS=Math.abs(r)>1e-4?[Math.cos(r),Math.sin(r)]:[1,0]; look.air(z,o.t.white?W_.o.mist:0); look.place({...z,uFit:fit,uOff:off},fa) }
+  look.pass(look.p.show,null,{a:T(x>0?fa:fb),b:T(film?fb:fa),uX:!film?-1:1-x,uK:st.k,...shades(s),uR:[W,H],uSeed:Math.floor(now()*24)%97*1.37,uGr:window.__gr??GR}); return true }
 // the main loop also draws to the screen, whose size is not known to a framebuffer
 const _t=target; 
 // ---------------------------------------------------------------- words that stand in the street
@@ -95,13 +103,12 @@ function tick(){ const t=now(),dt=Math.min(.05,Math.max(.001,t-last)); last=t; o
   if(idle>5&&!flight&&(skip=(skip+1)%3)){ next(); return } if(flight){ const f=flight,u=clamp((t-f.t0)/f.T),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; scrollTo(0,f.y0+f.d*e); if(u>=1) flight=null }
   const w=where(scrollY); st.ts=rest(w.s,t,dt); const ks=1-Math.exp(-dt/.085),s0=st.s; st.s+=(st.ts-st.s)*ks; if(Math.abs(st.ts-st.s)<2e-5) st.s=st.ts; const v=(st.s-s0)/dt; st.v+=(v-st.v)*(1-Math.exp(-dt/.05)); if(Math.abs(v)>1e-3) st.dir=Math.sign(v); if(st.s!==s0) idle=0;
   for(const k in w.l) st.loc[k]+=(w.l[k]-st.loc[k])*(1-Math.exp(-dt/.1));
-  const km=1-Math.exp(-dt/.28); st.mx+=(st.tmx-st.mx)*km; st.my+=(st.tmy-st.my)*km; const b=calm.matches?0:1; st.bx=b*.0022*(Math.sin(t*.61)+.6*Math.sin(t*1.13+1.3)); st.by=b*.0016*(Math.sin(t*.47+.6)+.5*Math.sin(t*.97));
+  const km=1-Math.exp(-dt/.28); st.mx+=(st.tmx-st.mx)*km; st.my+=(st.tmy-st.my)*km; const b=calm.matches||!st.first?0:smooth(0,2.2,t-st.live); st.bx=b*.0022*(Math.sin(t*.61)+.6*Math.sin(t*1.13+1.3)); st.by=b*.0016*(Math.sin(t*.47+.6)+.5*Math.sin(t*.97));
   if(!lever.hold) spring(lever,(lever.t=t<(lever.until||0)?1:0)?420:150,lever.t?34:15,dt); if(rub.any&&Math.abs(st.s-6)>1.15) rub.reset(); turnReels(t,dt); flash*=Math.exp(-dt/.45); const i=Math.round(st.s),k=PL[i],off=Math.abs(st.s-i);
-  if(!reel.on){ for(let c=0;c<3;c++){ const h=HOME[k]??0; reel.v[c]=0; reel.th[c]=h } }
-  sway.x+=((off<.02?st.tmx*-7:0)-sway.x)*(1-Math.exp(-dt/(off<.02?.32:.10))); sway.y+=((off<.02?st.tmy*-3:0)-sway.y)*(1-Math.exp(-dt/(off<.02?.32:.10)));
+    sway.x+=((off<.02?st.tmx*-7:0)-sway.x)*(1-Math.exp(-dt/(off<.02?.32:.10))); sway.y+=((off<.02?st.tmy*-3:0)-sway.y)*(1-Math.exp(-dt/(off<.02?.32:.10)));
   chase+=dt*(reel.on||flash>.1?1.6:.32); wave+=((reel.on?.95:.16)-wave)*(1-Math.exp(-dt/.25)); candle=1+.10*Math.sin(t*11.3)*Math.sin(t*3.1)+.05*Math.sin(t*23.7);
   for(let j=0;j<3;j++) part[j]+=(partT[j]*focusPart(j)-part[j])*(1-Math.exp(-dt/.12)); if(k==='F'){ const w2=faq(st.loc.F); for(let j=0;j<8;j++) win[j]+=(w2[j]-win[j])*(1-Math.exp(-dt/.09)) }
-  words(st.s); feed(); if(render()){ if(!st.first){ st.first=true; document.body.classList.add('live') } } head(); next() }
+  words(st.s); feed(); if(waiting()) pour(!st.first?1e9:starving?24e6:Math.abs(st.v)>.02||flight?7e6:14e6); if(render()){ if(!st.first){ st.first=true; st.live=t; document.body.classList.add('live') } } head(); next() }
 // the light walks over the mechanism while the page is scrolled: gears, drums, lever
 const PB=$$('[data-part]'); let hotP=-1,walk=0; function focusPart(j){ const u=st.loc.M,e=Math.round(st.s)===5?smooth(0,.10,u)*smooth(0,.10,1-u):0,w=clamp(Math.floor(u*3),0,2); if(j===0){ walk+=(e-walk)*.16; const h=e>.4?w:-1; if(h!==hotP){ hotP=h; PB.forEach((b,i)=>b.classList.toggle('on',i===h)) } } return lerp(1,j===w?1.6:.12,e) }
 // ---------------------------------------------------------------- hands
@@ -135,10 +142,11 @@ const coin=$('#coin'); let cx=0,cy=0,crot=0; function hold(on,x=0,y=0){ if(!coin
 // ---- the pointer
 let drag=null; const hot=k=>{ if((document.body.dataset.h||null)!==k){ if(k) document.body.dataset.h=k; else delete document.body.dataset.h } };
 cv.addEventListener('pointermove',e=>{ const x=e.clientX,y=e.clientY; if(drag){ if(drag.k==='lever'){ const v=clamp((y-drag.y)/drag.len,0,1); lever.x=Math.max(0,v); lever.v=0; if(v>.72&&!drag.done){ drag.done=1; reel.on||pullNow() } } dirty(); return } const k=hit(x,y); hot(k); if(k==='coin'){ const p=rub.at(x,y); if(e.pointerType!=='touch'||e.buttons){ if(rub.last&&rub.last.j===p.j) rub.stroke(p,rub.last); rub.last=p } hold(e.pointerType!=='touch',x,y) } else { rub.last=null; hold(false) } });
+cv.addEventListener('webglcontextlost',e=>e.preventDefault()); cv.addEventListener('webglcontextrestored',()=>location.reload());
 cv.addEventListener('pointerleave',()=>{ if(!drag){ hot(null); hold(false); rub.last=null } });
 cv.addEventListener('pointerdown',e=>{ const k=hit(e.clientX,e.clientY); if(!k||e.button) return; if(k==='body'){ pull(); return } if(k==='coin'){ rub.last=rub.at(e.clientX,e.clientY); return } cv.setPointerCapture(e.pointerId); document.body.classList.add('hold'); if(k==='lever'){ const q=P[PL[Math.round(st.s)]]; const a=armAt(q.k,.067,.485),o=lever.x; lever.x=1; const b=armAt(q.k,.067,.485); lever.x=o; drag={k,y:e.clientY,x0:e.clientX,len:Math.max(60,Math.abs(b[1]-a[1])),t:now()}; lever.hold=true } dirty() });
 const up=e=>{ if(!drag) return; const d=drag; drag=null; document.body.classList.remove('hold'); if(d.k==='lever'){ lever.hold=false; lever.v=0; if(!d.done&&now()-d.t<.3&&Math.abs(e.clientY-d.y)<8) pull() } dirty() }; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
-function pullNow(){ const i=Math.round(st.ts),k=PL[i]; if(reel.on||!'HVCGR'.includes(k)) return; reel.on={t0:now(),k,then:true,from:reel.th.slice()}; say('Spinning') }
+function pullNow(){ const i=Math.round(st.ts),k=PL[i]; if(reel.on||!'HVCGR'.includes(k)) return; reel.on={t0:now(),k,then:true,from:reel.off.slice()}; say('Spinning') }
 $$('[data-part]').forEach((b,j)=>b.addEventListener('click',()=>{ const v=b.getAttribute('aria-pressed')==='true'; b.setAttribute('aria-pressed',!v); partT[j]=v?.0:1; dirty() }));
 // ---------------------------------------------------------------- start
 const born=now(); async function start(){ if(!init(cv)||!can()) return document.body.classList.add('flat'); history.scrollRestoration='manual'; look=new Look(); MF=await json('film.json'); resize(); art=await artTex(g=>pic('g_'+g+'.avif')); const h=HASH[location.hash.slice(1)]; if(h){ scrollTo(0,yOf(h)); } const w=where(scrollY); st.s=st.ts=w.s; Object.assign(st.loc,w.l); rub.init(); await loadPlace(PL[Math.round(st.s)]); last=now(); dirty() }
