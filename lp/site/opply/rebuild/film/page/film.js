@@ -55,7 +55,7 @@ vec4 pic(sampler2D s,vec2 u){ u=clamp(u,vec2(.0006),vec2(.9994)); if(al>.5){ vec
 float cov(sampler2D s,vec2 u){ u=clamp(u,0.,1.); vec2 h=1./vec2(textureSize(s,0)); float a=texture(s,vec2(min(u.x*.5,.5-h.x*.75),clamp(2./3.+u.y/3.,2./3.+h.y*.75,1.-h.y*.75))).r; return step(.18,a); }
 float soft(sampler2D s,vec2 u){ float e=0.; for(int i=1;i<4;i++){ float d=float(i)*.0075; e+=max(cov(s,u+vec2(d,0.)),cov(s,u-vec2(d,0.))); } return 1.-e*.32; }
 float ign(){ vec2 p=gl_FragCoord.xy+jt*vec2(5.588238,3.217); return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-int steps(vec2 d){ return clamp(int(length(d*res)/7.)+1,1,14); }
+int steps(vec2 d){ return clamp(int(length(d*res)/3.5)+1,1,14); }
 void main(){ vec2 u=v*fit.xy+fit.zw+sh; vec3 F3=fs>0.?texture(F,u).xyz:vec3(0.); vec2 f=F3.xy*fs; float hid=F3.z*127./120.*step(.5,vis),tt=t<=0.?0.:hid>0.?mix(t,1.,min(hid,1.)*smoothstep(0.,.13,t)):mix(t,0.,min(-hid,1.)*smoothstep(0.,.13,1.-t)); vec3 c=vec3(0.); float a=0.,ws=0.;
  if(grow>.5){ vec4 L4=texture(L,vec2(v.x,1.-v.y)); vec2 g=(tipB-tip)*exp(-max(u.y-tip.y,0.)*5.5); vec3 bg=pic(A,u).rgb,pp=pic(B,u+g).rgb*L4.rgb; o=vec4(enc(mix(pp,bg,L4.a)*ex),1.); return; }
  if(al>1.5){ /* a wall behind the things: the light on it travels, the things stay. What stands before the wall never leaves a trace on it */
@@ -80,7 +80,7 @@ void main(){ vec2 u=vec2(v.x,1.-v.y-up); u=max(u,vec2(0.)); vec3 c=texture(A,u).
   pZ=prog(`uniform sampler2D A,B,C,S;uniform vec2 c,lamp;uniform float w,wa,wb,wc,ra,rb,rc,f,asp,hB,hS,lr,am,ex,zb,hp,jt;
 vec3 lv(sampler2D t,vec2 X,float W,float r,vec2 gx,vec2 gy){ vec2 s=vec2(1./W,r/W); return textureGrad(t,vec2(X.x,X.y)*s+.5,gx*s,gy*s).rgb; }
 vec3 at(vec2 X,vec2 gx,vec2 gy){ vec2 e=1.-abs(X)/vec2(wa*.5,wa*.5/ra); float m=smoothstep(0.,.10,min(e.x,e.y))*(1.-smoothstep(.45,.97,f)); vec3 a=lv(A,X,wa,ra,gx,gy); if(hB>.5){ vec2 q=1.-abs(X)/vec2(wb*.5,wb*.5/rb); vec3 b=mix(lv(C,X,wc,rc,gx,gy),lv(B,X,wb,rb,gx,gy),smoothstep(0.,.08,min(q.x,q.y))); a=mix(b,a,m); } if(hS>.5){ vec2 q=X/.643+.5; float r=length(X)/.3215; if(r<1.03){ vec3 k=textureGrad(S,q,gx/.643,gy/.643).rgb; a*=mix(vec3(1.),k,1.-smoothstep(.985,1.0,r)); } } return a; }
-void main(){ vec2 X=(v-c)*vec2(w,w/asp); vec2 gx=dFdx(X),gy=dFdy(X); float ln=abs(zb)*length((v-c)*vec2(asp,1.))*hp; int n=clamp(int(ln/6.)+1,1,10); vec3 a=vec3(0.); float j=n>1?fract(52.9829189*fract(dot(gl_FragCoord.xy+jt*vec2(5.588238,3.217),vec2(.06711056,.00583715)))):.5; for(int i=0;i<10;i++){ if(i>=n)break; a+=at(X*(1.+zb*((float(i)+j)/float(n)-.5)),gx,gy); } a/=float(n); vec2 d=(v-lamp)*vec2(asp,1.)/lr; float l=am+(1.-am)*exp(-dot(d,d)); a*=l*ex; o=vec4(enc(a),1.); }`);
+void main(){ vec2 X=(v-c)*vec2(w,w/asp); vec2 gx=dFdx(X),gy=dFdy(X); float ln=abs(zb)*length((v-c)*vec2(asp,1.))*hp; int n=clamp(int(ln/3.5)+1,1,10); vec3 a=vec3(0.); float j=n>1?fract(52.9829189*fract(dot(gl_FragCoord.xy+jt*vec2(5.588238,3.217),vec2(.06711056,.00583715)))):.5; for(int i=0;i<10;i++){ if(i>=n)break; a+=at(X*(1.+zb*((float(i)+j)/float(n)-.5)),gx,gy); } a/=float(n); vec2 d=(v-lamp)*vec2(asp,1.)/lr; float l=am+(1.-am)*exp(-dot(d,d)); a*=l*ex; o=vec4(enc(a),1.); }`);
   /* the corridor: pictures in the boxes, their mirror in the wet floor, their colour on everything near */
   pG=prog(`uniform sampler2D T0,T1,T2;uniform mat4 I;uniform vec4 box;uniform vec3 on,ix;uniform float pit;uniform vec4 cr[3];
 vec3 pic(int i,vec2 u,float l){ vec2 q=(u-.5)*cr[i].xy+cr[i].zw; return i==0?textureLod(T0,q,l).rgb:i==1?textureLod(T1,q,l).rgb:textureLod(T2,q,l).rgb; }

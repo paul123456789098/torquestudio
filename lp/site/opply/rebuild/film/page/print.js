@@ -42,7 +42,7 @@ export function jarLabel(c,name,W=4096,H=916,o={}){
   for(let i=-1;i<15;i++){ const a=cols[(i+8)%4]; shape(c,S[(i*3+9)%4],150+i*296,y0,s*.88,a[0],a[1]); }
   c.fillStyle=C.teal; c.fillRect(2330,0,1540,916);
   // front
-  const r=drawName(c,name,1040-660,70,1320,470,C.ink,{align:'center',lines:2,valign:'middle'});
+  const r=drawName(c,name,1040-535,70,1070,470,C.ink,{align:'center',lines:2,valign:'middle'});
   c.font='600 40px '+P; c.fillStyle=C.ink; c.textAlign='center'; c.textBaseline='alphabetic';
   // back
   const bx=2420; c.textAlign='left'; c.fillStyle=C.ink;

@@ -35,7 +35,7 @@ if __name__=='__main__':
     have=lambda f,d:os.path.exists(M+d+'/%04d.exr'%(f if f==int(f) else 5000+int(round(f*2))))
     if all(have(f,'ln2') for f in range(47)): FP['l']=[f for f in L2 if have(f,'ln2')]
     if full(P2,'ai'): FP['p']=[f-100 for f in P2]
-    J=dict(l=(FP['l'] if 'l' in FP else list(range(47)),[M+'ln3',M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln3',M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su2',O+'suv'],False),p=(P2 if 'p' in FP else list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
+    J=dict(l=(FP['l'] if 'l' in FP else list(range(47)),[M+'ln3',M+'ln2',O+'lnv'],False),k=(list(range(46,60)),[M+'ln3',M+'ln2',O+'lnv'],True),u=(list(range(53)),[M+'su3',M+'su2',O+'suv'],False),p=(P2 if 'p' in FP else list(range(100,116)),[M+'ai',O+'aiv'],False),c=(list(range(18)),[M+'ai',O+'aiv'],True),r=(list(range(20)),[M+'rc',O+'rcv'],False),f=(list(range(60,86)),[M+'fi',O+'fiv'],False))
     for n in sys.argv[3:]:
         if n in J:
             fr,ds,lp=J[n]; s,k=pick(fr,ds); print(n,'have',k,'of',len(s)); pack(n,s,False,D+n+'.bin',w,h,q,loop=lp,gflow=join(n,FP[n],J[n][0]) if n in FP else gf(n),meta=dict(fp=FP[n]) if n in FP else {},matte=mt(n,len(s)))
