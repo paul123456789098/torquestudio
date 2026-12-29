@@ -65,7 +65,7 @@ def bolt(t): # fired by a spring: out in a blink, a hair too far, back
     return 1-math.exp(-t*7.2)*(math.cos(t*15.)+.30*math.sin(t*15.)) if t>0 else 0.
 @shot('lock')
 def lock(a): # all 24 at once; the page gives every sector its own moment
-    reset(); M=materials(); PM=mats.props(); root,rig,E=K.scene(M,PM,a.geo,mats.brushed('wallm',(.024,.041,.094),.32,64.,'x',.10,.72,sm=.035,big=3.,amp=6.,tone=.22)); world((.03,.07,.25),.20)
+    reset(); M=materials(); PM=mats.props(); PM['bez']=mats.turned('bez2',(.72,.735,.76),.20,58.,amp=8.,sm=.022,tone=.16); root,rig,E=K.scene(M,PM,a.geo,mats.brushed('wallm',(.024,.041,.094),.32,64.,'x',.10,.72,sm=.035,big=3.,amp=6.,tone=.22)); world((.03,.07,.25),.20)
     silk('key',(-9,-9,11),(12,9),(0,0,0),k=20,fall=2.2,hot=(.55,.45)); silk('strip',(12,-7,1),(2.2,14),(0,0,0),k=16,fall=2.2); silk('low',(-3,-12,-9),(14,4),(0,0,0),k=3.2,fall=1.6); silk('graze',(-14,-1.6,2),(3,12),(0,0,0),k=18,fall=1.5); silk('ring',(0,-13,8),(16,3),(0,0,0),k=4.,fall=1.2)
     camera((1.35,-9.2,-.95),(0,0,0),lens=46.5,focus=(-.5,-.12,-.3),fstop=.20)
     run(a,E,lambda f:K.fire(E,[bolt(f/N5*1.05)]*24),ev=lambda f:-.45)

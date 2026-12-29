@@ -82,11 +82,12 @@ def perlage(name,s=1/27.,base=(.60,.615,.64),rough=.22):
     X,Y,Z=t.xyz(p); q=t.n('TexImage',interpolation='Closest',extension='REPEAT'); q.image=im; uv=t.comb(t.m('DIVIDE',X,s),t.m('DIVIDE',Y,s),0.); t.L.new(uv,q.inputs[0]); r,g,b=t.xyz(q.outputs[0]); dx=t.m('MULTIPLY',t.m('SUBTRACT',r,.5),2.); dy=t.m('MULTIPLY',t.m('SUBTRACT',g,.5),2.); d=t.m('SQRT',t.m('ADD',t.m('ADD',t.m('MULTIPLY',dx,dx),t.m('MULTIPLY',dy,dy)),1e-6))
     ci=t.m('SUBTRACT',t.m('DIVIDE',X,s),dx); cj=t.m('SUBTRACT',t.m('DIVIDE',Y,s),dy); a=t.noise(t.comb(t.m('MULTIPLY',d,24.),t.m('MULTIPLY',ci,3.7),t.m('MULTIPLY',cj,5.3)),1.,3,.65)
     t.L.new(t.bump(a,6e-5),t.b.inputs['Normal']); t.L.new(worlddir(t,t.m('MULTIPLY',dy,-1.),dx),t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25; _wear(t,p,rough,.04); return m
-def turned(name,base=(.70,.715,.74),rough=.17,K=620.,spiral=0.,aniso=.8,film=None):
+def turned(name,base=(.70,.715,.74),rough=.17,K=620.,spiral=0.,aniso=.8,film=None,amp=1.,sm=.05,tone=0.):
     m=principled(name,Base_Color=base,Metallic=1.,Roughness=rough,Anisotropic=aniso); t=NT(m); p=t.pos(); cx,cy,r,z=polar(t,p)
     w=t.m('MULTIPLY',r,K); 
     if spiral: w=t.m('ADD',w,t.m('MULTIPLY',t.m('ARCTAN2',cy,cx),spiral))
-    a=t.noise(t.comb(w,t.m('MULTIPLY',cx,.6),t.m('MULTIPLY',cy,.6)),1.,3,.65); t.L.new(t.bump(a,6e-5),t.b.inputs['Normal']); tg=t.n('Tangent',direction_type='RADIAL',axis='Z'); t.L.new(tg.outputs[0],t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25+(.075 if spiral else 0.); _wear(t,p,rough,.05)
+    a=t.noise(t.comb(w,t.m('MULTIPLY',cx,.6),t.m('MULTIPLY',cy,.6)),1.,3,.65); t.L.new(t.bump(a,6e-5*amp),t.b.inputs['Normal']); tg=t.n('Tangent',direction_type='RADIAL',axis='Z'); t.L.new(tg.outputs[0],t.b.inputs['Tangent']); t.b.inputs['Anisotropic Rotation'].default_value=.25+(.075 if spiral else 0.); _wear(t,p,rough,sm)
+    if tone: f=t.rng(a,.30,.70,1-tone,1+tone*.55); t.L.new(t.comb(*[t.m('MULTIPLY',f,q) for q in base]),t.b.inputs['Base Color'])
     if film: t.b.inputs['Thin Film IOR'].default_value=2.8; t.b.inputs['Thin Film Thickness'].default_value=film
     return m
 def guilloche(name,N=96,M_=90.,amp=1.1,rough=.12,film=33.,base=(.50,.49,.485),cut=.16):
