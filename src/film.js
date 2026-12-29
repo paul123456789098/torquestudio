@@ -6,7 +6,7 @@ export class Library {
   meta(n) { return META[n]; }
   stir() { this.S.need = true; this.wake(); }
   reel(n, o = {}) {
-    if (this.off || !META[n]) return null; let e = this.r.get(n); if (!e) { e = { R: null, u: 0 }; this.r.set(n, e); asset(n + '.reel').then(b => { const R = e.R = new Reel(this.S, new Uint8Array(b), { loop: !!META[n].loop, keep: Math.max(17, (o.keep || 24) - (innerWidth < 1080 ? 7 : 0)) }); R.r = META[n].r; const f = () => this.stir(); R.pic.ondone = f; if (R.mot) R.mot.ondone = f; f(); }).catch(q => window.__log?.push('reel ' + n + ' ' + q.message)); } e.u = this.now; return e.R;
+    if (this.off || !META[n]) return null; let e = this.r.get(n); if (!e) { e = { R: null, u: 0 }; this.r.set(n, e); asset(n + '.reel').then(b => { const R = e.R = new Reel(this.S, new Uint8Array(b), { loop: !!META[n].loop, keep: Math.max(17, (o.keep || 24) - (innerWidth < 1080 ? 7 : 0)) }); R.r = META[n].r; const f = () => this.stir(); R.pic.ondone = f; if (R.mot) R.mot.ondone = f; f(); }).catch(q => window.__log?.push('reel ' + n + ' ' + q.message)); } e.u = this.now; if (e.R?.pic.err > 3 && !e.R.pic.c.size) { this.off = true; window.__log?.push('the film does not open: ' + n); this.stir(); return null; } return e.R;
   }
   still(n) {
     const k = 'i_' + n, M = META[k]; if (!M) return null; let e = this.i.get(n); if (!e) { e = { im: null, u: 0 }; this.i.set(n, e); this.open(n, e, M); } e.u = this.now; return e.im;
