@@ -22,7 +22,7 @@ export function open(X) {
       if (enter) { if (T.drag || y > 60) enter = 0; else { enter += dt; const q = Math.min(1, enter / IT), r = 1 - q, u = IN * r * r * r * (1 + 1.5 * q); T.v = (u - T.u) / Math.max(dt, .004); T.u = u; if (q >= 1) T.u = T.v = enter = 0; } busy = true; }
       // the coin has to stand still before the camera goes
       const go = W(y), off = Math.abs(T.u) > .012 || Math.abs(T.v) > .05; if (go > .4) { if (off && !T.drag) { calm = 1; } } if (calm) { const s = 2 * Math.PI, u = ((T.u + Math.PI) % s + s) % s - Math.PI; T.u = u; T.v = 0; T.u *= Math.exp(-dt * 11); if (Math.abs(T.u) < .012) { T.u = 0; calm = 0; } busy = true; } else if (!enter && T.step(dt, false)) busy = true;
-      H.t = T.u && go > .4 ? 0 : go; if (H.step(dt)) busy = true; if (window.__hold !== undefined) { H.x = H.t = window.__hold; H.v = window.__v || 0; }
+      H.t = T.u && go > .4 ? 0 : go; if (H.step(dt)) busy = true;
       const x = L.m ? clamp((y - mf.s0) / mf.run * 6.6 - .3, 0, 6) : clamp((y + v * WIN - L.days[0]) / L.rowH, 0, 6), i = Math.min(6, Math.floor(x + .5)), q = x - Math.floor(x); D.t = H.x >= N ? Math.floor(x) + smooth(q, .30, .70) : 0; const o = D.x; if (D.step(dt)) busy = true; dv = (D.x - o) * 6 / dt; const k = H.x > N * .9 ? i : -1; if (k !== d0) { d0 = k; if (L.m) setDay(Math.max(0, k)); else li.forEach((e, n) => { e.className = n === k ? 'on' : n < k ? 'was' : ''; }); }
       if (H.x >= N && !X.calm) { beat += dt; busy = true; } else beat = 0; rest = busy && !(H.x >= N && Math.abs(dv) < .2) ? 0 : rest + dt; if (rest < .5) busy = true; return busy;
     },
