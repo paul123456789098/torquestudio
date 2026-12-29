@@ -10,7 +10,7 @@ history.scrollRestoration='manual';
 const D=window.UG, canvas=$('#gl'), gl=start(canvas), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ── time against scroll ── */
 function pchip(k){ const n=k.length,x=k.map(a=>a[0]),y=k.map(a=>a[1]),h=[],d=[],m=Array(n).fill(0); for(let i=0;i<n-1;i++){ h[i]=Math.max(x[i+1]-x[i],1e-6); d[i]=(y[i+1]-y[i])/h[i]; } m[0]=d[0]; m[n-1]=d[n-2]; for(let i=1;i<n-1;i++) if(d[i-1]*d[i]>0){ const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1]; m[i]=(a+b)/(a/d[i-1]+b/d[i]); } return s=>{ if(s<=x[0]) return y[0]; if(s>=x[n-1]) return y[n-1]; let i=0; while(s>x[i+1]) i++; const t=(s-x[i])/h[i],q=t*t,c=q*t; return (2*c-3*q+1)*y[i]+(c-2*q+t)*h[i]*m[i]+(-2*c+3*q)*y[i+1]+(c-q)*h[i]*m[i+1]; }; }
-const V={w:1,h:1,FW:1,FH:1,dpr:1}, B={}, T={}; let end=0;
+const V={w:1,h:1,FW:1,FH:1,dpr:1}, B={}, T={}; let end=0; /* the first take is played down to here, with the lens at the level of the soil; the rest of the way goes through the ground */ const SINK=60, THROUGH=.74;
 const CAM=D.cam;
 /* marks on the first take: level with the crown, the first slice, the last */
 const K=(()=>{ const c=CAM.t1; let m=0; c.forEach((q,i)=>{ if(q.p[1]>c[m].p[1]) m=i; }); const at=y=>{ for(let i=m;i<c.length-1;i++) if(c[i+1].p[1]<=y) return i+(c[i].p[1]-y)/(c[i].p[1]-c[i+1].p[1]); return c.length-1; }; return {crown:m,f0:at(111),f1:at(13)}; })();
@@ -22,8 +22,8 @@ function layout(){
   add('open',1.35); add('plants',1.35);
   /* down the root the picture climbs exactly as fast as the page */
   B.fibre=y; const C=CAM.t1, ky=[], z0=14, yc=t=>camAt(C,t).p[1], f0=K.f0, f1=K.f1; let s=0; for(let t=f0;t<=f1+.01;t+=.5){ if(t>f0){ const a=camAt(C,t-.5),b=camAt(C,t), k=42/36*V.FW/((a.p[2]+b.p[2])/2-z0); s+=Math.max((a.p[1]-b.p[1])*k,2); } ky.push([y+s,t]); } y+=s;
-  add('sink',.70); add('cave',.95); add('water',1.0); add('dip',.60); add('under',.50); add('amber',.50); add('jar',.85); add('days',2.7); add('out',1.30); const st=.42,go=.80; B.five=y; B.st=[]; for(let i=0;i<5;i++){ B.st.push(y); y+=st*vh; if(i<4) y+=go*vh; } add('rise',.95); add('match',.16); add('pull',.85); add('case',1.05); add('dusk',.80); B.end=y;
-  T.t1=pchip([[0,0],[B.plants,K.crown-4.5],[B.plants+.42*vh,23.72],[B.plants+.92*vh,24.28],...ky.filter((_,i)=>i%2===0||i===ky.length-1),[B.cave,C.length-1]]); T.cave=pchip([[B.cave,0],[B.water,10.75],[B.dip,11.3],[B.under,19]]); T.cellar=pchip([[B.under,0],[B.jar,.25],[B.days-.05*vh,12],[B.out,12]]);
+  add('sink',.32); add('cave',1.0); add('water',1.0); add('dip',.60); add('under',.50); add('amber',.50); add('jar',.85); add('days',2.7); add('out',1.30); const st=.42,go=.80; B.five=y; B.st=[]; for(let i=0;i<5;i++){ B.st.push(y); y+=st*vh; if(i<4) y+=go*vh; } add('rise',.95); add('match',.16); add('pull',.85); add('case',1.05); add('dusk',.80); B.end=y;
+  T.t1=pchip([[0,0],[B.plants,K.crown-4.5],[B.plants+.42*vh,23.72],[B.plants+.92*vh,24.28],...ky.filter((_,i)=>i%2===0||i===ky.length-1),[B.cave,SINK]]); T.cave=pchip([[B.cave,0],[B.water,10.75],[B.dip,11.3],[B.under,19]]); T.cellar=pchip([[B.under,0],[B.jar,.25],[B.days-.05*vh,12],[B.out,12]]);
   const kr=[[B.out+.16*vh,0],[B.out+.52*vh,.8],[B.out+.92*vh,1.35]]; for(let i=0;i<5;i++){ kr.push([B.st[i],4+i*10-.22]); kr.push([B.st[i]+st*vh,4+i*10+(i<4?.22:0)]); } kr.push([B.match,56]); T.row=pchip(kr); T.tray=pchip([[B.match-.02*vh,0],[B.pull,.35],[B.case,12],[B.dusk,12]]); T.dusk=()=>0; T.under=()=>0;
   { const n=$('#nav .btn')||$('#nav'); NAV.b=Math.round(n.getBoundingClientRect().bottom)+2; } $('#track').style.height=(B.end+vh)+'px'; $('.tq-end').style.marginTop=(-.42*vh)+'px'; end=B.end; place(); for(const id of ['plants','fibre','water','days','five','case']) marks[id].style.top=GO[id]()+'px'; }
 const GO={plants:()=>B.plants+.60*V.h,fibre:()=>B.fibre+.22*V.h,water:()=>B.water+.45*V.h,days:()=>B.days+.12*V.h,five:()=>B.out+.80*V.h,case:()=>B.case+.35*V.h}, marks={}; for(const id in GO){ const e=document.createElement('a'); e.id=id; e.style.cssText='position:absolute;left:0;width:1px;height:1px'; $('#track').style.position='relative'; $('#track').append(e); marks[id]=e; }
@@ -50,14 +50,14 @@ function words(shot,t,on){ for(const w of W3){ let o=0; if(shot===w.shot&&on>0) 
 /* ── the moment ── */
 const S={shot:'t1',t:0,b:null,tb:0,mix:0,mode:0,ex:1,day:0,sun:1,shade:[0,0,0,0]};
 function moment(s){ const vh=V.h, o={shot:'t1',t:0,b:null,tb:0,mix:0,mode:0,ex:1,day:0,sun:1,words:1,shade:[0,0,0,0]};
-  if(s<B.cave){ o.shot='t1'; o.t=T.t1(s); o.ex=1-ss(B.cave-.22*vh,B.cave,s); const h=1-ss(0,.9*vh,s), p=ss(B.open+.8*vh,B.plants+.2*vh,s)*(1-ss(B.fibre+.45*vh,B.fibre+.9*vh,s)); const c=camAt(CAM.t1,o.t).p[0]; o.shade=[.62*h+.72*p*ss(3,-9,c),.58*h,0,0]; const q=ss(B.fibre+.2*vh,B.fibre+.7*vh,s); o.shade[0]=Math.max(o.shade[0],q*.72*ss(2,-6,c)); o.shade[1]=Math.max(o.shade[1],q*.72*ss(-4,5,c)); }
-  else if(s<B.under){ o.shot='cave'; o.t=T.cave(s); o.ex=ss(B.cave,B.cave+.30*vh,s); o.shade=[.35,0,.30,0]; }
+  if(s<B.cave+THROUGH*vh){ o.shot='t1'; o.t=T.t1(s); const h=1-ss(0,.9*vh,s), p=ss(B.open+.8*vh,B.plants+.2*vh,s)*(1-ss(B.fibre+.45*vh,B.fibre+.9*vh,s)); const c=camAt(CAM.t1,o.t).p[0]; o.shade=[.62*h+.72*p*ss(3,-9,c),.58*h,0,0]; const q=ss(B.fibre+.2*vh,B.fibre+.7*vh,s); o.shade[0]=Math.max(o.shade[0],q*.72*ss(2,-6,c)); o.shade[1]=Math.max(o.shade[1],q*.72*ss(-4,5,c)); if(s>=B.cave){ const u=(s-B.cave)/(THROUGH*vh); o.b='cave'; o.tb=T.cave(s); o.mix=u; o.mode=4; const w=ss(.15,.95,u); o.shade=[lerp(o.shade[0],.35,w),lerp(o.shade[1],0,w),.30*w,0]; } }
+  else if(s<B.under){ o.shot='cave'; o.t=T.cave(s); o.shade=[.35,0,.30,0]; }
   else if(s<B.amber){ o.shot='cave'; o.t=19; o.b='under'; o.mix=clamp((s-B.under)/(B.amber-B.under)); o.mode=2; }
   else if(s<B.jar){ o.shot='under'; o.b='cellar'; o.tb=T.cellar(s); o.mix=clamp((s-B.amber)/(B.jar-B.amber)); o.mode=3; }
-  else if(s<B.out+.21*vh){ o.shot='cellar'; o.t=T.cellar(s); o.day=clamp((s-B.days)/(B.out-B.days))*20+1; o.ex=1-ss(B.out,B.out+.20*vh,s); o.words=0; const q=ss(B.jar+.45*vh,B.days,s); o.shade=[.35*q,0,.2*q,0]; }
-  else if(s<B.match-.10*vh){ o.shot='row'; o.t=T.row(s); o.ex=ss(B.out+.20*vh,B.out+.50*vh,s); const q=1-ss(44.5,49,o.t); o.shade=[.62*q,0,.25*q,0]; }
+  else if(s<B.out+.40*vh){ o.shot='cellar'; o.t=T.cellar(s); o.day=clamp((s-B.days)/(B.out-B.days))*20+1; o.words=0; const q=ss(B.jar+.45*vh,B.days,s); o.shade=[.35*q,0,.2*q,0]; const u=ss(B.out+.02*vh,B.out+.40*vh,s); if(u>0){ /* the lamp goes out and it is morning */ o.b='row'; o.tb=T.row(s); o.mix=u; o.mode=1; o.fa=1-ss(0,.62,u); o.shade=[lerp(.35,.62,u),0,lerp(.2,.25,u),0]; } }
+  else if(s<B.match-.10*vh){ o.shot='row'; o.t=T.row(s); const q=1-ss(44.5,49,o.t); o.shade=[.62*q,0,.25*q,0]; }
   else if(s<B.match+.10*vh){ o.shot='row'; o.t=T.row(s); o.b='tray'; o.tb=T.tray(s); o.mix=ss(B.match-.10*vh,B.match+.10*vh,s); o.mode=1; }
-  else if(s<B.dusk+.38*vh){ o.shot='tray'; o.t=T.tray(s); o.sun=1-ss(B.dusk-.1*vh,B.dusk+.36*vh,s); o.ex=1-ss(B.dusk+.12*vh,B.dusk+.38*vh,s); o.shade=[.62*ss(B.pull+.4*vh,B.case,s),0,0,0]; }
-  else { o.shot='dusk'; o.t=0; o.ex=ss(B.dusk+.36*vh,B.dusk+.68*vh,s); o.shade=[.35,0,0,0]; const e=ss(B.end+.35*vh,B.end+1.5*vh,s); o.low=e; }
+  else if(s<B.dusk+.60*vh){ /* the sun leaves the table, and the field comes up through the last of it */ o.shot='tray'; o.t=T.tray(s); o.sun=1-ss(B.dusk-.1*vh,B.dusk+.30*vh,s); const u=ss(B.dusk+.14*vh,B.dusk+.60*vh,s); o.shade=[lerp(.62*ss(B.pull+.4*vh,B.case,s),.35,u),0,0,0]; if(u>0){ o.b='dusk'; o.mix=u; o.mode=1; o.fa=1-ss(0,.85,u); } }
+  else { o.shot='dusk'; o.t=0; o.shade=[.35,0,0,0]; const e=ss(B.end+.35*vh,B.end+1.5*vh,s); o.low=e; }
   return o; }
 export {NAV,K,V,B,T,W3,moment,layout,words,CAM,project,unproject,camAt,lerp,ss,clamp,$,$$,D,gl,canvas,calm,FL,GO};

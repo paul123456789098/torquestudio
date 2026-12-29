@@ -8,7 +8,9 @@ h1,h2,h3{font-family:var(--d);font-weight:400}
 a{color:inherit;text-decoration:none} ul,ol{list-style:none} p{text-wrap:pretty} button,input{font:inherit;color:inherit}
 ::selection{background:var(--milk);color:var(--ink)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:4px}
-#gl{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:1;display:block;pointer-events:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:1;display:block;pointer-events:none;opacity:0}
+/* the opening frame as a still. it only shows itself when the film takes its time to arrive */
+#first{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:0;object-fit:cover;pointer-events:none;opacity:0;animation:first 1.4s 1s ease-out forwards}@keyframes first{to{opacity:1}}
 main{position:relative;z-index:2}
 .tq-bar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:60;background:rgba(20,16,12,.996);color:#EDE7DA;display:flex;align-items:center;justify-content:center;gap:14px;font:400 13px/1 var(--t)}
 .tq-bar b{font-weight:600;color:#fff}.tq-bar a{border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:7px 12px;font-weight:500;color:#fff;transition:background .25s,color .25s}.tq-bar a:hover{background:#fff;color:#14100C}
