@@ -15,11 +15,12 @@ def dev(p,ev,place=None,**k):
     x=rd(p); g=dict(G); g.update(k); y=post.develop(glass(x,place) if place else x[...,:3],ev=ev,raw=True,**g)
     if x.shape[2]==4: y=np.clip(y+(1-np.clip(x[...,3:],0,1)),0,1) # the picture is premultiplied: white paper goes under it
     return y
-def tidy(m,I0,I1,passes=4):
+def tidy(m,I0,I1,passes=2,R=4,far=2):
     """a soft outline is wide: the border between two motions walks outwards step by step until the thing in front takes its whole blur along"""
-    for _ in range(passes): m=step(m,I0,I1)
+    for _ in range(passes): m=step(m,I0,I1,R,far)
     return m
-def step(m,I0,I1,R=6,far=3):
+def right(a): m,b,c,k=a; cv2.setNumThreads(1); return tidy(m,b,c,**k)
+def step(m,I0,I1,R=4,far=2):
     """Motion comes at quarter size, so an outline in it is a staircase. Near every outline the pictures themselves say which of the motions around fits:
     an edge belongs to the thing in front, so its motion is carried a few pixels over the edge, and between frames the outline is cut by the picture and not by the map.
     m: x, y in pixels of the full frame, I1 at x+m looks like I0 at x; I0, I1 at half size"""
@@ -98,7 +99,10 @@ def reel(out,files,evs,crf=22,gop=8,codec='hevc',flow=True,fcrf=15,meta=None,cro
         if crop: V=[v[crop[1]//4:crop[3]//4,crop[0]//4:crop[2]//4] for v in V]
         if slide: V=[v+np.concatenate([slide(i,w),slide(i-1,w)]) for i,v in enumerate(V)]
         if clean: # every map is set right by the two pictures it stands between
-            n=len(V); L=lambda i:i%n if loop else min(max(i,0),n-1); V=[np.concatenate([tidy(v[...,:2],small[i],small[L(i+1)]) if L(i+1)!=i else v[...,:2],-tidy(-v[...,2:],small[i],small[L(i-1)]) if L(i-1)!=i else v[...,2:]],2) for i,v in enumerate(V)]
+            import multiprocessing as mp
+            n=len(V); L=lambda i:i%n if loop else min(max(i,0),n-1); k=clean if isinstance(clean,dict) else {}; A=[(v[...,:2],small[i],small[L(i+1)],k) for i,v in enumerate(V)]+[(-v[...,2:],small[i],small[L(i-1)],k) for i,v in enumerate(V)]
+            with mp.get_context('fork').Pool(int(os.environ.get('JOBS','2'))) as pool: Q=pool.map(right,A,chunksize=2)
+            V=[np.concatenate([Q[i],-Q[n+i]],2) for i in range(n)]
         S=[max(2.,float(np.abs(v).max())*1.02) for v in V]; fh,fw=V[0].shape[:2]; fh=fh//2*2; fw=fw//2*2 # every frame has a scale of its own
         def flows(): # four fields in one grey picture: to the next frame x, y above, to the previous one x, y below
             for v,s_ in zip(V,S): # on the set the second pair is written as the way from the previous frame
