@@ -1,10 +1,10 @@
 # developed frames -> one packed reel: AV1 pictures the browser opens one by one, how things move between neighbours, a strip of small pictures, a strip of distances
 # python3 encode.py A src_dir [--crf 27 --key 8 --w 1280] ; writes out/film/A.reel
 import sys,os,json,struct,subprocess,numpy as np,cv2,glob,io,math
-sys.path.insert(0,'/home/claude/umbra/film'); import grade
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import grade
 from PIL import Image
-OUT='/home/claude/umbra/out/film/'; os.makedirs(OUT,exist_ok=True); TMP='/tmp/enc/'; os.makedirs(TMP,exist_ok=True)
-LOOK=dict(A=dict(e=1.05),B=dict(e=1.1),C=dict(e=.82),D=dict(e=1.2),E=dict(e=1.05),F=dict(e=1.),H=dict(e=1.05),G=dict(e=1.),Z=dict(e=1.05))
+OUT=os.environ.get('UMBRA_OUT','/home/claude/umbra/out/film/'); os.makedirs(OUT,exist_ok=True); TMP='/tmp/enc/'; os.makedirs(TMP,exist_ok=True)
+LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=1.2),E=dict(e=1.05),F=dict(e=1.),H=dict(e=1.05),G=dict(e=1.),Z=dict(e=1.05,mist=.007))
 # a black flag in front of the lamps where the words stand
 FADEU=[1.]
 FLAG=dict(A=lambda x,y: 1-.97*(1-grade_ss(.24,.44,x))*(1-grade_ss(.58,.74,y)),B=lambda x,y: 1-.95*grade_ss(.60,.74,x),C=lambda x,y: 1-.85*(1-grade_ss(.18,.34,x)),H=lambda x,y: 1-.96*grade_ss(.60,.74,x)*FADEU[0],E=lambda x,y: 1-np.maximum(.92*(1-grade_ss(.15,.34,x)),.88*grade_ss(.68,.82,x)*grade_ss(.60,.74,y)))
@@ -58,13 +58,15 @@ def reel(shot,src,crf=27,key=8,w=None,sw=240,hook=None,flow='dis',fw=320,ids=Non
         for k in range(len(S)-1): q.append([cv2.resize(cv2.medianBlur(g,5),(fw,fh),interpolation=cv2.INTER_AREA)/w for g in (dis(L[k],L[k+1]),dis(L[k+1],L[k]))])
         fr_=float(min(.09,max(.004,np.percentile(np.abs(np.array(q)),99.9)*1.08))); fl=av1((np.clip(.5+np.vstack([np.hstack([a[...,0],a[...,1]]),np.hstack([b[...,0],b[...,1]])])/(2*fr_),0,1) for a,b in q),fw*2,fh*2,36,key,shot+'_flow',gray=True); hd.update(fw=fw*2,fh=fh*2,fr=round(fr_,5)); bl['m']=fl
     bl['s']=avif(strip(sm,cols),52); bl['z']=avif(np.dstack([strip(zs,cols)]*3),62); pack(name or shot,hd,bl)
-if __name__=='__main__':
-    a=sys.argv; o={a[i][2:]:float(a[i+1]) for i in range(3,len(a)-1,2)}; k={}
-    if a[1]=='F': # each picture holds every flash so far
+CRF=dict(A=27,B=29,C=28,D=27,E=29,F=30,G=26,H=36,Z=26,A1=30)
+def make(shot,src,crf=None,key=8,w=None,**k):
+    if shot=='F': # each picture holds every flash so far
         st={'s':None}
         def h(im,i): # a flash lights only a pool round the shoe
-            m=np.where(im.max((0,2))>1e-5)[0]; W=im.shape[1]; x=np.arange(W); L=m.min() if len(m) else 0; R=m.max() if len(m) else W; c=(L+R)/2 if L>4 and R<W-5 else (R-.150*W if L<=4 else L+.150*W); w=1-grade_ss(.085,.142,np.abs(x-c)/W); im=im*w[None,:,None].astype(np.float32); st['s']=im.copy() if st['s'] is None else st['s']+im; return st['s']
-        k=dict(hook=h,flow=None)
-    if a[1] in 'DG': k=dict(flow=None)
-    if a[1]=='E': k=dict(loop=True)
-    reel(a[1],a[2],int(o.get('crf',27)),int(o.get('key',8)),o.get('w'),**k)
+            m=np.where(im.max((0,2))>1e-5)[0]; W=im.shape[1]; x=np.arange(W); L=m.min() if len(m) else 0; R=m.max() if len(m) else W; c=(L+R)/2 if L>4 and R<W-5 else (R-.150*W if L<=4 else L+.150*W); q=1-grade_ss(.085,.142,np.abs(x-c)/W); im=im*q[None,:,None].astype(np.float32); st['s']=im.copy() if st['s'] is None else st['s']+im; return st['s']
+        k=dict(hook=h,flow=None,**k)
+    if shot in 'DG': k=dict(flow=None,**k)
+    if shot=='E': k=dict(loop=True,**k)
+    reel(shot,src,int(crf or CRF[shot]),int(key),w,**k)
+if __name__=='__main__':
+    a=sys.argv; o={a[i][2:]:float(a[i+1]) for i in range(3,len(a)-1,2)}; make(a[1],a[2],o.get('crf'),o.get('key',8),o.get('w'))

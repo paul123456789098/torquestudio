@@ -158,7 +158,7 @@ class E(Set):
         melt(np.concatenate(B),np.concatenate(BR),.42,name='threads'); D=np.concatenate(D); DR=np.concatenate(DR); ok=D[:,2]>3; vv,ff=SP.drops_mesh(D[ok],DR[ok],np.tile(np.array([0,0,-1.5]),(ok.sum(),1)),.4); mesh('trail',vv*.01,ff,mat=MAT['liquid'])
         at=tuple(s.o); spot((-26,20,9),at,(.88,.94,1.),62000,16,.6,.35); spot((25,17,12),at,(1.,.50,.18),50000,16,.6,.35); spot((6,-31,10),(1.32,0,2.7),(.90,.95,1.),21000,11,.7,.30); area((2,1,14),at,3.5,3.5,(.76,.87,1.),260); glow((-13,10,7),at,4,(.82,.91,1.),60); glow((13,9,6),at,4,(1.,.47,.16),50); glow((3,-16,6),at,3.5,(.85,.93,1.),36)
     def frame(s,i):
-        s.clear(); a=2*math.pi*i/s.n-math.radians(62); d=11.9; z=1.9; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,z); s.add(camera(p,(s.o[0],s.o[1],2.30),lens=66,f=4.5,focus=tuple(s.o),blades=9,ratio=1.35)); return a
+        s.clear(); a=2*math.pi*i/s.n-math.radians(62); d=12.7; z=1.9; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,z); s.add(camera(p,(s.o[0],s.o[1],2.44),lens=66,f=4.5,focus=tuple(s.o),blades=9,ratio=1.35)); return a
 class F(Set):
     """one flash after another on the same piece of film: a whole stride, side on, nothing else lit"""
     size=(3360,1050); n=26

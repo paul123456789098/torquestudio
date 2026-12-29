@@ -17,7 +17,7 @@ def agx(c,power=1.18,sat=1.12):
 def srgb(c): return np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 def wide(a,s,q):
     h,w=a.shape[:2]; m=cv2.resize(a,(max(1,w//q),max(1,h//q)),interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(m,(0,0),s/q),(w,h),interpolation=cv2.INTER_LINEAR)
-def film(im,exp=1.,seed=1,grain=.028,hal=.16,vig=.22,soft=.45,ca=.0009,power=1.18,sat=1.12):
+def film(im,exp=1.,seed=1,grain=.028,hal=.16,vig=.22,soft=.45,ca=.0009,power=1.18,sat=1.12,flare=0.,mist=0.):
     im=im[...,:3].astype(np.float32)*exp; h,w=im.shape[:2]; k=w/1512
     if ca: # the lens: colours part a little towards the edge
         Y,X=np.mgrid[0:h,0:w].astype(np.float32); cx,cy=(w-1)/2,(h-1)/2
@@ -25,6 +25,10 @@ def film(im,exp=1.,seed=1,grain=.028,hal=.16,vig=.22,soft=.45,ca=.0009,power=1.1
     if soft: im=cv2.GaussianBlur(im,(0,0),soft*k)
     if hal: # light that bounces off the back of the film: red first
         b=np.maximum(im-.75,0); b=np.minimum(b,12); g1=cv2.GaussianBlur(b,(0,0),5*k); g2=wide(b,22*k,4); g3=wide(np.minimum(im,6),75*k,8); im=im+hal*(g1*[.95,.34,.12]*.7+g2*[1.,.42,.20]*.5)+g3*[.030,.026,.026]
+    if flare or mist: # an anamorphic lens draws a bright lamp out sideways; wet air glows round it
+        q=8; m=cv2.resize(np.maximum(im-9,0),(w//q,h//q),interpolation=cv2.INTER_AREA); m=np.minimum(m,150)
+        if flare: a=sum(cv2.GaussianBlur(m,(0,0),sigmaX=sx*k/q,sigmaY=.62)*g for sx,g in ((40,.30),(130,.42),(380,.50))); im=im+cv2.resize(a*np.float32([.30,.55,1.])*flare,(w,h),interpolation=cv2.INTER_CUBIC).clip(0)
+        if mist: a=cv2.GaussianBlur(m,(0,0),46*k/q)*.6+cv2.GaussianBlur(m,(0,0),150*k/q); im=im+cv2.resize(a*np.float32([1.,.93,.86])*mist,(w,h),interpolation=cv2.INTER_LINEAR)
     y,x=np.mgrid[0:h,0:w]; r=np.hypot((x-w/2)/(w/2),(y-h/2)/(w/2)); im=im*(1-vig*np.clip(r,0,1.3)**2.2)[...,None]; c=srgb(agx(im,power,sat))
     if grain: # clumps of silver, strongest in the middle tones
         rng=np.random.default_rng(seed); n=rng.standard_normal((h,w,3)).astype(np.float32); m=rng.standard_normal((h,w,1)).astype(np.float32); n=cv2.GaussianBlur(n*.45+m*.9,(0,0),.62*k)*1.75; l=c.mean(-1,keepdims=True); c=c+n*grain*(.35+1.3*np.sqrt(np.clip(l*(1.05-l),0,1)))

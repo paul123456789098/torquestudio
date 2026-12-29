@@ -1,6 +1,6 @@
 // one html with everything inside: node tools/build.mjs out.html
 import fs from 'fs'; import {createRequire} from 'module'; const need=createRequire('/home/claude/umbra/web/package.json'); const {build}=need('esbuild'); const out=process.argv[2]||'../out/umbra-film.html', R=f=>fs.readFileSync(f); const F='../out/film/';
-const reels=['A','B','C','D','E','H','F','G','Z'].filter(n=>fs.existsSync(F+n+'.reel')); const head=n=>{ const b=R(F+n+'.reel'); return JSON.parse(b.subarray(4,4+b.readUInt32LE(0)).toString()); }; const peak=head('A').ids.indexOf(56);
+const reels=['A','A1','B','C','D','E','H','F','G','Z'].filter(n=>fs.existsSync(F+n+'.reel')); const head=n=>{ const b=R(F+n+'.reel'); return JSON.parse(b.subarray(4,4+b.readUInt32LE(0)).toString()); }; const peak=head('A').ids.indexOf(56);
 const js=(await build({entryPoints:['src/prod.js'],bundle:true,format:'iife',minify:true,write:false,target:'chrome120',legalComments:'none',alias:{lenis:'../web/node_modules/lenis'},define:{PEAK:String(peak<0?0:peak)}})).outputFiles[0].text;
 let css=R('src/style.css').toString(); css=css.replace(/url\((\/web\/[^)]+)\)/g,(m,p)=>`url(data:font/woff2;base64,${R('..'+p).toString('base64')})`); css=(await build({stdin:{contents:css,loader:'css'},minify:true,write:false})).outputFiles[0].text;
 let tot=0; const tag=n=>{ const b=R(F+n+'.reel'); tot+=b.length; return `<script type="text/plain" id="reel-${n}">${b.toString('base64')}</script>`; }; const first=tag(reels[0]), rest=reels.slice(1).map(tag).join('\n');
