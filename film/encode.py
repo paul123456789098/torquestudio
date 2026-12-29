@@ -1,6 +1,6 @@
 """frames -> reel. python3 encode.py shot [--src dir] [--w 2560] [--crf 30] [--gop 6]
 colour: scene light with exposure, bloom, halation and lens colour error, written in a log curve as 10 bit av1. aux: inverse depth (and flow) in the luma of a small av1"""
-import sys,os,json,glob,subprocess,struct,argparse,numpy as np,cv2
+import sys,os,json,glob,subprocess,struct,argparse,zlib,numpy as np,cv2
 sys.path.insert(0,'/home/claude/film'); from grade import load
 A_,M_=120.,8.
 enc=lambda x:np.log2(1+A_*np.clip(x,0,M_))/np.log2(1+A_*M_)
@@ -35,6 +35,17 @@ def near(j,w,h):
     f=np.load(j+'.npz'); z=f['z']; o=f['id'] if 'id' in f else np.zeros(z.shape,np.uint8)
     if z.shape!=(h,w): z=cv2.resize(z,(w,h),interpolation=cv2.INTER_NEAREST); o=cv2.resize(o,(w,h),interpolation=cv2.INTER_NEAREST)
     return z,o,False
+def soft(k,z,w,top):
+    """how far, in pixels of a picture w wide, the lens smears the outline of what stands at z"""
+    A=k['mm']/(10.*k['fs']); return np.clip(A*np.abs(z-k['fd'])/z*k['mm']/36./k['fd']*w/2,0,top)
+def swell(x,R,e,ID=None,ei=None):
+    """the same as grow, every point with its own reach R; with numbers of objects a neighbour of another number counts from a smaller step ei"""
+    q=np.round(np.clip(x,0,1)*4095)*32+(0 if ID is None else ID); q=q.astype(np.float32); b=q.copy()
+    for r in range(1,int(np.ceil(R.max()))+1):
+        m=np.where(R>=r-.5,q,-1.).astype(np.float32); b=np.maximum(b,cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))))
+    v=np.floor(b/32); n=b-v*32; far=v>np.floor(q/32)+e*4095
+    if ei: far|=(n!=ID)&(v>np.floor(q/32)+ei*4095)
+    y=np.where(far,v/4095,x).astype(np.float32); return y,(None if ID is None else np.where(far,n,ID).astype(np.uint8))
 def grow(x,F,r,e):
     """what stands in front reaches a little over its own outline: the outline itself is then drawn by the picture, not by the coarse depth"""
     if not r: return x,F
@@ -44,7 +55,7 @@ def grow(x,F,r,e):
         if G is not None:
             for g,f in zip(G,F): g[yd,xd][m]=f[ys,xs][m]
     return b,G
-def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None):
+def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True):
     J=sorted(glob.glob(src+'/[0-9]*.json')); J=[j for j in J if not sel or int(os.path.basename(j)[:-5]) in sel]; K=[json.load(open(j)) for j in J]; h=w*9//16; evs=ev if callable(ev) else (lambda k,u:ev)
     def col():
         for j,k in zip(J,K):
@@ -58,13 +69,21 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
     C=C or av1(col(),w,h,None,crf,gop,preset); ah=aw*9//16; Z=[near(j[:-5],aw,ah) for j in J]; sharp=[q[2] for q in Z]; W=[1./np.clip(q[0],3.,400.) for q in Z]; W=[np.maximum(x,plane(k,x.shape[1],x.shape[0],back)) for x,k in zip(W,K)] if back else W; lo=min(float(np.percentile(x,.05)) for x in W); hi=max(float(np.percentile(x,99.95)) for x in W)
     if flow:
         fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f[:4]).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
+    IDS=[]
     def aux():
         for i,x in enumerate(W):
-            x=x.astype(np.float32); x=x if sharp[i] else cv2.medianBlur(x,5); x=np.clip((x-lo)/(hi-lo),0,1); FL=[cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST) for q in flow['f'][i]] if flow else None; x,FL=grow(x,FL,(max(1,edge*aw//1280) if sharp[i] else edge) if back else 0,.035); P=[x]
+            x=x.astype(np.float32); x=x if sharp[i] else cv2.medianBlur(x,5); x=np.clip((x-lo)/(hi-lo),0,1)
+            if back and lens and sharp[i] and not flow:
+                R=(max(1,edge*aw//1280)+soft(K[i],np.clip(Z[i][0],3.,400.),aw,14)).astype(np.float32); x,o=swell(x,R,.035,Z[i][1] if leaf else None); leaf and IDS.append(o); Y=(x*1023+.5).astype(np.uint16); yield Y.tobytes()+np.full((ah//2)*(aw//2)*2,512,np.uint16).tobytes(); continue
+            if leaf: IDS.append(Z[i][1])
+            FL=[cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST) for q in flow['f'][i]] if flow else None; x,FL=grow(x,FL,(max(1,edge*aw//1280) if sharp[i] else edge) if back else 0,.035); P=[x]
             if flow: P+=[np.clip(.5+q/flow['s']*.5,0,1) for q in FL[:4]]+[FL[4]]
             Y=(np.vstack(P)*1023+.5).astype(np.uint16); H=Y.shape[0]; yield Y.tobytes()+np.full((H//2)*(aw//2)*2,512,np.uint16).tobytes()
     D=av1(aux(),aw,ah*(6 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J)==len(D),(len(C),len(J),len(D))
-    meta=dict(w=w,h=h,gop=gop,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True)
-    open(out+'/%s.bin'%name,'wb').write(b''.join(C)+b''.join(D)); json.dump(meta,open(out+'/%s.json'%name,'w'),separators=(',',':')); print(name,len(C),'keys colour %.0f KB (%.1f each) aux %.0f KB'%(sum(meta['c'])/1024,sum(meta['c'])/1024/len(C),sum(meta['a'])/1024))
+    meta=dict(w=w,h=h,gop=gop,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True); X=[]
+    if leaf:   # which leaf stands where, and how each of them goes
+        for o in IDS: c=zlib.compressobj(9,zlib.DEFLATED,-15); X.append(c.compress(o.tobytes())+c.flush())
+        meta['i']=[len(x) for x in X]; X.append(np.stack([np.load(j[:-5]+'_l.npy') for j in J]).astype('<f4').tobytes()); meta['leaf']=12
+    open(out+'/%s.bin'%name,'wb').write(b''.join(C)+b''.join(D)+b''.join(X)); json.dump(meta,open(out+'/%s.json'%name,'w'),separators=(',',':')); print(name,len(C),'keys colour %.0f KB (%.1f each) aux %.0f KB'%(sum(meta['c'])/1024,sum(meta['c'])/1024/len(C),sum(meta['a'])/1024),'leaves %.0f KB'%(sum(len(x) for x in X)/1024) if X else '')
 if __name__=='__main__':
     a=argparse.ArgumentParser(); a.add_argument('name'); a.add_argument('--src',default=''); a.add_argument('--out',default='/home/claude/vera/reel'); a.add_argument('--w',type=int,default=2560); a.add_argument('--crf',type=int,default=30); a.add_argument('--gop',type=int,default=6); a.add_argument('--ev',type=float,default=0.); a.add_argument('--preset',type=int,default=4); a=a.parse_args(); reel(a.name,a.src or '/home/claude/film/frames/final/'+a.name,a.out,a.w,a.crf,a.gop,a.ev,preset=a.preset)
