@@ -48,7 +48,7 @@ export const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float 
  for(int i=0;i<2;i++){float e=i==0?gd.x:gd.y,v=D2(raw(s,seen(Co+d*e,C,R,tx,as)));if(abs(v-e)>e*.65)continue;vec4 b=settle(s,C,R,tx,d,v);if(b.z<1.6?(a.z>=1.6||b.w<a.w):b.z<a.z)a=b;}
 `+(balls?` // a ball that has its own path is not part of the still world
  {vec2 g=1.5/dn;float n=raw(s,a.xy);vec2 at=a.xy;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-g.x:g.x):0.,i<2?0.:(i==2?-g.y:g.y));float v=raw(s,a.xy+o);if(v>n){n=v;at=a.xy+o;}}float Dn=Df(s,at);vec3 dd=rayAt(a.xy,R,tx,as);
-  ${LOOP}{int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;float l,w,mm;vec3 h;soft_=0.;bool on_=on(si,${Z}(i),C,dd,1.05,l,h,w,mm);if(soft_>0.&&Dn>l-si.w)a.z=max(a.z,8.*soft_);if(on_&&Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w)&&(ring_<.5||Dn<l+.4)){
+  ${LOOP}{int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;float l,w,mm;vec3 h;soft_=0.;bool on_=on(si,${Z}(i),C,dd,1.05,l,h,w,mm);if(soft_>0.&&Dn>l-si.w)a.z=max(a.z,8.*soft_*min(1.,9.*mixT*(1.-mixT)));if(on_&&Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w)&&(ring_<.5||Dn<l+.4)){
     // the stand repeats every seat: step along the row until the ball is out of the way
     w+=.5*sqrt(mm);vec3 k=dd*R;h=h*R;vec2 tc=h.xy/max(-h.z,1e-3),dt=k.xy/max(-k.z,1e-3)-tc;float W=w/sqrt(max(1.-w*w,.05))*sqrt(1.+dot(tc,tc))*1.05,q0=length(dt);vec2 uv=a.xy;if(q0<W){float sx=(dt.x<0.?-1.:1.)*(2.*sqrt(max(W*W-dt.y*dt.y,0.))-abs(dt.x));vec2 ub=clamp(vec2(.5+.5*(tc.x+sx)/tx,.5-.5*(tc.y+dt.y)/tx*as),vec2(.001),vec2(.999));
      vec3 Q=C+dd*D2(raw(s,ub)),T=abs(Q.x)<42.2?vec3(1,0,0):normalize(vec3(-Q.y,Q.x-sign(Q.x)*42.2,1e-4));vec3 l0=Q*R-C*R,l1=(Q+T*.52)*R-C*R;vec2 st=l1.xy/max(-l1.z,1e-3)-l0.xy/max(-l0.z,1e-3);float n1=max(length(st),1e-5);vec2 sd=st/n1;float bb=dot(dt,sd),rt=sqrt(max(bb*bb-q0*q0+W*W,0.)),s1=ceil((rt-bb)/n1),s2=ceil((rt+bb)/n1);uv=clamp(seen(Q+T*.52*(s1<s2?s1:-s2),C,R,tx,as),vec2(.001),vec2(.999));}
@@ -117,7 +117,10 @@ const patches=()=>G().drawArraysInstanced(G().TRIANGLES,0,6,TW*TH);
 const win=(m,i)=>{const c=m.crs?m.crs[i]:m.cr;return c?[c[0],1/(c[1]-c[0])]:[0,1];};
 export function third(R,f){if(!R||!R.on)return null;const t=R.at(f),i=Math.round(t);R.want(i,1);const x=R.has(i)||(R.best(t)||[])[1];if(!x)return null;const k=R.has(i)?i:R.best(t)[0],m=R.o,c=along(m.cam,m.f0,R.frames[k]);if(Math.abs(R.frames[k]-f)>9)return null;return {K:x,CK:c.p,RK:c.R,tK:c.tx,pkK:[(m.dy+.5)/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],dnK:[m.dw,m.dh],nfK:m.fine||0,fqK:m.fq||0,ckK:m.h/m.th,crK:win(m,k)};}
 export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
- const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o,two=i0!==i1?1:0;let k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
+ let two=i0!==i1?1:0,k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
+ // while the light itself changes, a frame has nothing to lend to the next one
+ if(two&&o.solo&&(k<=0||k>=1)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
+ const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o;
  const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title,o.hand);
