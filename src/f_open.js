@@ -8,7 +8,7 @@ export function open(X) {
   // phone: the whole coin first, then the film fills the screen, then it leaves room for the week
   const CX = path([[0, .626], [14, .64], [26, .605], [56, .61], [76, .62], [104, .60]]); const mplate = (y, x) => { const M = mf, a = smooth(x, 0, 11), c = clamp((y - M.w0) / M.wh), W1 = Math.max(L.lvh / A, L.vw), W2 = Math.max(M.win * 1.12 / A, L.vw), W = Math.exp(lerp(lerp(Math.log(M.W0), Math.log(W1), a), Math.log(W2), smooth(c))), fx = lerp(lerp(.626, CX(x), a), .585, smooth(c)), fy = lerp(lerp(.52, .5, a), .47, smooth(c)), sy = lerp(lerp(M.cy, L.lvh / 2, a), M.win / 2, smooth(c)); return { x: clamp(L.vw / 2 - fx * W, L.vw - W, 0), y: sy - fy * W * A + L.hold(0, y), w: W, h: W * A }; };
   const box = () => ({ x: P.x + P.w * .626, y: P.y + P.h * .545, r: P.w * .209 });
-  hands.add({ hit: (x, y) => { if (!on || H.t > (L.m ? 2 : 14)) return false; const b = box(); return Math.hypot(x - b.x, y - b.y) < b.r; }, down: () => { T.down(); }, move: (dx, dy, dt) => T.move(dx / (P.w * .209) * .9, dt), up: s => T.up(s), tap: () => { T.flip(); buzz(); } });
+  hands.add({ hit: (x, y) => { if (!on || H.t > (L.m ? 2 : 14)) return false; const b = box(); return Math.hypot(x - b.x, y - b.y) < b.r; }, down: () => { T.down(); }, move: (dx, dy, dt) => T.move(dx / (P.w * .209) * .9, dt), /* a passing hand moves the air */ brush: dx => { if (!enter && !T.drag && H.x < .5) T.v = clamp(T.v + dx / P.w * 7, -1.5, 1.5); }, up: s => T.up(s), tap: () => { T.flip(); buzz(); } });
   li.forEach((e, i) => e.addEventListener('click', () => { if (L.m) buzz(); lenis.scrollTo(L.m ? mf.s0 + (i + .3) / 6.6 * mf.run : L.days[i] - L.vh * WIN, { duration: L.m ? .5 : .9 }); }));
   return {
     layout() {
