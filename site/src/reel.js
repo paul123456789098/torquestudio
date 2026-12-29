@@ -1,9 +1,15 @@
 // a strip of film under the visitor's hand: any frame of it can be asked for at any moment
-import {mp4} from './mp4.js';import {G,tex,put,kill} from './gl.js';
+import {mp4,headEnd} from './mp4.js';import {G,tex,put,kill} from './gl.js';
 export const env={max:18,phone:false};
 export class Reel{
  constructor(name,o){Object.assign(this,{name,o,frames:o.frames,tx:new Map(),free:[],next:-1,fly:new Set(),t:0,seen:0});}
- load(){return this.p||=(async()=>{const r=await fetch(this.o.url);if(!r.ok)throw new Error(this.name+' '+r.status);this.v=mp4(await r.arrayBuffer());this.n=this.v.n;await this.open();this.on=true;})().catch(e=>{this.fail=e;this.p=null;this.tries=(this.tries||0)+1;});}
+ load(){return this.p||=(async()=>{const r=await fetch(this.o.url);if(!r.ok)throw new Error(this.name+' '+r.status);const live='VideoDecoder' in window&&!env.noVD&&r.body&&!this.o.url.startsWith('data:'),h={u8:null};
+  if(!live){h.u8=new Uint8Array(await r.arrayBuffer());this.have=h.u8.length;await this.head(h,this.have);}
+  else{h.u8=new Uint8Array((+r.headers.get('content-length')||4e6)+64);let n=0;const q=r.body.getReader();for(;;){const {done,value:b}=await q.read();if(done)break;if(n+b.length>h.u8.length){const g=new Uint8Array(Math.max(h.u8.length*2,n+b.length));g.set(h.u8.subarray(0,n));h.u8=g;}h.u8.set(b,n);n+=b.length;this.have=n;if(!this.v){const e=headEnd(h.u8,n);if(e>0&&n>=e)await this.head(h,e);}}if(!this.v)throw new Error(this.name+' is not a film');}
+  this.done=true;})().catch(e=>{this.fail=e;this.p=null;this.on=false;this.v=null;this.tries=(this.tries||0)+1;});}
+ async head(h,end){this.v=mp4(h,end);this.n=this.v.n;await this.open();this.on=true;}
+ // has this frame arrived
+ here(i){return !!this.v&&this.v.end(i)<=this.have;}
  async open(){const v=this.v;if('VideoDecoder' in window&&!env.noVD){const c={codec:v.codec,codedWidth:v.w,codedHeight:v.h,description:v.desc,optimizeForLatency:true};const s=await VideoDecoder.isConfigSupported(c).catch(()=>null);if(s&&s.supported){this.cfg=c;this.mk();return;}}
   const e=document.createElement('video');e.muted=true;e.playsInline=true;e.preload='auto';e.src=this.o.url;this.vid=e;await new Promise((ok,no)=>{e.onloadeddata=ok;e.onerror=()=>no(new Error('video'));e.load();setTimeout(ok,6000);});e.play().then(()=>e.pause()).catch(()=>{});}
  mk(){this.next=-1;this.fly.clear();this.dec=new VideoDecoder({output:f=>this.got(f),error:e=>{this.err=(this.err||0)+1;this.last=e;if(this.err<4)setTimeout(()=>{try{this.mk();}catch(_){ }},50);}});this.dec.configure(this.cfg);}
@@ -16,7 +22,7 @@ export class Reel{
  key(i){while(i>0&&!this.v.key(i))i--;return i;}
  want(t,dir=1,loop=false){if(!this.on)return;this.t=t;this.loop=loop;const a=Math.floor(t),n=this.n,L=[a,loop?(a+1)%n:Math.min(n-1,a+1)],P=env.phone?4:7;for(let k=1;k<=P;k++){let q=dir>=0?a+1+k:a-k;if(loop)q=(q+n)%n;if(q>=0&&q<n)L.push(q);}
   if(this.vid)return this.seek(L);const d=this.dec;if(!d||d.state!=='configured')return;let guard=0;
-  while(d.decodeQueueSize<5&&guard++<12){const m=L.find(i=>!this.tx.has(i)&&!this.fly.has(i));if(m===undefined)break;const k=this.key(m);let s=this.next>=0&&k<=this.next&&m>=this.next?this.next:k;for(;s<=m;s++){this.fly.add(s);d.decode(new EncodedVideoChunk({type:this.v.key(s)?'key':'delta',timestamp:s*1000,duration:1000,data:this.v.data(s)}));}this.next=m+1;this.fed=performance.now();}
+  while(d.decodeQueueSize<5&&guard++<12){const m=L.find(i=>!this.tx.has(i)&&!this.fly.has(i)&&this.here(i));if(m===undefined)break;const k=this.key(m);let s=this.next>=0&&k<=this.next&&m>=this.next?this.next:k;for(;s<=m;s++){this.fly.add(s);d.decode(new EncodedVideoChunk({type:this.v.key(s)?'key':'delta',timestamp:s*1000,duration:1000,data:this.v.data(s)}));}this.next=m+1;this.fed=performance.now();}
   if(this.fly.size&&!d.decodeQueueSize&&performance.now()-Math.max(this.fed||0,this.seen)>120){this.fly.clear();this.next=-1;d.flush().catch(()=>{});this.fed=performance.now();}}
  seek(L){const v=this.vid;if(this.busy&&performance.now()-this.busy<700)return;const m=L.slice(0,4).find(i=>!this.tx.has(i));if(m===undefined)return;this.busy=performance.now();const done=()=>{v.onseeked=null;if(v.requestVideoFrameCallback){let k=0;const go=()=>{if(k++)return;this.keep(m,v);this.busy=0;};v.requestVideoFrameCallback(go);setTimeout(go,60);}else{this.keep(m,v);this.busy=0;}};v.onseeked=done;v.currentTime=(m+.5)/24;}
  has(i){return this.tx.get(i);}

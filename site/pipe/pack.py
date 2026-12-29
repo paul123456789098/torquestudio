@@ -7,7 +7,9 @@ def depth8(m,near,far,w,h,n0=1.):
 NF=16
 def fine8(m,near,far,w,h,n0=1.):
     # the same distance once more, sixteen times over in a zigzag: the coarse map says which tooth, the tooth says exactly where
-    h0,w0=m.shape; y=((np.arange(h)+.5)*h0/h).astype(int); x=((np.arange(w)+.5)*w0/w).astype(int); s=m[y][:,x]; d=F.dist(s,near,far); q=np.sqrt(np.clip(n0/np.maximum(d,1e-3),0,1)); q=np.where(s>.995,0,q); c=np.clip(q*255+.5,0,255).astype('uint8'); t=np.abs(2*np.mod(q*NF,1)-1); return c,np.clip(t*255+.5,0,255).astype('uint8')
+    h0,w0=m.shape; y=((np.arange(h)+.5)*h0/h).astype(int); x=((np.arange(w)+.5)*w0/w).astype(int); s=m[y][:,x]; d=F.dist(s,near,far); q=np.sqrt(np.clip(n0/np.maximum(d,1e-3),0,1)); q=np.where(s>.995,0,q); c=np.clip(q*255+.5,0,255).astype('uint8'); t=np.abs(2*np.mod(q*NF,1)-1); z=np.abs(2*np.mod(q*NF+.25,1)-1); z=np.where((s>.995)|(c>=99),0,z)
+    # where the zigzag turns, a second one, a quarter of a tooth aside, tells the slopes apart. it travels in the colour of the coarse map
+    y=c.astype('f'); k=np.stack([y,y-15.45*z,y+153*z],-1); return np.clip(k+.5,0,255).astype('uint8'),np.clip(t*255+.5,0,255).astype('uint8')
 def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=False,crop=None,poster=None,preset='slower',extra=(),mm=None):
     FW=W; cw=W
     if crop: cw=int(round(W*(crop[1]-crop[0])/32))*32; x0=int(round(W*(crop[0]+crop[1])/2-cw/2)); x0=max(0,min(W-cw,x0)); crop=(x0/W,(x0+cw)/W); dw=int(round(dw*cw/W/8))*8
@@ -21,7 +23,7 @@ def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=
             y=y[:,x0:x0+cw]
             if m is not None: q0=m.shape[1]/W; m=m[:,int(round(x0*q0)):int(round((x0+cw)*q0))]
         b=np.zeros((TH,cw,3),'uint8'); b[:H]=F.u8(np.clip(y,0,1),f+1000)
-        if m is not None and fine: c,z=fine8(m,near,far,dw,dh,n0); b[H+8:H+8+dh,:dw]=c[...,None]; b[H+8:H+8+dh,dw:2*dw]=z[...,None]
+        if m is not None and fine: c,z=fine8(m,near,far,dw,dh,n0); b[H+8:H+8+dh,:dw]=c; b[H+8:H+8+dh,dw:2*dw]=z[...,None]
         elif m is not None: b[H+8:H+8+dh,:dw]=depth8(m,near,far,dw,dh,n0)[...,None]
         return b
     with ThreadPoolExecutor(2) as ex:
@@ -29,4 +31,4 @@ def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=
             for b in ex.map(one,frames[i:i+4]):
                 if poster and i==0: cv2.imwrite(poster,b[:H,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); poster=None
                 p.stdin.write(b.tobytes())
-    p.stdin.close(); p.wait(); s=os.path.getsize(out); print(os.path.basename(out),len(frames),'frames',round(s/1e6,2),'MB',round(s/len(frames)/1e3,1),'KB each',flush=True); return dict(w=W,h=H,th=TH,dw=dw,dh=dh,dy=H+8,n0=n0,frames=list(frames),**(dict(fine=NF) if fine else {}),**(dict(cw=cw,cr=[round(crop[0],6),round(crop[1],6)]) if crop else {}))
+    p.stdin.close(); p.wait(); s=os.path.getsize(out); print(os.path.basename(out),len(frames),'frames',round(s/1e6,2),'MB',round(s/len(frames)/1e3,1),'KB each',flush=True); return dict(w=W,h=H,th=TH,dw=dw,dh=dh,dy=H+8,n0=n0,frames=list(frames),**(dict(fine=NF,fq=1) if fine else {}),**(dict(cw=cw,cr=[round(crop[0],6),round(crop[1],6)]) if crop else {}))
