@@ -42,10 +42,11 @@ vec2 waveN(vec2 p,float t){float e=.02,h=wave(p,t);return vec2(wave(p+vec2(e,0),
 // the place in the old frame where this very surface is seen: at an outline step aside to the side that belongs to it. the comparison is soft, so the outline is not a staircase
 vec3 gN=vec3(0,0,1);
 float dz(float l){return 900.*(1.-.08/max(l,.081))/(900.-.08);}
-// how the distance changes on this plane across the old picture; one over the distance is a straight line there
-vec2 slope(mat4 M,vec4 q){vec3 r0=vec3(M[0][0],M[1][0],M[2][0]),r1=vec3(M[0][1],M[1][1],M[2][1]),r3=vec3(M[0][3],M[1][3],M[2][3]),t1=normalize(cross(gN,abs(gN.z)<.9?vec3(0,0,1):vec3(1,0,0))),t2=cross(gN,t1);vec2 n=q.xy/q.w,a=(vec2(dot(r0,t1),dot(r1,t1))-n*dot(r3,t1))*.5/q.w,b=(vec2(dot(r0,t2),dot(r1,t2))-n*dot(r3,t2))*.5/q.w;float la=dot(r3,t1),lb=dot(r3,t2),D=a.x*b.y-a.y*b.x;D=abs(D)<1e-9?1e-9:D;return vec2(la*b.y-lb*a.y,lb*a.x-la*b.x)/D;}
+// how the distance changes on this plane across the old picture; one over the distance is a straight line there. gD: how squarely that camera saw the wall, below nothing it stood behind it
+float gD=1.;uniform float uGz;
+vec2 slope(mat4 M,vec4 q){vec3 r0=vec3(M[0][0],M[1][0],M[2][0]),r1=vec3(M[0][1],M[1][1],M[2][1]),r3=vec3(M[0][3],M[1][3],M[2][3]),t1=normalize(cross(gN,abs(gN.z)<.9?vec3(0,0,1):vec3(1,0,0))),t2=cross(gN,t1);vec2 n=q.xy/q.w,a=(vec2(dot(r0,t1),dot(r1,t1))-n*dot(r3,t1))*.5/q.w,b=(vec2(dot(r0,t2),dot(r1,t2))-n*dot(r3,t2))*.5/q.w;float la=dot(r3,t1),lb=dot(r3,t2),D=a.x*b.y-a.y*b.x;gD=D*4.*q.w*q.w/(length(r0)*length(r1));D=abs(D)<1e-9?1e-9:D;return vec2(la*b.y-lb*a.y,lb*a.x-la*b.x)/D;}
 float cov(vec2 s,vec2 o,float l,float w,vec2 h,float tl){float d=1./max(1./w+dot(h,o),1e-3);return texture(uKd,vec4(s+o,l,dz(d-tl)))-texture(uKd,vec4(s+o,l,dz(d+tl)));}
-vec2 snap(vec2 s,float l,mat4 M,vec4 q,out float v){vec2 g=slope(M,q),px=vec2(1./1280.,1./700.),h=-g/(q.w*q.w);float tl=clamp(.03+.004*q.w+2.*dot(abs(g),px),.03,3.);v=1.;if(cov(s,vec2(0),l,q.w,h,tl)>.97)return s;
+vec2 snap(vec2 s,float l,mat4 M,vec4 q,out float v){vec2 g=slope(M,q),px=vec2(1./1280.,1./700.),h=-g/(q.w*q.w);if(gD<=0.){v=0.;return s;}float sq_=uGz>0.?smoothstep(.04,.22,gD)+1e-6:1.;float tl=clamp(.03+.004*q.w+2.*dot(abs(g),px),.03,3.);v=sq_;if(cov(s,vec2(0),l,q.w,h,tl)>.97)return s;
  float R=1.3;for(int r=0;r<5;r++){vec2 m=vec2(0);for(int k=0;k<12;k++){float a=float(k)*.5235988;vec2 u=vec2(cos(a),sin(a));m+=u*cov(s,u*px*R,l,q.w,h,tl);}
   if(dot(m,m)>.03){m=normalize(m);float lo=0.,hi=R*1.7;for(int j=0;j<6;j++){float e=.5*(lo+hi);if(cov(s,m*px*e,l,q.w,h,tl)>.97)hi=e;else lo=e;}v=1e-5;return s+m*px*hi;}R*=1.62;} // a neighbour stands in only where no other frame has seen the place itself
  v=0.;return s;}
