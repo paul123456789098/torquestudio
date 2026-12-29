@@ -11,7 +11,10 @@ def one(cfg):
         if t0-cfg['t0']>cfg['budget']-cfg.get('need',45): break
         shot,t=(cfg['shot'],float(k)) if 'shot' in cfg else ('bay%s'%k,0.); 
         if built!=(shot if 'shot' in cfg else k):
-            sc=setup(W,H,cfg.get('spp',128),cfg.get('thr',.015),cfg.get('bounces',8)); reset(); build(shot,True,kind,cfg); built=shot if 'shot' in cfg else k
+            sc=setup(W,H,cfg.get('spp',128),cfg.get('thr',.015),cfg.get('bounces',8)); reset(); vl=bpy.context.view_layer
+            for q in ('normal','diffuse_color','diffuse_indirect','diffuse_direct','position','z','combined'): 
+                if hasattr(vl,'use_pass_'+q): setattr(vl,'use_pass_'+q,q=='combined')   # what the item before has asked for is not carried along
+            build(shot,True,kind,cfg); built=shot if 'shot' in cfg else k
         p,d,f,*sv=cams(shot,t); ov=cfg.get('ov',1.); f=2*math.degrees(math.atan(math.tan(math.radians(f)/2)*ov)); sv=[(sv[0] if sv else 0)/ov]; o=cam(p,Vector(p)+d,f,0.,(0,sv[0]))
         if cfg.get('gbuf'): passes('normal','diffuse_color')
         if kind in('ind','lamp'): passes('diffuse_indirect','diffuse_color','position')

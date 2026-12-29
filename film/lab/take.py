@@ -1,0 +1,10 @@
+# frames that have come from the Mac go to final/; their cameras are taken from cams/ (bl/cams_out.py)
+import os,shutil,glob
+F='/home/claude/og/film/'; U='/mnt/user-data/uploads/claude-blend/out/re_obragris/film/'; n=0
+for f in sorted(glob.glob(U+'*/*.exr')):
+    s,k=f[len(U):-4].split('/',1); o=F+'final/'+s+'/'; os.makedirs(o,exist_ok=True)
+    if s=='t_bay' or os.path.exists(o+k+'.exr') and os.path.getsize(o+k+'.exr')==os.path.getsize(f): continue
+    shutil.copyfile(f,o+k+'.exr'); n+=1
+    for e in('.npy','.json'): shutil.copyfile(F+'cams/'+s+'/'+k+e,o+k+e)
+    open(o+k+'.done','w').write('mac')
+print('taken',n,{os.path.basename(d[:-1]):len(glob.glob(d+'*.exr')) for d in sorted(glob.glob(F+'final/*/'))})

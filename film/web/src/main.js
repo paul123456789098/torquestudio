@@ -28,7 +28,7 @@ const stops=()=>[...Array(24)].flatMap((_,i)=>i===16?[...Array(6)].map((_,k)=>T.
 addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input')) return; const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k||!(inDay(cs))) return; const L=stops(),s=glide?glide.to:cs,n=k>0?L.find(x=>x>s+.03):L.findLast(x=>x<s-.03); if(n==null) return; e.preventDefault(); glide={from:D.scr(),to:n,t:0}; });
 addEventListener('wheel',()=>{ glide=null; },{passive:true}); addEventListener('touchstart',()=>{ glide=null; },{passive:true});
 let ty=null; const setType=()=>{ const w=(M.full||'')+'|'+M.word; if(ty===w) return; ty=w; M.tsdf=typed(E,M.word||'',M.full); E.n=0; dirty=1; };
-function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) return; const dt=Math.min(.05,(now-last)/1000||.016); last=now; const k=r=>1-Math.exp(-dt*r);
+function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) return; const real=now-last||16,dt=Math.min(.05,real/1000); last=now; const k=r=>1-Math.exp(-dt*r);
   if(glide){ glide.t+=dt/.55; const t=cl(glide.t),z=t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2; scrollTo(0,mix(glide.from,glide.to,z)*D.vh); if(t>=1) glide=null; }
   // the lens has weight: it follows the page a little later, without steps
   const goal=M.force??D.scr(); if(M.snap||ps<0||Math.abs(goal-cs)>6){ cs=goal; ps=goal; M.snap=0; } else{ cs+=(goal-cs)*k(M.force!=null?1e3:15); if(Math.abs(goal-cs)<2e-5) cs=goal; } const s=cs;
@@ -47,7 +47,7 @@ function tick(now){ requestAnimationFrame(tick); if(!ready||document.hidden) ret
   if(s<T.hall&&stroll(dt,s)) spin=true;
   M.days=D.days(s); { const x=(s-T.L0)/T.lan*7; M.intro=1-ss(.46,.64,x); M.names=ss(.66,.84,x); } D.type(dt,s); if(s>T.dusk-.3) setType();
   if(M.cut===2&&(E.ready((want||[]).slice(0,3))||(M.cutt+=dt)>1.2)) M.cut=0; M.cutv+=((M.cut||0)>0?1-M.cutv:-M.cutv)*k(M.cut?22:9); if(M.cutv<.004&&!M.cut) M.cutv=0;
-  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.work(calm?5:2.2)){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
+  const calm=Math.abs(ds)<2e-5&&Math.abs(tx-M.mx)<.004&&Math.abs(tyy-M.my)<.004&&(!drag||drag.lamp)&&!M.us&&M.open===0&&M.cutv===0||(M.force!=null&&!M.sim); if(E.work(M.cut?16:Math.min(40,Math.max(calm?5:2.2,real*.2)))){ dirty=1; if(E.n>0) E.n=0; } M.shut=calm?0:cl((1/48)/dt*.5,.15,1.4); const st=state(E,s,M); st.still=calm; if(spin) st.wet=1;
   if(M.cutv>0){ const f=st.fade||[1,.985,.95,0],a=Math.max(f[3],M.cutv); st.fade=a===f[3]?f:[1,.985,.95,a]; }
   E.want(want=st.want||[]); D.frame(s,st);
   const g=inDay(s)?(drag?'held':'grab'):''; if(g!==seen){ seen=g; cv.classList.toggle('grab',g==='grab'); }

@@ -14,6 +14,8 @@ export const MESH_VS=`layout(location=0) in vec3 aP;layout(location=1) in float 
 // the set as the lens sees it: which way a surface looks, what it is, and the skin of the concrete itself, taken from its own sheet at the full sharpness of the screen
 export const GBUF_FS=`in vec3 vP;in vec2 vU;flat in float vT;uniform vec3 uC;uniform vec4 uClip,uMap,uTin;uniform sampler2D uSheet,uMicro;layout(location=0) out vec4 o;layout(location=1) out vec4 a;void main(){float t=texture(uSheet,vU*uMap.xy+uMap.zw).r,m=texture(uMicro,vU*.5882353+vec2(.13,.41)).r;t=mix(1.,4.*t*t*m*m,uTin.w);if(uClip.w!=0.&&dot(vP,uClip.xyz)<uClip.w)discard;vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,uC-vP)<0.)n=-n;o=vec4(n*.5+.5,vT/255.);a=vec4(sqrt(uTin.rgb*t),sqrt(t*.5));}`;
 export const NONE_FS='void main(){}';
+// what stands in front is taken one point wider: the mixed colours along its outline never land on what is behind it
+export const WIDE_FS='uniform highp sampler2D uD;void main(){ivec2 p=ivec2(gl_FragCoord.xy),e=textureSize(uD,0)-1;float m=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)m=min(m,texelFetch(uD,clamp(p+ivec2(x,y),ivec2(0),e),0).r);gl_FragDepth=m;}';
 // light through the lettering: how much of the sun a point sees past a wall 0<y<D with openings F (metres, positive inside)
 export const WALL=`uniform sampler2D uF;uniform vec4 uFr;uniform float uFk,uD;uniform vec3 uS;uniform vec4 uMan;
 float sdf(vec2 q){vec2 u=(q-uFr.xy)/uFr.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return -1.;return (textureLod(uF,u,0.).r-.5)*uFk;}
@@ -27,7 +29,7 @@ float lampV(vec3 p,out float r2){vec3 d=p-uLp.xyz;r2=dot(d,d);float a=atan(d.x,d
 `;
 export const FILM_FS=`in vec2 uv;layout(location=0) out vec4 o;
 uniform sampler2D uDep,uG,uPap;uniform mat4 uIVP,uVP;uniform vec3 uC;uniform int uMode;uniform float uE;
-uniform sampler2DArray uKey,uLo,uKd;uniform mat4 uKm[4];uniform vec4 uKi[4];uniform int uKn; // layer or -1, index in lo, 1/exposure, weight
+uniform sampler2DArray uKey,uLo;uniform highp sampler2DArrayShadow uKd;uniform mat4 uKm[4];uniform vec4 uKi[4];uniform int uKn; // layer or -1, index in lo, 1/exposure, weight
 uniform sampler2D uA0,uIa;uniform mat4 uAm;uniform vec4 uAe;uniform vec4 uIw;uniform vec4 uIo[4];uniform vec3 uSun;uniform vec3 uIe;
 uniform sampler2D uRef,uPud,uTile;uniform vec4 uWat;uniform float uT;uniform vec3 uSkyC;
 uniform mat4 uBm;uniform vec4 uBay[24];uniform vec4 uBex[24];uniform vec2 uBeh[24];uniform sampler2DArray uMask;uniform vec4 uBv;uniform sampler2DArray uPaint;uniform vec4 uPo[10],uPu[10],uPv[10],uPc[10];uniform int uPn;uniform vec4 uOg;uniform sampler2D uTau;uniform sampler2D uSkyT;uniform vec4 uSkP;uniform vec3 uSkA,uSkB;uniform float uTy,uA0k,uRev,uLg;
@@ -37,13 +39,20 @@ vec3 key(int i,vec2 q){vec4 k=uKi[i];return (k.x>=0.?lay(uKey,q,k.x):lay(uLo,q,k
 const vec4 ALL=vec4(0,0,1,1);
 float wave(vec2 p,float t){float a=0.;a+=sin(dot(p,vec2(1.7,.6))+t*1.1);a+=.7*sin(dot(p,vec2(-1.1,2.3))+t*1.5+1.);a+=.5*sin(dot(p,vec2(3.9,-1.6))+t*2.1+2.);a+=.35*sin(dot(p,vec2(-4.6,-5.2))+t*2.7);a+=.22*sin(dot(p,vec2(9.3,4.1))-t*3.6);return a;}
 vec2 waveN(vec2 p,float t){float e=.02,h=wave(p,t);return vec2(wave(p+vec2(e,0),t)-h,wave(p+vec2(0,e),t)-h)/e;}
-float klin(float d){return .08*900./(900.-d*(900.-.08));}
-// the place in the old frame where this very surface is seen: at an outline step aside to the side that belongs to it
-vec2 snap(vec2 s,float l,float lz,float rough,out float v){vec2 px=vec2(1.6/1280.,1.6/700.);float tol=.05+lz*rough,d=klin(textureLod(uKd,vec3(s,l),0.).r)-lz;v=1.;if(abs(d)<tol)return s;for(int r=1;r<4;r++)for(int k=0;k<8;k++){float a=float(k)*.7853982;vec2 q=s+vec2(cos(a),sin(a))*px*float(r);if(abs(klin(textureLod(uKd,vec3(q,l),0.).r)-lz)<tol)return q;}v=0.;return s;}
+// the place in the old frame where this very surface is seen: at an outline step aside to the side that belongs to it. the comparison is soft, so the outline is not a staircase
+vec3 gN=vec3(0,0,1);
+float dz(float l){return 900.*(1.-.08/max(l,.081))/(900.-.08);}
+// how the distance changes on this plane across the old picture; one over the distance is a straight line there
+vec2 slope(mat4 M,vec4 q){vec3 r0=vec3(M[0][0],M[1][0],M[2][0]),r1=vec3(M[0][1],M[1][1],M[2][1]),r3=vec3(M[0][3],M[1][3],M[2][3]),t1=normalize(cross(gN,abs(gN.z)<.9?vec3(0,0,1):vec3(1,0,0))),t2=cross(gN,t1);vec2 n=q.xy/q.w,a=(vec2(dot(r0,t1),dot(r1,t1))-n*dot(r3,t1))*.5/q.w,b=(vec2(dot(r0,t2),dot(r1,t2))-n*dot(r3,t2))*.5/q.w;float la=dot(r3,t1),lb=dot(r3,t2),D=a.x*b.y-a.y*b.x;D=abs(D)<1e-9?1e-9:D;return vec2(la*b.y-lb*a.y,lb*a.x-la*b.x)/D;}
+float cov(vec2 s,vec2 o,float l,float w,vec2 h,float tl){float d=1./max(1./w+dot(h,o),1e-3);return texture(uKd,vec4(s+o,l,dz(d-tl)))-texture(uKd,vec4(s+o,l,dz(d+tl)));}
+vec2 snap(vec2 s,float l,mat4 M,vec4 q,out float v){vec2 g=slope(M,q),px=vec2(1./1280.,1./700.),h=-g/(q.w*q.w);float tl=clamp(.03+.004*q.w+2.*dot(abs(g),px),.03,3.);v=1.;if(cov(s,vec2(0),l,q.w,h,tl)>.97)return s;
+ float R=1.3;for(int r=0;r<5;r++){vec2 m=vec2(0);for(int k=0;k<12;k++){float a=float(k)*.5235988;vec2 u=vec2(cos(a),sin(a));m+=u*cov(s,u*px*R,l,q.w,h,tl);}
+  if(dot(m,m)>.03){m=normalize(m);float lo=0.,hi=R*1.7;for(int j=0;j<6;j++){float e=.5*(lo+hi);if(cov(s,m*px*e,l,q.w,h,tl)>.97)hi=e;else lo=e;}return s+m*px*hi;}R*=1.62;}
+ v=0.;return s;}
 vec3 skyAt(vec3 rd){if(uSkP.x<.5){float h=clamp(rd.z,0.,1.);return mix(uSkA,uSkB,pow(h,.55))*uSkP.z;}float a=uSkP.y*6.2831853,ca=cos(a),sa=sin(a);vec2 d=rd.xy/max(length(rd.xy),1e-5);d=vec2(d.x*ca+d.y*sa,d.y*ca-d.x*sa);gS=1.;vec3 v=lay(uSkyT,.5+.5*uSkP.w*(acos(clamp(rd.z,.002,1.))/1.5707963)*d,vec4(0,0,1,1))*uSkP.z;gS=0.;return v;}
 // frames are laid over each other in the order given: first the ones that see more, then the nearer; where one ends it melts into the one below
 vec3 film(vec3 P,bool sky,vec3 rd,out float ok){ok=1.;if(sky)return skyAt(rd);vec3 c=vec3(0);float A=0.,bo=-9.;vec2 bs=vec2(.5);int bi=0;ok=0.;for(int i=0;i<4;i++){if(i>=uKn)break;vec4 q=uKm[i]*vec4(P,1.);if(q.w<=0.)continue;vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);float m=min(e.x,e.y*1.4);if(m<0.){if(m>bo){bo=m;bs=s;bi=i;}continue;}float v=1.;
-  if(uKi[i].x>=0.){float z=q.z/q.w*.5+.5;s=snap(s,uKi[i].x,klin(z),.012,v);}float t=uKi[i].w*smoothstep(0.,.20,m+.004)*(v+3e-4);if(t<=0.)continue;c=mix(c,key(i,s),t/(t+A*(1.-t)));A+=t*(1.-A);ok=max(ok,v);}if(A<=0.&&bo>-9.)c=key(bi,clamp(bs,.003,.997));return c;}
+  if(uKi[i].x>=0.)s=snap(s,uKi[i].x,uKm[i],q,v);float t=uKi[i].w*smoothstep(0.,.20,m+.004)*(v+3e-4);if(t<=0.)continue;c=mix(c,key(i,s),t/(t+A*(1.-t)));A+=t*(1.-A);ok=max(ok,v);}if(A<=0.&&bo>-9.)c=key(bi,clamp(bs,.003,.997));return c;}
 void paint(inout vec3 c,vec3 P,vec3 N,vec3 dx,vec3 dy){for(int i=0;i<10;i++){if(i>=uPn)break;vec2 q,gx,gy;if(uPu[i].w>0.){float r=uPu[i].w;if(abs(length(P.xy)-r)>.2)continue;float a=atan(P.x,P.y)-uPo[i].x;a-=6.2831853*floor(a/6.2831853+.5);vec3 t=vec3(cos(a+uPo[i].x),-sin(a+uPo[i].x),0.)/uPu[i].x;q=vec2(a*r/uPu[i].x+.5,(P.z-uPo[i].z-uPv[i].x*a*r)/uPv[i].z);gx=vec2(dot(dx,t),dx.z/uPv[i].z);gy=vec2(dot(dy,t),dy.z/uPv[i].z);}else{vec3 d=P-uPo[i].xyz,U=uPu[i].xyz/dot(uPu[i].xyz,uPu[i].xyz),W=uPv[i].xyz/dot(uPv[i].xyz,uPv[i].xyz);if(abs(dot(d,cross(normalize(U),normalize(W))))>.03)continue;q=vec2(dot(d,U),dot(d,W));gx=vec2(dot(dx,U),dot(dx,W));gy=vec2(dot(dy,U),dot(dy,W));}if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;float a=textureGrad(uPaint,vec3(q,uPo[i].w),gx,gy).r*uPc[i].a;c=uPv[i].w>.5?mix(c,uPc[i].rgb/uE,a):c*mix(vec3(1.),uPc[i].rgb,a);}}
 // the light of a frame can be moved while the wall it lies on stays: sheets in the wind, a swing, two people dancing
 uniform ivec2 uMi;uniform vec4 uMv[12];uniform vec2 uMg;
@@ -54,7 +63,7 @@ vec4 bayC(int i,vec3 P,out float ok){vec4 b=uBay[i],x=uBex[i];vec4 q=uBm*vec4(P-
 // ten in the evening: the room round the lamp
 vec3 lampC(float id,vec3 P,vec3 N,vec3 al,float T){float r2;if(id==12.){vec3 L=uLp.xyz-P;r2=dot(L,L);L/=sqrt(r2);return al*(uSkyC+uLp.w*vec3(1.,.74,.48)*max(dot(N,L),0.)/r2*.085);}
  vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);vec3 n=N,c=lay(uA0,s,ALL)*uAe.x*T;float V=lampV(P,r2);vec3 L=normalize(uLp.xyz-P);if(abs(P.x-uLp.x)<.30&&abs(P.y-uLp.y)<.30&&P.z<uLp.z){float g=smoothstep(uLp.z-.95,uLp.z-.15,P.z);return al*uLp.w*vec3(1.,.66,.40)*(.0075+.004*max(-N.y,0.)+.012*abs(N.x))*(1.-.72*g);}return c+al*(lay(uIa,s,ALL)*uAe.y+uLp.w*vec3(1.,.74,.48)*max(dot(n,L),0.)*V/r2/PI);}
-void main(){float z=textureLod(uDep,uv,0.).r;vec4 g=textureLod(uG,uv,0.);float id=floor(g.a*255.+.5);vec4 h=uIVP*vec4(uv*2.-1.,z*2.-1.,1.);vec3 P=h.xyz/h.w,rd=normalize(P-uC);bool sky=z>=.99999;vec3 dPx=dFdx(P),dPy=dFdy(P);vec3 N=normalize(g.xyz*2.-1.),c=vec3(0);float ok=1.;vec4 pa=textureLod(uPap,uv,0.);float T=sky?1.:2.*pa.a*pa.a;vec3 al=pa.rgb*pa.rgb;vec4 F=vec4(0,0,0,1);
+void main(){float z=textureLod(uDep,uv,0.).r;vec4 g=textureLod(uG,uv,0.);float id=floor(g.a*255.+.5);vec4 h=uIVP*vec4(uv*2.-1.,z*2.-1.,1.);vec3 P=h.xyz/h.w,rd=normalize(P-uC);bool sky=z>=.99999;vec3 dPx=dFdx(P),dPy=dFdy(P);vec3 N=normalize(g.xyz*2.-1.);gN=N;vec3 c=vec3(0);float ok=1.;vec4 pa=textureLod(uPap,uv,0.);float T=sky?1.:2.*pa.a*pa.a;vec3 al=pa.rgb*pa.rgb;vec4 F=vec4(0,0,0,1);
  if(id==20.&&!sky){float rim=pow(1.-max(dot(N,-rd),0.),2.5)*max(.35+.5*N.y+.6*N.z,0.);c=vec3(.017,.0155,.0145)*(vec3(.95,.86,.76)*.7+uSun*sunV(P)*max(dot(N,uS),0.)*.6)+vec3(1.,.80,.58)*rim*.16;}
  else if(uMode==0){c=film(P,sky,rd,ok)*T;}
  else if(uMode==1){vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);
@@ -63,7 +72,7 @@ void main(){float z=textureLod(uDep,uv,0.).r;vec4 g=textureLod(uG,uv,0.);float i
    else if(uTy>.5&&abs(P.y)<.05&&sdf(P.xz)>0.){ // an opening that was typed a moment ago: look through the thickness of the wall
      float tE=uD/max(rd.y,.02);vec2 a0=P.xz,dv=rd.xz*tE;float t=1.;for(int i=1;i<=20;i++){float u=float(i)/20.;if(sdf(a0+dv*u)<0.){float lo=u-.05,hi=u;for(int j=0;j<5;j++){float m=.5*(lo+hi);if(sdf(a0+dv*m)<0.)hi=m;else lo=m;}t=lo;break;}}
      if(t>=1.)c=skyAt(rd);else{vec3 R=P+rd*tE*t;float e=.05;vec2 gd=vec2(sdf(R.xz+vec2(e,0))-sdf(R.xz-vec2(e,0)),sdf(R.xz+vec2(0,e))-sdf(R.xz-vec2(0,e)));vec3 n=normalize(vec3(gd.x,0.,gd.y)+vec3(1e-5,0,0));vec3 al=textureLod(uTile,vec2(R.x+R.z,R.y)*.35,1.).rgb;al*=al*1.1;float w=R.y/uD;vec3 E=skyAt(vec3(0,.8,.6))*(.10+.75*w*w)*(.6+.4*max(n.z,-.2))+uSun*.045;c=al*(E+uSun*max(dot(n,uS),0.)*sunV(R+n*.02)/PI*.6);}}
-   else{float v=1.;if(uA0k>=0.)s=snap(s,uA0k,klin(q.z/q.w*.5+.5),.012,v);vec3 n=N;c=lay(uA0,s,ALL)*uAe.x*T;
+   else{float v=1.;if(uA0k>=0.)s=snap(s,uA0k,uAm,q,v);vec3 n=N;c=lay(uA0,s,ALL)*uAe.x*T;
    vec3 I=vec3(0);for(int i=0;i<4;i++)I+=lay(uIa,s,uIo[i])*uIw[i];float V=sunV(P);c+=al*(I*uAe.y*uIe+uSun*max(dot(n,uS),0.)*V/PI);
    if(id==3.){vec3 H=normalize(uS-rd);float a=.30,a2=a*a*a*a,nh=max(dot(n,H),0.),D=a2/(PI*sq(nh*nh*(a2-1.)+1.));c+=uSun*V*max(n.z,0.)*D*.06*uAe.w;}}}
  else if(uMode==2){if(sky){c=skyAt(rd);}else if(uLp.w>0.&&(id==116.||id==12.||(id==10.&&P.y>.015&&abs(P.x-uBay[16].x)<4.03&&P.z>uBay[16].y-.03&&P.z<uBay[16].y+4.63))){c=lampC(id,P,N,al,T)*uAe.w;}else{float k;if(id>=100.)F=bayC(int(id-100.),P,k);else{F.rgb=film(P,sky,rd,ok);if(uBv.x>0.&&id==10.){ // each frame of the strip has the light of its own hour on the concrete round it
