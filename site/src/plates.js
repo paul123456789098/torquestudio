@@ -7,11 +7,24 @@ in vec2 q;out vec4 o;uniform vec3 Cp;uniform mat3 Rp;uniform float tp,as,vig;uni
 vec3 dec(vec3 y){return (exp2(y*K0)-1.)*A0;}
 vec3 L(sampler2D s,vec2 uv){return dec(texture(s,uv).rgb);}vec3 Ll(sampler2D s,vec2 uv,float l){return dec(textureLod(s,uv,l).rgb);}
 float dist(vec2 uv){float v=texture(depth,clamp(uv,vec2(.001),vec2(.999))).r;return v<.012?dk.y:dk.x/(v*v);}
-vec2 inplate(vec3 d,out float D){vec2 uv=seen(Co+d*dk.z,Cp,Rp,tp,as);D=dist(uv);for(int i=0;i<4;i++){uv=seen(Co+d*D,Cp,Rp,tp,as);float e=dist(uv);vec3 P=Cp+rayAt(uv,Rp,tp,as)*e;D=mix(D,length(P-Co),.85);}return seen(Co+d*D,Cp,Rp,tp,as);}
+// where a line of sight meets the photographed place. it walks from near to far and takes the first surface it really crosses; what the camera had not seen is lent by the far side of the edge.
+// everything behind dk.w moves as one: lattice masts and rails with the sky between their bars have no distance of their own there
+uniform float near;
+float off_;float miss(vec3 d,float u,out float e){e=min(dist(seen(Co+d/u,Cp,Rp,tp,as)),dk.w*1.0001);return 1./u+off_-e;}
+vec2 inplate(vec3 d,out float D){off_=dot(d,Co-Cp);float a=1./near,b=1./dk.w,e0,e,u0=a,f0=miss(d,a,e0),uF=a,eF=e0;D=-1.;
+ if(dot(Co-Cp,Co-Cp)<1e-9){vec2 uv=seen(Co+d*40.,Cp,Rp,tp,as);D=dist(uv);return uv;}
+ const int N=16;for(int i=1;i<=N;i++){float u=mix(a,b,float(i)/float(N)),f=miss(d,u,e);if(i==N)f=max(f,0.);if(e>=eF*.999){eF=max(e,eF);uF=u;}
+  if(f0<0.&&f>=0.){float l=u0,h=u,fl=f0,fh=f,em;for(int j=0;j<6;j++){float m=.5*(l+h),fm=miss(d,m,em);if(fm<0.){l=m;fl=fm;}else{h=m;fh=fm;}}
+   // a true surface has no gap in it wider than one step of the map. else the line went by behind an edge and goes on
+   if(fh-fl<max(.035,.0110/sqrt(dk.x*h))/h||(i==N&&e>dk.w*.98)){D=1./mix(l,h,clamp(fl/(fl-fh-1e-6),0.,1.));break;}}f0=f;e0=e;u0=u;}
+ if(D<0.)D=1./uF;vec2 uv=seen(Co+d*D,Cp,Rp,tp,as);float ee=dist(uv);if(ee>dk.w)D=ee;return uv;}
 float vign(vec2 u){vec2 c=(u-.5)*vsc;return 1.-vig*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1)*1.5;}
 vec4 out4(vec3 x,vec2 uv){x=x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):texture(bloom,q).rgb)*blk;return vec4(grain(look(print(x),q),gl_FragCoord.xy),1.);}
 `;
 // ------------------------------------------------------------ the stand that writes
+export const RIM=`// the rim of the bowl is known to the centimetre: a line of sight either clears it and ends in the sky or lands on the stand
+float rimAt(vec3 d){float t=(103.2-Co.y)/d.y,x=Co.x+d.x*t;if(abs(x)<=42.2)return t;vec2 o=vec2(Co.x-sign(x)*42.2,Co.y);float a=dot(d.xy,d.xy),b=dot(o,d.xy);return (-b+sqrt(max(b*b-a*(dot(o,o)-103.2*103.2),0.)))/a;}
+`;
 const STAND=HEAD+`
 uniform sampler2D sC,sO,sM,mA,dA,kA,cell,st;uniform vec3 wS,wM,wD,wK;uniform float sky0,lodg,cl,time;
 // three positions of a seat stacked in one picture
@@ -20,10 +33,8 @@ vec3 tri3(sampler2D s,vec2 uv,float a){return a<.67?mix(row3(s,uv,0.),row3(s,uv,
 // the size of a pixel is measured once for the whole picture: neighbours with an open and a folded seat would measure it wrong
 vec2 gx,gy;vec3 Lg(sampler2D s,vec2 uv){return dec(textureGrad(s,uv,gx,gy).rgb);}
 vec3 seat(vec2 uv,float a){vec3 r;if(a<=.002)return Lg(sC,uv);if(a>=.998)return Lg(sO,uv);if(a<.46)r=mix(Lg(sC,uv),row3(sM,uv,0.),a/.46);else if(a<.67)r=mix(row3(sM,uv,0.),row3(sM,uv,1.),(a-.46)/.21);else if(a<.84)r=mix(row3(sM,uv,1.),row3(sM,uv,2.),(a-.67)/.17);else r=mix(row3(sM,uv,2.),Lg(sO,uv),(a-.84)/.16);return r;}
-// the rim of the bowl is known to the centimetre: a line of sight either clears it and ends in the sky or lands on the stand
-float rimAt(vec3 d){float t=(103.2-Co.y)/d.y,x=Co.x+d.x*t;if(abs(x)<=42.2)return t;vec2 o=vec2(Co.x-sign(x)*42.2,Co.y);float a=dot(d.xy,d.xy),b=dot(o,d.xy);return (-b+sqrt(max(b*b-a*(dot(o,o)-103.2*103.2),0.)))/a;}
-void main(){vec3 d=normalize(ray(q));float D=rimAt(d);vec3 E=Co+d*D;vec2 r=seen(vec3(E.xy,28.12),Cp,Rp,tp,as),uv;bool sky=E.z>28.12;
- if(sky){D=dk.y;uv=seen(Co+d*D,Cp,Rp,tp,as);uv.y=min(uv.y,r.y-.0011);}
+${RIM}void main(){vec3 d=normalize(ray(q));float D=rimAt(d);vec3 E=Co+d*D;vec2 r=seen(vec3(E.xy,28.12),Cp,Rp,tp,as),uv;bool sky=E.z>28.12;
+ /* the sky goes with the rim: nobody saw what is behind it */if(sky){uv=seen(E,Cp,Rp,tp,as);uv.y=min(uv.y,r.y-.0011);D=dk.y;}
  else{float e,lo=r.y+.0042;D=min(D,dk.z*1.6);uv=seen(Co+d*D,Cp,Rp,tp,as);for(int k=0;k<6;k++){e=dist(vec2(uv.x,max(uv.y,lo)));vec3 P=Cp+rayAt(uv,Rp,tp,as)*e;D=mix(D,length(P-Co),.85);uv=seen(Co+d*D,Cp,Rp,tp,as);}uv.y=max(uv.y,r.y+.0002);}
  uv=clamp(uv,vec2(.0004),vec2(.9996));gx=dFdx(uv);gy=dFdy(uv);{float m=2.6*vw.z/tp/px.x;if(length(gx)>m)gx=vec2(m*.4,0.);if(length(gy)>m)gy=vec2(0.,m*.4);}vec2 c=floor(texture(cell,uv).rg*255.+.5);float a=c.x>.5?clamp(texelFetch(st,ivec2(int(c.x)-1,int(c.y)-1),0).r,0.,1.):0.;
  vec3 x=vec3(0);if(wS.r+wS.b>.001){x+=seat(uv,a)*wS;
@@ -37,12 +48,16 @@ void main(){vec3 d=normalize(ray(q));float D=rimAt(d);vec3 E=Co+d*D;vec2 r=seen(
 const GROUND=HEAD+`
 uniform sampler2D fl,m0,m1,m2,m3,am,txt;uniform vec4 wm;uniform float wa,tk,spk,lodg,time;uniform vec3 sp;uniform vec4 tr;
 vec3 up(sampler2D s,vec2 uv,vec3 g){return L(s,uv)*g;}
-void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.0004),vec2(.9996));vec3 F=L(fl,uv);vec3 g=clamp(F/(Ll(fl,uv,lodg)+.003),.25,3.);float far=step(D,dk.y*.9);g=mix(vec3(1),g,far);
+void main(){vec3 d=normalize(ray(q));float D;vec2 uv=inplate(d,D);
+ // the field is flat to the millimetre, the map of distances is not: lines on it stay straight
+ if(d.z<-.02){float Dg=-Co.z/d.z;if(abs(D-Dg)<.045*Dg){D=Dg;uv=seen(Co+d*D,Cp,Rp,tp,as);}}
+ uv=clamp(uv,vec2(.0004),vec2(.9996));vec3 F=L(fl,uv);vec3 g=clamp(F/(Ll(fl,uv,lodg)+.003),.25,3.);float far=step(D,dk.y*.9);g=mix(vec3(1),g,far);
  vec3 x=L(am,uv)*wa+up(m0,uv,g)*wm.x+up(m1,uv,g)*wm.y+up(m2,uv,g)*wm.z+up(m3,uv,g)*wm.w;vec3 P=Cp+rayAt(uv,Rp,tp,as)*D;
  // the spot: a round beam from the roof
  vec3 S=vec3(0,-90,54);float c=dot(normalize(P-S),normalize(sp-S)),an=acos(clamp(c,-1.,1.));float sd=spk*(1.-smoothstep(.052,.074,an))*(1.+.35*exp(-an*an*900.))+spk*.035*exp(-an*14.);vec3 sx=F*sd*far*vec3(1.,.97,.90);x+=sx;
  // paint on the grass takes whatever light falls there
- if(tk>0.&&P.z<.7&&far>.5){vec3 H=Co+d*(-Co.z/d.z);vec2 t=(H.xy-tr.xy)/tr.zw;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float gF=dot(F,vec3(.3,.6,.1));float lo=dot(Ll(fl,uv,3.),vec3(.3,.6,.1));float k=texture(txt,vec2(t.x,1.-t.y)).r;float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.35)*vec3(3.3,3.3,3.12)*mix(.82,1.06,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
+ vec2 t=(Co.xy+d.xy*(-Co.z/min(d.z,-.002))-tr.xy)/tr.zw;if(tk>0.&&P.z<.7&&far>.5){if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float gF=dot(F,vec3(.3,.6,.1));float lo=dot(Ll(fl,uv,3.),vec3(.3,.6,.1));// the size of a pixel on the grass is worked out, not measured: some cards measure it wrong along the edge of the words
+  vec3 r_=ray(q);vec2 gx_=-Co.z*(Ro[0].xy*r_.z-r_.xy*Ro[0].z)/(r_.z*r_.z)*2.*vw.z/px.x/tr.zw,gy_=-Co.z*(Ro[1].xy*r_.z-r_.xy*Ro[1].z)/(r_.z*r_.z)*2.*vw.w/px.y/tr.zw;float k=textureGrad(txt,vec2(t.x,1.-t.y),vec2(gx_.x,-gx_.y),vec2(gy_.x,-gy_.y)).r*step(.006,t.x);float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.35)*vec3(3.3,3.3,3.12)*mix(.82,1.06,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
  // damp air of the evening. over the town it swallows the far lights, so the ground runs into the sky without a line
  if(far<.5){vec3 hz=vec3(.0235,.0205,.0225)*wa;float e=d.z;if(e<-.0005){float s=(Co.z+30.)/-e;x=mix(hz,x*vec3(1.25,1.15,1.05),exp(-s/2600.));}else x=mix(x,hz,exp(-e*7.)*.96);}
  // every lit mast fills the air around it: what a line of sight gathers from a lamp on its way to the grass
