@@ -1,0 +1,18 @@
+window.PR={put:0,puts:0,putm:0,ask:0,draw:0,draws:0,q:[],gpu:[],plain:0};
+const go4=async()=>{
+ const box=document.createElement('pre'); box.id='probe'; box.style.cssText='position:fixed;left:0;top:0;z-index:99999;margin:0;padding:10px 14px;background:#fff;color:#000;font:600 12.5px/1.3 Menlo,monospace;letter-spacing:0;white-space:pre;pointer-events:none'; document.body.append(box);
+ const L=[]; const say=t=>{L.push(t); box.textContent=L.join('\n')}; const raf=()=>new Promise(r=>requestAnimationFrame(r)), nap=ms=>new Promise(r=>setTimeout(r,ms)); const P=window.PR, S=O=>O;
+ for(let i=0;i<900&&!window.ready;i++) await nap(50); say(`${innerWidth}x${innerHeight} @${devicePixelRatio} ready ${Math.round(performance.now())} ms err ${window.err||'-'}`);
+ for(let i=0;i<300&&!window.warm;i++) await nap(100); O.gate.end(); await nap(600);
+ const q=(a,p)=>{ if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1,Math.floor(p*s.length))] }, f1=x=>x.toFixed(1).padStart(5);
+ const zero=()=>{ P.put=P.puts=P.putm=P.ask=P.draw=P.draws=0; P.gpu=[] };
+ const sweep=async(k,a,b,v)=>{ O.go(O[k].y0+a,true); await nap(700); zero(); let t=await raf(), y=a; const d=[]; let pm=0, c0=0, late=0, ks=[]; while(y<b){ const u=await raf(), dt=u-t; t=u; y+=v*Math.min(dt,50)/1000; O.go(O[k].y0+y); d.push(dt); pm=Math.max(pm,P.puts-c0); c0=P.puts; const p=O[k].pj; if(p){ if(p.got&&p.got.late!==undefined) late++; ks.push(p.k||0) } }
+  say(`${k.padEnd(5)}${String(v).padStart(5)} ${(1000*d.length/d.reduce((x,y)=>x+y,0)).toFixed(0).padStart(4)} fps med${f1(q(d,.5))} p95${f1(q(d,.95))} max${f1(q(d,1))} | gpu med${f1(q(P.gpu,.5))} p95${f1(q(P.gpu,.95))} (${P.gpu.length}) | draw js${f1(P.draw/Math.max(1,P.draws))} | put ${String(P.puts).padStart(3)} x${f1(P.put/Math.max(1,P.puts))} max${f1(P.putm)} burst ${pm} | late ${late} | q ${O.st.lv} k ${ks.length?q(ks,.5).toFixed(2):'-'}`) };
+ const R=[['gate',0,1300],['gate',1487,3400],['drop',100,1100],['drop',1300,2280],['fall',40,1700],['face',0,690],['twin',0,640],['keep',-500,600]];
+ { O.go(0,true); await nap(500); O.gate.at=0; O.gate.film='on'; zero(); const d=[]; let t=await raf(); while(O.gate.film==='on'){ const u=await raf(); d.push(u-t); t=u } say(`first film  ${(1000*d.length/d.reduce((x,y)=>x+y,0)).toFixed(0)} fps med${f1(q(d,.5))} p95${f1(q(d,.95))} max${f1(q(d,1))} | gpu med${f1(q(P.gpu,.5))} p95${f1(q(P.gpu,.95))} | put ${P.puts} x${f1(P.put/Math.max(1,P.puts))}`) }
+ for(const v of [900,2600]) for(const [k,a,b] of R) await sweep(k,a,b,v);
+ O.item.open('kastel'); await nap(1800); zero(); { const d=[]; let t=await raf(); const t1=t; O.item.idle=false; O.item.held=true; while(t-t1<3500){ const u=await raf(); d.push(u-t); t=u; O.item.a=O.item.a0+(O.item.a1-O.item.a0)*(.5+.4*Math.sin((t-t1)/600)) } O.item.held=false; say(`item turned ${(1000*d.length/d.reduce((x,y)=>x+y,0)).toFixed(0)} fps med${f1(q(d,.5))} p95${f1(q(d,.95))} | gpu med${f1(q(P.gpu,.5))} p95${f1(q(P.gpu,.95))} | draw js${f1(P.draw/Math.max(1,P.draws))} | put ${P.puts} x${f1(P.put/Math.max(1,P.puts))} | q ${O.st.lv} k ${O.item.pj.k.toFixed(2)}`) } O.item.close(); await nap(600);
+ O.go(O.gate.y0+1487,true); await nap(900); zero(); { const d=[]; let t=await raf(); const t1=t; while(t-t1<2000){ const u=await raf(); d.push(u-t); t=u } say(`still       ${(1000*d.length/d.reduce((x,y)=>x+y,0)).toFixed(0)} fps med${f1(q(d,.5))} p95${f1(q(d,.95))} | gpu med${f1(q(P.gpu,.5))} p95${f1(q(P.gpu,.95))} | drawn ${P.draws} | put ${P.puts} k ${O.gate.pj.k.toFixed(2)}`) }
+ say('done '+Math.round(performance.now()/1000)+' s');
+};
+addEventListener('keydown',e=>{ if(e.key==='F9'&&!window.P4){ window.P4=1; go4().catch(e=>{ const b=document.querySelector('#probe'); if(b) b.textContent+='\nERR '+e.stack }) } });

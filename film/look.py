@@ -80,7 +80,7 @@ def strip_rubber():
     c=g.mix(g.ramp(n,.42,.75,0.,.55),(.0085,.0088,.0095),(.0170,.0175,.0180)); c=g.mix(g.mul(sm,.16),c,(.060,.060,.058)); c=g.mix(g.op('MULTIPLY',sc,g.mad(low,.42,.05)),c,(.19,.19,.185)); c=g.mix(g.mul(du,.32),c,(.40,.39,.37))
     ro=g.add(g.mad(n,.16,.235),g.mad(sm,.20,g.mul(low,.06))); return g.out(g.pbr(c,ro,0.,g.bump(g.mad(n,.7,g.mul(sc,-.5)),.0032,.5),Specular_IOR_Level=.5))
 @once
-def belt(names=()):
+def belt(names=(),wear=1.):
     """black conveyor rubber with an impression of cloth. uv 'mm': v along the travel. names: (picture, v0, height), painted on"""
     g=G('belt'); u=g.uv(); sx=g.n('SeparateXYZ'); g.put(sx.inputs[0],u); x,y=sx.outputs[0],sx.outputs[1]; w=2*math.pi/1.55; a=g.op('SINE',g.mul(g.add(x,y),w*.7071)); b=g.op('SINE',g.mul(g.op('SUBTRACT',x,y),w*.7071)); we=g.mul(g.op('ABSOLUTE',a),g.op('ABSOLUTE',b))
     sc=g.img('travel.jpg',g.map(u,(1/330,1/760,1))); s2=g.img('scratch.jpg',g.map(u,(1/420,1/420,1),(.2,.7,0))); du=g.img('dust.jpg',g.map(u,(1/230,1/230,1))); n=g.noise(g.map(u,(1/60,1/170,1)),1.,6.,.6); n2=g.noise(g.map(u,(1/8,1/8,1)),1.,4.)
@@ -90,8 +90,8 @@ def belt(names=()):
         a=None
         for im,v0,hh,W in names:
             q=g.map(u,(1/W,-1/hh,1),(0,1+v0/hh,0)); i=g.img(im,q); i.node.extension='CLIP'; a=i if a is None else g.add(a,i)
-        w1=g.noise(g.map(u,(1/3.2,1/6.5,1)),1.,6.,.72); w2=g.noise(g.map(u,(1/40,1/90,1)),1.,4.); th=g.mad(w2,.55,.16); worn=g.ramp(g.op('SUBTRACT',w1,th),-.12,.02); a=g.op('MULTIPLY',a,g.mul(worn,g.ramp(sc,.05,.45,1.,.12)),clamp=True)
-        pc=g.mix(g.ramp(n,.35,.7),(.62,.615,.60),(.36,.355,.345)); c=g.mix(a,c,pc); ro=g.lerp(a,ro,.46); h=g.add(h,g.mul(a,.45))
+        w1=g.noise(g.map(u,(1/3.2,1/6.5,1)),1.,6.,.72); w2=g.noise(g.map(u,(1/40,1/90,1)),1.,4.); th=g.mad(w2,.55*wear,.16-.22*(1-wear)); worn=g.ramp(g.op('SUBTRACT',w1,th),-.12,.02); a=g.op('MULTIPLY',a,g.mul(worn,g.ramp(sc,.05,.45,1.,.12+.6*(1-wear))),clamp=True)
+        pc=g.mix(g.ramp(n,.35,.7),(.62+.16*(1-wear),.615+.16*(1-wear),.60+.16*(1-wear)),tuple(q+.30*(1-wear) for q in(.36,.355,.345))); c=g.mix(a,c,pc); ro=g.lerp(a,ro,.46); h=g.add(h,g.mul(a,.45))
     return g.out(g.pbr(c,ro,0.,g.bump(h,.0028,.85),Specular_IOR_Level=.42))
 @once
 def tray_pp(col=(.215,.225,.235),seed=0.):
