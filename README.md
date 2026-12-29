@@ -17,9 +17,9 @@ Frames are counted by a path tracer (Cycles) at points along the camera's way. T
 ```
 film/geo/        the sets, as code: hero.py (hall), slit.py, well.py, court.py, lantern.py, ivy.py, people.py, walk.py, props.py -> *.npz
 film/tex/        concrete: conc.py makes it, mk_hero.py lists the sheets, ship.py turns them into the tone sheets of the page
-film/bl/         Blender: fl.py (materials, light, passes), shots.py (sets, cameras, the 24 hours), job.py (one item of todo.json), run.py (the film at working size here), skin.py (tone pass for frames that have none), paths.py (cameras for the page)
+film/bl/         Blender: fl.py (materials, light, passes), shots.py (sets, cameras, the 24 hours), job.py (one item of todo.json), run.py (the film at working size here), skin.py (tone pass for frames that have none), paths.py (cameras for the page), cams_out.py (the exact camera of every key), wide.py (one key through a wider lens)
 film/todo.json   the shooting list
-film/lab/        looking at frames: see.py, film.py (lens and print, reference for the shader)
+film/lab/        looking at frames: see.py, film.py (lens and print, reference for the shader); take.py takes finished frames into final/, letters.py lays re-rendered parts (rendered inside a border) into the full frames
 film/web/src/    the page: story.js (the film as numbers along the scroll), engine.js, shaders.js, main.js (hand, inertia), dom.js, paint.js (text on the building), words.js, type.js (typed word -> openings)
 film/web/tools/  pack.py (frames, meshes, sheets -> dev/assets.bin), dev_html.py, shot.py and strip.py (stills from the page), build.py (-> dist/obra-gris.html), final.py (a visitor's walk through the finished file)
 ```

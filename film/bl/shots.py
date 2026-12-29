@@ -36,6 +36,7 @@ def cams(shot,t):
         z=lerp(-.6,11.8,t**.85); tilt=lerp(1.50,0.,ss(.02,.92,t)); return (0,-43.,z),Vector((0,math.cos(tilt),math.sin(tilt))).normalized(),66.
     if shot=='slit':
         y=lerp(-1.5,43.,t); t=max(0.,t); z=lerp(2.2,1.9,ss(0,.3,t)); x=lerp(.35,.0,ss(.7,1,t)); up=.10*math.sin(math.pi*min(1,t*1.15))+.03; return (x,y,z),Vector((-.13*math.sin(math.pi*min(1,t*1.1)),1,up)).normalized(),66.
+    if shot=='wellx': return (0.,0.,31.5),Vector((0.,-.001,1.)).normalized(),98.   # straight up on the axis: the whole edge of the middle opening
     if shot=='well':
         W=[(.33+.105*k,5.2,4.92+4.872*k,.24-.13*k,.085) for k in range(6)]
         r,z,yaw,tilt=path([(0,8.2,1.75,0,.05),(.065,4.6,1.75,0,.30),(.135,.9,1.8,.0,1.36),(.19,.3,2.3,.05,1.50),(.265,3.2,3.9,.19,.62)]+W+[(.905,4.2,31.3,-.47,.50),(.955,1.2,33.7,-.5,1.28),(1.,0,35.9,-.5,1.50)],t); a=yaw*2*math.pi
@@ -152,7 +153,7 @@ def build(shot,live=False,kind='full',cfg={}):
     m=mats(live); _mt.clear(); _mt.update(m)
     if shot[:3]=='bay':
         i=int(shot[3:].rstrip('abc')); load('court.npz',m); h=(6+i)%24; hour(h); room(i,h,kind); return
-    el,az=SUN['hall' if shot[:4]=='hall' else shot]
+    el,az=SUN[shot[:4] if shot[:4] in('hall','well') else shot]
     if shot[:4]=='hall':
         o=load('hero_tall.npz',m); el,az=cfg.get('el',el),cfg.get('az',az)
         if kind=='solid':
@@ -162,7 +163,7 @@ def build(shot,live=False,kind='full',cfg={}):
         if kind=='ind': dark(); indirect_only()
         else: sky(36,14,HSKY,sat=.55)
     if shot=='slit': o=load('slit.npz',m); bpy.data.objects.remove(o['near'],do_unlink=True); sun(el,az,13.); sky(el,az,.40,sat=.6)
-    if shot=='well': letters(load('well.npz',m),m); sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
+    if shot[:4]=='well': letters(load('well.npz',m),m); sun(el,az,21.); sky(el,az,1.0,sat=.7); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.9)
     if shot=='court': load('court.npz',m); sun(el,az,10.,(1.,.70,.43)); sky(el,az,.40); eyesky('EveningSkyHDRI022B_2K_HDR.exr',0,1.5); kind=='old' and grown()
 def letters(o,m):
     """dark inlay at the bottom of the letters; the floor of the ramp stops at the back of the parapet they are cut into"""

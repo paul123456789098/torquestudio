@@ -46,7 +46,7 @@ export class Engine{
     this.up.shift(); k.hi=s; k.st=3; b.close(); this.have(k); if(k.s!=='bay') this.keyDepth(k,s); return true; }
   ready(names){ return names.every(n=>{ const k=this.keys[n]; return !k||k.hi>=0; }); }
   have(k){ if(k.here) return; k.here=1; const S=this.sets[k.s]; S.push(k); S.sort((a,b)=>a.t-b.t); }
-  meshOf(s){ return s==='hall_d'||s==='hall_f'?'hall':s==='bay'?'court':s; }
+  meshOf(s){ return s==='hall_d'||s==='hall_f'?'hall':s==='bay'?'court':s.slice(0,5)==='well_'?'well':s; }
   keyDepth(k,l,mm){ const m=this.mesh[mm||this.meshOf(k.s)]; if(!m) return; const T=gl.TEXTURE_2D; if(!this.kt){ this.kt=gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(T,this.kt); gl.texStorage2D(T,1,gl.DEPTH_COMPONENT24,this.KW,this.KH); for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T,p,gl.NEAREST); for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(T,p,gl.CLAMP_TO_EDGE); this.ktf=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,this.ktf); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,T,this.kt,0); gl.drawBuffers([gl.NONE]); }
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.ktf); gl.viewport(0,0,this.KW,this.KH); gl.clearDepth(1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); this.draw(this.pr.d,m,k.vp);
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.kfb); gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,this.kd,0,l); gl.drawBuffers([gl.NONE]); gl.depthFunc(gl.ALWAYS); this.pr.wide.use().set({uD:this.kt}); quad(); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST); }

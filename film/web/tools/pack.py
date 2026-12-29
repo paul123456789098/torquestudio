@@ -140,6 +140,7 @@ P0_=lambda pj: pj['bay']['c'][16][1]   # the floor of the room with the lamp
 L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
 for it in L:
     n=it['name']
+    if n=='well_l': continue   # already in the frames of the well, see lab/letters.py
     if n in('hall_a','hall_s','bay16a'):
         key(n+':a',n,it['keys'][0],q_=Q,w=FW)
         if not find(n,it['keys'][0]): print('no',n)
@@ -158,7 +159,7 @@ for it in L:
     else:
         ks=[]
         for k in it['keys']:
-            m=key('%s:%s'%(n,k),n,k,w=FW)
+            m=key('%s:%s'%(n,k),n,k,w=FW if n not in('well_w','well_x') else 1920)
             if m: ks.append(k)
         film[n]=ks
         if n=='bay' and find('bay16a','0.000') and find('bay16l','0.000'): # ten in the evening as one picture, for the whole house and for the way there
