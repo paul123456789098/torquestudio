@@ -14,7 +14,7 @@ h2,h3{font-stretch:125%;font-weight:640;line-height:1.02;letter-spacing:-.018em;
 h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 /* header */
 #hdr{position:fixed;inset:0 0 auto 0;height:7.2rem;padding:0 var(--m);display:flex;align-items:center;justify-content:space-between;z-index:20;transition:transform .32s cubic-bezier(.3,.7,.2,1),background-color .2s}
-#hdr.up{transform:translateY(-101%)}#hdr.solid{background:#000}
+#hdr.up{transform:translateY(-108%)}#hdr.solid{background:#000}
 .brand{display:flex;align-items:center;gap:1.4rem}.brand .i{width:3.6rem;height:3.6rem}.brand .w{width:16.5rem;height:1.08rem;fill:#fff}
 #hdr nav{display:flex;gap:3.2rem;font-size:1.6rem;font-weight:520}#hdr nav a{position:relative;padding:1rem 0}
 #hdr nav a::after{content:"";position:absolute;left:0;right:0;bottom:.5rem;height:3px;background:var(--red);transform:scaleX(0);transform-origin:0 0;transition:transform .28s cubic-bezier(.3,.7,.2,1)}

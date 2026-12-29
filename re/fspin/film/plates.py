@@ -1,6 +1,9 @@
+import os
 """float layers from the renderer: read, clean, mix"""
 import OpenEXR,numpy as np,pyoidn
 def layers(p):
+    z=p[:-4]+'.npz'                       # a frame that was cut to size where it was made
+    if os.path.exists(z): q=np.load(z); return {k:q[k].astype(np.float32) for k in q.files}
     d={}
     for q in OpenEXR.File(p).parts:
         n=q.name().split('.',1)[-1]; c=q.channels; k=list(c)

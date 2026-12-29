@@ -19,7 +19,7 @@ def greys(p,name,G,qq,sc=1.,dn=True):
         s,z=enc(v,f'{tag}_{name}{g}',qq,99.97); add(name,z); D[g]=dict(c=c,s=s); D[g]['wh']=[v.shape[1],v.shape[0]]
     return D
 R['b']=greys(A+'_base.exr','b',('W','R','K','L'),q); R['p']=greys(A+'_paint.exr','p',('W','R','K'),q-6,.8)
-wr=layers(A+'_wear.exr')['Combined'][:,:,0]; lo,hi=.55,1.15; add('wr',sv(cv2.resize((wr-lo)/(hi-lo),None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA),tag+'_wr',62)); R['wr']=[lo,hi]
+wr=layers(A+'_wear.exr')['Combined'][:,:,0]; lo,hi=.55,1.15; add('wr',sv(cv2.resize((wr-lo)/(hi-lo),None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA),tag+'_wr',48)); R['wr']=[lo,hi]
 R['cf']=greys(A+'_foil.exr','cf',('W','R','K','L'),70); R['cw']=greys(A+'_cw.exr','cw',('W','R','K','L'),62,.5); R['cg']=greys(A+'_cg.exr','cg',('W','R','K','L'),66,.75); add('cm',sv(layers(A+'_cmask.exr')['Combined'][:,:,0],tag+'_cm',78))
 if Rl!='-':
     r=json.load(open(Rl+'_r.json'))['reel']; R['reel']=r; R['ty']={}
