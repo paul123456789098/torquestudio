@@ -4,7 +4,7 @@ import sys,os,numpy as np
 A=sys.argv[1:]; sys.argv=['x']; os.environ['FJOB']='1'
 from motion import J,D
 import up; from up import bpy,importlib,exr,V3; from look import load
-name=A[0]; spp=int(A[1]) if len(A)>1 else 32; mod,frames,port,fin=J[name]; rx,ry=(960,525) if not port else (360,780); X,Y=(1920,1050) if not port else (720,1560)
+name=A[0]; spp=int(A[1]) if len(A)>1 else 32; ONLY='light' in A; mod,frames,port,fin=J[name]; rx,ry=(960,525) if not port else (360,780); X,Y=(1920,1050) if not port else (720,1560)
 t=dict(spp=1,rx=rx,ry=ry,gpu=False,q=.5)
 if port: m,S=up.start(mod,t); fr=lambda f:up.frame(mod,m,S,f)
 else: m=importlib.import_module(mod); S=m.start(t); fr=lambda f:m.frame(S,f)
@@ -18,6 +18,8 @@ AL=[];M=[]; T='/tmp/mt_'+name+'.exr'
 for i,f in enumerate(frames):
     fr(f); s.render.resolution_x,s.render.resolution_y=rx,ry; bpy.context.view_layer.update(); cam=S.cam; P=np.array([list(r) for r in cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),x=X,y=Y)@cam.matrix_world.inverted()]); d=np.array(S.sun.rotation_quaternion@V3((0,0,-1))); k=(m.YW-m.YS)/d[1]
     H=np.stack([P[:,0],P[:,2],P[:,0]*d[0]*k+P[:,1]*m.YW+P[:,2]*d[2]*k+P[:,3]],1)[[0,1,3]]; H=np.array([[.5,0,.5],[0,-.5,.5],[0,0,1]])@H; M.append(H/np.abs(H).max())
+    if ONLY: continue
     exr(s); s.render.image_settings.color_mode='RGB'; up.render(T); a=np.clip(load(T)[...,0],0,1); AL.append((a*255+.5).astype(np.uint8))
     if i%10==0: print('>>',name,f,'covered',round(float(a.mean()),3),flush=True)
+if ONLY: AL=list(np.load(D+'mt_'+name+'.npz')['a'])
 np.savez_compressed(D+'mt_'+name+'.npz',a=np.stack(AL),m=np.stack(M),n=np.array(frames,float)); print('>> matte',name,len(AL),flush=True)

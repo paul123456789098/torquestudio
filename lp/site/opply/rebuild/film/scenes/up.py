@@ -52,10 +52,10 @@ CAMS=dict(b=cam_b,sh=cam_sh,ln=cam_ln,sun=cam_sun,rc=cam_rc,zm=cam_zm,ai=cam_ai)
 def before(mod,on=True):
     """things that have to be known before the set is built"""
     m=importlib.import_module(mod)
-    if not hasattr(m,'_w'): m._w={k:getattr(m,k) for k in ('BW','BH','BZ','P','EX','GOBO','PHI','JX','NXY','LEN') if hasattr(m,k)}
+    if not hasattr(m,'_w'): m._w={k:getattr(m,k) for k in ('BW','BH','BZ','P','EX','GOBO','PHI','JX','DROP','NXY','LEN') if hasattr(m,k)}
     for k,v in m._w.items(): setattr(m,k,v)
     if on:
-        for k,v in dict(ai=dict(BW=13.6,BH=17.0,BZ=11.6,P=24.0,EX=9.0),sun=dict(GOBO='gobo_p.png',PHI=(-25,20.4),JX=.46),zm=dict(NXY=(82,103)),rc=dict(LEN=[.05+(2.05-.05)*(i/19) for i in range(20)])).get(mod,{}).items(): setattr(m,k,v)
+        for k,v in dict(ai=dict(BW=13.6,BH=17.0,BZ=11.6,P=24.0,EX=9.0),sun=dict(GOBO='gobo_p.png',PHI=(-25,20.4),JX=.46,DROP=0),zm=dict(NXY=(82,103)),rc=dict(LEN=[.05+(2.05-.05)*(i/19) for i in range(20)])).get(mod,{}).items(): setattr(m,k,v)
 def start(mod,t):
     global ZK
     ZK=t.get('zk',1.0); before(mod); m=importlib.import_module(mod); S=m.start(t); return m,S

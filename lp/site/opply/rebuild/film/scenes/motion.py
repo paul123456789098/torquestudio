@@ -73,6 +73,7 @@ def shoot(name):
         if j%10==0: print('>>',name,f,round(float(np.abs(fl).max()),3),'hidden in one',round(float((V!=0).mean()),3),flush=True)
     np.savez_compressed(D+'gz_'+name+'.npz',F=np.stack(FL),C=np.stack(CO),n=np.array(frames,float))
 J['u']=('sun',list(range(53)),0,0); J['p_u']=('sun',P_['u'],1,0)
+J['vh']=('b',sorted({x+d for x in json.load(open(D+'halves_v.json')) for d in (-.5,0,.5)}),0,0)
 J['v3']=('b',json.load(open(D+'sel_v3.json')),0,0)
 def veil(V,coc,F):
     """whom to trust, as soft as the edge of the thing that covers the place, and as wide as that thing travels between the two frames"""

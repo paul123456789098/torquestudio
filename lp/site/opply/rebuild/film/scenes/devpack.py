@@ -2,9 +2,9 @@
 import sys,os,glob; sys.path.insert(0,'/home/claude/work/film'); from pack import pack
 O='/home/claude/work/film/out/'; M='/home/claude/work/film/mac/'; D='/home/claude/work/dev2/a/'
 gf=lambda n:'no' if n in ('r','p_r') else (lambda p:p if os.path.exists(p) else None)('/home/claude/work/film/gf_'+n+'.npz')
-def join(n,fp,fr):
+def join(n,fp,fr,h='2'):
     """motion between whole frames and halves, whatever of the halves is there"""
-    import numpy as np; a,b=[np.load('/home/claude/work/film/gf_'+x+'.npz') for x in (n+'2',n)]; A,B=[{(round(float(p),1),round(float(q),1)):i for i,(p,q) in enumerate(zip(x['n'][:-1],x['n'][1:]))} for x in (a,b)]; o=[]
+    import numpy as np; a,b=[np.load('/home/claude/work/film/gf_'+x+'.npz') for x in (n+h,n)]; A,B=[{(round(float(p),1),round(float(q),1)):i for i,(p,q) in enumerate(zip(x['n'][:-1],x['n'][1:]))} for x in (a,b)]; o=[]
     for p,q in zip(fr[:-1],fr[1:]): k=(round(float(p),1),round(float(q),1)); o.append(a['f'][A[k]] if k in A else b['f'][B[k]])
     P='/home/claude/work/film/gf_'+n+'_j.npz'; np.savez_compressed(P,f=np.stack(o)); return P
 def mt(n,k):
@@ -21,10 +21,13 @@ if __name__=='__main__':
     for n in sys.argv[3:]:
         meta={}
         if n=='v':
-            import json; fp=json.load(open('/home/claude/work/film/sel_v.json')); s,k=pick(fp,[M+'v2',O+'anv']); a=True; meta=dict(fp=fp)
-        if n=='h': s,k=pick(range(13),[M+'s1',O+'shv']); a=False
+            import json; f0=json.load(open('/home/claude/work/film/sel_v.json')); fp=sorted(f0+[x for x in json.load(open('/home/claude/work/film/halves_v.json')) if os.path.exists(M+'v2/%04d.exr'%(5000+int(round(x*2))))]); s,k=pick(fp,[M+'v2',O+'anv']); a=True; meta=dict(fp=fp); GV=join('v',fp,fp,'h') if len(fp)>len(f0) else gf('v')
+        W_,H_=w,h
+        if n=='h':
+            a=False; s,k=pick(range(13),[M+'h2',M+'s1',O+'shv'])
+            if w>=1920 and all('/h2/' in x for x in s): W_,H_=2560,1400   # the first picture is shown at the full sharpness of the screen
         if n=='s': s,k=pick([6]+list(range(21,53)),[M+'s1',O+'shv']); a=False
-        if n in 'vhs': print(n,'have',k,'of',len(s)); pack(n,s,a,D+n+'.bin',w,h,q,meta=meta,gflow=gf(n))
+        if n in 'vhs': print(n,'have',k,'of',len(s)); pack(n,s,a,D+n+'.bin',W_,H_,q,meta=meta,gflow=GV if n=='v' else gf(n))
     def many(dirs,fr): 
         s,k=pick(fr,dirs); return s,k
     L2=sorted(list(range(47))+[f+.5 for f in [4,5,6,7,8,9,10,11,12,13]+list(range(20,38))]); P2=sorted(list(range(100,116))+[f+.5 for f in range(103,113)]); full=lambda fr,d:pick(fr,[M+d])[1]==len(fr) if glob.glob(M+d+'/*.exr') else False

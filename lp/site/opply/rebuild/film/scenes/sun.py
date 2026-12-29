@@ -25,7 +25,8 @@ def dollop(choc,q=1.0):
     for i in range(nr-1):
         for j in range(na): a=1+i*na+j; b=1+i*na+(j+1)%na; f.append((a,a+na,b+na,b))
     o=mesh_obj('dollop',v,f); o.data.materials.append(choc); return o
-GOBO='gobo.png'; PHI=(-37,32.4); JX=1.42   # the upright film has its own blind, a shorter day and the jar nearer the middle
+GOBO='gobo.png'; PHI=(-37,32.4); JX=1.42; DROP=9.06   # the figures cross the wall at one height, nothing of them leaves the picture
+#   # the upright film has its own blind, a shorter day and the jar nearer the middle
 YW=2.6; YS=-11.4; ND=40; NF=53
 class Sun:
     def __init__(s,t):
@@ -63,7 +64,7 @@ class Sun:
         s.sd.energy*=(1-ss(u*1.25))**1.6; c=s.sd.color; s.sd.color=(c[0],c[1]*(1-.55*u),c[2]*(1-.75*u)); s.sky.data.energy=L(s.sky.data.energy,16,ss(u)); s.bou.data.energy=52*(1-ss(u)); s.win.default_value*=(1-ss(u*1.1))*.96+.04; s.w.node_tree.nodes['Background'].inputs[1].default_value=L(s.w.node_tree.nodes['Background'].inputs[1].default_value,.045,ss(u))
     def day(s,k):
         """k 0..1: the sun goes from one side to the other"""
-        phi=math.radians(L(PHI[0],PHI[1],k)); el=math.radians(26.4+4.6*math.cos(phi*1.6)**2); dr=V3((math.sin(phi)*math.cos(el),math.cos(phi)*math.cos(el),-math.sin(el))); s.sun.rotation_mode='QUATERNION'; s.sun.rotation_quaternion=dr.to_track_quat('-Z','Y'); n=1-abs(k*2-1)**1.7; s.sd.energy=L(6.4,8.6,n); s.bou.data.energy=52; c0=(1,.60,.30) if k>.5 else (1,.70,.50); s.sd.color=tuple(L(a,b,n) for a,b in zip(c0,(1,.90,.74))); s.sky.data.energy=L(120,190,n); s.w.node_tree.nodes['Background'].inputs[1].default_value=L(.13,.19,n); s.win.default_value=L(3.2,5.4,n)
+        phi=math.radians(L(PHI[0],PHI[1],k)); el=math.atan(DROP*math.cos(phi)/(YW-YS)) if DROP else math.radians(26.4+4.6*math.cos(phi*1.6)**2); dr=V3((math.sin(phi)*math.cos(el),math.cos(phi)*math.cos(el),-math.sin(el))); s.sun.rotation_mode='QUATERNION'; s.sun.rotation_quaternion=dr.to_track_quat('-Z','Y'); n=1-abs(k*2-1)**1.7; s.sd.energy=L(6.4,8.6,n); s.bou.data.energy=52; c0=(1,.60,.30) if k>.5 else (1,.70,.50); s.sd.color=tuple(L(a,b,n) for a,b in zip(c0,(1,.90,.74))); s.sky.data.energy=L(120,190,n); s.w.node_tree.nodes['Background'].inputs[1].default_value=L(.13,.19,n); s.win.default_value=L(3.2,5.4,n)
     alpha=False
     def shot(s,out): exr(s.sc); render(out)
 C0=((-.60,-7.2,1.78),(-.20,0,1.24),46,3.4)
