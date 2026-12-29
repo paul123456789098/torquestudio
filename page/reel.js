@@ -50,6 +50,7 @@ void follow(sampler2D z,mat3 H,vec3 b,mat3 h,vec3 e,vec2 p,float tau,float r,vec
 #ifdef LEAF
 uniform sampler2D iA,iB;uniform vec4 uLf[168];
 float num(sampler2D s,vec2 q){return floor(texture(s,vec2(q.x,1.-q.y)).r*255.+.5);}
+bool rim(sampler2D s,vec2 q){vec2 e=1.4/vec2(textureSize(s,0));return max(max(num(s,q+vec2(e.x,0.)),num(s,q-vec2(e.x,0.))),max(num(s,q+vec2(0.,e.y)),num(s,q-vec2(0.,e.y))))>.5;}
 // a leaf that slides: where its point p stood in a key, how near it is (w) and how far it went since the last frame (g) are smooth functions laid for this very moment. n: its number
 bool leaf(sampler2D s,int o,vec2 p,float n,out vec2 q,out float w,out vec2 g){vec4 c=uLf[o];vec2 u=(p-c.xy)*c.zw;if(max(abs(u.x),abs(u.y))>1.12)return false;vec3 m=vec3(1.,u),k=vec3(u.x*u.x,u.x*u.y,u.y*u.y);vec4 a=uLf[o+1],b=uLf[o+2],d=uLf[o+3];
   q=vec2(dot(a.xyz,m)+dot(vec3(a.w,b.xy),k),dot(vec3(b.zw,d.x),m)+dot(d.yzw,k));if(max(abs(q.x-.5),abs(q.y-.5))>.5||abs(num(s,q)-n)>.5)return false;vec4 e=uLf[o+4],h=uLf[o+5],i=uLf[o+6];w=dot(e.xyz,m)+dot(vec3(e.w,h.xy),k);g=vec2(dot(vec3(h.zw,i.x),m),dot(i.yzw,m));return true;}
@@ -63,27 +64,29 @@ void main(){vec2 p=(v-.5)*uFit.xy+.5+uFit.zw;float wa,wb,va,vb;
   vec2 qa=back(zA,aA,bA,p,wa,va),qb=back(zB,aB,bB,p,wb,vb);
 #endif
   // how far this point went since the last frame: the shutter was open that long
-  vec3 h=pA*vec3(qa,1.)+eA*wa;vec2 d=(p-h.xy/h.z)*uBlur;
+  vec3 h=pA*vec3(qa,1.)+eA*wa;vec2 d=(p-h.xy/h.z)*uBlur;float near=-1.;
 #ifdef FLOW
   d+=fl(zA,qa,1.)*own(zA,qa)*uDk*uBlur;
 #endif
 #ifdef LEAF
   /* what a leaf covers in a key, that key does not know */if(num(iA,qa)>.5)va=0.;if(num(iB,qb)>.5)vb=0.;/* a sight line that ran behind an edge has found nothing */float W=max(va>1.5e-4?wa:-1.,vb>1.5e-4?wb:-1.),best=-1.,ha=0.,hb=0.;vec2 la=p,lb=p,ld=vec2(0.);
   for(int j=0;j<12;j++){vec2 x,y,f,g;float n=float(j+1),w1=0.,w2=0.;bool a=leaf(iA,j*7,p,n,x,w1,f),b=leaf(iB,84+j*7,p,n,y,w2,g);if(!a&&!b)continue;float w=a&&b?mix(w1,w2,uT):a?w1:w2;if(w<best)continue;best=w;ha=a?1.:0.;hb=b?1.:0.;la=a?x:y;lb=b?y:x;ld=a?f:g;}
-  if(best>W-5e-5&&best>0.){qa=la;qb=lb;va=ha;vb=hb;d=ld*uBlur;}
+  /* right beside a leaf its light rim is still in the colour */if(va>0.&&rim(iA,qa))va*=.02;if(vb>0.&&rim(iB,qb))vb*=.02;
+  if(best>W-5e-5&&best>0.){qa=la;qb=lb;va=ha;vb=hb;d=ld*uBlur;near=best;}
 #endif
   float ba=brd(qa),bb=brd(qb),A=(1.-uT)*va*ba+1e-9,B=uT*vb*bb+1e-9;/* where neither is sure all of them ask the nearer key, not each a different one */float T=mix(smoothstep(.40,.60,uT),B/(A+B),max(smoothstep(.01,.12,max(va*ba,vb*bb)),smoothstep(.85,.98,abs(A-B)/(A+B))));
 #ifdef LEAF
-  if(va<=0.&&vb>0.)T=1.;else if(vb<=0.&&va>0.)T=0.;
+  if(va<=0.&&vb>0.)T=1.;else if(vb<=0.&&va>0.)T=0.;if(near<0.&&max(va,vb)<=1.5e-4)near=min(wa,wb);
 #endif
-  o0=vec4(qa-p,qb-p);o1=vec4(uT<.002?0.:uT>.998?1.:T,d,0.);}
+  if(near<0.)near=T<.5?wa:wb;
+  o0=vec4(qa-p,qb-p);o1=vec4(uT<.002?0.:uT>.998?1.:T,d,near);}
 `;
 const PICK=`  // between the half size samples: smooth where the surface goes on, the nearer one at an edge
   ivec2 N=textureSize(g0,0)-1;vec2 t=v*vec2(N+1)-.5,f=fract(t);ivec2 i=ivec2(floor(t)),j=min(i+1,N);i=max(i,ivec2(0));vec4 a=texelFetch(g0,i,0),b=texelFetch(g0,ivec2(j.x,i.y),0),c=texelFetch(g0,ivec2(i.x,j.y),0),e=texelFetch(g0,j,0),r=max(max(a,b),max(c,e))-min(min(a,b),min(c,e));vec4 G,K;float edge=0.;
   if(max(max(r.x,r.y),max(r.z,r.w))<.0009){G=mix(mix(a,b,f.x),mix(c,e,f.x),f.y);K=mix(mix(texelFetch(g1,i,0),texelFetch(g1,ivec2(j.x,i.y),0),f.x),mix(texelFetch(g1,ivec2(i.x,j.y),0),texelFetch(g1,j,0),f.x),f.y);}
   else{ivec2 n=ivec2(f.x<.5?i.x:j.x,f.y<.5?i.y:j.y);G=texelFetch(g0,n,0);K=texelFetch(g1,n,0);edge=1.;}
 `;
-const WARP=`uniform sampler2D cA,cB,g0,g1;
+const WARP=`uniform sampler2D cA,cB,g0,g1;uniform float uMid;
 vec3 tap(sampler2D c,vec2 q){return texture(c,vec2(q.x,1.-q.y)).rgb;}
 #ifdef CARDS
 uniform sampler2D mA,mB;uniform mat3 uRay;uniform vec3 uEye;uniform vec4 uBx;uniform vec3 uBz;uniform vec2 uCt[5];uniform float uX[5];uniform vec3 uTa,uTb,uTc;
@@ -95,10 +98,11 @@ vec3 cards(vec2 p,vec3 L,float m,vec2 qa,vec2 qb,float T){if(m<.01)return L;vec3
   for(int i=0;i<5;i++){vec3 lo=vec3(uX[i]-uBx.x,uBx.y,uBz.x),hi=vec3(uX[i]+uBx.x,uBx.z,uBz.y),a=(lo-uEye)*iv,b=(hi-uEye)*iv,m=min(a,b),M=max(a,b);float n=max(max(m.x,m.y),m.z),f=min(min(M.x,M.y),M.z);if(n<f&&n>0.&&n<best){best=n;ct=uCt[i];z=uEye.z+d.z*n;}}
   if(best>1e8)return L;float i=min((z-uBz.x)/uBz.z,99.99),w=fwidth(z)/uBz.z*.7;vec3 t=mix(uTa,uTb,smoothstep(-w,w,i-ct.x));t=mix(t,uTc,smoothstep(-w,w,i-ct.y));vec3 W=m>.985?L:T<.5?behind(cA,mA,qa,L):behind(cB,mB,qb,L);return L*t+(1.-m)*(1.-t)*min(W,L*3.+.02);}
 #endif
-void main(){vec2 p=(v-.5)*uFit.xy+.5+uFit.zw;
-${PICK}  vec2 qa=p+G.xy,qb=p+G.zw,d=K.yz;float T=K.x,L=length(d*uPx/uFit.xy);vec3 C;
+void main(){vec2 p=(v-.5)*uFit.xy+.5+uFit.zw;/* while things move, the steps of the coarse grid are dissolved */vec2 jt=uMid*(vec2(fract(52.9829189*fract(dot(gl_FragCoord.xy+17.3,vec2(.00583715,.06711056)))),fract(52.9829189*fract(dot(gl_FragCoord.yx+5.7,vec2(.06711056,.00583715)))))-.5);
+${PICK.replace('-.5,f=','-.5+jt,f=')}  vec2 qa=p+G.xy,qb=p+G.zw,d=K.yz;float T=K.x,l=length(d*uPx/uFit.xy),L=uMid>.5?0.:l;vec3 C;
   if(edge>.5&&L<4.){/* on an edge every one of the four answers is asked, so the outline stays soft */vec4 k0=texelFetch(g1,i,0),k1=texelFetch(g1,ivec2(j.x,i.y),0),k2=texelFetch(g1,ivec2(i.x,j.y),0),k3=texelFetch(g1,j,0);
     C=mix(mix(mix(tap(cA,p+a.xy),tap(cB,p+a.zw),k0.x),mix(tap(cA,p+b.xy),tap(cB,p+b.zw),k1.x),f.x),mix(mix(tap(cA,p+c.xy),tap(cB,p+c.zw),k2.x),mix(tap(cA,p+e.xy),tap(cB,p+e.zw),k3.x),f.x),f.y);}
+  else if(L<1.2&&l>3.)C=T<.004?tap(cA,qa):T>.996?tap(cB,qb):mix(tap(cA,qa),tap(cB,qb),T);
   else if(L<1.2){vec2 fy=vec2(1.,-1.),oy=vec2(0.,1.);C=T<.004?cub(cA,qa*fy+oy):T>.996?cub(cB,qb*fy+oy):mix(cub(cA,qa*fy+oy),cub(cB,qb*fy+oy),T);}
   else{d*=min(1.,90./L);C=vec3(0.);float z=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;for(int k=0;k<8;k++){vec2 q=d*((float(k)+.5+z)/8.-.5);C+=lin(T<.02?tap(cA,qa+q):T>.98?tap(cB,qb+q):mix(tap(cA,qa+q),tap(cB,qb+q),T));}C=log2(1.+${A.toFixed(1)}*C/8.)/LG;}
   vec3 S=lin(C);
@@ -106,7 +110,19 @@ ${PICK}  vec2 qa=p+G.xy,qb=p+G.zw,d=K.yz;float T=K.x,L=length(d*uPx/uFit.xy);vec
   float m;if(edge>.5&&L<4.)m=mix(mix(ink(p+a.xy,p+a.zw,texelFetch(g1,i,0).x),ink(p+b.xy,p+b.zw,texelFetch(g1,ivec2(j.x,i.y),0).x),f.x),mix(ink(p+c.xy,p+c.zw,texelFetch(g1,ivec2(i.x,j.y),0).x),ink(p+e.xy,p+e.zw,texelFetch(g1,j,0).x),f.x),f.y);else if(L<1.2)m=ink(qa,qb,T);else{m=0.;for(int k=0;k<4;k++){vec2 q=d*((float(k)+.5)/4.-.5);m+=ink(qa+q,qb+q,T)*.25;}}
   S=cards(p,S,m,qa,qb,T);
 #endif
-  o=vec4(finish(S),1.)*uAlpha;}
+  o=uMid>.5?vec4(log2(1.+${A.toFixed(1)}*S)/LG,1.):vec4(finish(S),1.)*uAlpha;}
+`;
+// the largest motion round every tile of the picture: whoever stands still has to know what flies past
+const TILE=`#version 300 es
+precision highp float;precision highp sampler2D;in vec2 v;out vec4 o;uniform sampler2D g1;uniform vec2 uB,uS;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy)*16+8,N=textureSize(g1,0)-1;vec2 m=vec2(0.);float l=0.;for(int y=-22;y<=22;y+=4)for(int x=-22;x<=22;x+=4){vec2 d=texelFetch(g1,clamp(c+ivec2(x,y),ivec2(0,int(uB.x)),ivec2(N.x,int(uB.y))),0).yz;float q=dot(d*uS,d*uS);if(q>l){l=q;m=d;}}o=vec4(m,0.,1.);}
+`;
+// the open shutter: every point is smeared along its own way and along the way of what passes in front of it, outlines included
+const SHUT=`uniform sampler2D cM,g1,gN;uniform vec2 uB;uniform float uZs;
+void main(){vec2 G=vec2(textureSize(g1,0)),f=1./uFit.xy,j=vec2(fract(52.9829189*fract(dot(gl_FragCoord.xy+17.3,vec2(.00583715,.06711056)))),fract(52.9829189*fract(dot(gl_FragCoord.yx+5.7,vec2(.06711056,.00583715)))))-.5;/* the coarse grid is asked a little beside the point, so its steps dissolve in the grain */vec4 c=texelFetch(g1,ivec2(clamp(v*G+j,vec2(0.),G-1.)),0);vec2 a=c.yz*f,b=texture(gN,v).xy*f;float la=length(a*uPx),lb=length(b*uPx);vec3 C=lin(texture(cM,v).rgb);
+  if(lb>1.){b*=min(1.,110./lb);a*=min(1.,110./max(la,1e-3));la=min(la,110.);float ra=la*.5,z=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 I=C;C=vec3(0.);
+    for(int k=0;k<12;k++){/* what stood in this point at one moment of the exposure: something in front that came this far, else what the moving thing had just left free, else the surface itself, a little earlier or later */float t=(float(k)+.5+z)/12.-.5;vec2 q=clamp(v+b*t,vec2(.0005,uB.x),vec2(.9995,uB.y));vec4 s=texelFetch(g1,ivec2(clamp(q*G+j,vec2(0.),G-1.)),0);float D=length((q-v)*uPx),rs=length(s.yz*f*uPx)*.5,n=clamp(1.+(s.w-c.w)*uZs,0.,1.),F=max(n*clamp(rs-D+1.5,0.,1.),(1.-n)*clamp(ra-D+1.5,0.,1.));vec3 e=I;if(F<.99&&la>1.)e=lin(textureLod(cM,clamp(v+a*t,vec2(.0005,uB.x),vec2(.9995,uB.y)),0.).rgb);C+=F>.01?mix(e,lin(textureLod(cM,q,0.).rgb),F):e;}C/=12.;}
+  o=vec4(finish(C),1.)*uAlpha;}
 `;
 const PLATE=`uniform sampler2D cA,c1,uGobo;uniform vec4 uQ,uD,uPool,uSway;uniform vec2 uL;uniform float uLeaf,uPr;
 // what is printed and drawn on the paper takes the light of the paper: covers of journals, photographs, the marker
@@ -179,7 +195,7 @@ class Take{constructor(r,name,meta,get){Object.assign(this,meta);this.r=r;this.n
 }
 export class Reel{constructor(cv,{cap=30}={}){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl||typeof VideoDecoder=='undefined')throw Error('no film here');gl.getExtension('OES_texture_float_linear');
     this.gk=.36;this.takes={};this.ua=[];this.hj=new Map;this.q=[];this.clock=0;this.cap=cap;this.pool=[];this.live=[];this.up=[];const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-    if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))throw Error('no film here');this.kh=gl.getExtension('KHR_parallel_shader_compile');this.geo=this.prog(GHEAD+GEO);this.geof=this.prog(GHEAD.replace('precision highp float;','#define FLOW\nprecision highp float;')+GEO);this.geol=this.prog(GHEAD.replace('precision highp float;','#define LEAF\nprecision highp float;')+GEO);this.fb=gl.createFramebuffer();this.warp=this.prog(HEAD+WARP);this.lamps=this.prog(HEAD+LAMPS);this.warpc=this.prog(HEAD.replace('precision highp float;','#define CARDS\nprecision highp float;')+WARP);this.plates=this.prog(HEAD+PLATE);this.shades=this.prog(HEAD+SHADE);this.gobo=this.leaves();this.grain=this.noise();this.g=[0,0,0,0];this.gt=-1;this.fk=0;gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
+    if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))throw Error('no film here');this.kh=gl.getExtension('KHR_parallel_shader_compile');this.geo=this.prog(GHEAD+GEO);this.geof=this.prog(GHEAD.replace('precision highp float;','#define FLOW\nprecision highp float;')+GEO);this.geol=this.prog(GHEAD.replace('precision highp float;','#define LEAF\nprecision highp float;')+GEO);this.fb=gl.createFramebuffer();this.warp=this.prog(HEAD+WARP);this.lamps=this.prog(HEAD+LAMPS);this.warpc=this.prog(HEAD.replace('precision highp float;','#define CARDS\nprecision highp float;')+WARP);this.plates=this.prog(HEAD+PLATE);this.shades=this.prog(HEAD+SHADE);this.tiles=this.prog(TILE);this.shut=this.prog(HEAD+SHUT);this.gobo=this.leaves();this.grain=this.noise();this.g=[0,0,0,0];this.gt=-1;this.fk=0;gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
   /** programs are handed over all at once and built side by side; what came of them is asked only when they are needed */
   prog(fs){const gl=this.gl,p=gl.createProgram();let f;for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);f=h}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);return{p,f}}
   built(...l){const x=this.kh;return!x||l.every(q=>q.u||this.gl.getProgramParameter(q.p,x.COMPLETION_STATUS_KHR))}
@@ -218,11 +234,11 @@ export class Reel{constructor(cv,{cap=30}={}){this.cv=cv;const gl=this.gl=cv.get
         c={t:t?t.t:this.tex(s.w,s.h,gl.RGBA8),w:s.w,s,k,at:this.clock};s.c.set(k,c);this.live.push(c)}
       gl.bindTexture(gl.TEXTURE_2D,c.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,f);f.close();this.print(s,k,c.t);j.r();n++}return n}
   // ---- drawing
-  size(w,h){if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h}const gl=this.gl,x=Math.round(w*this.gk),y=Math.round(h*this.gk);if(this.gx!==x||this.gy!==y){this.gx=x;this.gy=y;for(const t of this.gt_||[])gl.deleteTexture(t);this.gt_=[0,1].map(()=>{const t=this.tex(x,y,gl.RGBA16F);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return t});gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);this.gt_.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}gl.viewport(0,0,w,h);this.W=w;this.H=h;}
+  size(w,h){if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h}const gl=this.gl,x=Math.round(w*this.gk),y=Math.round(h*this.gk);if(this.gx!==x||this.gy!==y){this.gx=x;this.gy=y;for(const t of this.gt_||[])gl.deleteTexture(t);this.gt_=[0,1].map(()=>{const t=this.tex(x,y,gl.RGBA16F);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return t});gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);this.gt_.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);if(this.mid){gl.deleteTexture(this.mid);gl.deleteTexture(this.til)}else{this.fm=gl.createFramebuffer();this.ft=gl.createFramebuffer()}this.mid=this.tex(w,h,gl.RGB10_A2);this.til=this.tex(this.tx_=Math.ceil(x/16),this.ty_=Math.ceil(y/16),gl.RGBA16F);for(const[b,t]of[[this.fm,this.mid],[this.ft,this.til]]){gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)}gl.bindFramebuffer(gl.FRAMEBUFFER,null)}gl.viewport(0,0,w,h);this.W=w;this.H=h;}
   /** true once every program is built and has been run */
-  ready(){if(this.hot)return true;if(!this.W||!this.built(this.geo,this.geof,this.geol,this.warp,this.lamps,this.warpc,this.plates,this.shades))return false;this.hot=1;this.warm();return true}
+  ready(){if(this.hot)return true;if(!this.W||!this.built(this.geo,this.geof,this.geol,this.warp,this.lamps,this.warpc,this.plates,this.shades,this.tiles,this.shut))return false;this.hot=1;this.warm();return true}
   /** every program is run once on a single pixel while the still picture is on: the card builds them then and not in the middle of a move */
-  warm(){const gl=this.gl;gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);for(let i=0;i<14;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.grain)}const go=(q,b)=>{this.use(q);b?gl.enable(gl.BLEND):gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3)};gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.viewport(0,0,this.gx,this.gy);go(this.geo);go(this.geof);go(this.geol);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.W,this.H);for(const q of[this.warp,this.lamps,this.warpc,this.plates])go(q);for(const q of[this.shades,this.lamps])go(q,1);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST)}
+  warm(){const gl=this.gl;gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);for(let i=0;i<14;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.grain)}const go=(q,b)=>{this.use(q);b?gl.enable(gl.BLEND):gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3)};gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.viewport(0,0,this.gx,this.gy);go(this.geo);go(this.geof);go(this.geol);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.W,this.H);for(const q of[this.warp,this.lamps,this.warpc,this.plates,this.shut])go(q);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fm);go(this.warp);go(this.warpc);gl.bindFramebuffer(gl.FRAMEBUFFER,this.ft);go(this.tiles);gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const q of[this.shades,this.lamps])go(q,1);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST)}
   tick(now){this.clock++;const f=now/41.667|0;if(f!==this.gt){this.gt=f;const r=Math.random;this.g=[this.g[2],this.g[3],r(),r()];this.fk=(this.fk||0)*.35+(r()-.5)*.65}this.gm=1}
   bind(p,l){const gl=this.gl;let i=0;for(const[n,t]of l){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u[n],i++)}}
   look(p,s,g){const gl=this.gl,u=p.u,W=this.W,H=this.H,ov=g.over||1.03,as=s.w/s.h,wa=W/H;const sx=wa>as?1/ov:wa/as/ov,sy=wa>as?as/wa/ov:1/ov;const ox=(g.x||0)*(1-sx),oy=(g.y||0)*(1-sy)-(g.dy||0)*sy;gl.uniform4f(u.uFit,sx,sy,ox,oy);gl.uniform2f(u.uPx,W,H);gl.uniform1f(u.uGain,g.grain??.034);gl.uniform1f(u.uExp,(g.exp??1)*(1+(g.flick||0)*this.fk));gl.uniform1f(u.uVig,g.vig??.3);gl.uniform1f(u.uSat,g.sat??.95);gl.uniform1f(u.uAlpha,g.a??1);gl.uniform3fv(u.uWb,g.wb||[1,1,1]);gl.uniform3fv(u.uLift,g.lift||[.012,.016,.022]);gl.uniform2f(u.uG0,this.g[0],this.g[1]);gl.uniform2f(u.uG1,this.g[2],this.g[3]);gl.uniform1f(u.uGm,this.gm);return[sx,sy,ox,oy]}
@@ -230,8 +246,13 @@ export class Reel{constructor(cv,{cap=30}={}){this.cv=cv;const gl=this.gl=cv.get
     const B=this.bnd;gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.viewport(0,0,this.gx,this.gy);if(B)gl.scissor(0,Math.max(0,Math.floor(B[0]*this.gk)-2),this.gx,Math.ceil(B[1]*this.gk)+5);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.W,this.H);if(B)gl.scissor(0,B[0],this.W,B[1]);}
   /** play a take at u (0..n-1 in keys), seen through the lens `mod(lens)`; returns the lens or null while nothing is there */
   play(name,k,mod,g={}){const s=this.takes[name],gl=this.gl;if(!s)return null;k=Math.max(0,Math.min(s.n-1,k));let i=Math.min(s.n-2,Math.floor(k)),t=k-i;if(s.n===1){i=0;t=0}i=Math.max(0,i);const dk=s.pc&&this.clock-s.pc<3?k-(s.pk??k):0,dir=Math.sign(dk)||s.dir||1;s.dir=dir;s.pk=k;s.need(i,10);if(s.n>1)s.need(i+1,10);for(let d=2;d<=s.gop*1.6;d++){const j=i+(dir>0?d:1-d);if(j>=0&&j<s.n)s.need(j,9-d*.4)}for(let d=1;d<=s.gop*.7;d++){const j=i-dir*d;if(j>=0&&j<s.n)s.need(j,4)}
-    let a=s.near(i,-1),b=s.near(Math.min(s.n-1,i+1),1);if(a<0&&b<0)return null;if(a<0)a=b;if(b<0)b=a;let o=between(s.L,i,t);if(mod)o=mod(o)||o;const T=b>a?Math.max(0,Math.min(1,(k-a)/(b-a))):0,ma=maps(s.L[a],o),mb=maps(s.L[b],o),po=s.po&&this.clock-s.pc<3?s.po:o,pv=maps(s.L[a],po);s.po=o;s.pc=this.clock;const tA=s.tx(a),tB=s.tx(b);tA.at=tB.at=this.clock;this.find(s,a,b,T,o,ma,mb,pv,b>a?dk/(b-a):0,{...g,po});
-    const p=g.cards?this.warpc:this.warp,u=this.use(p);this.look(p,s,g);this.bind(p,[['cA',tA.t],['cB',tB.t],['g0',this.gt_[0]],['g1',this.gt_[1]],['uGrain',this.grain],...(g.cards?[['mA',this.cut(s,a)],['mB',this.cut(s,b)]]:[])]);if(g.cards){const K=g.cards,R=mul(o.B,inv3(Kof(o)));gl.uniformMatrix3fv(u.uRay,false,col(R));gl.uniform3fv(u.uEye,o.C);gl.uniform4f(u.uBx,K.hw,K.y0,K.y1,0);gl.uniform3f(u.uBz,K.z,K.z+K.t*100+.3,K.t);gl.uniform1fv(u.uX,K.x);gl.uniform2fv(u.uCt,K.ct.flat());gl.uniform3fv(u.uTa,K.a);gl.uniform3fv(u.uTb,K.b);gl.uniform3fv(u.uTc,K.c)}this.quad(g);s.o=o;return o}
+    let a=s.near(i,-1),b=s.near(Math.min(s.n-1,i+1),1);if(a<0&&b<0)return null;if(a<0)a=b;if(b<0)b=a;let o=between(s.L,i,t);if(mod)o=mod(o)||o;const T=b>a?Math.max(0,Math.min(1,(k-a)/(b-a))):0,ma=maps(s.L[a],o),mb=maps(s.L[b],o),po=s.po&&this.clock-s.pc<3?s.po:o,pv=maps(s.L[a],po);s.po=o;s.pc=this.clock;const tA=s.tx(a),tB=s.tx(b);tA.at=tB.at=this.clock;this.find(s,a,b,T,o,ma,mb,pv,b>a?dk/(b-a):0,{...g,po});const mid=this.moves(s,o,po,g)>1||(s.leaf||s.flow)&&Math.abs(dk)>2e-3;if(mid)this.open_();
+    const p=g.cards?this.warpc:this.warp,u=this.use(p);this.look(p,s,g);this.bind(p,[['cA',tA.t],['cB',tB.t],['g0',this.gt_[0]],['g1',this.gt_[1]],['uGrain',this.grain],...(g.cards?[['mA',this.cut(s,a)],['mB',this.cut(s,b)]]:[])]);if(g.cards){const K=g.cards,R=mul(o.B,inv3(Kof(o)));gl.uniformMatrix3fv(u.uRay,false,col(R));gl.uniform3fv(u.uEye,o.C);gl.uniform4f(u.uBx,K.hw,K.y0,K.y1,0);gl.uniform3f(u.uBz,K.z,K.z+K.t*100+.3,K.t);gl.uniform1fv(u.uX,K.x);gl.uniform2fv(u.uCt,K.ct.flat());gl.uniform3fv(u.uTa,K.a);gl.uniform3fv(u.uTb,K.b);gl.uniform3fv(u.uTc,K.c)}gl.uniform1f(u.uMid,mid?1:0);if(!mid)this.quad(g);else{gl.drawArrays(gl.TRIANGLES,0,3);this.close_(s,g)}s.o=o;return o}
+  /** how many pixels the picture has gone since the last frame, at most */
+  moves(s,o,po,g){if(!g.blur||po===o)return 0;let m=0;for(const d of[s.lo,s.hi])for(const[x,y]of[[0,0],[1,0],[0,1],[1,1],[.5,.5]]){const z=1/Math.max(d,1e-4),P=mv(o.B,[(x-o.cx)/o.fx*z,(y-o.cy)/o.fy*z,z]).map((c,i)=>c+o.C[i]),q=project(po,P);m=Math.max(m,Math.hypot((q[0]-x)*this.W,(q[1]-y)*this.H))}return m*g.blur/this.fit[0]}
+  /** the picture goes to a sheet of its own first */
+  open_(){const gl=this.gl,B=this.bnd,k=this.gk,p=this.tiles,u=this.use(p),[sx,sy]=this.fit,on=gl.isEnabled(gl.SCISSOR_TEST);this.gb=B?[Math.max(0,Math.floor(B[0]*k)),Math.min(this.gy-1,Math.ceil((B[0]+B[1])*k))]:[0,this.gy-1];gl.bindFramebuffer(gl.FRAMEBUFFER,this.ft);gl.viewport(0,0,this.tx_,this.ty_);if(on)gl.disable(gl.SCISSOR_TEST);this.bind(p,[['g1',this.gt_[1]]]);gl.uniform2f(u.uB,this.gb[0],this.gb[1]);gl.uniform2f(u.uS,this.W/sx,this.H/sy);gl.drawArrays(gl.TRIANGLES,0,3);if(on)gl.enable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fm);gl.viewport(0,0,this.W,this.H);if(!B)gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0])}
+  close_(s,g){const gl=this.gl,p=this.shut,B=this.bnd;gl.bindFramebuffer(gl.FRAMEBUFFER,null);const u=this.use(p);this.look(p,s,g);this.bind(p,[['cM',this.mid],['g1',this.gt_[1]],['gN',this.til],['uGrain',this.grain]]);gl.uniform2f(u.uB,B?(B[0]+.5)/this.H:0,B?(B[0]+B[1]-.5)/this.H:1);gl.uniform1f(u.uZs,1/(.03*(s.hi-s.lo)));this.quad(g)}
   /** the outline of the cards in a key: white while it is on the way, black where there are none */
   cut(s,k){const o=this.bw||(this.bw=[0,255].map(v=>this.grey(1,1,new Uint8Array([v]))));return!s.mk?o[1]:!s.v[k]?o[0]:s.mk[k]||o[1]}
   /** the same view under several lamps, each its own key. v=[first,second,t]: between two views; w: how bright the lamps are */
