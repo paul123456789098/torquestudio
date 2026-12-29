@@ -33,6 +33,28 @@ if __name__ == '__main__' or 'ARGS' in globals():
         for x in np.arange(-9, 9, .5):
             for y in np.arange(-.75, 1.6, .5): o = bpy.data.objects.new('v', T[g.integers(8)]); o.location = (x + .25, y + .25, 0); o.rotation_euler = (0, 0, g.uniform(0, 6.28)); z = g.uniform(.6, 1.35) * (.75 if y < -.3 else 1.); o.scale = (1, 1, z); C.objects.link(o); o = bpy.data.objects.new('q', T2[g.integers(6)]); o.location = (x + .25, y + .25, 0); o.hide_render = g.random() > .75; C.objects.link(o)
         me = bpy.data.meshes.new('g'); me.from_pydata([(-14, -1.2, 0), (14, -1.2, 0), (14, 6, 0), (-14, 6, 0)], [], [(0, 1, 2, 3)]); me.materials.append(plants.soil('vs', (.06, .045, .03), (.17, .125, .08))); C.objects.link(bpy.data.objects.new('g', me)); cam = stage.camera((k, -2.62, 1.36), (k, 0, 1.36), 18 / TX, fstop=None); Hh = round(W * .547)
+    if what == 'rib': # the verge on its own, one period of it, seen straight: a ribbon in front of the posts, one behind them, one further back
+        PER, NC = STEP * 6, 9; ce = PER / NC; wl = plants.green('verge', (.040, .062, .018), (.115, .135, .042), .45, tip=((.42, .32, .14), .40), big=.05, amount=.5); T = [plants.blades('v%d' % i, ce, 1500, wl, 20 + i, h=.42, w=.0060, lean=.30, bend=1.0, var=.45, seg=4) for i in range(8)]; sd = field.wheat('seed2', (.46, .35, .15), (.52, .39, .18), trans=.5); T2 = [field.tile('q%d' % i, ce, 60, 0, sd, 80 + i, hgt=.70, lean=.14, var=.22) for i in range(8)]; RB = {}
+        def put(me, x, y, z, rot, r):
+            for q in (-1, 0, 1):
+                X = x + q * PER
+                if -2.6 < X < PER + 2.6: o = bpy.data.objects.new('v', me); o.location = (X, y, 0); o.rotation_euler = (0, 0, rot); o.scale = (1, 1, z); C.objects.link(o); RB.setdefault(r, []).append(o)
+        for r, ys, dn in (('front', (-.24,), .36), ('mid', (.30, .30 + ce), .9), ('far', (.30 + 2 * ce, .30 + 3 * ce, .30 + 4 * ce), .8)):
+            for y in ys:
+                for i in range(NC):
+                    x = (i + .5) * ce; v = T[g.integers(8)]; q = T2[g.integers(8)]; z = g.uniform(.6, 1.35); rt = g.uniform(0, 6.28); put(v, x, y, z * (.75 if r == 'front' else 1), rt, 'under' if r == 'front' else r)
+                    if g.random() < dn: put(q, x, y, z ** .6 * (.86 if r == 'front' else 1.), rt + 1.3, r)
+        wd = Batch('post', M.flat('wd', (.2, .16, .12))); [wd.boxes([(i * STEP + STEP / 2, 0, zs[(i % 6) + 5] / 2 - .25)], [(.092, .092, zs[(i % 6) + 5] + .42)], ch=0) or wd.boxes([(i * STEP + STEP / 2, 0, zs[(i % 6) + 5] + .09)], [(.50, .16, .19)], ch=0) for i in range(-4, 11)]; wo = wd.done()
+        me = bpy.data.meshes.new('g'); me.from_pydata([(-14, -3, 0), (18, -3, 0), (18, 6, 0), (-14, 6, 0)], [], [(0, 1, 2, 3)]); me.materials.append(plants.soil('vs', (.06, .045, .03), (.17, .125, .08))); go = bpy.data.objects.new('g', me); C.objects.link(go); go.visible_camera = False
+        for o in bpy.data.objects:
+            if o.name.startswith('post'): o.visible_camera = False
+        sun, d = stage.sky(SUN[1], SUN[0], .16, 4.6, (1., .74, .48), size=.6); stage.group('sun', [sun]); bpy.context.view_layer.lightgroups.add(name='sky'); s.world.lightgroup = 'sky'; l = bpy.data.lights.new('fill', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 60, 4; l.energy = 160 * 60 / 14; l.color = (1., .93, .84); o = bpy.data.objects.new('fill', l); o.location = (PER / 2, -9, 4.2); o.rotation_euler = (math.radians(66), 0, 0); C.objects.link(o); stage.group('sky', [o])
+        for r, z0, z1, px in (('front', .62, 1.14, 760), ('mid', .40, 1.14, 757), ('far', .34, 1.16, 568)):
+            if A.get('part') and r not in A['part'].split(','): continue
+            for q, os_ in RB.items():
+                for o in os_: o.visible_camera = q == r
+            Wp = round(PER * px * W / 2400); cam = stage.camera((PER / 2, -6, (z0 + z1) / 2), (PER / 2, 0, (z0 + z1) / 2)); cam.data.type = 'ORTHO'; cam.data.ortho_scale = PER; Hh = round((z1 - z0) / PER * Wp); stage.settings(Wp, Hh, spp, bounces=5, transparent=True); stage.multi(out + r, z=False); stage.note(out + r, per=PER, z0=(z0 + z1) / 2 - Hh / Wp * PER / 2, z1=(z0 + z1) / 2 + Hh / Wp * PER / 2)
+        print('ribbons done', round(time.time() - t0, 1), flush=True); sys.exit()
     if what == 'back': # everything behind them, thrown out of focus by the long lens
         al = plants.green('alf', (.012, .046, .020), (.040, .112, .040), .35, tip=((.13, .20, .06), .06), big=.017, amount=.8); T = [plants.rows('rw%d' % i, .75, al, 60 + i) for i in range(10)]
         for x in np.arange(-64, 64, .75):
@@ -44,7 +66,7 @@ if __name__ == '__main__' or 'ARGS' in globals():
         for r, h in ((500, 20), (1100, 60), (2400, 150)): a = np.radians(np.linspace(-60, 60, 400)); y = sum(math.pow(q, -1.1) * np.sin(a * q * 4. + g.uniform(0, 6.3)) for q in range(1, 9)); y = h * (.55 + .3 * y); V = [(math.sin(t) * r, math.cos(t) * r, -30) for t in a] + [(math.sin(t) * r, math.cos(t) * r, z) for t, z in zip(a, y)]; me = bpy.data.meshes.new('h'); me.from_pydata(V, [], [(i, i + 1, 401 + i, 400 + i) for i in range(399)]); me.materials.append(m); C.objects.link(bpy.data.objects.new('h', me))
         TX = .95; cam = stage.camera((0, -2.62, 1.36), (0, 0, 1.36), 18 / TX, fstop=1.0 * .5, focus=2.62); Hh = round(W * .36); cam.data.shift_y = 0.
     if what == 'flag':
-        f = Batch('fl', M.paint('flagp', '#f0560a', .36, .03, .25, under=(.4, .4, .4), coat=.4, brush=.03, hue=0.)); f.boxes([(0, 0, .085)], [(.016, .0022, .20)], ch=.0008); f.boxes([(.028, 0, .158)], [(.066, .0022, .052)], ch=.0008); f.lathe([(0, .004), (.012, .003), (.014, 0)], (0, -.0015, 0), 16, R=np.array([[1., 0, 0], [0, 0, 1.], [0, -1., 0]])); f.done(C); cam = stage.camera((0, -3, .09), (0, 0, .09), 18 / .05); Hh = W
+        f = Batch('fl', M.paint('flagp', '#f0560a', .36, .03, .25, under=(.4, .4, .4), coat=.4, brush=.03, hue=0.)); f.boxes([(0, 0, .080)], [(.015, .0024, .190)], ch=.0007); f.boxes([(.0365, .0012, .1555)], [(.060, .0016, .050)], rotz(-.10), ch=.0006); f.boxes([(.0365, -.0012, .1785), (.0365, -.0012, .1325)], [(.059, .0020, .0022)], rotz(-.10), ch=.0006); f.boxes([(.066, -.0040, .1555)], [(.0022, .0020, .048)], rotz(-.10), ch=.0006); f.lathe([(0, .004), (.012, .003), (.014, 0)], (0, -.0015, 0), 16, R=np.array([[1., 0, 0], [0, 0, 1.], [0, -1., 0]])); f.done(C); cam = stage.camera((0, -3, .09), (0, 0, .09), 18 / .05); Hh = W
     sun, d = stage.sky(SUN[1], SUN[0], .16, 4.6, (1., .74, .48), size=.6); stage.group('sun', [sun]); bpy.context.view_layer.lightgroups.add(name='sky'); s.world.lightgroup = 'sky'
     if what == 'row': l = bpy.data.lights.new('fill', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 14, 4; l.energy = 160; l.color = (1., .93, .84); o = bpy.data.objects.new('fill', l); o.location = (k * .5 + 2, -9, 4.2); o.rotation_euler = (math.radians(66), 0, math.radians(8)); C.objects.link(o); o.visible_glossy = True; stage.group('sky', [o])
     stage.settings(W, Hh, spp, bounces=5, transparent=True); print('set', round(time.time() - t0, 1), flush=True); stage.multi(out); stage.note(out, sun=SUN, k=k, step=STEP, x0=X0, zs=zs, hinge=HG, tx=TX)

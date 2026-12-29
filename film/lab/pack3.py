@@ -12,25 +12,43 @@ def near_soft(x, v0, s): # the ground right before the lens is out of focus
     for i in range(len(L)):
         a = L[i - 1] if i else -1; b = L[i + 1] if i + 1 < len(L) else 99; t = np.where(sig <= L[i], np.clip((sig - a) / (L[i] - a), 0, 1), np.clip((b - sig) / (b - L[i]), 0, 1)).astype('f4'); o += B[i] * t.reshape(-1, *([1] * (x.ndim - 1)))
     return o
-def row_fix(L, z, n, path): # the bare earth goes (the field behind shows instead), the name on the bare metal box is painted in cream
+def index(p): c = chans(p + '_z.exr'); i = [v for q, v in c.items() if q.startswith(('Object Index', 'IndexOB', 'Id'))][0]; return i.reshape(i.shape[0], i.shape[1], -1)[..., 0]
+MIX3 = lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7
+def split(p): # a key frame of the road: the boxes on their posts, and what grows behind them
+    n = json.load(open(p + '.json')); L = layers(p); z = dist(p); i = index(p); h, w = z.shape; own = np.abs(i - 2) < .5; M = cv2.morphologyEx(own.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))) > 0; M &= (z < 2.75) | own; c, l, st, _ = cv2.connectedComponentsWithStats(M.astype(np.uint8), connectivity=8); M = np.isin(l, [k for k in range(1, c) if st[k, 4] > 900]); X = MIX3(L); name3(X, z, own, n)
+    E = cv2.erode(M.astype(np.uint8), np.ones((3, 3), np.uint8)).astype('f4'); f, g = X * E[..., None], E.copy(); XE = f.copy()
+    for s in (1.2, 2.5, 5, 10, 20, 40, 80, 160): # what lies past the edge goes on in the colour of the edge
+        q = max(1, int(s / 3)); r = lambda x: cv2.resize(cv2.GaussianBlur(cv2.resize(x, (w // q, h // q), interpolation=cv2.INTER_AREA) if q > 1 else x, (0, 0), s / q), (w, h), interpolation=cv2.INTER_LINEAR) if q > 1 else cv2.GaussianBlur(x, (0, 0), s)
+        bf, bg = r(XE), r(E); k = np.clip(1 - g, 0, 1) * (bg > 2e-4); f += (bf / np.maximum(bg, 1e-5)[..., None]) * k[..., None]; g += k
+    return n, f
+def poses(n): # how every box stands
+    gg = np.random.default_rng(9); o = []
+    for i in range(16): y, t = gg.normal(0, .035), gg.normal(0, .022); s = gg.normal(0, .01); a, b = gg.normal(0, .08), gg.normal(0, .02); u, v = np.random.default_rng(40 + i).uniform(0, 6, 2); o.append([round(float(q), 5) for q in (n['x0'] + i * n['step'], n['zs'][i], y, t, s, a, b, u, v)])
+    return o
+def name3(X, z, own, n): # the name on the bare metal box is painted in cream
     from kit import rotz, roty
-    c = chans(path + '_z.exr'); i = [v for q, v in c.items() if q.startswith(('Object Index', 'IndexOB', 'Id'))][0]; i = i.reshape(i.shape[0], i.shape[1], -1)[..., 0]; h, w = z.shape; own = np.abs(i - 2) < .5; tx = n['tx']; ty = tx * h / w; v = (2 * (np.arange(h) + .5) / h - 1)[:, None] * ty; soil = (np.abs(1.36 - v * z) < .02) & ~own & (z < 1e6); soil = cv2.GaussianBlur(cv2.morphologyEx(soil.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype('f4'), (0, 0), .6); k = 1 - soil
-    for q in L: L[q] = L[q] * (k if L[q].ndim == 2 else k[..., None])
-    gg = np.random.default_rng(9); W_, STEP = .082, .74
+    h, w = z.shape; tx = n['tx']; ty = tx * h / w; gg = np.random.default_rng(9); W_, STEP = .082, .74
     for b in range(16):
         yaw, tilt = gg.normal(0, .035), gg.normal(0, .022); gg.normal(0, .01); gg.normal(0, .08); gg.normal(0, .02)
         if b != 5: continue
-        R = rotz(yaw) @ roty(tilt); o = np.array([n['x0'] + b * STEP, 0, n['zs'][b]]); lw, lh, cx, cz = .312, .104, -.008, .070; P = np.array([(cx - lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz - lh / 2), (cx - lw / 2, -W_ * 1.013, cz - lh / 2)]) @ R.T + o; X = P - np.array([n['k'], -2.62, 1.36]); u = (.5 + .5 * X[:, 0] / X[:, 1] / tx) * w; r = (.5 - .5 * X[:, 2] / X[:, 1] / ty) * h
+        R = rotz(yaw) @ roty(tilt); o = np.array([n['x0'] + b * STEP, 0, n['zs'][b]]); lw, lh, cx, cz = .312, .104, -.008, .070; P = np.array([(cx - lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz + lh / 2), (cx + lw / 2, -W_ * 1.013, cz - lh / 2), (cx - lw / 2, -W_ * 1.013, cz - lh / 2)]) @ R.T + o; Q = P - np.array([n['k'], -2.62, 1.36]); u = (.5 + .5 * Q[:, 0] / Q[:, 1] / tx) * w; r = (.5 - .5 * Q[:, 2] / Q[:, 1] / ty) * h
         if u.max() < 0 or u.min() > w: continue
         A = cv2.imread('/home/claude/film/tex/labels/%02d.png' % b, -1); A = (A[..., 3] if A.ndim == 3 and A.shape[2] == 4 else A if A.ndim == 2 else A[..., 0]).astype('f4') / 255; H = cv2.getPerspectiveTransform(np.float32([[0, 0], [A.shape[1], 0], [A.shape[1], A.shape[0]], [0, A.shape[0]]]), np.stack([u, r], 1).astype(np.float32)); m = cv2.warpPerspective(cv2.GaussianBlur(A, (0, 0), A.shape[1] / (u.max() - u.min()) * .45), H, (w, h), flags=cv2.INTER_LINEAR) * own
-        q = cv2.erode(((np.abs(i - 2) < .5) & (z > 2.45) & (z < 2.66)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; lum = L['sky'].mean(-1) + L['sun'].mean(-1); t = lum > np.percentile(lum[q], 80)
-        for l in ('sky', 'sun'): col = np.median(L[l][q & t], 0) * 1.05; L[l][:] = L[l] * (1 - m[..., None]) + col * m[..., None]
-def s3(D, keys, W=2400, back='back', flag='flag'):
-    n = None; ks = []
+        q = cv2.erode((own & (z > 2.45) & (z < 2.66)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; lum = X.mean(-1); col = np.median(X[q & (lum > np.percentile(lum[q], 80))], 0) * 1.05; X[:] = X * (1 - m[..., None]) + col * m[..., None]
+def disc(x, r): # a lens thrown out of focus, over the joint of the ribbon as well
+    if r < .35: return x
+    p = int(np.ceil(r)) + 2; q = np.pad(x, ((p, p), (p, p)) + ((0, 0),) * (x.ndim - 2), mode='wrap'); q[:p] = q[p:p + 1]; q[-p:] = 0 if False else q[-p - 1:-p]; yy, xx = np.mgrid[-p:p + 1, -p:p + 1]; k = np.clip(r + .5 - np.hypot(xx, yy), 0, 1).astype('f4'); return cv2.filter2D(q, -1, k / k.sum(), borderType=cv2.BORDER_REPLICATE)[p:-p, p:-p]
+def ribbons(D, A=.024, F=2.6):
+    o = []
+    for i, (r, d, w, c, ca) in enumerate((('front', 2.38, 1900, 27, 26), ('mid', 3.10, 2300, 24, 25), ('far', 4.25, 1300, 24, 24))):
+        L = layers(D + r); n = json.load(open(D + r + '.json')); q = L['a'].shape[1] / n['per'] * A * abs(d - F) / F / 2; X, a = disc(MIX3(L), q), disc(L['a'], q); g = light(np.maximum(X, 0), 's3_v%d' % i, c, w); mask(a, 's3_v%da' % i, ca, w); o.append(dict(g=g, r=[n['per'], n['z0'], n['z1'], d], h=size(a, w).shape[0])); print(r, 'blur', round(q, 2), 'px')
+    return o
+def s3(D, keys, W=2400, back='back', flag='flag', crf=17):
+    ks = []
     for i, f in enumerate(keys):
-        n = json.load(open(D + f + '.json')); n['obj'] = n['cam']; n['kind'] = 'PERSP'; json.dump(n, open('/tmp/_k.json', 'w')); [os.path.lexists('/tmp/_k' + e) and os.remove('/tmp/_k' + e) for e in ('.exr', '_z.exr')]; os.symlink(D + f + '.exr', '/tmp/_k.exr'); os.symlink(D + f + '_z.exr', '/tmp/_k_z.exr'); d = holo('/tmp/_k', 's3_r%d' % i, mixf=lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7, lamp=False, crf=22, zf=2, keep=2, pane=(2.9, .56), fix=row_fix); d['k'] = n['k']; ks.append(d)
-    B = layers(D + back); z = dist(D + back); nb = json.load(open(D + back + '.json')); g = [light(B['sun'], 's3_bs', 22), light(B['sky'], 's3_bk', 24)]; mask(B['a'], 's3_ba', 24); q = smooth(z, 300, k=2.); packz(np.sqrt(q / q.max()), 's3_bq', 15); F = layers(D + flag); fg = [light(F['sun'], 's3_fs', 18), light(F['sky'], 's3_fk', 20)]; mask(F['a'], 's3_fa', 18); m1 = json.load(open(W3 + 'meta.json'))['s1']
-    return dict(keys=ks, plate=dict(camn(nb), g=g, q=float(q.max())), fg=fg, near=m1['near'], hinge=n['hinge'], x0=n['x0'], step=n['step'], sky=sky_('s4', 's3_sky'))
+        n, X = split(D + f); h, w = X.shape[:2]; O_ = np.array(n['cam']); ks.append(dict(p=[float(q) for q in O_[:3, 3]], tx=n['tx'], ty=n['tx'] * h / w, g=light(X, 's3_r%d' % i, crf), k=n['k'])); del X
+    B = layers(D + back); B = {q: cv2.GaussianBlur(v, (0, 0), 2.4) for q, v in B.items()}; z = dist(D + back); nb = json.load(open(D + back + '.json')); g = [light(B['sun'], 's3_bs', 20), light(B['sky'], 's3_bk', 24)]; mask(B['a'], 's3_ba', 24); q = smooth(z, 300, k=2.); packz(np.sqrt(q / q.max()), 's3_bq', 15); F = layers(D + flag); fg = [light(F['sun'], 's3_fs', 18), light(F['sky'], 's3_fk', 20)]; mask(F['a'], 's3_fa', 18); m1 = json.load(open(W3 + 'meta.json'))['s1']
+    return dict(keys=ks, box=poses(n), grass=ribbons(D + 'rib_'), plate=dict(camn(nb), g=g, q=float(q.max())), fg=fg, near=m1['near'], hinge=n['hinge'], x0=n['x0'], step=n['step'], sky=sky_('s4', 's3_sky'))
 def s4(D, up='up', cut='cut', wall='wall', W=2400):
     U, C, Q = layers(D + up), layers(D + cut), layers(D + wall); n = json.load(open(D + up + '.json')); g = [light(U['sun'], 's4_us', 20, W), light(U['sky'], 's4_uk', 22, round(W * .75)), light(C['sun'], 's4_cs', 20, W), light(C['sky'], 's4_ck', 22, round(W * .75))]; mask(U['a'], 's4_ua', 22, W); mask(C['a'], 's4_ca', 22, W); gw = [light(Q['sun'], 's4_ws', 22), light(Q['sky'], 's4_wk', 24)]; return dict(plate=camn(n), g=g, gw=gw, sun=n['sun'], sky=sky_('s4', 's4_sky'))
 def s5(D, f='ridge', W=2400):
