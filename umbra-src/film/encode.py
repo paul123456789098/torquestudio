@@ -8,10 +8,11 @@ LOOK=dict(A=dict(e=1.05,mist=.007),B=dict(e=1.1),C=dict(e=.82),D=dict(e=.92),E=d
 # a black flag in front of the lamps where the words stand
 FADEU=[1.]
 FA=[0.]
-FLAG=dict(A=lambda x,y: 1-np.maximum(.97*(1-grade_ss(.24,.44,x))*(1-grade_ss(.58,.74,y)),FA[0]*.93*(1-grade_ss(.27,.43,x))*grade_ss(.46,.66,y)),B=lambda x,y: 1-.95*grade_ss(.60,.74,x),C=lambda x,y: 1-.85*(1-grade_ss(.18,.34,x)),H=lambda x,y: 1-.98*grade_ss(.55,.69,x)*FADEU[0],Z=lambda x,y: 1-np.maximum(.975*(1-grade_ss(.60,.72,x))*(1-grade_ss(.50,.64,y)),grade_ss(.58,.76,y)))
+FLAG=dict(A=lambda x,y: 1-np.maximum(.97*(1-grade_ss(.24,.44,x))*(1-grade_ss(.58,.74,y)),FA[0]*.93*(1-grade_ss(.27,.43,x))*grade_ss(.46,.66,y)),B=lambda x,y: 1-.95*grade_ss(.60,.74,x),C=lambda x,y: 1-.85*(1-grade_ss(.18,.34,x)),H=lambda x,y: 1-.98*grade_ss(.55,.69,x)*FADEU[0],Z=lambda x,y: 1-np.maximum(.975*(1-grade_ss(.635,.725,x-.09*(1-grade_ss(.21,.29,y))))*(1-grade_ss(.46,.60,y)),(.93+.066*grade_ss(.50,.70,x))*grade_ss(.58,.74,y+.085*grade_ss(.56,.72,x))))
 def developed(shot,f,**k):
     o=dict(LOOK.get(shot[0],{})); o.update(k); e=o.pop('e',1.)
     if shot[0] in FLAG: h,w=f.shape[:2]; y,x=np.mgrid[0:h,0:w].astype(np.float32); k=np.clip(1-FLAG[shot[0]](x/w,y/h),0,1).astype(np.float32); L=(f*[.25,.6,.15]).sum(-1).astype(np.float32); f=f*(1-k*(1-1/(1+L/(.016 if shot[0]=='H' else .04))))[...,None]
+    if shot[0]=='Z': h,w=f.shape[:2]; y,x=np.mgrid[0:h,0:w].astype(np.float32); x/=w; y/=h; f=f*(1-grade_ss(.54,.78,y)*(.45*(1-grade_ss(.10,.48,x))+.86*grade_ss(.44,.74,x)))[...,None]
     return grade.film(f,e,grain=0,**o)
 def sources(shot,src): return [(int(os.path.basename(f)[len(shot)+1:-4]),f) for f in sorted(glob.glob(f'{src}/{shot}_*.exr'))]
 def ivf(path):

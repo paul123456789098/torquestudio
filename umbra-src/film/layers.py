@@ -18,9 +18,10 @@ def far(Z,a,gw=533):
 Q0,Q1=1/18.,1/9.
 def clean(C,B,a,wet):
     """the two pictures of the same street are never quite the same round a lamp: what is only that is not part of the runner. wet: share of water in front of the street"""
-    k=np.ones((5,5),np.uint8); edge=np.stack([cv2.dilate(B[...,c],k)-cv2.erode(B[...,c],k) for c in range(3)],-1); t=np.clip((wet-.10)/.35,0,1)[...,None]; tol=.75*edge*(1-t); full=np.clip((wet-.42)/.36,0,1); full=full*full*(3-2*full); dark=(1-(C+.010+tol)/np.maximum(B,.03)).max(-1); dark=np.where(B.max(-1)>.03,dark,0); al=np.clip(np.maximum(np.maximum(a,full),dark),0,1); al=np.where(al<.012,0,al).astype(np.float32); R=C-(1-al[...,None])*B; out=(1-np.clip(np.maximum(a*1.02,full),0,1))[...,None]; F=np.clip(R-out*np.minimum(tol,.14)-out*.006,0,1); return F.astype(np.float32),al
+    k=np.ones((5,5),np.uint8); edge=np.stack([cv2.dilate(B[...,c],k)-cv2.erode(B[...,c],k) for c in range(3)],-1); t=np.clip((wet-.10)/.35,0,1)[...,None]; tol=.75*edge*(1-t); full=np.clip((wet-.42)/.36,0,1); full=full*full*(3-2*full); dark=(1-(C+.010+tol)/np.maximum(B,.03)).max(-1); dark=np.where(B.max(-1)>.03,dark,0); by=cv2.GaussianBlur(cv2.dilate((a>.05).astype(np.float32),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17))),(0,0),4); dark=np.clip(dark,0,1)*np.clip(np.maximum(by,wet/.05),0,1); al=np.clip(np.maximum(np.maximum(a,full),dark),0,1); # a lamp may only be dimmed by the shoe next to it or by water
+    al=np.where(al<.012,0,al).astype(np.float32); R=C-(1-al[...,None])*B; out=(1-np.clip(np.maximum(a*1.02,full),0,1))[...,None]; F=np.clip(R-out*np.minimum(tol,.14)-out*.006,0,1); return F.astype(np.float32),al
 def water(ZE,ZP): m=((ZE<ZP*.965)&(ZE<40)).astype(np.float32); return cv2.GaussianBlur(cv2.blur(m,(9,9)),(0,0),2.2)
-def flight(src,ids,name='E',crf=27,pcrf=32,key=8,cache='/tmp/film/lay/',scale=1.):
+def flight(src,ids,name='E',crf=22,pcrf=28,key=8,cache='/tmp/film/lay/',scale=1.):
     import encode as X; os.makedirs(cache,exist_ok=True); sm=[]; W=H=None
     for i in ids:
         f=cache+'%03d.npz'%i
