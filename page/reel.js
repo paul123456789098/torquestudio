@@ -119,14 +119,14 @@ const unpack=async(f,W,H)=>{const b=new Uint8Array(f.allocationSize()),lay=await
 onmessage=async e=>{const{id,raw,len,gop,conf,W,H}=e.data,P=[];let o=0,bad=0;const no=x=>{if(!bad){bad=1;postMessage({id,bad:String(x)})}};try{const d=new VideoDecoder({output:f=>{const k=f.timestamp;P.push(unpack(f,W,H).then(u=>postMessage({id,k,u},[u.buffer])))},error:no});d.configure(conf);len.forEach((n,k)=>{d.decode(new EncodedVideoChunk({type:k%gop?'delta':'key',timestamp:k,data:raw.subarray(o,o+n)}));o+=n});await d.flush();d.close();await Promise.all(P);if(!bad)postMessage({id,end:1})}catch(x){no(x)}};`;
 export const bytes=t=>Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 // ---------------------------------------------------------------- camera
-export function lens(k){const m=k.m,f=k.mm/36,as=16/9;return{B:[m[0],m[1],-m[2],m[4],m[5],-m[6],m[8],m[9],-m[10]],C:[m[3],m[7],m[11]],fx:f,fy:f*as,cx:.5-k.sx,cy:.5-k.sy*as,fd:k.fd}}
+export function lens(k){const m=k.m,f=k.mm/36,as=16/9;return{B:[m[0],m[1],-m[2],m[4],m[5],-m[6],m[8],m[9],-m[10]],C:[m[3],m[7],m[11]],fx:f,fy:f*as,cx:.5-k.sx,cy:.5-k.sy*as,fd:k.fd,u:k.zc??k.u}}
 const Kof=c=>[c.fx,0,c.cx,0,c.fy,c.cy,0,0,1];
 function quat(B){const[a,b,c,d,e,f,g,h,i]=B,t=a+e+i;let q;if(t>0){const s=Math.sqrt(t+1)*2;q=[(h-f)/s,(c-g)/s,(d-b)/s,s/4]}else if(a>e&&a>i){const s=Math.sqrt(1+a-e-i)*2;q=[s/4,(b+d)/s,(c+g)/s,(h-f)/s]}else if(e>i){const s=Math.sqrt(1+e-a-i)*2;q=[(b+d)/s,s/4,(f+h)/s,(c-g)/s]}else{const s=Math.sqrt(1+i-a-e)*2;q=[(c+g)/s,(f+h)/s,s/4,(d-b)/s]}return q}
 const mat=q=>{const[x,y,z,w]=q;return[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]};
 // B holds right, up, forward: left handed, so quaternions are taken with forward turned round
 const flip=B=>[B[0],B[1],-B[2],B[3],B[4],-B[5],B[6],B[7],-B[8]];
 /** the lens between keys i and i+1, eased through its neighbours */
-export function between(L,i,t){const a=L[i],b=L[Math.min(L.length-1,i+1)],p=L[Math.max(0,i-1)],n=L[Math.min(L.length-1,i+2)],h=(q0,q1,q2,q3)=>{const m1=(q2-q0)/2,m2=(q3-q1)/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q1+(t3-2*t2+t)*m1+(-2*t3+3*t2)*q2+(t3-t2)*m2};
+export function between(L,i,t){const a=L[i],b=L[Math.min(L.length-1,i+1)],p=L[Math.max(0,i-1)],n=L[Math.min(L.length-1,i+2)],D=b.u-a.u,e1=b.u-p.u,e2=n.u-a.u,w1=D&&e1?D/e1:.5,w2=D&&e2?D/e2:.5/* keys need not stand evenly */,h=(q0,q1,q2,q3)=>{const m1=(q2-q0)*w1,m2=(q3-q1)*w2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q1+(t3-2*t2+t)*m1+(-2*t3+3*t2)*q2+(t3-t2)*m2};
   let qa=quat(flip(a.B)),qb=quat(flip(b.B));const d=qa.reduce((s,x,j)=>s+x*qb[j],0);let q=qa.map((x,j)=>lerp(x,d<0?-qb[j]:qb[j],t));const l=Math.hypot(...q);q=q.map(x=>x/l);const g=k=>h(p[k],a[k],b[k],n[k]);return{B:flip(mat(q)),C:[0,1,2].map(j=>h(p.C[j],a.C[j],b.C[j],n.C[j])),fx:g('fx'),fy:g('fy'),cx:g('cx'),cy:g('cy'),fd:g('fd')}}
 /** lean: the head moves, what is in focus stays where it is. x,y in cm, roll in radians, z a breath of the lens */
 export function lean(c,x,y,roll=0,z=0,px=0,py=0){const B=c.B,fx=c.fx*(1+z),fy=c.fy*(1+z);let R=B;if(roll){const k=Math.cos(roll),s=Math.sin(roll);R=[B[0]*k+B[1]*s,-B[0]*s+B[1]*k,B[2],B[3]*k+B[4]*s,-B[3]*s+B[4]*k,B[5],B[6]*k+B[7]*s,-B[6]*s+B[7]*k,B[8]]}
@@ -140,6 +140,8 @@ class Take{constructor(r,name,meta,get){Object.assign(this,meta);this.r=r;this.n
   need(k,p){const g=Math.floor(k/this.gop);if(!this.az&&!this.auxAsked){this.auxAsked=1;this.r.job({s:this,aux:1,p:p+5})}if(this.c.has(k)){this.c.get(k).at=this.r.clock;return true}if(!this.busy.has(g)){this.busy.add(g);this.r.job({s:this,g,p})}else this.r.raise(this,g,p);return false}
   /** the frame itself, or its small print while the frame is on the way */
   tx(k){return this.c.get(k)||this.p.get(k)}
+  /** where between the keys a moment (or a height) lies */
+  at(u){const L=this.L,n=this.n-1,d=n>0&&L[n].u<L[0].u?-1:1;if(n<1||(u-L[0].u)*d<=0)return 0;if((u-L[n].u)*d>=0)return n;let a=0,b=n;while(b-a>1){const m=a+b>>1;(u-L[m].u)*d>=0?a=m:b=m}return a+(u-L[a].u)/(L[b].u-L[a].u)}
   near(k,dir){for(let d=0;d<this.n;d++){const j=k+d*dir;if(j<0||j>=this.n)break;if(this.z[j]&&this.tx(j))return j}return-1}
 }
 export class Reel{constructor(cv,{cap=30}={}){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl||typeof VideoDecoder=='undefined')throw Error('no film here');gl.getExtension('OES_texture_float_linear');
