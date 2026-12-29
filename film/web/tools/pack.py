@@ -1,0 +1,106 @@
+# everything the page needs, in one file: sets as small meshes, frames as AVIF in a log curve, fields of light
+import sys,os,json,zlib,io,pickle,numpy as np,cv2; sys.path[:0]=['/home/claude/og/film/lab','/home/claude/og/film/geo']
+import exr,haze
+from PIL import Image
+F='/home/claude/og/film/'; SRC=[F+'final/',F+'draft/']; OUT=F+'web/dev/assets.bin'; Q=int(os.environ.get('Q','60')); CACHE=F+'web/dev/cache/'; os.makedirs(CACHE,exist_ok=True)
+D=bytearray(); ix={}
+def put(k,b,**m):
+    global D; D+=b'\0'*((-len(D))%4); ix[k]=dict(m,o=len(D),n=len(b)); D+=b
+z=lambda a: zlib.compress(np.ascontiguousarray(a).tobytes(),9)
+S0,LM=24.,16.
+def enc(L): return np.log2(1+np.clip(L,0,LM)*S0)/np.log2(1+LM*S0)
+def lum(c): return c@np.array([.2126,.7152,.0722],np.float32)
+def find(n,k):
+    for s in SRC:
+        if os.path.exists(s+n+'/'+k+'.done') and os.path.exists(s+n+'/'+k+'.exr'): return s+n+'/'+k
+def avif(rgb,q,size=None):
+    im=Image.fromarray((np.clip(rgb,0,1)*255+.5).astype(np.uint8)); im=im.resize(size,Image.LANCZOS) if size and size!=im.size else im; o=io.BytesIO(); im.save(o,'AVIF',quality=q,speed=4,subsampling='4:2:0'); return o.getvalue()
+HOLE=None
+def key(name,n,k,q_=Q,w=None,exp=None,pas='Combined',raw=False,gain=1.):
+    """one frame. returns meta: camera, exposure used for the code"""
+    f=find(n,k)
+    if not f: return None
+    cf=CACHE+name.replace(':','_')+'_3_%s_%d_%s_%s.npz'%(os.path.getmtime(f+'.exr'),q_,w,pas[:3])
+    if os.path.exists(cf): d=np.load(cf,allow_pickle=True); b=d['b'].tobytes(); m=json.loads(str(d['m']))
+    else:
+        e=exr.read(f+'.exr'); c=np.nan_to_num(exr.rgb(e,'Combined' if pas in('IND','INF') else pas)); M=np.load(f+'.npy')
+        if pas in('IND','INF'):
+            al=np.nan_to_num(exr.rgb(e,'Diffuse Color')).astype(np.float32); a=(al.sum(-1)>1e-3).astype(np.float32); al=al+(1-a[...,None]); s_=c.shape[1]/480.; B=lambda x: cv2.GaussianBlur(x,(0,0),1.5*s_); c=B(c.astype(np.float32)*a[...,None])/np.maximum(B(al*a[...,None]),1e-3); c=cv2.bilateralFilter(c.astype(np.float32),0,.35*float(np.median(c)+1e-4),2.5*s_)
+        if pas=='INF': # the wall without the letters: what lies in the openings is filled from the concrete round them
+            global HOLE
+            if HOLE is None:
+                a,b=(exr.rgb(exr.read(find(q,'0.000')+'.exr'),'Normal') for q in('hall_a','hall_s')); HOLE=(np.abs(a-b).max(-1)>.08).astype(np.float32); HOLE=cv2.dilate(HOLE,np.ones((int(.016*HOLE.shape[1])|1,)*2))
+            m_=1-(cv2.resize(HOLE,(c.shape[1],c.shape[0]),interpolation=cv2.INTER_AREA)>.01).astype(np.float32); s_=c.shape[1]/480.; m_=cv2.erode(m_,np.ones((int(3*s_)|1,)*2)); o_=c*m_[...,None]; w_=m_.copy(); x_=c.copy(); done=m_.copy()
+            for r_ in(3,7,15,31,60):
+                A_=cv2.GaussianBlur(o_,(0,0),r_*s_); W_=cv2.GaussianBlur(w_,(0,0),r_*s_); k_=(done<.5)&(W_>.12); x_[k_]=(A_/np.maximum(W_,1e-4)[...,None])[k_]; done[k_]=1
+            B_=cv2.GaussianBlur(x_,(0,0),5*s_); f_=cv2.GaussianBlur(1-m_,(0,0),2*s_)[...,None]; c=x_*(1-f_)+B_*f_
+        if raw=='n': v=c*.5+.5; g=1.
+        elif raw=='a': v=np.clip(c,0,1)**(1/2.2); g=1.
+        else: l=lum(c); q=l[(l>1e-4)&(l<.9)]; xg=float(.20/np.exp(np.log(q).mean())) if q.size>99 else 1.; g=exp or float(np.clip(.20/np.exp(np.log(np.clip(l,1e-4,8)).mean()),.05,40.)); v=enc(c*g)
+        H,W=c.shape[:2]; s=None if not w or w>=W else (w,round(w*H/W/2)*2); b=avif(v,q_,s); m=dict(m=[round(float(x),5) for x in M[:3].ravel()],e=round(g,5),**({} if raw else dict(x=round(xg,4))),w=s[0] if s else W,h=s[1] if s else H,**({k:round(v,6) for k,v in json.load(open(f+'.json')).items()} if os.path.exists(f+'.json') else {})); np.savez(cf,b=np.frombuffer(b,np.uint8),m=json.dumps(m))
+    put(name,b,**m); return m
+# ---- sets
+IDS=dict(lw=1,reveal=2,floor=3,water=4,bw=5,fin=5,ceil=5,sl=6,sr=5,rib=7,drum=8,cap=5,sf=9,sfw=9,ceilw=5,fa=10,fas=10,bk=11,cf=9,rf=5,lw2=5,plate=12,stand=13,ledge=14)
+def meshset(k,fn,skip=(),bay=False):
+    d=np.load(F+'geo/'+fn); V=[];I=[];T=[];n=0
+    for i,q in enumerate(d['names']):
+        nm,mt,sm,bv,hd=str(q).split('|')
+        if nm in skip: continue
+        v=d['V%d'%i]; f=d['F%d'%i]; t=IDS.get(mt,5) if nm[:4]!='tray' else 12
+        if bay and nm[:-2] in('back','num','side','fl','cl','back','num'): t=100+int(nm[-2:])
+        if bay and nm.endswith('_side') and nm[:4]=='back': t=100+int(nm[4:6])
+        V.append(v); I.append(f.ravel()+n); T.append(np.full(len(v),t)); n+=len(v)
+    V=np.concatenate(V); I=np.concatenate(I).astype(np.uint32); T=np.concatenate(T); lo,hi=V.min(0),V.max(0); q=np.round((V-lo)/(hi-lo)*65535).astype(np.uint16); a=np.concatenate([q,T[:,None].astype(np.uint16)],1); u,inv=np.unique(a,axis=0,return_inverse=True); I=inv.ravel()[I].astype(np.uint32); t=I.reshape(-1,3); t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; I=t.ravel()
+    # order vertices by first use so that both streams pack well
+    _,first=np.unique(I,return_index=True); order=I[np.sort(first)]; rm=np.empty(len(u),np.uint32); rm[order]=np.arange(len(order)); u=u[order]; I=rm[I]; dv=np.diff(u.astype(np.int32),axis=0,prepend=0).astype(np.int16).T; di=np.diff(I.astype(np.int64),prepend=0).astype(np.int32); b=z(dv)+b''; c=z(di)
+    put('mesh:'+k,b+c,nv=len(u),ni=len(I),a=len(b),lo=[float(x) for x in lo],hi=[float(x) for x in hi]); print('mesh',k,len(u),len(I)//3,(len(b)+len(c))//1024,'KB')
+meshset('hall','hero_tall.npz')
+_l=np.load
+def solid(fn):
+    d=dict(_l(fn)); nm=[str(x) for x in d['names']]; keep=[i for i,n in enumerate(nm) if n.split('|')[0] not in('letters','letters_side')]; o={}; o['names']=np.array([nm[i] for i in keep]+['solid|lw|0|0.0|'])
+    for j,i in enumerate(keep): o['V%d'%j]=d['V%d'%i]; o['F%d'%j]=d['F%d'%i]
+    j=len(keep); o['V%d'%j]=np.array([(-15,0,0),(15,0,0),(15,0,17.4),(-15,0,17.4)],np.float32); o['F%d'%j]=np.array([(0,1,2),(0,2,3)],np.int32); np.savez(F+'geo/hero_solid.npz',**o)
+solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz'); meshset('well','well.npz'); meshset('court','court.npz',bay=True); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
+p=np.load(F+'geo/people.npz'); V,Fa=p['V_w_stand'],p['F_w_stand']
+try:
+    import fast_simplification as fs; V,Fa=fs.simplify(V.astype(np.float32),Fa.astype(np.int32),target_reduction=.86)
+except Exception as e: print('no simplifier',e)
+lo,hi=V.min(0),V.max(0); put('mesh:man',z(np.round((V-lo)/(hi-lo)*65535).astype(np.uint16))+b'',nv=len(V),lo=[float(x) for x in lo],hi=[float(x) for x in hi],raw=1); put('mesh:manI',z(Fa.astype(np.uint32)),ni=Fa.size)
+# ---- fields
+g=pickle.load(open(F+'geo/hero_tall.pkl','rb')); fl=haze.field(g,-15,0,15,17.4,.02); put('sdf:hall',z(np.clip(np.round((fl/.8+.5)*255),0,255).astype(np.uint8)),w=fl.shape[1],h=fl.shape[0],r=.8)
+fl=np.load(F+'geo/lantern_sdf.npy'); put('sdf:lantern',z(np.clip(np.round((fl/.12*.5+.5)*255),0,255).astype(np.uint8)),w=fl.shape[2],h=fl.shape[1],d=6,r=.12)
+# ---- small pictures
+def grey(name,a,q=60): im=Image.fromarray(a); o=io.BytesIO(); im.save(o,'AVIF',quality=q,speed=4); put(name,o.getvalue(),w=im.size[0],h=im.size[1])
+a=cv2.imread(F+'tex/out/floor_w.png',0); grey('pud',cv2.cvtColor(cv2.resize(a,(640,1621),interpolation=cv2.INTER_AREA),cv2.COLOR_GRAY2RGB),50)
+a=cv2.imread(F+'tex/out/g8_a.jpg')[300:1324,300:1324,::-1]; grey('tile',cv2.resize(a,(512,512),interpolation=cv2.INTER_AREA).copy(),50)
+import subprocess
+if not os.path.exists(CACHE+'eve.npy'):
+    open(CACHE+'eve.py','w').write("import bpy,numpy as np\ni=bpy.data.images.load('/home/claude/og/film/scans/EveningSkyHDRI022B_2K_HDR.exr'); W,H=i.size; np.save('%seve.npy',np.array(i.pixels[:],np.float32).reshape(H,W,-1)[...,:3])"%CACHE); subprocess.run(['python3.13',CACHE+'eve.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+a=np.load(CACHE+'eve.npy'); H,W=a.shape[:2]; a=a[H//2:]   # upper half, horizon first
+x=np.roll(a,-W//4,1)[:,::1]; g=.35; v=enc(x*g); v=cv2.resize(v,(1536,384),interpolation=cv2.INTER_AREA); put('sky:eve',avif(v[::-1],62),w=1536,h=384,e=g)
+# ---- frames
+L=json.load(open(F+'todo.json')); film={}; FW=int(os.environ.get('FW','2560'))
+for it in L:
+    n=it['name']
+    if n in('hall_a','hall_s','bay16a'):
+        for s,ps,r in (('a','Combined',False),('c','Diffuse Color',"a"),('n','Normal','n')): key('%s:%s'%(n,s),n,it['keys'][0],q_=Q if s!='n' else Q+8,w=FW if s!='n' else FW*3//4,pas=ps,raw=r)
+        if not find(n,it['keys'][0]): print('no',n)
+    elif n=='court_o':
+        f=find(n,'1.000')
+        if f:
+            key('court:o',n,'1.000',w=FW); t=np.clip(exr.read(f+'.exr')['ViewLayer.tau.X'],0,1); t=cv2.resize(t,(min(1920,t.shape[1]),min(1920,t.shape[1])*t.shape[0]//t.shape[1]//2*2),interpolation=cv2.INTER_AREA); grey('court:t',np.repeat((t*255).astype(np.uint8)[...,None],3,2),72)
+    elif n[:6]=='hall_i' or n=='bay16l':
+        f=find(n,it['keys'][0])
+        if f: # light that has bounced, without the colour of the wall it lies on
+            key(n,n,it['keys'][0],q_=70,w=640,pas='IND',exp=.8 if n[0]=='h' else 1.)
+            if n[0]=='h': key('hall_j'+n[6:],n,it['keys'][0],q_=70,w=640,pas='INF',exp=.8)
+    else:
+        ks=[]
+        for k in it['keys']:
+            m=key('%s:%s'%(n,k),n,k,w=FW)
+            if m: ks.append(k)
+        film[n]=ks
+f=find('hall_a','0.000')
+if f:
+    e=exr.read(f+'.exr'); c=exr.rgb(e,'Combined'); m=exr.rgb(e,'Diffuse Color').sum(-1)<1e-4; ix['skyc']=[round(float(v),4) for v in np.median(c[m],0)]
+ix['film']=film; j=json.dumps(ix,separators=(',',':')).encode(); j+=b' '*((-len(j))%4); open(OUT,'wb').write(len(j).to_bytes(4,'little')+j+D); print('assets %.2f MB'%(len(D)/1e6),{k:len(v) for k,v in film.items()})

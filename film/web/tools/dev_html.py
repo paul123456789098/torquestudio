@@ -1,0 +1,3 @@
+import shutil,glob
+R='/home/claude/og/film/web/'; [shutil.copy(q,R+'dev/') for q in glob.glob(R+'fonts/*')]; f=lambda n,w,p:'@font-face{font-family:"%s";font-weight:%s;src:url(%s) format("woff2")}'%(n,w,p)
+open(R+'dev/index.html','w').write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>load</title><style>'+f('Special Gothic','400 700','sg.woff2')+f('Special Gothic Expanded One','400','sge.woff2')+f('Special Gothic Condensed One','400','sgc.woff2')+open(R+'src/page.css').read()+'</style></head><body>'+__import__('subprocess').check_output(['node',R+'tools/page.mjs']).decode()+'<script type="module" src="app.js"></script></body></html>')

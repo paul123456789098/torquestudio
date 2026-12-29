@@ -19,3 +19,13 @@ site/tools/pack_dev.py
 bl/hero_poc.py
 bl/job_a1.py
 bl/z_a1.py
+film/draft/
+film/final/
+film/out/
+film/old/
+film/scans
+film/tex/out/
+film/tex/*.jpg
+film/web/dev/
+film/web/dist/
+film/web/node_modules/
