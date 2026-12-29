@@ -1,7 +1,0 @@
-// node shot.mjs out.jpg "?dev&y=0" [w h dpr] : one frame through software GL
-import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
-const seen = new Set();
-const [, , out, qs = '?dev', w = 1512, h = 827, dpr = 1, wait = 400] = process.argv;
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run'] });
-const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr }); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) { const x = m.text(); const e = x.match(/ERROR:[^\n]*/g); const k = e ? [...new Set(e)].slice(0, 4).join(' | ') : x.slice(0, 260); if (!seen.has(k) && seen.size < 6) { seen.add(k); console.log(m.type(), k); } } }); p.on('pageerror', async e => { console.log('PE', (e.stack || e.message).slice(0, 700)); await b.close(); process.exit(1); });
-const t = Date.now(); await p.goto('file:///home/claude/re-domain/site/dist/index.html' + qs); try { await p.waitForFunction('window.__ready', null, { timeout: 90000 }); } catch (e) { console.log('timeout'); } await p.waitForTimeout(+wait); await p.screenshot({ path: out, type: 'jpeg', quality: 88 }); console.log('ok', Date.now() - t, 'ms'); await b.close(); process.exit(0);

@@ -1,3 +1,0 @@
-#!/bin/sh
-# usage: packall.sh <bake dir>    name:colour/orm/normal:close/small/shadow (thousands of triangles)
-cd /home/claude/re-domain && node tools/pack.mjs $1 site/assets/obj house:2048/1024/2048:20/8/2 acorn:2048/1024/2048:70/24/7 bobber:1024/512/0:30/10/8 handle:2048/1024/0:40/16/9 slider:512/256/0:9/3/3 rings:512/256/0:40/14/8 plumb:2048/1024/0:48/20/2 star:1024/1024/0:16/8/2 taxes:4096/1024/2048:26/12/12 will:4096/1024/2048:34/14/12 wheel:2048/1024/2048:44/16/5 badge:2048/512/0:14/7/1.5 pennant:2048/512/1024:14/7/2 plate:2048/1024/1024:30/10/2 umbrella:2048/1024/2048:42/20/3 bootie:1024:84/36/6
