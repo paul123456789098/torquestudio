@@ -213,10 +213,11 @@ def people(at): # somebody stands there and looks: the only measure of how big i
         for p,c in ((.25,1),(.5,2)): m=e.new(p); m.color=lin(_CL[k][c])+[1]
         b=M.n('ShaderNodeBsdfPrincipled'); P=M.obj(); M.put(b.inputs['Base Color'],M.mix(M.mul(M.ramp(M.noise(P,9.,4),.4,.65),.5),rp.outputs[0],(.02,.02,.022),'MIX')); b.inputs['Roughness'].default_value=.85; M.l(M.bump(M.noise(M.scale(P,(1.,1.,.45)),11.,3,.6),.03,.8),b.inputs['Normal']); M.l(b.outputs[0],M.o.inputs[0]); o=obj('p%d'%i,mesh('p%d'%i,q[k+'_v'],q[k+'_f'].astype(np.int32),attrs={'part':q[k+'_t'].astype(f32)}),M.m,(x,y,z),(0,0,math.radians(a))); o.pass_index=3
 PEOPLE=[('manA',17.2,50.,-.035,-14.),('manB',18.3,50.6,-.035,8.),('dog',16.3,49.4,-.02,70.),('manC',-25.5,88.,-.04,20.)]
-def letters(txt,font,size,depth=.22,mat=None,align='LEFT',ls=.97,bevel=.012,res=6):
+def letters(txt,font,size,depth=.22,mat=None,align='LEFT',ls=.97,bevel=.012,res=6,on=None): # on: how far from the face of the wall its middle was meant to be. On a wall the letters are cut from sheet, their shadow stays thin
+    if on is not None: depth=.045; bevel=min(bevel,.004)
     k='F'+font
     if k not in bpy.data.fonts: bpy.data.fonts.load(font).name=k
-    c=bpy.data.curves.new('t','FONT'); c.body=txt; c.font=bpy.data.fonts[k]; c.size=size; c.extrude=depth/2; c.bevel_depth=bevel; c.bevel_resolution=1; c.resolution_u=res; c.align_x=align; c.space_character=ls; o=bpy.data.objects.new('t',c); bpy.context.scene.collection.objects.link(o); dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); q=obj('letters',me,mat); q.rotation_euler=(math.pi/2,0,0); return q
+    c=bpy.data.curves.new('t','FONT'); c.body=txt; c.font=bpy.data.fonts[k]; c.size=size; c.extrude=depth/2; c.bevel_depth=bevel; c.bevel_resolution=1; c.resolution_u=res; c.align_x=align; c.space_character=ls; o=bpy.data.objects.new('t',c); bpy.context.scene.collection.objects.link(o); dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); (me.transform(Matrix.Translation((0,0,-(on-.0245)))) if on is not None else None); q=obj('letters',me,mat); q.rotation_euler=(math.pi/2,0,0); q['on']=float(on is not None); return q
 def mark(poly,width,depth,mat): # an outlined sign, solid; origin: middle of its foot
     c=bpy.data.curves.new('mark','CURVE'); c.dimensions='2D'; c.fill_mode='BOTH'; c.extrude=depth/2; c.bevel_depth=.006
     for p in poly: s=c.splines.new('POLY'); s.points.add(len(p)-1); s.points.foreach_set('co',np.array([[(x-.5)*width,y*width,0,1] for x,y in p],f32).ravel()); s.use_cyclic_u=True
@@ -269,15 +270,55 @@ def nosign(name,frames,pose,W,H): # the sign on the beam is a layer of its own: 
     except Exception as e: log(repr(e))
     log('sign'); [setattr(o,'visible_camera',True) for o in rest]; [setattr(o,'visible_camera',False) for o in sign]; r.film_transparent=False; c.samples=1; c.pixel_filter_type='BOX'; c.filter_width=.01; cam.data.dof.use_dof=False
     for k in frames: pose(k); r.filepath=d+'_tmp.exr'; bpy.ops.render.render(write_still=True); slim(r.filepath,d+'%04d_c.exr'%k); log(name,k,'behind')
+def again(name,frames,pose,W,H): # only the words on the walls once more; the rest of the picture stays as it was taken
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_z=True; vl.use_pass_object_index=True; r=sc.render; r.resolution_x=W; r.resolution_y=H; r.resolution_percentage=100; s=r.image_settings; s.media_type='MULTI_LAYER_IMAGE'; s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16'; s.exr_codec='DWAA'; d=OUT+name+'_p/'; os.makedirs(d,exist_ok=True); r.use_border=True; r.use_crop_to_border=False; r.use_persistent_data=True
+    def hull(P):
+        P=sorted(set(map(tuple,P))); cr=lambda o,a,b:(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+        def half(Q):
+            h=[]
+            for q in Q:
+                while len(h)>1 and cr(h[-2],h[-1],q)<=0: h.pop()
+                h.append(q)
+            return h[:-1]
+        return half(P)+half(P[::-1])
+    for k in frames:
+        p=d+'%04d'%k
+        if os.path.exists(p+'.json'): continue
+        pose(k); vl.update(); L=[]
+        for o in bpy.data.objects:
+            if o.type!='MESH' or not o.get('on') or o.hide_render: continue
+            B=np.array(o.bound_box); x0,x1,y0,y1,z=B[:,0].min()-CFG.get('marg',.34),B[:,0].max()+CFG.get('marg',.34),B[:,1].min()-.26,B[:,1].max()+.26,B[:,2].min(); P=[]
+            for x in np.linspace(x0,x1,33):
+                for y in np.linspace(y0,y1,13):
+                    q=wc(sc,sc.camera,o.matrix_world@Vector((x,y,z)))
+                    if q.z>.05: P.append((float(q.x)*W,(1-float(q.y))*H))
+            if len(P)<3: continue
+            h=hull(P); a=np.array(h)
+            if len(h)<3 or a[:,0].max()<0 or a[:,0].min()>W or a[:,1].max()<0 or a[:,1].min()>H or (min(W,a[:,0].max())-max(0,a[:,0].min()))*(min(H,a[:,1].max())-max(0,a[:,1].min()))<60: continue
+            u,v=[wc(sc,sc.camera,o.matrix_world@Vector((float(np.clip(B[:,0].mean(),-1e9,1e9)),yy,z))) for yy in (B[:,1].min(),B[:,1].max())]
+            if u.z>.05 and v.z>.05 and math.hypot((u.x-v.x)*W,(u.y-v.y)*H)<CFG.get('least',20): continue # too small to be read
+            L.append([[round(max(-W,min(2*W,x)),1),round(max(-H,min(2*H,y)),1)] for x,y in h])
+        if not L: json.dump(dict(poly=[]),open(p+'.json','w')); log(name,k,'no words'); continue
+        box=lambda q:(max(0,min(p_[0] for h in q for p_ in h)-6),max(0,min(p_[1] for h in q for p_ in h)-6),min(W,max(p_[0] for h in q for p_ in h)+6),min(H,max(p_[1] for h in q for p_ in h)+6)); ar=lambda q:(lambda b:max(0,b[2]-b[0])*max(0,b[3]-b[1])/W/H)(box(q)); G=[[h] for h in L]
+        while len(G)>1: # words that are near are taken in one go
+            c,x,y=min((ar(G[x]+G[y])-ar(G[x])-ar(G[y]),x,y) for x in range(len(G)) for y in range(x))
+            if c>.012: break
+            G[y]=G[y]+G[x]; G.pop(x)
+        t=time.time()
+        for n,q in enumerate(G): b=box(q); r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=b[0]/W,b[2]/W,1-b[3]/H,1-b[1]/H; tmp=d+'_tmp.exr'; r.filepath=tmp; bpy.ops.render.render(write_still=True); slim(tmp,p+'_%d.exr'%n)
+        json.dump(dict(poly=G),open(p+'.json','w')); log(name,k,len(G),'%.1f s'%(time.time()-t),'%.2f of the picture'%sum(ar(q) for q in G))
 def film(name,frames,pose,W,H,budget=520.,track=None,every=None):
     """renders what is still missing and stops in time: the queue belongs to everybody"""
     if CFG.get('aux'): return aux(name,frames,pose)
+    if CFG.get('again'): return again(name,frames,pose,W,H)
     if CFG.get('sign'): return nosign(name,frames,pose,W,H)
     if CFG.get('meta'): # only where the camera and the things are
         d=OUT+name+'/'; os.makedirs(d,exist_ok=True)
         for k in frames: info=pose(k) or {}; bpy.context.view_layer.update(); cam=bpy.context.scene.camera; info.update(cam=mat4(cam),lens=cam.data.lens,shift=[cam.data.shift_x,cam.data.shift_y],W=W,H=H,obj={str(o.pass_index):mat4(o) for o in bpy.data.objects if o.pass_index>=10 and o.type=='MESH'}); json.dump(info,open(d+'%04d.json'%k,'w'))
         log(name,'meta done'); return
     sc=bpy.context.scene; vl=bpy.context.view_layer; vl.use_pass_z=True; vl.use_pass_object_index=True; r=sc.render; r.resolution_x=W; r.resolution_y=H; r.resolution_percentage=100; s=r.image_settings; s.media_type='MULTI_LAYER_IMAGE'; s.file_format='OPEN_EXR_MULTILAYER'; s.color_depth='16'; s.exr_codec='DWAA'; d=OUT+name+'/'; os.makedirs(d,exist_ok=True); n=0
+    if CFG.get('border'): b=CFG['border']; r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=b # only a part of the picture, in its place
     for k in frames:
         p=d+'%04d'%k
         if os.path.exists(p+'.exr'): continue

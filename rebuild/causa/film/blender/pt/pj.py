@@ -45,7 +45,7 @@ def slabs_p(ink):
             for l,tx in enumerate(('One platform for your entire','financial operations.')): h=letters(tx,FT,.62,.07,ink,align='LEFT',bevel=.005,res=8); h.pass_index=20; parts.append((h,Matrix.Translation((-3.17,-SD/2-.035,SH-.98-.62*l))@Matrix.Rotation(math.pi/2,4,'X')))
         else:
             up=(4.3,3.2) if i==SN-1 else (6.7,5.62) if i==1 else (7.7,6.6)
-            for txt,x,z in ((WORDS[i][0],-2.15,up[0]),(WORDS[i][1],-2.15,up[1])): h=letters(txt,FT,.92,.10,ink,align='LEFT',bevel=.006); h.pass_index=20+i; parts.append((h,Matrix.Translation((0,-SD/2-.05,z))@Matrix.Translation((x,0,0))@Matrix.Rotation(math.pi/2,4,'X')))
+            for txt,x,z in ((WORDS[i][0],-2.15,up[0]),(WORDS[i][1],-2.15,up[1])): h=letters(txt,FT,.92,.10,ink,align='LEFT',bevel=.006,res=8,on=.04); h.pass_index=20+i; parts.append((h,Matrix.Translation((0,-SD/2-.05,z))@Matrix.Translation((x,0,0))@Matrix.Rotation(math.pi/2,4,'X')))
         out.append(parts)
     return out
 if CFG.get('box'): # a quick look: plain boxes instead of cast stones
@@ -59,19 +59,19 @@ if CFG.get('box'): # a quick look: plain boxes instead of cast stones
 CX_=4.9
 def gates_p(ink):
     V,F=load('gate',1.); mm_=[concrete('gate%d'%k,*c,71.+k*2.1,k=1.5,tide=.9,board=.36,cloud=.45,wear=.8,bk=.45) for k,c in enumerate(((PALE['base'],PALE['pale'],PALE['dark']),('#b9892c','#d8b468','#80591c'),(PALE['base'],PALE['pale'],PALE['dark']),('#8fb4e4','#c8daf0','#5a80b6'),(PALE['base'],PALE['pale'],PALE['dark']),('#d9621f','#ee9c62','#8f3a10')))]
-    for i in range(GN): o=obj('gate%d'%i,mesh('gate%d'%i,V,F),mm_[i%6],(BO[0]+GX,GY+i*GS,7.52)); o.pass_index=3; q=letters(NAMES[i],AS+'culture-500.otf',min(1.75,13.2/len(NAMES[i])),.12,ink,align='CENTER',bevel=.006,res=10); q.location=(BO[0]+GX,GY+i*GS-.82,5.72); q.pass_index=3
+    for i in range(GN): o=obj('gate%d'%i,mesh('gate%d'%i,V,F),mm_[i%6],(BO[0]+GX,GY+i*GS,7.52)); o.pass_index=3; q=letters(NAMES[i],AS+'culture-500.otf',min(1.75,13.2/len(NAMES[i])),.12,ink,align='CENTER',bevel=.006,res=10,on=.07); q.location=(BO[0]+GX,GY+i*GS-.82,5.72); q.pass_index=3
     E=1.02; ink=concrete('sgn','#2a2825','#57534c','#141312',5.,k=.5,wear=.35,pores=.5,rough=.7) # against the light it stays dark
     for t,l in (('Running on systems',1),('you already trust',0)): q=letters(t,AS+'culture-500.otf',E,.12,ink,align='CENTER',bevel=.005,res=10); q.location=(BO[0]+GX,GY-.62,7.52+.30+E*.98*l); q.rotation_euler=(math.pi/2,0,0); q.pass_index=3
     r=rods([(-3.9,3.9,[.30+E*h for h in (.10,.42,1.08,1.40)],.30+E*1.62)],r=.024); r.location=(BO[0]+GX,GY-.62,7.52)
 def bowl_set_p(ink):
     out={}; x0,y0=BO; V,F=load('cradle',1.); o=obj('cradle',mesh('cradle',V,F),concrete('terra','#d9621f','#ee9c62','#8f3a10',31.,k=1.2,tide=1.1,board=.33,cloud=.36,wear=.8,bk=.55),(x0+CX_,y0+27.,10.14)); o.pass_index=3; out['c']=(x0+CX_,y0+27.,10.14)
     V,F=load('disc',2.); d=obj('disc',mesh('disc',V,F),concrete('blue','#8fb4e4','#c8daf0','#5a80b6',3.,k=1.,wear=.95,board=.24,cloud=.40,bk=.7)); d.pass_index=11; out['disc']=d
-    n=block('wallN',x0+CX_,7.1,4.05,41.,y=6.,t=.9); n.data.materials[0]=concrete('wallN2',*PC,41.,k=1.5,tide=.26,board=.36,cloud=.5,wear=.8,bk=.42); h=letters('We negotiate',AS+'culture-500.otf',.90,.10,ink,bevel=.006,res=10); h.location=(x0+CX_-3.2,6.-.50,3.06); h.pass_index=3; out['low']=(n,h)
+    n=block('wallN',x0+CX_,7.1,4.05,41.,y=6.,t=.9); n.data.materials[0]=concrete('wallN2',*PC,41.,k=1.5,tide=.26,board=.36,cloud=.5,wear=.8,bk=.42); h=letters('We negotiate',AS+'culture-500.otf',.90,.10,ink,bevel=.006,res=10,on=.05); h.location=(x0+CX_-3.2,6.-.50,3.06); h.pass_index=3; out['low']=(n,h)
     M1=load('dom',1.); cc=[concrete('col%d'%k,PALE['base'],PALE['pale'],PALE['dark'],51.+k*2.3,k=1.6,tide=.9,board=.36,cloud=.5,wear=.8,bk=.4) for k in range(3)]; lo=concrete('colo','#d9561a','#ee9c62','#8f3a10',61.,k=1.5,tide=.9,board=.36,cloud=.42,wear=.8,bk=.5)
     for i,hh in enumerate(COLS):
         V,F=M1; V=V.copy(); V[:,0]*=1.75/5.2; V[:,1]*=1.6; V[:,2]*=12.4/9.5; x,y=cols_at(i); o=obj('colm%d'%i,mesh('colm%d'%i,V,F),lo if i==8 else cc[i%3],(x,y,hh),(0,0,0)); o.pass_index=3
     o=block('turn',0.,10.4,7.3,41.,y=0.,sink=.05,t=1.0); o.pass_index=40; H_=[]; 
-    for t in ('We forecast','You steer'): h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10); h.pass_index=40; H_.append(h)
+    for t in ('We forecast','You steer'): h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10,on=.07); h.pass_index=40; H_.append(h)
     out['turn']=(o,H_); turn_p(out,0.,90.); gates_p(ink); return out
 TY=51.6
 def turn_p(S,a,lie=0.): # one stone with two faces: a turns it round its own axis, lie lays it on its back

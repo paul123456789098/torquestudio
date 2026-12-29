@@ -27,7 +27,7 @@ V,F=load('beam',2.); b=obj('beam3',mesh('beam3',V*np.array([.86,.8,.95]),F),pain
 put('Press',55.1,D-.35,6.3,1.5); Q=[(58.,6.2,6.1,PC),(64.9,6.2,5.2,('#8fb4e4','#c8daf0','#5a80b6')),(71.8,6.2,6.9,PC),(78.7,6.2,5.6,('#b9892c','#d8b468','#80591c')),(85.6,6.2,6.5,PC)]
 for i,(x,w_,h_,c) in enumerate(Q): block('pr%d'%i,x,w_,h_,111.+i*2.3,c,y=D-(.0 if i%2==0 else .5)); lamp(x,D-3.2,.15,x,D,3.4,45.,size=3.2); lamp(x,D-9.,5.6,x,D,3.0,430.,size=5.,spread=75.,col=(1.,.80,.58))
 # questions
-block('faq',102.5,17.,8.7,131.); dk=concrete('dark','#2a2825','#57534c','#141312',5.,k=.5,wear=.35,pores=.5,rough=.7); q=letters('FAQ',FT,1.35,.11,dk,bevel=.006,res=10); q.location=(94.8,D-.62,7.05); q.pass_index=3; [lamp(x,D-3.6,.15,x,D,4.2,55.,size=5.) for x in (97.5,102.5,107.5)]; [lamp(x,D-10.,6.6,x,D,3.9,520.,size=6.,spread=80.,col=(1.,.80,.58)) for x in (98.2,106.8)]
+block('faq',102.5,17.,8.7,131.); dk=concrete('dark','#2a2825','#57534c','#141312',5.,k=.5,wear=.35,pores=.5,rough=.7); q=letters('FAQ',FT,1.35,.11,dk,bevel=.006,res=10,on=.07); q.location=(94.8,D-.62,7.05); q.pass_index=3; [lamp(x,D-3.6,.15,x,D,4.2,55.,size=5.) for x in (97.5,102.5,107.5)]; [lamp(x,D-10.,6.6,x,D,3.9,520.,size=6.,spread=80.,col=(1.,.80,.58)) for x in (98.2,106.8)]
 # a slab close by: behind it the night ends
 block('near',118.2,11.5,6.2,141.,y=6.55,t=.8)
 cam=camera((0,0,1.5),lens=36*.97/(2*.60),focus=D-.6,fstop=3.2,horizon=.655,W=W,H=H); log('scene')

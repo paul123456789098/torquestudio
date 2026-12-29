@@ -1,7 +1,7 @@
-# the lab: every frame from the renderer -> a developed picture 1920x1048, 16 bit. lab.py source_dir name [frames]
+# the lab: every frame from the renderer -> a developed picture 2112x1152, 16 bit. lab.py source_dir name [frames]
 import sys,os,json,math,time; from grade import *
 UP='/mnt/user-data/uploads/claude-blend/out/re_causa/film/'
-SUNS={}; SZ=tuple(int(v) for v in os.environ.get('SZ','1920x1048').split('x'))
+SUNS={}; SZ=tuple(int(v) for v in os.environ.get('SZ','2112x1152').split('x'))
 def dirs(m,W,H):
     c=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x.astype(f32),y.astype(f32)); d=np.stack([X,Y,-np.ones_like(X)],-1)@c[:3,:3].T.astype(f32); return d/np.linalg.norm(d,axis=-1,keepdims=True)
 def one(src,k,ev=-1.05,sun=(15.,-122.),**kw):

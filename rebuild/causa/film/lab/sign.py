@@ -1,6 +1,6 @@
 # the outline of the sign (red) and of the face of the beam (green), a picture of its own: sign.py folder_c shot frame raw_frame.exr last_row
 import sys,json,numpy as np,cv2; sys.path.insert(0,'/home/claude/w/blend'); from see import load
-B='/home/claude/w/bh/claude-blend/out/re_causa/film/'; d,n,k,raw,row=sys.argv[1],sys.argv[2],int(sys.argv[3]),sys.argv[4],int(sys.argv[5]); PT=n.startswith('pt_'); W,H=(896,1792) if PT else (1920,1048)
+B='/home/claude/w/bh/claude-blend/out/re_causa/film/'; d,n,k,raw,row=sys.argv[1],sys.argv[2],int(sys.argv[3]),sys.argv[4],int(sys.argv[5]); PT=n.startswith('pt_'); W,H=(896,1792) if PT else (2112,1152)
 ch=load(raw); a=np.zeros([v for q,v in ch.items() if 'Index' in q][0].shape,np.float32) if PT else np.clip(np.load(B+d+'/sign.npy')[...,3].astype(np.float32),0,1); i=np.rint([v for q,v in ch.items() if 'Index' in q][0]).astype(int); b=(i==10).astype(np.float32); sg=((i>=12)&(i<=15))|(i==50)
 b=cv2.morphologyEx(b,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); xs=np.where(b.any(0))[0]; L,R=xs.min(),xs.max(); inn=b[:,L+16:R-15]; inn=np.pad(inn,((0,0),(L+16,b.shape[1]-R+15)),mode='edge'); g1=cv2.GaussianBlur(inn,(31,1),5.,sigmaY=.01); ed=b[int(row)-45:int(row)-8].mean(0); g=g1*ed[None]; ys=np.where(b.any(1))[0]; g[:ys.min()-3]=0; g[row:]=0
 f=lambda m:cv2.resize(m.astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); a,g=f(a),f(g); OFF=0

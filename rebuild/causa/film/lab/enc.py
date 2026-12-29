@@ -1,6 +1,6 @@
 # developed frames -> av1. enc.py name crf preset gop [out]
 import sys,subprocess,numpy as np,glob,os
-n,crf,pre,gop=sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4]; out=sys.argv[5] if len(sys.argv)>5 else 'enc/%s.ivf'%n; SZ=os.environ.get('SZ','1920x1048')
+n,crf,pre,gop=sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4]; out=sys.argv[5] if len(sys.argv)>5 else 'enc/%s.ivf'%n; SZ=os.environ.get('SZ','2112x1152')
 F=sorted(glob.glob('lab/%s/*.npy'%n)); 
 sel=os.environ.get('FRAMES'); F=[F[int(i)] for i in sel.split(',')] if sel else F
 if n.startswith('pt_'): # phones: h264, one packet per picture in the same simple box as the other film

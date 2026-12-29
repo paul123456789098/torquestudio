@@ -9,7 +9,7 @@ def way(s): # the wheel: straight on, then round the slab on its right
 def rut(X,Y,Z):
     s=np.linspace(-2,110,900); P=np.array([way(max(v,0)) if v>0 else (29.5+v,24.,0.) for v in s]); yc=np.interp(X,P[:,0],P[:,1]); e=np.abs(Y-yc)-.46; m=(e<.7)&(X>26); Z[m]+=-.11*ss(.05,-.04,e[m])+.055*np.exp(-((e[m]-.12)/.10)**2)*(1+.6*noise(X[m]*3,Y[m]*3,5)); return Z
 c_=CFG.get('coarse'); corridor(26.,122.,17.,31.,.07 if c_ else .026,extra=rut,mid=((-40,90),(-30,120))); water(); surf(); dunes(); headland(-1); headland(1,1500.,9); far_figures(); log('place')
-ink=concrete('ink','#2a2825','#57534c','#141312',5.,k=.5,wear=.35,pores=.5,rough=.7); avenue(ink); sign(ink); wall_auto(ink); SL=slabs(ink); [lean(p,i,0.) for i,p in enumerate(SL)]
+ink=concrete('ink','#2a2825','#57534c','#141312',5.,k=.5,wear=.35,pores=.5,rough=.7); avenue(ink); sign(ink); wall_auto(ink); SL=slabs(ink); [lean(p,i,0.) for i,p in enumerate(SL)]; [setattr(o,'hide_render',True) for o,_ in SL[1][1:]] # from here its number would stand behind the words on the first one
 V,F=load('disc',2.); disc=obj('disc',mesh('disc',V,F),concrete('blue','#8fb4e4','#c8daf0','#5a80b6',3.,k=1.,wear=.95,board=.24,cloud=.40)); disc.pass_index=11
 S=Splash((0,0,0.),v=3.2,seed=6); M1,M2=m_sheet(),m_drop(); wake=[]
 _l=Splash.launch

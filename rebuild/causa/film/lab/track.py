@@ -43,6 +43,9 @@ def front(z,c): # in every tile the nearest thing wins, even if only a hair of i
         e=cv2.erode(np.where(c==q,z,far).astype(np.float32),K,borderType=cv2.BORDER_REPLICATE)[2::4,2::4]; t=e<bz; bz=np.where(t,e,bz); bc=np.where(t,q,bc)
     m=(c[2::4,2::4]==bc)&(z[2::4,2::4]<bz*1.12); return np.where(m,z[2::4,2::4],bz),bc.astype(np.uint8) # the middle of the tile knows better, if it is the same thing
 def ss_(a,b,v): q=np.clip((v-a)/(b-a),0,1); return q*q*(3-2*q)
+def wake(m,z,i,down=False): # on the avenue the spray has the number of the wheel that throws it: they are told apart by where they are
+    H,W=z.shape; C=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x,y); P=[C[r][3]+(X*C[r][0]+Y*C[r][1]-C[r][2])*z for r in range(3)]; M=np.array(m['obj']['11']); w=np.arctan2(M[1][0],M[0][0]); n=.10*np.sin(2*w)
+    q0,q1,q2=P[0]-M[0][3],P[1]-M[1][3],(-P[2] if down else P[2])-2.5; u=q0*np.cos(w)+q1*np.sin(w); v=-q0*np.sin(w)+q1*np.cos(w); return (i==11)&~((np.abs(v*np.cos(n)+q2*np.sin(n))<.53)&(np.hypot(u,q2*np.cos(n)-v*np.sin(n))<2.70))
 _J={}
 def frozen(raw,k): # the moment stands still: nothing but the camera moves between this picture and its neighbours
     def g(q):
@@ -51,7 +54,7 @@ def frozen(raw,k): # the moment stands still: nothing but the camera moves betwe
         return _J[q]
     return g(k) is not None and (g(k)==g(k-1) or g(k)==g(k+1))
 def pack(name,frames=None,clean=0):
-    global TALL; TALL=name.startswith('pt_')
+    global TALL; TALL=name.startswith('pt_'); AV=name.endswith('avenue'); LO=.3 if AV else 8.; SP,SM=31,127 if AV else 66
     raw,ax=RAW+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in ([raw] if os.path.isdir(raw) else [ax]) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
     for k in K:
         big=has(raw+'%04d.exr'%k); d=raw if big else ax; m=json.load(open(d+'%04d.json'%k)); z,i=rd(d+('%04d.exr' if big else '%04d_a.exr')%k); cp=A+name+'_c/%04d_c.exr'%k
@@ -59,12 +62,13 @@ def pack(name,frames=None,clean=0):
         if big and name=='fall' and not (i==2).any() and k<=10: # the first pictures of the fall did not number the water yet
             h_,w_=z.shape; C=np.array(m['cam']); a=36/m['lens']; xx=((np.arange(w_)+.5)/w_-.5+m['shift'][0])*a; yy=(.5-(np.arange(h_)+.5)/h_)*a*h_/w_+m['shift'][1]*a; X_,Y_=np.meshgrid(xx,yy); dz=X_*C[2][0]+Y_*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); i=np.where((i==0)&(np.abs(zg/np.maximum(z,1e-3)-1)<.05),2,i)
         bp=(raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k; zb,ib=rd(bp) if has(bp) else (np.full((z.shape[0]//4,z.shape[1]//4),6e4),np.zeros((z.shape[0]//4,z.shape[1]//4),int)); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
+        if AV and clean: i=np.where(wake(m,z,i),0,i); ib=np.where(wake(m,zb,ib,True),0,ib)
         if big:
             ii=np.clip(i,0,63); cf=np.where((z>5.5e4)|(ii==1)|(ii==2),0,lut[ii]); cf=np.where((ii==0)&(z<clean),0,cf) if clean else cf; fz,fc=front(np.minimum(z,1e9),cf); Z_=z; z,i=z[2::4,2::4],i[2::4,2::4]
         H,W=z.shape
         thick=None
         if clean: # the spray: how much of it is in every tile, how far it is on the average, and what stands behind it
-            spf=((ii==0)&(Z_<clean)&(Z_>8.)).astype(np.float32); cov=cv2.resize(spf,(W,H),interpolation=cv2.INTER_AREA); lgz=cv2.resize(spf*np.log(np.clip(Z_,.1,1e4)).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); n_=cv2.GaussianBlur(cov,(0,0),2.6); lz=np.exp(cv2.GaussianBlur(lgz,(0,0),2.6)/np.maximum(n_,1e-5)); thick=ss_(.10,.60,n_)
+            spf=((ii==0)&(Z_<clean)&(Z_>LO)).astype(np.float32); cov=cv2.resize(spf,(W,H),interpolation=cv2.INTER_AREA); lgz=cv2.resize(spf*np.log(np.clip(Z_,.1,1e4)).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); n_=cv2.GaussianBlur(cov,(0,0),2.6); lz=np.exp(cv2.GaussianBlur(lgz,(0,0),2.6)/np.maximum(n_,1e-5)); thick=ss_(.10,.60,n_)
         s2=(i==50)|(((i==0)&(z<clean)) if clean else False)
         if s2.any(): # what is behind the rods and the spray
             z2,i2=z.copy(),i.copy()
@@ -81,7 +85,7 @@ def pack(name,frames=None,clean=0):
         C=np.array(m['cam']); a=36/m['lens']; x=((np.arange(W)+.5)/W-.5+m['shift'][0])*a; y=(.5-(np.arange(H)+.5)/H)*a*H/W+m['shift'][1]*a; X,Y=np.meshgrid(x,y); dz=X*C[2][0]+Y*C[2][1]-C[2][2]; zg=np.where(dz<-1e-6,-C[2][3]/np.minimum(dz,-1e-6),1e9); g=(i==1)&(np.abs(zg/z-1)<(.12 if fz is not None else .06)); cls[g]=1 # the plane of the beach needs no numbers
         if fz is not None: base=np.where(((cls&64)>0)|((cls&31)==1),zg,np.where((cls&31)==0,1e9,zz)); t=(fc>1)&(fz<base*.992); cls=np.where(t,fc,cls).astype(np.uint8); zz=np.where(t,fz,zz)
         if thick is not None: # the same spray in the mirror of the water
-            sb=((ib==0)&(zb<clean)&(zb>8.)).astype(np.float32); nb=cv2.GaussianBlur(sb,(0,0),3.); tb=ss_(.03,.40,nb)*((cls&64)>0); lb=np.exp(cv2.GaussianBlur(sb*np.log(np.clip(zb,1.,1e4)).astype(np.float32),(0,0),3.)/np.maximum(nb,1e-5)); bg=np.where((cls&63)==0,3900.,np.where((cls&31)==1,20.,zz)); t=tb>.05; zz=np.where(t,1./(tb/lb+(1-tb)/bg),zz); cls=np.where(t,66,cls).astype(np.uint8)
+            sb=((ib==0)&(zb<clean)&(zb>LO)).astype(np.float32); nb=cv2.GaussianBlur(sb,(0,0),3.); tb=ss_(.03,.40,nb)*((cls&64)>0); lb=np.exp(cv2.GaussianBlur(sb*np.log(np.clip(zb,1.,1e4)).astype(np.float32),(0,0),3.)/np.maximum(nb,1e-5)); bg=np.where((cls&63)==0,3900.,np.where((cls&31)==1,20.,zz)); t=tb>.05; zz=np.where(t,1./(tb/lb+(1-tb)/bg),zz); cls=np.where(t,SM,cls).astype(np.uint8)
         if thick is not None: # the spray lies over everything without a seam: class 31 is a cloth, its tiles hold each other by the corners
             bgz=np.where((cls&31)==0,4000.,np.where((cls&31)==1,np.minimum(zg,4000.),zz)); bgz=np.where((cls&64)>0,np.minimum(zg,4000.),bgz); tk=np.where((cls&95)==0,ss_(.010,.085,n_),thick); mixed=1./(tk/lz+(1-tk)/bgz); thick=np.where((cls&95)==0,np.maximum(thick,np.where(n_>.010,.02,0)),thick); ob=(cls==3)|(cls==4)|((cls<32)&(cls>4))|((cls==2)&(zz<500)); t=np.where(ob|cv2.dilate(ob.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool),thick>.55,thick>.015); zz=np.where(t,mixed,zz); cls=np.where(t,31,cls).astype(np.uint8)
         zf=np.where((cls&31)==0,1e9,np.where((cls&31)==1,zg,zz)); zn,cn=zf.copy(),cls.copy() # whatever stands in front takes a thin rim of what is behind it along, so that no edge is ever cut
@@ -102,6 +106,6 @@ def pack(name,frames=None,clean=0):
         if pc is not None:
             q=(L-pz).astype(np.int16); b1=b'\1'+zlib.compress(np.concatenate([(cls^pc).ravel(),(q&255).astype(np.uint8).ravel(),((q>>8)&255).astype(np.uint8).ravel()]).tobytes(),9); best=min(b0,b1,key=len)
         out.append(best); pc,pz=cls,L; f=lambda M:[round(v,6) for r in M[:3] for v in r]
-        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)]} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
+        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={**{str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'31':f(m['obj']['11'])} if AV else {})},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)]} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
     open('enc/%s.trk'%name,'wb').write(struct.pack('<%dI'%(len(out)+1),len(out),*[len(b) for b in out])+b''.join(out)); json.dump(meta,open('enc/%s.json'%name,'w'),separators=(',',':')); print(name,len(out),'track KB',sum(map(len,out))//1024,'per frame',round(sum(map(len,out))/len(out)/1024,1),'json',os.path.getsize('enc/%s.json'%name)//1024)
 if __name__=='__main__': pack(sys.argv[1],clean=int(sys.argv[2]) if len(sys.argv)>2 else 0)

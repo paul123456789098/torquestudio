@@ -17,7 +17,7 @@ def sign(ink): # the wheel goes under a beam with a sign on it
     r=rods([(-9.75,-2.5,[.33+E_*.10,.33+E_*.42],.33+E_*.62),(2.5,9.0,[.33+E_*.10,.33+E_*.42],.33+E_*.62)]); r.matrix_world=B
 def wall_auto(ink): # what they do, said once, beside the falling stones
     V,F=load('slab',1.); V=V.copy(); V[:,0]*=8.2/10.6; m=concrete('wallA',PALE['base'],PALE['pale'],PALE['dark'],47.,k=1.5,tide=.8,board=.36,cloud=.5,wear=.8,bk=.4); B=base(151.,16.6,0.,-90.); o=obj('wallA',mesh('wallA',V,F),m); o.matrix_world=B@Matrix.Translation((0,0,6.3)); o.pass_index=3
-    h=letters('We automate',AS+'culture-500.otf',1.22,.12,ink,bevel=.006,res=10); h.matrix_world=B@Matrix.Translation((-3.6,-.62,4.75))@Matrix.Rotation(math.pi/2,4,'X'); h.pass_index=3
+    h=letters('We automate',AS+'culture-500.otf',1.22,.12,ink,bevel=.006,res=10,on=.07); h.matrix_world=B@Matrix.Translation((-3.6,-.62,4.75))@Matrix.Rotation(math.pi/2,4,'X'); h.pass_index=3
 WORDS=[None,('INV-014','Matched'),('INV-015','Matched'),('INV-016','Approved'),('INV-017','Cleared'),('INV-018','Matched'),('INV-019','Mismatch'),('INV-020','Approved'),('INV-021','Matched'),('INV-022','Cleared'),('INV-023','Matched'),('INV-024','Approved'),('INV-025','Matched')]
 TINT={3:('#d9621f','#ee9c62','#8f3a10'),7:('#8fb4e4','#c8daf0','#5a80b6'),10:('#b9892c','#d8b468','#80591c')}
 def screen_mat():
@@ -32,7 +32,7 @@ def slabs(ink): # pivot on the far lower edge of each
             h=letters('One platform for your entire financial operations.',FT,.452,.07,ink,align='CENTER',bevel=.004,res=8); h.pass_index=20; parts.append((h,Matrix.Translation((0,-SD/2+.12,SH+.13))@Matrix.Rotation(math.pi/2,4,'X')))
         else:
             up=(4.3,3.2) if i==SN-1 else (6.7,5.62) if i==1 else (7.7,6.6)
-            for txt,x,al,z,E in ((WORDS[i][0],-2.15,'LEFT',up[0],.92),(WORDS[i][1],-2.15,'LEFT',up[1],.92)): h=letters(txt,FT,E,.10,ink,align=al,bevel=.006); h.pass_index=20+i; parts.append((h,Matrix.Translation((0,-SD/2-.05,z))@Matrix.Translation((x,0,0))@Matrix.Rotation(math.pi/2,4,'X')))
+            for txt,x,al,z,E in ((WORDS[i][0],-2.15,'LEFT',up[0],.92),(WORDS[i][1],-2.15,'LEFT',up[1],.92)): h=letters(txt,FT,E,.10,ink,align=al,bevel=.006,res=8,on=.04); h.pass_index=20+i; parts.append((h,Matrix.Translation((0,-SD/2-.05,z))@Matrix.Translation((x,0,0))@Matrix.Rotation(math.pi/2,4,'X')))
         out.append(parts)
     return out
 def lean(parts,i,a): # a: angle of the fall away from the first camera, radians
@@ -58,9 +58,9 @@ GX,GY,GS,GN=14.7,122.,11.,10 # the gates stand one behind another
 NAMES=['SAP','Oracle','Workday','Sage','DATEV','Xero','Stripe','Slack','Gmail','Salesforce']
 def gates(ink):
     V,F=load('gate',1.); mm_=[concrete('gate%d'%k,*c,71.+k*2.1,k=1.5,tide=.9,board=.36,cloud=.45,wear=.8,bk=.45) for k,c in enumerate(((PALE['base'],PALE['pale'],PALE['dark']),('#b9892c','#d8b468','#80591c'),(PALE['base'],PALE['pale'],PALE['dark']),('#8fb4e4','#c8daf0','#5a80b6'),(PALE['base'],PALE['pale'],PALE['dark']),('#d9621f','#ee9c62','#8f3a10')))]
-    for i in range(GN): o=obj('gate%d'%i,mesh('gate%d'%i,V,F),mm_[i%6],(BO[0]+GX,GY+i*GS,7.52)); o.pass_index=3; q=letters(NAMES[i],AS+'culture-500.otf',min(1.75,13.2/len(NAMES[i])),.12,ink,align='CENTER',bevel=.006,res=10); q.location=(BO[0]+GX,GY+i*GS-.82,5.72); q.pass_index=3
+    for i in range(GN): o=obj('gate%d'%i,mesh('gate%d'%i,V,F),mm_[i%6],(BO[0]+GX,GY+i*GS,7.52)); o.pass_index=3; q=letters(NAMES[i],AS+'culture-500.otf',min(1.75,13.2/len(NAMES[i])),.12,ink,align='CENTER',bevel=.006,res=10,on=.07); q.location=(BO[0]+GX,GY+i*GS-.82,5.72); q.pass_index=3
     x,y=BO[0]+GX-11.1,133.; block('wallG',x,11.4,7.5,83.,y=y)
-    for t,z in (('Running on systems',5.78),('you already trust',4.56)): q=letters(t,AS+'culture-500.otf',1.18,.12,ink,bevel=.005,res=10); q.location=(x-5.05,y-.62,z); q.pass_index=3
+    for t,z in (('Running on systems',5.78),('you already trust',4.56)): q=letters(t,AS+'culture-500.otf',1.18,.12,ink,bevel=.005,res=10,on=.07); q.location=(x-5.05,y-.62,z); q.pass_index=3
 def lights(k): # at dusk every word on a stone begins to glow
     for m in bpy.data.materials:
         if m.name.startswith('ink'):
@@ -70,13 +70,13 @@ def bowl_set(ink):
     out={}; x0,y0=BO; V,F=load('cradle',1.); o=obj('cradle',mesh('cradle',V,F),concrete('terra','#d9621f','#ee9c62','#8f3a10',31.,k=1.2,tide=1.1,board=.33,cloud=.36,wear=.8,bk=.55),(x0+4.9,y0+27.,10.14)); o.pass_index=3; out['c']=(x0+4.9,y0+27.,10.14)
     V,F=load('disc',2.); d=obj('disc',mesh('disc',V,F),concrete('blue','#8fb4e4','#c8daf0','#5a80b6',3.,k=1.,wear=.95,board=.24,cloud=.40,bk=.7)); d.pass_index=11; out['disc']=d
     V,F=load('slab',1.); W_=concrete('wall',PALE['base'],PALE['pale'],PALE['dark'],41.,k=1.5,tide=.8,board=.36,cloud=.5,wear=.8,bk=.4); V=V.copy(); V[:,0]*=11./10.6; V[V[:,2]>-3.2,2]+=2.1; w=obj('wall',mesh('wall',V,F),W_,(x0-10.85,y0+29.,6.1),(0,0,0)); w.pass_index=3; out['wall']=[x0-10.85-5.5,y0+29.-.56,8.2,11.,8.45]
-    h=letters('We negotiate',AS+'culture-500.otf',1.36,.12,ink,bevel=.006,res=10); h.location=(x0-10.85-4.85,y0+29.-.62,6.55); h.pass_index=3
+    h=letters('We negotiate',AS+'culture-500.otf',1.36,.12,ink,bevel=.006,res=10,on=.07); h.location=(x0-10.85-4.85,y0+29.-.62,6.55); h.pass_index=3
     M1=load('dom',1.); cc=[concrete('col%d'%k,PALE['base'],PALE['pale'],PALE['dark'],51.+k*2.3,k=1.6,tide=.9,board=.36,cloud=.5,wear=.8,bk=.4) for k in range(3)]; lo=concrete('colo','#d9561a','#ee9c62','#8f3a10',61.,k=1.5,tide=.9,board=.36,cloud=.42,wear=.8,bk=.5)
     for i,hh in enumerate(COLS):
         V,F=M1; V=V.copy(); V[:,0]*=1.75/5.2; V[:,1]*=1.6; V[:,2]*=12.4/9.5; x,y=cols_at(i); o=obj('colm%d'%i,mesh('colm%d'%i,V,F),lo if i==8 else cc[i%3],(x,y,hh),(0,0,0)); o.pass_index=3
     out['pages']=[]
     for i,(t,x) in enumerate((('We forecast',x0-6.4),('You steer',x0+19.4))): # two slabs that lie on the sand until they are needed
-        o=block('wallf%d'%i,x,11.2,7.4,41.,y=0.,sink=.05); o.pass_index=40+i; h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10); h.pass_index=40+i
+        o=block('wallf%d'%i,x,11.2,7.4,41.,y=0.,sink=.05); o.pass_index=40+i; h=letters(t,AS+'culture-500.otf',1.5,.13,ink,bevel=.006,res=10,on=.07); h.pass_index=40+i
         out['pages'].append((x,o,h))
     turn_pages(out,90.)
     gates(ink); return out
@@ -102,7 +102,7 @@ def setsun(s):
     az,el,c,e=sunat(s); w=bpy.context.scene.world; t=[n for n in w.node_tree.nodes if n.type=='TEX_SKY'][0]; t.sun_elevation=math.radians(el); t.sun_rotation=math.radians(az); o=bpy.data.objects['sun']; o.data.energy=e; o.data.color=c; o.rotation_euler=sundir(el,az).to_track_quat('Z','Y').to_euler()
     for n in w.node_tree.nodes:
         if n.type=='MAPPING': n.inputs[1].default_value=(s*1.6,s*.5,0) # clouds run while the day goes
-    lights(2.6*float(ss(.44,.74,s))); return dict(sun=[el,az],ev=float(-1.05+.30*ss(12.,3.,el)),sun_disc=float(ss(9.,4.,el)))
+    lights(1.5*float(ss(.17,.32,s))+1.1*float(ss(.44,.74,s))); return dict(sun=[el,az],ev=float(-1.05+.30*ss(12.,3.,el)),sun_disc=float(ss(9.,4.,el)))
 PC=(PALE['base'],PALE['pale'],PALE['dark'])
 def block(name,x,w_,h_,seed,col=PC,y=25.,t=1.1,sink=.15): # a cast slab of any size: the corners keep their shape
     V,F=load('slab',1.); V=V.copy(); a=5.3-.6; xa=np.abs(V[:,0]); V[:,0]=np.sign(V[:,0])*np.where(xa<=a,xa*(w_/2-.6)/a,w_/2-(5.3-xa)); V[:,1]*=t/1.1; H_=h_+sink; zt=-V[:,2]; V[:,2]=-np.where(zt<.6,zt,np.where(zt>5.75,H_-(6.35-zt),.6+(zt-.6)*(H_-1.2)/5.15)); m=concrete(name,*col,seed,k=1.5,tide=.6,board=.36,cloud=.5,wear=.8,bk=.42); o=obj(name,mesh(name,V,F),m,(x,y,h_)); o.pass_index=3; return o

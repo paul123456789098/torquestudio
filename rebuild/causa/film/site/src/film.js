@@ -17,6 +17,8 @@ export function where(v){ // vh -> place on the strip
 export const inZone=(z,v)=>Z[z]&&v>=Z[z][0]&&v<Z[z][1];
 export const part=(z,v)=>Z[z]?clamp((v-Z[z][0])/(Z[z][1]-Z[z][0])):0;
 export function pair(p){ p=clamp(p,0,strip.length-1.0001); let a=Math.floor(p),b=a+1; if(cuts.has(a)){ while(strip[a]<0)a--; while(strip[b]<0)b++; return{i:strip[a],j:strip[b],t:p%1,cut:true,k:a} } while(a>0&&strip[a]<0&&!cuts.has(a-1))a--; while(b<strip.length-1&&strip[b]<0&&!cuts.has(b))b++; if(strip[a]<0)a=b; if(strip[b]<0)b=a; return{i:strip[a],j:strip[b],t:b>a?clamp((p-a)/(b-a)):0,cut:false,k:a} }
+// the nearest picture that really was taken: that is where the film comes to rest
+export function whole(p){ const n=strip.length-1,c=clamp(Math.round(p),0,n),cutIn=(a,b)=>{for(let k=a;k<b;k++)if(cuts.has(k))return true;return false}; if(strip[c]>=0)return c; for(let d=1;d<6;d++){ const l=c-d,r=c+d,L=l>=0&&strip[l]>=0&&!cutIn(l,c),R_=r<=n&&strip[r]>=0&&!cutIn(c,r); if(L&&R_)return p-l<=r-p?l:r; if(L)return l; if(R_)return r } return c }
 export const states=(n,off,x,m)=>{ const s=shot(n); x=off+clamp(x,0,m-1.0001); const[i,j]=around(s,x); return{i:s.base+s.at[i],j:s.base+s.at[j],t:j>i?clamp((x-i)/(j-i)):0,cut:false,state:true} };
 export const ids=(n,a,b)=>{ const s=shot(n),o=[]; if(s)for(let i=a;i<=b;i++)if(s.at[i]!==undefined)o.push(s.base+s.at[i]); return o };
 // what is known at a place between two pictures of a shot
