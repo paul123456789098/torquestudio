@@ -21,6 +21,8 @@ export class Reel{
  at(f){const a=this.frames;let lo=0,hi=a.length-1;if(f<=a[0])return 0;if(f>=a[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;a[m]<=f?lo=m:hi=m;}return lo+(f-a[lo])/(a[hi]-a[lo]);}
  key(i){while(i>0&&!this.v.key(i))i--;return i;}
  want(t,dir=1,loop=false){if(!this.on)return;this.t=t;this.loop=loop;const a=Math.floor(t),n=this.n,L=[a,loop?(a+1)%n:Math.min(n-1,a+1)],P=env.phone?4:7;for(let k=1;k<=P;k++){let q=dir>=0?a+1+k:a-k;if(loop)q=(q+n)%n;if(q>=0&&q<n)L.push(q);}
+  // and a little behind: the hand turns the time back too
+  if(!loop)for(let k=1;k<=(env.phone?1:2);k++){const q=dir>=0?a-k:a+1+k;if(q>=0&&q<n)L.push(q);}
   if(this.vid)return this.seek(L);const d=this.dec;if(!d||d.state!=='configured')return;let guard=0;
   while(d.decodeQueueSize<5&&guard++<12){const m=L.find(i=>!this.tx.has(i)&&!this.fly.has(i)&&this.here(i));if(m===undefined)break;const k=this.key(m);let s=this.next>=0&&k<=this.next&&m>=this.next?this.next:k;for(;s<=m;s++){this.fly.add(s);d.decode(new EncodedVideoChunk({type:this.v.key(s)?'key':'delta',timestamp:s*1000,duration:1000,data:this.v.data(s)}));}this.next=m+1;this.fed=performance.now();}
   if(this.fly.size&&!d.decodeQueueSize&&performance.now()-Math.max(this.fed||0,this.seen)>120){this.fly.clear();this.next=-1;d.flush().catch(()=>{});this.fed=performance.now();}}
