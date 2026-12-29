@@ -6,18 +6,29 @@ Look: golden grass, low sun, teal shadows, orange sky. The brand palette is what
 
 | Section | Shot | What the scroll does | What the hand does |
 | --- | --- | --- | --- |
-| First screen | Dawn, camera lost in tall grass, the house alone on a rise | pulls the house out of the ground and over the lens | parts the grass like wind; takes the handle and lifts, lets go and it lands |
-| Services | Straight down from the air, the house carried over the land | flies along the farm; the headline is mown into the crop as you pass | carries the house, its real shadow slides over everything |
-| Dozens more | A row of sixteen mailboxes on a country road, long lens | the camera dollies sideways | raises the orange flags |
-| Fee | A wheat field before harvest | a year a strip: an unseen mower takes one per cent, thirty times | 0 % gives the field back |
-| Pricing | Storm light, three houses on three hills | the only patch of sun walks from house to house | moves the sun |
-| How it works | Locked camera, the same house | a whole year passes: leaves, snow, thaw | life events add their things to the yard |
+| First screen | Sunrise behind the house, wheat up to the lens | lifts the house out of the field and carries it right over the camera, boards, pipes and all | parts the wheat like wind; takes the handle and lifts, lets go and it lands |
+| Services | Straight down from the air | flies along the farm; the headline is mown into the crop as you pass, the way out of the maze draws itself | carries the house, its real shadow slides over everything |
+| Dozens more | Sixteen mailboxes on a country road, long lens | the camera dollies sideways with an open shutter | nudges the boxes, turns the orange flags, pulls the row |
+| Fee | A wheat field before harvest | thirty years, a strip a year, are cut away | 0 % gives the field back |
+| Pricing | Storm, three houses on a hill | the only patch of sun walks from house to house | moves the sun |
+| How it works | Locked camera, the same house | a whole day in every season: morning mist, evening sun from the other side, lamps, fireflies, first snow | life events add their things to the yard |
 | Advisors | Blue hour, prints pegged under string lights | turns the focus ring | stops the focus on a face |
-| 2,000 households | Crane up over the valley at night | windows light up to the horizon | |
-| Press | The same sky, shutter left open | stars draw their trails | five bright ones answer |
+| 2,000 households | A lit window, then a crane over the valley | windows light up to the horizon | turns the reviews, somebody else comes to the window |
+| Press | The same sky, shutter left open | stars draw their trails | four bright ones answer |
 | Questions | Fog before sunrise | the fog burns off | |
-| End | Sunrise, the house is set down | its long shadow reaches the viewer | |
+| End | Sunrise, the house is set down | its long shadow reaches the viewer | lifts it once more |
 
-Cuts are physical: the dark underside of the house, a post in front of the lens, dust, snow, fog.
+Cuts are physical: the house passing over the lens, its roof, a post, a storm cloud and lightning, a flash of sun, a pulled focus, dawn over the star trails.
 
-Technique: Cycles plates with depth and separate light groups, encoded in a log curve; house and props rendered from several sides and rebuilt per pixel by marching their depth, so they can be moved and turned; wind, fog, shadows, focus, halation, gate weave and grain are live.
+Technique: Cycles plates with depth and separate light groups, denoised per group and kept in a log curve, so the sun, the sky, the lamps and the moon are mixed live. The house and the mailboxes are real geometry with photographs of themselves thrown back onto it, each surface taking the picture that saw it best, so they can be moved and turned and still look shot. Wind, mist, shadows, focus, shutter, halation, gate weave and grain are live.
+
+## Where things are
+
+- `film/blend` sets and renders (Blender as a module): `s1.py` first screen and ending, `s2.py` farm, `s3.py` mailboxes, `s4.py` field, `s5.py` storm, `s6.py` seasons, `s6ev.py` life events, `s7.py` prints, `s8.py` and `s8b.py` valley and window
+- `film/lab` developing and packing: `pack1.py`, `pack2.py`, then always `packh.py`; `pack3.py s3 s4 s5 s6 s7 s8`
+- `film/web` the page: `src` engine and shots, `page` markup and styles, `a` packed pictures
+- `domain-money.html` the finished page in one file
+
+Build: `cd film/web && npm i esbuild && node page.mjs`, the page lands in `dist/page.html`. Checks: `node act.mjs`, `node shots.mjs`.
+
+Earlier versions are in the history of this branch.
