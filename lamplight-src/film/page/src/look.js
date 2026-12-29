@@ -67,7 +67,6 @@ const FRAMES=`${LOG}${RUB}${THROW}
 #define ZZ(d,u) exp2(tell(d,u,.014)*9.8-2.)
 #define Z1(d,u) exp2(textureLod(d,u,0.).r*9.8-2.)
 uniform Cam uA,uB,uT,uV,uW; uniform sampler2D a0,a1,d0,d1,n0,n1,w0,w1,s0,s1; uniform vec4 uKa,uKb; uniform vec2 uCa,uCb,uSpin; uniform float uF,uBlur,uWh; 
-vec3 un(vec3 y){ y=clamp(y,0.,.9965); return .0490365*pow(y/(1.-y),vec3(1.1904762)); }
 float back(Cam S,vec2 e,float z,vec2 cs){ return max(-dot(spun(S.p+rayOf(S,e)*z,cs)-uT.p,uT.R[2]),.02); }
 // along the ray of this pixel: how far the first thing is that this frame has seen
 vec2 find(Cam S,sampler2D D,vec3 d,vec2 uv,vec2 cs,float z){ float t=back(S,uv,z,cs); vec3 e=vec3(uv,1.); for(int i=0;i<3;i++){ e=seen(S,spun(uT.p+d*t,vec2(cs.x,-cs.y))); z=ZZ(D,e.xy); if(i<2) t=back(S,e.xy,z,cs); } return vec2(t,trust(z,e.z)*inside(e.xy)); }
@@ -78,10 +77,10 @@ vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv
  if(t>9e5){ A=find(uB,d1,d,uv,uCb,ZZ(d1,q)); C=find(uB,d1,d,uv,uCb,Z1(n1,q)); if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x); if(t>9e5) t=A.x; }
  z=t; P=uT.p+d*t; vec3 a=seen(uA,spun(P,vec2(uCa.x,-uCa.y))),b=seen(uB,spun(P,vec2(uCb.x,-uCb.y))); float va=trust(ZZ(d0,a.xy),a.z)*inside(a.xy),vb=trust(ZZ(d1,b.xy),b.z)*inside(b.xy),f=smoothstep(0.,1.,uF); 
  float k0=(1.-f)*va+.0005,k1=max(f,.5*(1.-va))*vb+.0001,w=0.,cy=carry(P); vec3 c=vec3(0.); vec2 g=fine(P),m=vec2(0.); int n=1; OK=1.;
- if(uBlur>0.){ m=(uv-seen(uV,spun(P,uSpin)).xy)*uBlur; float l=length(m*vec2(1.,.5625)); m*=min(1.,.06/max(l,1e-5)); if(l>.0006) n=9; }
- for(int i=0;i<n;i++){ vec2 s=n>1?m*((float(i)+.5)/9.-.5):vec2(0.); float x=k0,y=k1; if(n>1){ x=k0*step(a.z*.9,Z1(d0,a.xy+s))+1e-5; y=k1*step(b.z*.9,Z1(d1,b.xy+s))+1e-5; }
-  vec3 l=un(textureLod(a0,a.xy+s,0.).rgb)*x+un(textureLod(a1,b.xy+s,0.).rgb)*y; 
-  if(uWh>0.){ vec3 h=un(textureLod(w0,a.xy+s,0.).rgb)*x+un(textureLod(w1,b.xy+s,0.).rgb)*y; if(max(h.r,max(h.g,h.b))>1e-5*(x+y)){ vec3 Q=n>1?uT.p+rayOf(uT,uv+s)*t:P,r=vec3(0.); for(int j=0;j<uBeams;j++) r+=hurl(Q,j,g); l+=h*r*cy; } }
+ if(uBlur>0.){ m=(uv-seen(uV,spun(P,uSpin)).xy)*uBlur; float l=length(m*vec2(1.,.5625)); m*=min(1.,.06/max(l,1e-5)); n=int(clamp(l*640.,1.,9.)); }
+ for(int i=0;i<n;i++){ vec2 s=n>1?m*((float(i)+.5)/float(n)-.5):vec2(0.); float x=k0,y=k1; if(n>1){ x=k0*step(a.z*.9,Z1(d0,a.xy+s))+1e-5; y=k1*step(b.z*.9,Z1(d1,b.xy+s))+1e-5; }
+  vec3 l=textureLod(a0,a.xy+s,0.).rgb*x+textureLod(a1,b.xy+s,0.).rgb*y; 
+  if(uWh>0.){ vec3 h=textureLod(w0,a.xy+s,0.).rgb*x+textureLod(w1,b.xy+s,0.).rgb*y; if(max(h.r,max(h.g,h.b))>1e-5*(x+y)){ vec3 Q=n>1?uT.p+rayOf(uT,uv+s)*t:P,r=vec3(0.); for(int j=0;j<uBeams;j++) r+=hurl(Q,j,g); l+=h*r*cy; } }
   if(uKa.z>0.){ float k=peep(s0,uKa,a.xy+s)*x+peep(s1,uKb,b.xy+s)*y; if(k>.002*(x+y)) l+=k*drum(uT,uv+s,vec2(.0016,.0011)); }
   c+=l; w+=x+y; }
  c/=w; if(uRevR.z>0.){ vec3 r; float e,k=rubbed(P,seen(uW,P).xy,r,e); c=mix(c*(1.+e*(1.-k)),r,k); }
@@ -106,18 +105,24 @@ const JOIN=`${V4} uniform sampler2D b1,b2,b3,b4,h; void main(){ vec3 r=texture(h
 // the nearest thing around, for the start of the search
 const NEAR=`${V4} uniform sampler2D t; uniform float uWay; void main(){ ivec2 n=textureSize(t,0); vec2 p=v*vec2(n),h=vec2(n)/vec2(120.,68.); float m=1e6; for(int y=0;y<8;y++) for(int x=0;x<8;x++){ ivec2 i=ivec2(p+((vec2(x,y)+.5)/8.-.5)*h*3.); m=min(m,uWay*texelFetch(t,clamp(i,ivec2(0),n-1),0).r); } o=vec4(m*uWay,0.,0.,1.); }`;
 // ---- planes of a decoded frame -> colour, or distance
-const YUV=`out vec4 o; uniform usampler2D y,u,w; uniform int uM; float g(usampler2D t,vec2 p){ vec2 q=p-.5,f=fract(q); ivec2 i=ivec2(floor(q)),m=textureSize(t,0)-1; float a=float(texelFetch(t,clamp(i,ivec2(0),m),0).r),b=float(texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).r),c=float(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).r),d=float(texelFetch(t,clamp(i+1,ivec2(0),m),0).r); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
-void main(){ ivec2 p=ivec2(gl_FragCoord.xy); float Y=float(texelFetch(y,p,0).r)/1023.; if(uM==1){ o=vec4(Y,0.,0.,1.); return; } vec2 h=(vec2(p)+.5)*.5; float b=(g(u,h)-512.)/1023.*1.8556,r=(g(w,h)-512.)/1023.*1.5748; vec3 c=vec3(Y+r,Y-(.2126*r+.0722*b)/.7152,Y+b); o=vec4(clamp(c,0.,1.),1.); }`;
+const YUV=`out vec4 o; vec3 un(vec3 y){ y=clamp(y,0.,.988); vec3 x=.0490365*pow(y/(1.-y),vec3(1.1904762)); float m=max(x.r,max(x.g,x.b)); return m>2.?x*(2.-12.*log(1.-min((m-2.)/6.,.965)))/m:x; }
+ uniform usampler2D y,u,w; uniform int uM; float g(usampler2D t,vec2 p){ vec2 q=p-.5,f=fract(q); ivec2 i=ivec2(floor(q)),m=textureSize(t,0)-1; float a=float(texelFetch(t,clamp(i,ivec2(0),m),0).r),b=float(texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).r),c=float(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).r),d=float(texelFetch(t,clamp(i+1,ivec2(0),m),0).r); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy); float Y=float(texelFetch(y,p,0).r)/1023.; if(uM==1){ o=vec4(Y,0.,0.,1.); return; } vec2 h=(vec2(p)+.5)*.5; float b=(g(u,h)-512.)/1023.*1.8556,r=(g(w,h)-512.)/1023.*1.5748; vec3 c=vec3(Y+r,Y-(.2126*r+.0722*b)/.7152,Y+b); o=vec4(uM==2?un(c):clamp(c,0.,1.),1.); }`;
 // ---- to the screen: place or move or both, shade under the words, a breath of dither against banding
-const SHOW=`${V4} uniform sampler2D a,b; uniform float uX,uK; uniform vec4 uSh[3]; uniform vec3 uShK; uniform vec2 uR; uniform float uSeed,uGr; 
-float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+const SEE=`uniform sampler2D a,b; uniform float uX;
 vec3 see(vec2 p){ if(uX>=1.) return texture(b,p).rgb; vec4 q=texture(a,p); return uX<0.?q.rgb:mix(texture(b,p).rgb,q.rgb,(1.-uX)*q.a); }   // where the still has nothing to show, the film does
-void main(){ vec2 e=v-.5; float r=dot(e,e); vec3 c=see(v); if(r>.05){ vec2 s=e*(r-.05)*.0042; c.r=see(v+s).r; c.b=see(v-s).b; } float k=1.; vec2 p=vec2(v.x,1.-v.y); for(int i=0;i<3;i++) if(uShK[i]>0.){ vec2 d=(p-uSh[i].xy)/uSh[i].zw; k*=1.-uShK[i]*exp(-dot(d,d)*1.4); } k*=uK; c*=pow(k,.4545); 
- // what a sensor does to a night street: a little restlessness in the shadows, none in the lights
- vec2 f=gl_FragCoord.xy+uSeed,g=floor(gl_FragCoord.xy*.5)+uSeed*1.7; float l=dot(c,vec3(.2126,.7152,.0722)),n=(h(f)+h(f+17.31)+h(f+41.7)-1.5)*.8+(h(g+5.1)+h(g+63.9)-1.)*.55; vec3 t=vec3(h(f+91.3),h(f+113.9),h(f+151.1))-.5; o=vec4(c+(n+t*.5)*uGr*(.35+1.3*sqrt(l)*(1.-l))*smoothstep(0.,.02,l+.006)+(h(f+7.7)-.5)/255.,1.); }`;
+`;
+const SOFT=`${V4}${SEE} void main(){ vec3 c=vec3(0.); vec2 h=vec2(1./480.,1./270.); for(int j=0;j<4;j++) for(int i=0;i<4;i++) c+=see(v+(vec2(i,j)-1.5)*.25*h); o=vec4(c/16.,1.); }`;
+// to the screen. Under the words the lens lets go: the street there is a little out of focus and in shadow
+const SHOW=`${V4}${SEE} uniform sampler2D tS1,tS2; uniform float uK; uniform vec4 uBx[4]; uniform vec4 uBk; uniform vec4 uBd; uniform vec4 uBs; uniform float uSeed; 
+float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+void main(){ vec2 e=v-.5; float r=dot(e,e); vec3 c=see(v); if(r>.05){ vec2 s=e*(r-.05)*.0042; c.r=see(v+s).r; c.b=see(v-s).b; } 
+ vec2 p=vec2(v.x,1.-v.y); float k=1.,w=0.; for(int i=0;i<4;i++) if(uBk[i]>0.){ vec2 d=max(abs(p-uBx[i].xy)-uBx[i].zw,0.)/(i<2?uBs.xy:uBs.zw); float q=exp(-dot(d,d)*1.5)*uBk[i]; k*=1.-uBd[i]*q; w=max(w,q); }
+ if(w>.004) c=mix(c,mix(texture(tS1,v).rgb,texture(tS2,v).rgb,smoothstep(.25,.80,w)),smoothstep(0.,.5,w)*.88); c*=pow(k*uK,.4545); 
+ vec2 f=gl_FragCoord.xy+uSeed; o=vec4(c+(h(f)+h(f+17.31)-1.)/255.,1.); }`;
 export class Look{
-  constructor(){ const p=(f,n)=>program(FSV,f,n); this.p={low:p(LOWF(STAGE),'low'),shaft:p(SHAFT,'shaft'),final:p(FINAL(STAGE),'final'),flow:p(LOWF(FRAMES),'film low'),ffinal:p(FINAL(FRAMES),'film final'),down:p(DOWN,'down'),fogged:p(FOGGED,'fogged'),gauss:p(GAUSS,'gauss'),halo:p(HALO,'halo'),join:p(JOIN,'join'),near:p(NEAR,'near'),yuv:p(YUV,'yuv'),show:p(SHOW,'show')};
-    const m=(w,h,f='rgba16f')=>fbo(tex(w,h,{fmt:f})); this.b={low:m(W0,H0),sh:m(480,270),sh2:m(480,270),d1:m(480,270),d2:m(240,135),d3:m(120,68),d4:m(60,34),f:m(60,34),f2:m(60,34),x1:m(480,270),x2:m(240,135),x3:m(120,68),x4:m(60,34),fg:m(W0,H0),h:m(480,270),h2:m(480,270),glow:m(480,270)} }
+  constructor(){ const p=(f,n)=>program(FSV,f,n); this.p={low:p(LOWF(STAGE),'low'),shaft:p(SHAFT,'shaft'),final:p(FINAL(STAGE),'final'),flow:p(LOWF(FRAMES),'film low'),ffinal:p(FINAL(FRAMES),'film final'),down:p(DOWN,'down'),fogged:p(FOGGED,'fogged'),gauss:p(GAUSS,'gauss'),halo:p(HALO,'halo'),join:p(JOIN,'join'),near:p(NEAR,'near'),yuv:p(YUV,'yuv'),show:p(SHOW,'show'),soft:p(SOFT,'soft')};
+    const m=(w,h,f='rgba16f')=>fbo(tex(w,h,{fmt:f})); this.b={low:m(W0,H0),sh:m(480,270),sh2:m(480,270),d1:m(480,270),d2:m(240,135),d3:m(120,68),d4:m(60,34),f:m(60,34),f2:m(60,34),x1:m(480,270),x2:m(240,135),x3:m(120,68),x4:m(60,34),fg:m(W0,H0),h:m(480,270),h2:m(480,270),glow:m(480,270),s0:m(480,270,'rgb10'),s1:m(480,270,'rgb10'),s2:m(480,270,'rgb10'),st:m(480,270,'rgb10')} }
   compiled(){ const e=gl.getExtension('KHR_parallel_shader_compile'); return !e||Object.values(this.p).every(o=>o.u||gl.getProgramParameter(o.p,e.COMPLETION_STATUS_KHR)) }
   pass(o,t,u){ target(t); if(!t) gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight); use(o); let n=0; const q={}; for(const k in u){ const x=u[k]; if(x&&x.tex!==undefined){ bind(n,x.tex,x.arr?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D); q[k]=n++ } else q[k]=x } U(o,q); full() }
   blur(src,tmp,dst,s,w,h){ const R=Math.ceil(s*2.6); this.pass(this.p.gauss,tmp,{t:T(src),uD:[1/w,0],uS:s,uR:R}); this.pass(this.p.gauss,dst,{t:T(tmp),uD:[0,1/h],uS:s,uR:R}) }
@@ -129,6 +134,7 @@ export class Look{
     this.blur(b.d1,b.x1,b.glow,.95,480,270); this.pass(p.down,b.x1,{t:T(b.glow),uP:[0,0],uCap:60}); // b1 kept in x1
     dn(b.x1,b.d2,480,270,60); this.blur(b.d2,b.x2,b.d2b??=fbo(tex(240,135,{fmt:'rgba16f'})),1.35,240,135); dn(b.d2b,b.d3,240,135,60); this.blur(b.d3,b.x3,b.d3b??=fbo(tex(120,68,{fmt:'rgba16f'})),2.3,120,68); dn(b.d3b,b.d4,120,68,60); this.blur(b.d4,b.x4,b.d4b??=fbo(tex(60,34,{fmt:'rgba16f'})),3.5,60,34);
     this.pass(p.join,b.glow,{b1:T(b.x1),b2:T(b.d2b),b3:T(b.d3b),b4:T(b.d4b),h:T(b.h)}) }
+  screen(u,calm){ const b=this.b,p=this.p; if(calm){ this.pass(p.soft,b.s0,u); this.blur(b.s0,b.st,b.s1,1.15,480,270); this.blur(b.s1,b.st,b.s2,2.8,480,270) } this.pass(p.show,null,{...u,tS1:T(b.s1),tS2:T(b.s2)}) }
   place(u,out,by=this.p.final){ const b=this.b; this.pass(by,out,{...u,tGlow:T(b.glow),tFog:T(b.f),tShaft:T(b.sh)}) }
 }
 export const T=f=>({tex:f.t||f}), A=t=>({tex:t,arr:1});

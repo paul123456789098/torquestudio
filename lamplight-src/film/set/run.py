@@ -23,7 +23,7 @@ def _go(P,O,T0,limit=560,gpu=True,only=None,scale=1.0,spp=None,cpu_tex=None):
             elif x[0]=='b': TK.bare(F,tmp,round(W*scale),round(Hh*scale),spp or S,gpu)
             elif x[0]=='k': TK.coin(F,tmp,round(W*scale),round(Hh*scale),spp or S,gpu)
             elif x[0]=='a': TK.arm(F,x[1],x[2],tmp,round(W*scale),round(Hh*scale),spp or 128,gpu)
-            else: TK.frame(F,x[1],x[2],tmp,round(w*scale),round(h*scale),spp or s,gpu=gpu)
+            else: q=scale*(1920/w if x[1] in cfg.get('small',[]) else 1); TK.frame(F,x[1],x[2],tmp,round(w*q),round(h*q),spp or s,gpu=gpu)
         except Exception: log('FAIL',n,traceback.format_exc()[-600:]); continue
         os.replace(tmp+'.exr',D+'/'+n+'.exr'); os.replace(tmp+'.json',D+'/'+n+'.json'); d=time.time()-t; k=x[0]
         if not first: est[k]=d if k in 'pbk' else est[k]*.5+d*.5; json.dump(est,open(D+'/est.json','w'))

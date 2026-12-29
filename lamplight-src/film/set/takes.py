@@ -27,7 +27,7 @@ LIVE=('HV','VC','CG','GR','RM')              # here the drums are drawn by the p
 def frame(F,mv,i,out,W=2304,H=1296,spp=64,gpu=False):
     if F.mode!='m': merge(F,True); F.mode='m'
     for q in F.seen: q.lightgroup='skin'
-    o=MV.at(mv[0],mv[1],i/(MV.N[mv]-1)); MV.put(F,o); FI.split(F,mv in LIVE); engine(W,H,spp,gpu=gpu); on=o['aim'][3]>0; g=['rest']+(['skin'] if mv in LIVE else [])+(['white'] if on else [])+(['beam'] if on and not o['four'] else []); groups_only(g); d=shoot.shoot(out,g,still=False); FI.split(F,False); json.dump(MV.meta(o),open(out+'.json','w')); return d
+    o=MV.at(mv[0],mv[1],MV.U[mv][i]); MV.put(F,o); FI.split(F,mv in LIVE); engine(W,H,spp,gpu=gpu); on=o['aim'][3]>0; g=['rest']+(['skin'] if mv in LIVE else [])+(['white'] if on else [])+(['beam'] if on and not o['four'] else []); groups_only(g); d=shoot.shoot(out,g,still=False); FI.split(F,False); json.dump(MV.meta(o),open(out+'.json','w')); return d
 def depth(F,out,W,H):
     """plain distance, no lens: one ray through the middle of every pixel"""
     sc=bpy.context.scene; c=sc.camera.data; f=c.dof.use_dof; c.dof.use_dof=False; engine(W,H,1); sc.cycles.pixel_filter_type='BOX'; sc.cycles.filter_width=.01; b=sc.cycles.max_bounces; sc.cycles.max_bounces=0; groups_only([]); L=[o for o in bpy.data.objects if o.type=='LIGHT' and not o.hide_render]

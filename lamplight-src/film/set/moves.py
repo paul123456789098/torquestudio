@@ -3,7 +3,8 @@ import math
 from mathutils import Vector
 import film as FI
 from film import SH,LC,TURN,CELL,MIX,AIM,cam,setcam,lights,aim,reels,D2R
-N=dict(HV=19,VC=19,CG=45,GR=19,RM=19,MT=19,TF=25,FX=25)
+import json as _j,os as _o
+U=_j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'frames.json'))); N={k:len(v) for k,v in U.items()}      # where the frames of every move stand
 ss=lambda x: (lambda t:t*t*(3-2*t))(max(0,min(1,x)))
 def lin(a,b,t): return a+(b-a)*t
 def lg(a,b,t): return math.exp(lin(math.log(a),math.log(b),t))

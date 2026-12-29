@@ -7,9 +7,8 @@ def m(c):
 def meta(c,turn,th,aim_): return dict(p=[round(v,5) for v in c['p']],m=m(c),mm=round(c['mm'],4),sx=round(c['sx'],5),sy=round(c['sy'],5),turn=round(turn,4),th=[round(v,5) for v in th],aim=[round(v,4) for v in aim_],focus=round(c['f'],3))
 o=dict(pl={},mv={},four=FOUR)
 for k in 'HVCGRMTFX': o['pl'][k]=meta(cam(k),MV.TN[k],[CELL[k]/4]*3,AIM[k])
-for k,n in MV.N.items():
-    o['mv'][k]=[]
-    for i in range(n): q=MV.at(k[0],k[1],i/(n-1)); o['mv'][k].append(dict(meta(q['cam'],q['turn'],q['th'],q['aim']),four=q['four']))
+one=lambda k,x:(lambda q: dict(meta(q['cam'],q['turn'],q['th'],q['aim']),four=q['four']))(MV.at(k[0],k[1],x)); o['path']={}; o['u']=MV.U
+for k,U in MV.U.items(): o['mv'][k]=[one(k,x) for x in U]; o['path'][k]=[one(k,i/96) for i in range(97)]
 B=TB.B; T=[]
 for (x,y,a) in TB.TK:
     M=B@Matrix.Translation((x,y,.0011))@Matrix.Rotation(math.radians(a),4,'Z'); w=lambda px,py:[round(v,6) for v in M@Vector(((px/1500-.5)*TB.TW,(1-py/1980)*TB.TH,0))]; T.append([w(110,250),w(1390,250),w(110,1530)])
