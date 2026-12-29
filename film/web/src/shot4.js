@@ -1,0 +1,28 @@
+// a year a strip: the wheat goes, nobody sees who takes it
+import { CODE } from './film.js';
+import { M, clamp, mix, ss } from './gl.js';
+export const SKYF = `vec3 skyOf(sampler2D T, vec4 R, float g, vec3 d){ vec2 a = vec2(degrees(atan(d.x, d.y)), degrees(asin(clamp(d.z, -1., 1.)))); vec2 q = vec2((a.x - R.x) / (R.y - R.x), 1. - (a.y - R.z) / (R.w - R.z)); q = vec2(1. - abs(1. - mod(q.x, 2.)), clamp(q.y, 0., 1.)); return dec(textureLod(T, q, 0.).rgb) * g; }
+vec4 type(sampler2D T, vec4 R, vec2 p){ vec2 q = (p - R.xy) / R.zw; vec2 e = step(vec2(0.), q) * step(q, vec2(1.)); return textureLod(T, q, 0.) * e.x * e.y; }`;
+const FRAG = CODE + SKYF + `uniform sampler2D uUs, uUk, uUa, uCs, uCk, uCa, uWs, uWk, uSky, uTy, uWv; uniform mat3 uCam, uPR; uniform vec3 uEye, uPp, uSd, uTc; uniform vec2 uT, uPt, uFront; uniform vec4 uGu, uSk, uType, uDust[4]; uniform vec2 uGw; uniform float uEdge, uW, uTime, uSkg, uK; out vec4 o;
+vec2 plate(vec3 d){ vec3 c = transpose(uPR) * d; return vec2(.5 + .5 * c.x / -c.z / uPt.x, .5 - .5 * c.y / -c.z / uPt.y); }
+bool gone(vec2 p){ return p.x > uEdge || (p.x > uEdge - uW && p.y < uFront.x); }
+float hg(float c, float k){ return (1. - k * k) / (12.566 * pow(1. + k * k - 2. * k * c, 1.5)); }
+void main(){ vec2 n = v * 2. - 1.; vec3 d = normalize(uCam * vec3(n * uT, -1.)); vec3 x = skyOf(uSky, uSk, uSkg, d) * .62; vec4 ty = type(uTy, uType, vec2(v.x, 1. - v.y)); x = mix(x, uTc, ty.r); float mu = dot(d, uSd); vec3 haze = skyOf(uSky, uSk, uSkg, normalize(vec3(d.xy, .05 * length(d.xy)))) * .55;
+ vec3 e = uEye - uPp; vec2 uv = plate(d + e * .004); float au = textureLod(uUa, uv, 0.).r, ac = textureLod(uCa, uv, 0.).r; float tq = d.z < -.0005 ? -uEye.z / d.z : 1e5, tp = d.z < -.0005 ? -(uEye.z - .9) / d.z : 1e5; vec2 P = uEye.xy + d.xy * tp, Q = uEye.xy + d.xy * tq; vec2 w = texture(uWv, v).xy; float gs = fbm(P * .035 + vec2(-uTime * .30, uTime * .08)); float am = ((gs - .47) * .20 + w.x * .5) / max(tp, 8.); bool pg = gone(P), qg = gone(Q); vec3 c; float a;
+ if (d.z > -.004 || !pg) { vec2 u2 = uv + vec2(am, -abs(am) * .15); a = textureLod(uUa, u2, 0.).r; c = dec(texture(uUk, u2).rgb) * uGu.y * vec3(.84, 1., 1.12) * .95 + dec(texture(uUs, u2).rgb) * uGu.x * 1.9 * (1. + (gs - .47) * .85 + w.x * .8); if (d.z < -.004) { float j = min(P.x > uEdge - uW ? 1e3 : 1e3, abs(P.x - uEdge)); } }
+ else if (!qg) { float t = (uFront.x - uEye.y) / d.y; vec3 W = uEye + d * t; vec2 q = vec2(W.x / 8. + floor(uFront.x) * .37, 1. - (W.z) / 1.12); a = 1.; c = dec(texture(uWk, q).rgb) * uGw.y * 1.0 + dec(texture(uWs, q).rgb) * uGw.x * .55; }
+ else { a = ac; vec2 L = normalize(uSd.xy); float l = max(0., (Q.x - uEdge) / max(-L.x, .05)), k = .9 / (uSd.z / length(uSd.xy)); float s = smoothstep(k * .94, k * 1.05, l); if (Q.x < uEdge && Q.x > uEdge - uW) s = smoothstep(k * .94, k * 1.05, (Q.x - uEdge + uW) / max(-L.x, .05)); c = dec(texture(uCk, uv).rgb) * uGu.w * vec3(.84, 1., 1.12) * .95 + dec(texture(uCs, uv).rgb) * uGu.z * 1.75 * mix(.05, 1., s); }
+ float far = exp(-min(tq, 3000.) / 1500.); c = c * far + a * haze * (1. - far); x = c + x * (1. - a);
+ for (int i = 0; i < 4; i++) { vec4 D = uDust[i]; if (D.w < .004) continue; vec3 C = vec3(D.xyz) - uEye; float t = dot(C, d); if (t < 1.) continue; vec3 r = d * t - C; vec2 q = vec2(length(r.xy) * sign(dot(r.xy, vec2(d.y, -d.x))), r.z); float R = D.z * 1.15; vec2 f = q / vec2(R * 1.7, R); float n1 = fbm(q * 1.1 / max(R * .35, .3) + vec2(uTime * .8, -uTime * .5) + float(i) * 9.), n2 = fbm(q * 3.1 / max(R * .35, .3) - uTime * .6); float dn = clamp(1. - length(f + (n1 - .5) * 1.1) , 0., 1.) * (.35 + n2 * 1.1) * D.w; dn = 1. - exp(-dn * 2.6); vec3 dc = vec3(1.35, .82, .42) * (.42 + 2.6 * hg(mu, .45)) * (.55 + .8 * n1); x = mix(x, dc, dn * step(t * 0., 1.)); }
+ x += hg(mu, .80) * vec3(1., .60, .30) * .10; o = vec4(max(x * uK, 0.), 1.); }`;
+export class Shot4 {
+  constructor(F) { this.F = F; this.m = F.data.meta.s4; this.p = F.g.prog(FRAG); const [a, e] = this.m.sun.map(q => q * Math.PI / 180); this.sd = [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)]; this.D = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); }
+  files() { return { s4_us: {}, s4_uk: {}, s4_ua: {}, s4_cs: {}, s4_ck: {}, s4_ca: {}, s4_ws: { rep: 1, mip: 1 }, s4_wk: { rep: 1, mip: 1 }, s4_sky: {} }; }
+  size() {}
+  edge(n) { return 13.2 + (30 - n) * 3; }
+  draw(S, T, out) { // S.n years gone 0..30, fractional; S.dt
+    const g = this.F.g, m = this.m, P = m.plate, k = .955, tx = P.tx * k * Math.max(1, (827 / 1512) / S.asp * .0 + 1), ty = tx * S.asp, full = Math.floor(S.n + 1e-4), f = S.n - full, eye = [P.p[0] + S.px * .5, P.p[1], P.p[2] + S.py * -.25], R = M.mul3(M.rz(S.px * -.004), P.R), y = f > .002 ? mix(12, 330, Math.pow(f, 1.7)) : -9, W = 3;
+    const D = this.D, e = this.edge(full), dt = S.dt || .016; for (const q of D) q[3] *= Math.exp(-dt * 1.3); const sp = Math.abs(S.vn || 0); if (sp > .02 && y > 0) { D[0] = [e - W * .5, y, 1.6 + Math.min(4, y * .018), Math.min(1, .45 + sp * .3)]; if (this.ly === undefined || Math.abs(this.ly - y) > 14) { D[3] = D[2]; D[2] = D[1]; D[1] = [e - W * .5 + 1.5, Math.max(12, y - 9), 2.6 + Math.min(5, y * .02), D[0][3] * .75]; this.ly = y; } }
+    g.draw(this.p, { uUs: T.s4_us, uUk: T.s4_uk, uUa: T.s4_ua, uCs: T.s4_cs, uCk: T.s4_ck, uCa: T.s4_ca, uWs: T.s4_ws, uWk: T.s4_wk, uSky: T.s4_sky, uTy: S.type.tex, uType: S.type.rect, uTc: S.type.col, uWv: S.wave, uCam: M.col3(R), uPR: M.col3(P.R), uEye: eye, uPp: P.p, uSd: this.sd, uT: [tx, ty], uPt: [P.tx, P.ty], uGu: m.g, uGw: m.gw, uSk: [...m.sky.az, ...m.sky.el], uSkg: m.sky.g, uEdge: e, uW: W, uFront: [y, 0], uDust: D.flat(), uTime: S.t, uK: S.k || 1 }, out); this.sun = null;
+  }
+}

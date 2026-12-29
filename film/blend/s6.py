@@ -48,6 +48,7 @@ for x in [-3.25, gate - .74, gate + .74] + list(np.arange(gate + 3.2, 21.5, 2.45
 fw.boxes([(-3.25, y, land(-3.25, y) + h) for h in (.30, .78) for y in np.arange(FY + 1.2, 50, 2.4)], (.035, 2.42, .085), ch=.004); fw.done()
 import s3; s3.box(3, gate - 1.35, land(gate, FY) + 1.10, .06, 0., C); po = Batch('mpost', M.timber('postw', (.075, .055, .040), (.27, .215, .160), .85, .45)); po.boxes([(gate - 1.32, .02, land(gate, FY) + .55), (gate - 1.35, 0, land(gate, FY) + 1.08)], [(.095, .095, 1.15), (.46, .18, .034)], ch=.006); o = po.done(); o.location = (0, FY - .55, 0)
 for q in ('b3', 'f3', 'l3'): bpy.data.objects[q].location = (0, FY - .55, 0)
+bpy.data.objects['l3'].hide_render = True
 if SE == 'winter': # what lay down overnight
     sg = lambda pts, F: ic.raw(pts, F, None, .5); LX, LY, RZ, AN = house.LX, house.LY, house.RZ, house.ANG; hs = Batch('hsnow', snow_m)
     def slab(x0, x1, top, d, L, th, nx=70, ny=26):

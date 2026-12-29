@@ -5,7 +5,7 @@ import bpy, stage, field, plants, props, tree, mats as M
 A = dict(a.split('=') for a in (globals().get('ARGS') or sys.argv[1:]) if '=' in a); W = int(A.get('w', 640)); spp = int(A.get('spp', 12)); what = A.get('what', 'up'); out = A.get('o', '/tmp/s4' + what)
 SUN = (-58., 12.); CZ = 8.6; LENS = 30.
 s = stage.reset(None if A.get('gpu') else False); C = s.collection; g = np.random.default_rng(3); t0 = time.time()
-cam = stage.camera((0, 0, CZ), (0, 40, CZ - 40 * math.tan(math.radians(8.2))), LENS); hf = 2 * math.atan(18 / LENS)
+cam = stage.camera((0, 0, CZ), (0, 40, CZ - 40 * math.tan(math.radians(3.6))), LENS); hf = 2 * math.atan(18 / LENS)
 land = lambda x, y: .8 * math.sin(x * .011 + .4) * math.sin(y * .009 + 1.) * min(1, max(0, (y - 60) / 120)) + max(0, y - 160) ** 1.4 * .0035
 def grid(mat, x0, x1, y0, y1, n, z=0.):
     X, Y = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n)); Z = np.array([land(a, b) + z for a, b in zip(X.ravel(), Y.ravel())]); i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); me = bpy.data.meshes.new('g'); me.from_pydata(np.stack([X.ravel(), Y.ravel(), Z], 1).tolist(), [], np.stack([i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j], 1).tolist()); me.materials.append(mat); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); o = bpy.data.objects.new('g', me); C.objects.link(o)
