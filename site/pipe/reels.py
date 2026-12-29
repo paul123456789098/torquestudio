@@ -3,7 +3,7 @@ import sys; from assets import *
 U='/mnt/user-data/uploads/claude-blend/out/re_tx/film/'; V='/home/claude/work/film/cpu/'
 CROP=dict(A=(.36,.84),B1=(.30,.82),B2=(.26,.82),K=(.26,.82),C=(.36,.82),D=(.36,.84),E=(.30,.77))
 # on a phone the picture is a narrow window. in the night it goes along with the ball: film frame, middle of the window
-EYE=dict(D=[(0,.625),(40,.61),(72,.60),(80,.585),(84,.49),(88,.375),(92,.262),(96,.19),(104,.207),(112,.30),(120,.42),(128,.525),(136,.585)],E=[(0,.40),(72,.60)])
+EYE=dict(D=[(0,.625),(40,.61),(72,.60),(80,.585),(84,.49),(88,.37),(92,.25),(96,.180),(104,.188),(112,.298),(120,.43),(128,.55),(136,.60)],E=[(0,.40),(72,.60)])
 def eye(k):
     from scipy.interpolate import PchipInterpolator as PI
     a=np.array(EYE[k],'f'); g=PI(a[:,0],a[:,1]); return lambda f:float(g(np.clip(f,a[0,0],a[-1,0])))
@@ -24,8 +24,12 @@ def even(fr,a,b,s):
     return fr
 def pack_k(s,fr,n,c):
     # half the size: it is only ever seen between the balls
-    # and it must hang in the same air as the frame it is put into
-    def look(f,x,m): p=U+f'B_{f:04d}.exr'; return F.film(F.glare(F.air(x,m,AIR,.5,206,hz=F.hazeof(F.load(p)[0]) if ok(p) else None),m),EVB)
+    # and it must hang in the same air and the same shade as the frame it is put into
+    from bare import balls,shade; a=json.load(open(CAMS+'cam_b.json'))
+    def look(f,x,m):
+        p=U+f'B_{f:04d}.exr'; hz=None
+        if ok(p): b,_=F.load(p); hz=F.hazeof(b); x=shade(b,x,balls(a['cam'],a['f0'],f,x.shape[1],x.shape[0],1.12,3))
+        return F.film(F.glare(F.air(x,m,AIR,.5,206,hz=hz),m),EVB)
     return reel(n,s,fr,look,.5,206,'b',1024,560,dw=512,dh=280,fine=True,crop=c,crf=23,gop=4)
 def go(n):
     ph=n.endswith('m'); k=n[:-1] if ph else n; c=(window(k) if k in EYE else CROP[k]) if ph else None; q=23 if ph else {'B1':22,'B2':23,'E':22}.get(k,21); X=dict(dw=1024,dh=560,fine=True,crop=c,crf=q)
