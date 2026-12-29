@@ -3,7 +3,7 @@ import sys,time,os
 from playwright.sync_api import sync_playwright
 f=os.path.abspath(sys.argv[1]); w,h=1512,827; bad=[]; out=[]
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport={'width':w,'height':h})
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport={'width':w,'height':h},device_scale_factor=float(os.environ.get('DSF','1')))
     g.on('console',lambda m:bad.append((m.type,m.text[:200])) if m.type in('error','warning') and 'Driver Message' not in m.text and 'GPU stall' not in m.text else None); g.on('pageerror',lambda e:bad.append(('error',str(e)[:300]))); g.on('request',lambda r:out.append(r.url[:120]) if not r.url.startswith(('file:','data:','blob:')) else None)
     g.goto('file://'+f); g.wait_for_function('document.documentElement.classList.contains("on")',timeout=120000); g.wait_for_timeout(1500)
     g.mouse.move(700,180); g.mouse.down(); g.mouse.move(860,190,steps=5); g.wait_for_timeout(700); g.mouse.up(); g.wait_for_timeout(400); print('after the disc',g.evaluate('[scrollY,document.documentElement.className]'),flush=True)

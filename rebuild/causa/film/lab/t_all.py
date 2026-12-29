@@ -3,7 +3,7 @@ import sys,time,os
 from playwright.sync_api import sync_playwright
 f=os.path.abspath(sys.argv[1]); w,h=(int(sys.argv[2]),int(sys.argv[3])) if len(sys.argv)>3 else (1512,827); bad=[]; out=[]
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport={'width':w,'height':h})
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport={'width':w,'height':h},device_scale_factor=float(os.environ.get('DSF','1')))
     g.on('console',lambda m:bad.append(('console',m.type,m.text[:200])) if m.type in('error','warning') and 'Driver Message' not in m.text and 'GPU stall' not in m.text else None); g.on('pageerror',lambda e:bad.append(('error',str(e)[:300]))); g.on('request',lambda r:out.append(r.url[:120]) if not r.url.startswith(('file:','data:','blob:')) else None)
     t=time.time(); g.goto('file://'+f); g.wait_for_function('document.documentElement.classList.contains("on")',timeout=120000); print('first picture %.1f s'%(time.time()-t)); vh=h/100
     H=g.evaluate('document.documentElement.scrollHeight'); print('height',H,'overflow x',g.evaluate('document.documentElement.scrollWidth-innerWidth'))

@@ -20,5 +20,5 @@ with sync_playwright() as p:
             g.wait_for_timeout(200); q=g.evaluate('[info.at,performance.now()-(lg.length?lg[lg.length-1][0]:0)]')
             if q[1]>900: break
         L=g.evaluate('lg'); z=g.evaluate('[info.at,scrollY,nm(info.at)]'); s=1 if D>0 else -1; dl=[(y_[1]-x_[1])*s for x_,y_ in zip(L,L[1:])]; dt=[max(1,y_[0]-x_[0]) for x_,y_ in zip(L,L[1:])]
-        print(i,'y %d>%d'%(y,z[1]),z[2],'film %.1f>%.1f'%(a,z[0]),'back %.2f'%min(dl+[0]),'step max %.2f'%max(dl+[0]),'speed max %.0f f/s'%max([d/t*1000 for d,t in zip(dl,dt) if t>10]+[0]),'n',len(L),'time %.1f s'%((L[-1][0]-L[0][0])/1000 if L else 0))
+        print(i,'y %d>%d'%(y,z[1]),z[2],'film %.1f>%.1f'%(a,z[0]),'back %.2f'%min(dl+[0]),'step max %.2f'%max(dl+[0]),'speed max %.0f f/s'%max([d/t*1000 for d,t in zip(dl,dt) if t>10]+[0]),'n',len(L),'time %.1f s'%((L[-1][0]-L[0][0])/1000 if L else 0),'prof',[round(q_,1) for q_ in ([ (L[j+max(1,len(L)//12)][1]-L[j][1])/max(1,len(L)//12) for j in range(0,len(L)-max(1,len(L)//12),max(1,len(L)//12))] if len(L)>12 else [])])
     b.close()
