@@ -57,6 +57,6 @@ async function boot() {
     for (const v of [list, item, bag]) { while (S.y > 0 && sc.busy) await beat(4); if (S.y < 2 && !item.to && !bag.to) { st.prime(v); await beat(6) } } await nap(); keep.load(S.P); window.warm = 1;
   };
   window.O.tick = t => loop(t); if (!window.MANUAL) { const f = t => { loop(t); requestAnimationFrame(f) }; requestAnimationFrame(f) }
-  if (calm) gate.end(); else setTimeout(() => gate.play(), window.MANUAL ? 0 : 500); { const id = location.hash.slice(1); if (DATA.some(d => d.id === id)) item.open(id) } window.ready = 1; { const pre = $('#pre'); requestAnimationFrame(() => requestAnimationFrame(() => pre.remove())) } if (!window.MANUAL) warm();
+  if (calm) gate.end(); else setTimeout(() => gate.play(), window.MANUAL ? 0 : 500); { const id = location.hash.slice(1); if (DATA.some(d => d.id === id)) item.open(id); else { /* the menu was pressed before the page was ready, or the address leads to a section */ const y = id ? spot(id) : null; if (y !== null) go(y, true) } } window.ready = 1; { const pre = $('#pre'); requestAnimationFrame(() => requestAnimationFrame(() => pre.remove())) } if (!window.MANUAL) warm();
 }
 boot().catch(e => { console.error(e); window.err = String(e.stack) });
