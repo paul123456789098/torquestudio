@@ -1,7 +1,7 @@
 # reel D: the lights come on, rain, a ball beside the line. then the ball crosses it, millimetre by millimetre
 from bowl import *; from anim import *; from turf import *; import time
 HERE=os.path.dirname(os.path.abspath(__file__))
-P=dict(W=2048,H=1120,spp=48,pct=100,out='/home/claude/work/film/out/d',f='0:1:1',exr=True,thr=.03,far=11.,near=2.6,rain=42000,bowl=1,pers=1)
+P=dict(W=2048,H=1120,spp=48,pct=100,out='/home/claude/work/film/out/d',f='0:1:1',exr=True,thr=.03,far=11.,near=2.6,rain=42000,bowl=1,pers=1,crowns=1,only=0.)
 for a in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []:
     k,v=a.split('=',1); P[k]=v if isinstance(P[k],str) else eval(v)
 s=reset(); K=kit.build(s); LX=50.0; BY=-.6
@@ -71,9 +71,14 @@ LIST=[int(q) for q in P['f'].split(',')] if ',' in P['f'] else list(range(*map(i
 for f in LIST:
     t=time.time()
     if f>=10**6 or t>float(os.environ.get('TX_LIMIT','9e18')) or os.path.exists(f"{P['out']}_{f:04d}.exr") and 'TX_LIMIT' in os.environ: continue
-    s.frame_set(f); a0,a1=rain_at(f),rain_at(f+1); j=np.linalg.norm(a1-a0,axis=1)>1.2; a1[j]=a0[j]; short=np.linalg.norm(a1-a0,axis=1)<.050; a1[short]=a0[short]+VEL/np.linalg.norm(VEL)*.050; feed(RAIN,f,p0=a0,p1=a1); bc0,bc1=np.array([ball_x(f),BY,.1085]),np.array([ball_x(f+1),BY,.1085]); (q0,z0),(q1,z1)=spray_at(rclock(f),bc0),spray_at(rclock(f)+(rclock(f+1)-rclock(f))*.999,bc1); q1=np.where((np.linalg.norm(q1-q0,axis=1)>.25)[:,None],q0,q1); SPR.data.attributes['scl'].data.foreach_set('value',z0.astype('f')); feed(SPR,f,p0=q0,p1=q1); CR.data.vertices.foreach_set('co',crowns_at(rclock(f),bc0).astype('f').ravel()); CR.data.update(); CR.update_tag()
+    s.frame_set(f); a0,a1=rain_at(f),rain_at(f+1); j=np.linalg.norm(a1-a0,axis=1)>1.2; a1[j]=a0[j]; short=np.linalg.norm(a1-a0,axis=1)<.050; a1[short]=a0[short]+VEL/np.linalg.norm(VEL)*.050; feed(RAIN,f,p0=a0,p1=a1); bc0,bc1=np.array([ball_x(f),BY,.1085]),np.array([ball_x(f+1),BY,.1085]); (q0,z0),(q1,z1)=spray_at(rclock(f),bc0),spray_at(rclock(f)+(rclock(f+1)-rclock(f))*.999,bc1); q1=np.where((np.linalg.norm(q1-q0,axis=1)>.25)[:,None],q0,q1); SPR.data.attributes['scl'].data.foreach_set('value',z0.astype('f')); feed(SPR,f,p0=q0,p1=q1); CR.data.vertices.foreach_set('co',(crowns_at(rclock(f),bc0) if P['crowns'] else np.tile([0,0,-50.],(NC*CU*CS,1))).astype('f').ravel()); CR.data.update(); CR.update_tag()
     for (l,e),k in zip(lamps,light_at(f)):
         gn=1. if l.location.x>0 else .10; l.data.energy=(150000 if l.location.y>0 else 70000)*gn*k+.01
         if e: e.inputs['Strength'].default_value=900*k+.02
     x=ball_x(f); BALL.location=(x,BY,.1085); BALL.rotation_euler=(.35,(x-48.92)/.11+.55,.4)   # the visitor's hand moves the camera and the ball, so both are sharp; only the rain has its own speed
-    setcam(f); s.frame_set(f); bpy.context.view_layer.update(); s.render.filepath=f"{P['out']}_{f:04d}"; bpy.ops.render.render(write_still=True); print('FRAME',f,round(time.time()-t,1),flush=True)
+    setcam(f); s.frame_set(f); bpy.context.view_layer.update()
+    if P['only']:   # just the ball and a little air around it, to be laid into the frame that is already there
+        from bpy_extras.object_utils import world_to_camera_view as wc; from mathutils import Vector as V3
+        ps=[wc(s,cam,V3((x+dx*P['only']*.11,BY+dy*P['only']*.11,.1085+dz*P['only']*.11))) for dx in (-1,1) for dy in (-1,1) for dz in (-1,1)]; bx=[min(q.x for q in ps),max(q.x for q in ps)]; by=[min(q.y for q in ps),max(q.y for q in ps)]; clip=lambda v:min(1,max(0,v)); s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=clip(bx[0]),clip(bx[1]); s.render.border_min_y,s.render.border_max_y=clip(by[0]),clip(by[1])
+        if clip(bx[1])-clip(bx[0])<.004 or clip(by[1])-clip(by[0])<.004: print('SKIP',f,flush=True); continue
+    s.render.filepath=f"{P['out']}_{f:04d}"; bpy.ops.render.render(write_still=True); print('FRAME',f,round(time.time()-t,1),flush=True)

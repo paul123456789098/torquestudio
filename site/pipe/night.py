@@ -23,3 +23,13 @@ def fixer(cam,ball):
             d=np.where(ring,far_,d); d=np.where(on,l-np.sqrt(np.maximum(.06**2-np.minimum(gap,.06)**2,0)),d)
         return np.clip((d-NEAR)/(FAR-NEAR),0,1).astype('f')
     return fix
+
+def clean_ball(cam,ball,name,load,ok):
+    # splashes stood on the ball like thorns. it was shot once more without them, only the ball with a little air around it, and that goes over the frame
+    def lay(f,x,m):
+        p=name(f)
+        if not ok(p): return x,m
+        y,my=load(p); H,W=m.shape; c=cam[f]; D=rays(c,W,H); e=np.array([ball[f],-.6,.1085])-np.array(c[:3]); b=D@e; off=np.sqrt(np.maximum(e@e-b*b,0))
+        q=np.clip((.1428-off)/.0065,0,1); w=np.where(b>0,q*q*(3-2*q),0).astype('f'); w*=cv2.erode((y.sum(-1)>0).astype('uint8'),np.ones((3,3),'uint8')); x=x+(y-x)*w[...,None]
+        return x,(m if my is None else np.where(w>.5,my,m).astype('f'))
+    return lay

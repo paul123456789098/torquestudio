@@ -22,15 +22,16 @@ void main(){vec3 p=row(1+wh).xyz,m=row(3+wh).xyz;p_=p;m_=m;vec3 l=(p-C)*Rm;if(p.
 const FM=`flat in vec3 p_,m_;in vec2 t_;out vec4 o;uniform vec3 C;uniform mat3 Rm;uniform float grow;
 void main(){vec3 d=normalize(Rm*vec3(t_,-1.)),e=p_-C;float l=length(e);vec3 h=e/l,r=d-h*dot(d,h),m=(m_-h*dot(m_,h))/l;float mm=dot(m,m),t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;if(length(r-m*t)>.46*grow/l+.0030)discard;o=vec4(1.,clamp(1.-log2(l/1.1)/6.2,0.,1.),0.,1.);}`;
 // the place without them. what a ball hides in both frames comes from a third film of the same place, shot without a single ball
-const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|fade_|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
+const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|fade_|over|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
 const FG=find=>BASE(1)+BRIM+OVER_+find('A','','',0)+find('B','','',0)+`uniform sampler2D MA,MB;
-void main(){vec3 d=normalize(ray(q));rim_(d);cr=crA;vec4 a=findA(A,Ca,Ra,ta,d);over(a,A,Ca,Ra,ta,d);vec4 b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;float za=a.z+(two>.5?fade_(a.xy):0.);float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(za*za*.10,14.))+1e-8,wb=0.;if(two>.5){b=findB(B,Cb,Rb,tb,d);over(b,B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;cr=crB;float zb=b.z+fade_(b.xy);wb=cb?0.:(.002+.998*mixT)*exp(-min(zb*zb*.10,14.))+1e-8;}
+bool by_(sampler2D M,vec2 u){float m=0.;for(int i=-2;i<3;i++)m=max(m,max(texture(M,u+vec2(float(i)*.0052,0.)).r,texture(M,u+vec2(float(i)*.0042,-.008)).r));return m>.02;}
+void main(){vec3 d=normalize(ray(q));rim_(d);cr=crA;vec4 a=findA(A,Ca,Ra,ta,d);/* a ball before the rim is not the last row of seats */hid_=by_(MA,vec2(a.x,rimY(a.xy,Ca,Ra,ta)-.0055));over(a,A,Ca,Ra,ta,d);vec4 b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;float za=a.z+(two>.5?fade_(a.xy):0.);float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(za*za*.10,14.))+1e-8,wb=0.;if(two>.5){b=findB(B,Cb,Rb,tb,d);hid_=by_(MB,vec2(b.x,rimY(b.xy,Cb,Rb,tb)-.0055));over(b,B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;cr=crB;float zb=b.z+fade_(b.xy);wb=cb?0.:(.002+.998*mixT)*exp(-min(zb*zb*.10,14.))+1e-8;}
  bool none=ca&&(two<.5||cb);o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(none?0.:wb/(wa+wb),a.w,2e4,none?1.:0.);}
 `;
-const FC=find=>BASE(0)+BRIM+TAKE+EDGE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
-void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>.5){vec4 k=vec4(0,0,9,0);if(hasK>.5){rim_(d);k=findK(K,CK,RK,tK,d);if(sky_)k=vec4(seen(Co+d*far,CK,RK,tK,as),0.,far);c=colK(K,k.xy);}
+const FC=find=>BASE(0)+BRIM+TAKE+EDGE+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0)+OVER_)+`
+void main(){vec3 d=normalize(ray(q)),c;vec4 g;vec2 ua,ub;take(d,g,ua,ub);if(g.w>.5){vec4 k=vec4(0,0,9,0);rim_(d);if(hasK>.5){k=findK(K,CK,RK,tK,d);overK(k,K,CK,RK,tK,d);c=colK(K,k.xy);}
   // or else the nearest place that is not hidden
-  if(k.z>5.){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;if(texture(MA,u).r<.3){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){p=w;ok=inB=true;break;}}
+  if(k.z>5.&&!(sky_&&hasK>.5)){vec2 p=ua;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=ua+s,w=ub+s;/* the sky is mended with the sky, the stand with the stand */if(texture(MA,u).r<.3&&(brim<.5||(u.y<rimY(u,Ca,Ra,ta)-(sky_?.0095:.0))==sky_)){p=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3&&(brim<.5||(w.y<rimY(w,Cb,Rb,tb)-(sky_?.0095:.0))==sky_)){p=w;ok=inB=true;break;}}
    c=inB?cB(p):cA(p);}}
  else{vec4 h;vec3 r;if(rimline(d,h,r))c=r;else c=join(g.x,ua,ub);}
  c=look(c,q)*dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}

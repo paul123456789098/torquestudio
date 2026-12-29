@@ -15,7 +15,7 @@ def no_drops(m,near,far):
     d=F.dist(m,near,far).astype('f'); s=1; e=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(25,25)); bg=cv2.erode(cv2.dilate(d,e),e); near_=(d<bg*.90).astype('uint8'); n,lab,st,_=cv2.connectedComponentsWithStats(near_,connectivity=8); ok=np.zeros(n,bool); ok[1:]=(st[1:,4]<900)&(np.maximum(st[1:,2],st[1:,3])<110); g=cv2.dilate(ok[lab].astype('uint8'),np.ones((5,5),'uint8'))>0; d=np.where(g,bg,d).astype('f')
     # the grass by the lens is a soft blur in the picture, so its distances are smooth too
     k=np.clip((1.7-d)/.7,0,1); w=cv2.GaussianBlur(k,(0,0),6)+1e-4; z=cv2.GaussianBlur(cv2.medianBlur(d,5)*k,(0,0),6)/w; d=d+(z-d)*k*(w>.05); return np.clip((d-near)/(far-near),0,1).astype('f')
-def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=False,crop=None,poster=None,preset='slower',extra=(),mm=None,rain=False,fix=None):
+def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=False,crop=None,poster=None,preset='slower',extra=(),mm=None,rain=False,fix=None,lay=None):
     FW=W; cw=W
     # a narrow print: the same part of every frame, or a part that follows something (crop is then a function of the frame)
     wins=None
@@ -25,7 +25,9 @@ def make(src,frames,out,W,H,near,far,look,crf=20,gop=8,dw=512,dh=280,n0=1.,fine=
     cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{cw}x{TH}','-r','24','-i','-','-vf',f'addroi=x=0:y={H+8}:w={dw*(2 if fine else 1)}:h={dh}:qoffset=-1/4,scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p','-c:v','libx264','-preset',preset,'-crf',str(crf),'-bf','0','-g',str(gop),'-keyint_min',str(gop),'-sc_threshold','0','-refs','2','-profile:v','high','-color_primaries','bt709','-color_trc','iec61966-2-1','-colorspace','bt709','-color_range','tv','-x264-params','colorprim=bt709:transfer=iec61966-2-1:colormatrix=bt709:aq-mode=3:aq-strength=.9:deblock=-1,-1','-movflags','+faststart','-an',*extra,out]
     p=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     def one(f):
-        x,m=F.load(src(f)); m=mm if mm is not None else m; y=look(f,x,m)
+        x,m=F.load(src(f)); m=mm if mm is not None else m
+        if lay: x,m=lay(f,x,m)
+        y=look(f,x,m)
         if rain: m=no_drops(m,near,far)
         if fix: m=fix(f,m)
         if y.shape[1]!=W: y=cv2.resize(y,(W,H),interpolation=cv2.INTER_CUBIC if y.shape[1]<W else cv2.INTER_AREA)

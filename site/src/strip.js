@@ -69,7 +69,7 @@ const TILE=`kA=kB=kC=ivec4(0);{ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(${TW},${TH})
 `;
 // first pass: where this point of the world stood in both frames, which of them to believe, how far it is
 // the rim of the bowl, known to the centimetre, seen from anywhere inside: over it there is only the sky and the masts, under it nothing lies further than the rim
-export const BRIM=`uniform float brim;bool sky_;float Dr_,Dm_;
+export const BRIM=`uniform float brim;bool sky_,hid_=false;float Dr_,Dm_;
 float rimT(vec3 C,vec3 d){float s=d.y<0.?-1.:1.,t=(s*103.2-C.y)/(abs(d.y)<1e-4?s*1e-4:d.y),x=C.x+d.x*t;if(abs(x)>42.2){vec2 o=vec2(C.x-sign(x)*42.2,C.y);float a=dot(d.xy,d.xy),b=dot(o,d.xy);t=(-b+sqrt(max(b*b-a*(dot(o,o)-103.2*103.2),0.)))/a;}return t;}
 // how high the rim stands in a frame over this place of it
 float rimY(vec2 u,vec3 C,mat3 R,float tx){vec3 k=rayAt(u,R,tx,as),P=C+k*rimT(C,k);return seen(vec3(P.xy,28.12),C,R,tx,as).y;}
@@ -79,8 +79,8 @@ void rim_(vec3 d){sky_=false;Dr_=1e9;Dm_=0.;if(brim<.5||Co.z>27.)return;Dr_=rimT
 `;
 export const OVER_=`void over(inout vec4 a,sampler2D s,vec3 C,mat3 R,float tx,vec3 d){if(brim<.5||Dr_>1e8)return;if(a.w<Dr_*.45&&a.z<1.6)return;
  // the sky: a frame that saw it close to its own rim, behind a mast or behind a ball leaves it to the other one, little by little
- if(sky_){/* seen from below, the seats of the last row stand over the edge */if(Dm_<=0.&&a.z<1.6&&abs(a.w-Dr_)<.13*Dr_&&raw(s,vec2(a.x,rimY(a.xy,C,R,tx)-.0045))>.030)return;
-  float D=Dm_>0.?Dm_:far;vec2 u=seen(Co+d*D,C,R,tx,as);float y=rimY(u,C,R,tx)-.0026,z=4.*(1.-smoothstep(-.004,.030,y-u.y));u.y=min(u.y,y);
+ if(sky_){/* how high over the edge this place is, in parts of the frame */float hv=(Co.z+d.z*Dr_-28.12)*as/(2.*tx*Dr_);/* seen from below, the seats of the last row stand over the edge */if(Dm_<=0.&&!hid_&&a.z<1.6&&abs(a.w-Dr_)<.13*Dr_&&raw(s,vec2(a.x,rimY(a.xy,C,R,tx)-max(hv,.0022)-.0008))>.030)return;
+  float D=Dm_>0.?Dm_:far;vec2 u=seen(Co+d*D,C,R,tx,as);float y=rimY(u,C,R,tx)-.0026,z=4.*(1.-smoothstep(-.004,.030,y-u.y));/* as high over the edge as it is here: low down are the tops of the last row, higher up nothing but sky */u.y=min(u.y,y-min(hv,.0085));
   if(Dm_<=0.){z=max(z,8.*(1.-smoothstep(.2,5.,mast(C,rayAt(u,R,tx,as)).y)));if(max(max(raw(s,u),raw(s,u-vec2(0.,.005))),max(raw(s,u+vec2(.003,0.)),raw(s,u-vec2(.003,0.))))>.030)z=max(z,8.);}
   a=vec4(u,z,D);}
  else if(a.z<=9.){if(a.w>Dr_*1.08)a=settle(s,C,R,tx,d,Dr_);a.y=max(a.y,rimY(a.xy,C,R,tx)+.0006);}}
@@ -92,7 +92,7 @@ const GEO=balls=>BASE(1)+BRIM+OVER_+(balls?TABLE:'')+find('A','bA','mA',balls)+f
  o1=vec4(a.xy-seen(Co+d*40.,Ca,Ra,ta,as),b.xy-seen(Co+d*40.,Cb,Rb,tb,as));o2=vec4(wb/(wa+wb),D,a.z<1.6&&(two<.5||b.z<1.6)?max(a.w,two>.5?b.w:0.):2e4,(wa>wb?a.z:b.z)>9.?1.:0.);}
 `;
 // second pass: over an edge the nearest answer is taken, elsewhere the answers are smooth
-export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take_(vec2 q,vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t;g=textureLod(G2,q,0.);if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004){g=n;t=texelFetch(G1,i,0);}else t=textureLod(G1,q,0.);ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
+export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take_(vec2 q,vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t=textureLod(G1,q,0.),m=texelFetch(G1,i,0),j=abs(t-m);g=textureLod(G2,q,0.);/* a leap from one place to another is never smoothed: half way there is nothing */if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004||max(max(j.x,j.y),max(j.z,j.w))>.006){g=n;t=m;}ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
 void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){take_(q,d,g,ua,ub);}
 // a lens darkens its corners. a place that comes from the corner of a frame gets the light of the place where it stands now
 float vg_(vec2 u){vec2 c=u-.5;return log2(1.-.48*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1));}
