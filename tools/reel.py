@@ -15,7 +15,11 @@ def dev(p,ev,place=None,**k):
     x=rd(p); g=dict(G); g.update(k); y=post.develop(glass(x,place) if place else x[...,:3],ev=ev,raw=True,**g)
     if x.shape[2]==4: y=np.clip(y+(1-np.clip(x[...,3:],0,1)),0,1) # the picture is premultiplied: white paper goes under it
     return y
-def tidy(m,I0,I1,R=6,far=3):
+def tidy(m,I0,I1,passes=4):
+    """a soft outline is wide: the border between two motions walks outwards step by step until the thing in front takes its whole blur along"""
+    for _ in range(passes): m=step(m,I0,I1)
+    return m
+def step(m,I0,I1,R=6,far=3):
     """Motion comes at quarter size, so an outline in it is a staircase. Near every outline the pictures themselves say which of the motions around fits:
     an edge belongs to the thing in front, so its motion is carried a few pixels over the edge, and between frames the outline is cut by the picture and not by the map.
     m: x, y in pixels of the full frame, I1 at x+m looks like I0 at x; I0, I1 at half size"""
@@ -35,7 +39,7 @@ def tidy(m,I0,I1,R=6,far=3):
             if best is None: best=c*.85-1.2; pick=c_.copy()
             else: b=c<best; best=np.where(b,c,best); pick[b]=c_[b]
         out[y,x]=pick
-    return out
+    q=np.dstack([cv2.medianBlur(out[...,c],5) for c in (0,1)]); out[f]=q[f]; return out # no single points of their own mind
 def split_hevc(b):
     """access units: each starts with a delimiter (nal 35)"""
     pos=[]; i=b.find(b'\0\0\1'); 
