@@ -32,4 +32,4 @@ def hol(D):
         E = D if os.path.exists(D + k + '.json') else '/home/claude/film/out/s2d/'; d['holo'][k] = holo(E + k, 's2_' + k, mixf=lambda L: L['sky'] * .8 + L['sun'] * 1.35 + L['lamp'] * .5, lamp=False)
     meta(s2=d); report()
 if __name__ == '__main__' and sys.argv[1:] == ['holo']: hol('/home/claude/film/out/s2/')
-elif __name__ == '__main__': T = sys.argv[1] if len(sys.argv) > 1 else 'draft'; d = run('/home/claude/film/out/s2d/', 600) if T == 'draft' else run('/home/claude/film/out/s2/', 2400); meta(s2=d); report()
+elif __name__ == '__main__': T = sys.argv[1] if len(sys.argv) > 1 else 'draft'; d = run('/home/claude/film/out/s2d/', 600) if T == 'draft' else run('/home/claude/film/out/s2/', 2400, 25); meta(s2=d); report()

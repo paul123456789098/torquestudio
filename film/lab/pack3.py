@@ -10,7 +10,7 @@ def sky_(k, name, w=1500, h=820, crf=18): q = skies2.Q[k]; return dict(az=list(q
 def s3(D, keys, W=2400, back='back', flag='flag'):
     n = None; ks = []
     for i, f in enumerate(keys):
-        n = json.load(open(D + f + '.json')); n['obj'] = n['cam']; n['kind'] = 'PERSP'; json.dump(n, open('/tmp/_k.json', 'w')); [os.path.lexists('/tmp/_k' + e) and os.remove('/tmp/_k' + e) for e in ('.exr', '_z.exr')]; os.symlink(D + f + '.exr', '/tmp/_k.exr'); os.symlink(D + f + '_z.exr', '/tmp/_k_z.exr'); d = holo('/tmp/_k', 's3_r%d' % i, mixf=lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7, lamp=False, crf=19, zf=2); d['k'] = n['k']; ks.append(d)
+        n = json.load(open(D + f + '.json')); n['obj'] = n['cam']; n['kind'] = 'PERSP'; json.dump(n, open('/tmp/_k.json', 'w')); [os.path.lexists('/tmp/_k' + e) and os.remove('/tmp/_k' + e) for e in ('.exr', '_z.exr')]; os.symlink(D + f + '.exr', '/tmp/_k.exr'); os.symlink(D + f + '_z.exr', '/tmp/_k_z.exr'); d = holo('/tmp/_k', 's3_r%d' % i, mixf=lambda L: L['sky'] * np.float32([.92, 1., 1.05]) * 1.15 + L['sun'] * 1.7, lamp=False, crf=22, zf=2, keep=2); d['k'] = n['k']; ks.append(d)
     B = layers(D + back); z = dist(D + back); nb = json.load(open(D + back + '.json')); g = [light(B['sun'], 's3_bs', 22), light(B['sky'], 's3_bk', 24)]; mask(B['a'], 's3_ba', 24); q = smooth(z, 300, k=2.); packz(np.sqrt(q / q.max()), 's3_bq'); F = layers(D + flag); fg = [light(F['sun'], 's3_fs', 18), light(F['sky'], 's3_fk', 20)]; mask(F['a'], 's3_fa', 18); m1 = json.load(open(W3 + 'meta.json'))['s1']
     return dict(keys=ks, plate=dict(camn(nb), g=g, q=float(q.max())), fg=fg, near=m1['near'], hinge=n['hinge'], x0=n['x0'], step=n['step'], sky=sky_('s4', 's3_sky'))
 def s4(D, up='up', cut='cut', wall='wall', W=2400):
@@ -34,5 +34,5 @@ if __name__ == '__main__':
     A = sys.argv[1:]; draft = 'draft' in A
     for k in A:
         if k == 'draft': continue
-        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 640, 's6') if draft else s6(O + 's6/'), s7=lambda: s7('/tmp/', '/tmp/s6summer', 's7c0', 's7b') if draft else s7(O + 's7/', O + 's6/summer'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
+        r = dict(s3=lambda: s3('/tmp/', ['s3k0', 's3r1', 's3k1'], 800, 's3b', 's3f') if draft else s3(O + 's3/', ['r%d' % i for i in range(12)]), s4=lambda: s4('/tmp/', 's4up', 's4cut', 's4wall', 640) if draft else s4(O + 's4/'), s5=lambda: s5('/tmp/', 's5', 700) if draft else s5(O + 's5/'), s6=lambda: s6('/tmp/', 640, 's6') if draft else s6(O + 's6/'), s7=lambda: s7('/tmp/', '/tmp/s6spring', 's7c0', 's7b') if draft else s7(O + 's7/', O + 's6/spring'), s8=lambda: s8('/tmp/', 's8', 's8b', 900) if draft else s8(O + 's8/'))[k](); meta(**{k: r}); print(k, 'ok', flush=True)
     report()

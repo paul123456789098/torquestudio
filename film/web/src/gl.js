@@ -33,7 +33,7 @@ export class GL {
     const gl = this.gl, t = gl.createTexture(), w = o.w || src.width, h = o.h || src.height; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); const [a, b, c] = o.r16f ? [gl.R16F, gl.RED, gl.FLOAT] : o.r8 ? [gl.R8, gl.RED, gl.UNSIGNED_BYTE] : o.rgba16f ? [gl.RGBA16F, gl.RGBA, gl.FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texStorage2D(gl.TEXTURE_2D, o.mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, a, w, h); if (o.data) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, b, c, o.data); else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, b, c, src); this.par2(!o.near, o.mip, o.rep); if (o.mip) gl.generateMipmap(gl.TEXTURE_2D); return { t, w, h };
   }
-  store(w, h) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); this.par2(true); return { t, w, h }; }
+  store(w, h, r8) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, r8 ? gl.R8 : gl.RGBA8, w, h); this.par2(true); return { t, w, h }; }
   drop(x) { if (!x) return; if (x.f) this.gl.deleteFramebuffer(x.f); this.gl.deleteTexture(x.t); }
 }
 // ---- numbers
