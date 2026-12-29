@@ -3,7 +3,7 @@ from comp import *; from enc import *
 import enc
 TEALK = np.float32([.86, 1.0, 1.10])
 def camn(n): M = np.array(n['cam']); t = n['sensor'] / 2 / n['lens']; return dict(R=[[float(q) for q in r] for r in M[:3, :3]], p=[float(q) for q in M[:3, 3]], tx=t, ty=t * n['h'] / n['w'])
-def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=None): # the house alone
+def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=None, sharp=0.): # the house alone
     L = layers(path); z = dist(path); n = json.load(open(path + '.json')); O = np.array(n['obj']); h, W = z.shape; f = mixf or (lambda L: L['sky'] * 1.1 * TEALK + L['sun'] * 2. + L['fill'] * .35); d = dict(R=[[float(q) for q in r] for r in O[:3, :3]], p=[float(q) for q in O[:3, 3]], kind=1 if n['kind'] == 'ORTHO' else 0)
     if d['kind']: d['tx'] = n['ortho'] / 2; d['ty'] = d['tx'] * h / W
     else: t = n['sensor'] / 2 / n['lens']; d['tx'], d['ty'] = t, t * h / W
@@ -14,7 +14,7 @@ def holo(path, name, w=None, mixf=None, lamp=True, crf=24, zf=2, lampw=.5, keep=
     H2, W2 = h // zf * zf, W // zf * zf; S = N[:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); A = a[:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); g = cv2.dilate(S, np.ones((5, 5), np.uint8)); S = np.where((S < .01) & (A > .004), g, S); S = np.where(S < .01, 0, S)
     if keep is not None: # grass has no use for sharp distances: every blade would break off on its own
         c_ = chans(path + '_z.exr'); i_ = [v for q_, v in c_.items() if q_.startswith(('Object Index', 'IndexOB', 'Id'))][0]; i_ = i_.reshape(i_.shape[0], i_.shape[1], -1)[..., 0][:H2, :W2].reshape(H2 // zf, zf, W2 // zf, zf).max((1, 3)); m_ = ((np.abs(i_ - keep) > .5) & (S > 0)).astype('f4'); b_ = cv2.GaussianBlur(S * m_, (0, 0), 9) / np.maximum(cv2.GaussianBlur(m_, (0, 0), 9), 1e-4); S = np.where(m_ > 0, b_, S)
-    packz(S, name + '_z'); d['q'] = [lo, hi]; d['g'] = light(f(L), name, crf, w); mask(a, name + '_a', 24, w)
+    packz(S, name + '_z'); d['q'] = [lo, hi]; X = f(L); X = np.maximum(X + sharp * (X - cv2.GaussianBlur(X, (0, 0), 1.1)), X * .4) if sharp else X; d['g'] = light(X, name, crf, w); mask(a, name + '_a', 24, w)
     if lamp and 'lamp' in L: d['gl'] = light(L['lamp'], name + '_l', crf + 4, round((w or W) * lampw))
     d['w'], d['h'] = W, h; return d
 def smooth(z, a): # one over distance, filled where there is nothing, soft
@@ -32,5 +32,5 @@ if __name__ == '__main__':
     T = sys.argv[1] if len(sys.argv) > 1 else 'test'
     if T == 'test': c, c2, m, w = plates('/tmp/', 's1f', 's1b', 's1n', 's1m', 1600)
     else: c, c2, m, w = plates()
-    D = '/home/claude/film/out/s1/'; D = D[:-1] + 'n/' if os.path.exists(D[:-1] + 'n/hu.json') else D; hs = {k: holo(D + k, 's1_' + k) for k in ('h0', 'h30', 'h50', 'h66', 'h80', 'hu') if os.path.exists(D + k + '_z.exr') and os.path.exists(D + k + '.json')}
+    D = '/home/claude/film/out/s1/'; D = D[:-1] + 'n/' if os.path.exists(D[:-1] + 'n/hu.json') else D; hs = {k: holo(D + k, 's1_' + k, crf=dict(h0=13, h30=15).get(k, 19), sharp=.7) for k in ('h0', 'h30', 'h50', 'h66', 'h80', 'hu') if os.path.exists(D + k + '_z.exr') and os.path.exists(D + k + '.json')}
     sk = skymap('s1_sky', w['sun'], [S.L(8800, 9500, .42, .00030, 80e3, 14e3, 3.2e3, .6, .20, 12e3, 0, 0.)], (-52, 66), (-4, 84), 2000, 1500, dome=(44., 66.)); meta(s1=dict(plate=c, near=c2, matte=m, sky=sk, holo=hs, **w)); report()
