@@ -77,6 +77,8 @@ float bush(vec2 r){float t=uT;vec2 sw=vec2(sin(t*.63)+.5*sin(t*1.37+1.),.6*sin(t
 float box(vec2 p,vec2 h,float s){vec2 d=smoothstep(h+s,h-s,abs(p));return d.x*d.y;}
 void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),q=(px-uR.xy)/uR.zw;if(q.y<0.||q.y>=1.)discard;vec2 r=(px-uR.xy)/uRem,t0=r*uPl.xy+uPl.zw;t0=1.-abs(mod(t0,2.)-1.);if(t0.x<uSpan.x||t0.x>uSpan.y)discard;vec2 uv=vec2((t0.x-uSpan.x)/(uSpan.y-uSpan.x)*(1.-2.*uPad)+uPad,t0.y);
  vec3 E,S;if(abs(uMb)>.00004){/* the camera slides along the table while the shutter is open */E=S=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<8;i++){vec2 u=uv+vec2(uMb*((float(i)+j)/7.-.5),0.);E+=dec(uE,u,uSc.x);S+=dec(uS,u,uSc.y);}E/=8.;S/=8.;}else{E=decs(uE,uv,uSc.x);S=decs(uS,uv,uSc.y);}if(uK>.002)S=mix(S,decs(uS2,uv,uSc.y),uK);
+ // on a very wide window the wall goes on to the left with a clean piece of itself, not with letters turned over
+ if(uMode==1&&uSpan.y>.99&&r.x<2.4&&uEdgeOn.x>.5){vec2 u2=vec2((89.6+r.x)*uPl.x,uv.y);float w=smoothstep(2.4,.4,r.x);E=mix(E,decs(uE,u2,uSc.x),w);vec3 q2=decs(uS,u2,uSc.y);if(uK>.002)q2=mix(q2,decs(uS2,u2,uSc.y),uK);S=mix(S,q2,w);}
  float m=1.;if(uMode==1){// light through a tall window falls on the wall and is broken by leaves
    vec2 w=r-uWin.xy;w.x+=w.y*uWin2.x;float s=uWin2.y,f=box(w,uWin.zw,s);vec2 c=abs(mod(w/uWin.zw*vec2(1.5,1.)+vec2(.5,0.),1.)-.5)*uWin.zw/vec2(1.5,1.);f*=smoothstep(.32-s*.6,.32+s*.9,min(c.x,1e3));f*=smoothstep(.30-s*.6,.30+s*.9,abs(w.y));m=f*mix(1.,bush(r+uWin2.zw),.80);}
  else{m=mix(1.,bush(r+uWin2.zw),uWin2.x);/* the edge of a roof: above it the stone lies in open shade */if(uWin.w>.5)m*=smoothstep(-uWin.z,uWin.z,r.y-uWin.x-uWin.y*r.x+.25*sin(r.x*.9)*uWin.z);}
