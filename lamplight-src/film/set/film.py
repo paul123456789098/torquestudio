@@ -141,7 +141,28 @@ def open_set(tex=None,kill_more=(),rain=9000,inside=False,sign=True,coins=False,
     if table: import table as T; F.table=T.build(F)
     if faq:
         import faq as Q; F.faq=Q.build(F)
-    print('set %.0fs'%(time.time()-t),{k:len(v) for k,v in G.items()},flush=True); return F
+    manhole(F); print('set %.0fs'%(time.time()-t),{k:len(v) for k,v in G.items()},flush=True); return F
+def manhole(F,c=(-18.5756,-11.2053),dz=-.034,R=.86):
+    """the iron cover and its ring of stones stood above the pavement with open gaps around: set them level and close the joints"""
+    for o in bpy.data.objects:
+        if o.type!='MESH' or 'Road_01' not in (o.get('path') or ''): continue
+        me=o.data; v=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',v); M=np.array(o.matrix_world); w=v.reshape(-1,3)@M[:3,:3].T+M[:3,3]; near=np.hypot(w[:,0]-c[0],w[:,1]-c[1])<1.6
+        if not near.any(): continue
+        f=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',f); f=f.reshape(-1,3); _,inv=np.unique(np.round(w*2000).astype(np.int64),axis=0,return_inverse=True); inv=inv.ravel(); p=np.arange(inv.max()+1)
+        def root(a):
+            while p[a]!=a: p[a]=p[p[a]]; a=p[a]
+            return a
+        for t in inv[f[near[f].any(1)]]:
+            q=root(t[0])
+            for y in t[1:]: p[root(y)]=q
+        I={}
+        for i in np.nonzero(near)[0]: I.setdefault(root(inv[i]),[]).append(i)
+        L=[i for q in I.values() if np.hypot(w[q,0]-c[0],w[q,1]-c[1]).max()<R for i in q]
+        if not L: continue
+        w[L,2]+=dz; W=np.linalg.inv(M); me.vertices.foreach_set('co',(w@W[:3,:3].T+W[:3,3]).astype(np.float32).ravel()); me.update()
+    n=64; me=bpy.data.meshes.new('mortar'); me.from_pydata([(c[0]+.97*math.cos(2*math.pi*i/n),c[1]+.97*math.sin(2*math.pi*i/n),.172) for i in range(n)],[],[tuple(range(n))]); me.materials.append(dress.pmat('mortar',(.030,.027,.025),.42)); o=bpy.data.objects.new('mortar',me); o.lightgroup='shop'; bpy.context.scene.collection.objects.link(o)
+    if getattr(F,'coins',None):
+        P=F.cp; k=(np.hypot(P[...,0]-c[0],P[...,1]-c[1])<.80)&(P[...,2]<.32); P[...,2]+=dz*k; F.cx=[(x,y,z+(dz if math.hypot(x-c[0],y-c[1])<.80 else 0),*r) for x,y,z,*r in F.cx]
 def merge(F,on=True):
     """for the moves everything but the throw of the lantern is one light"""
     for o in list(bpy.data.objects)+[bpy.context.scene.world]:
