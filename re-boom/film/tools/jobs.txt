@@ -1,0 +1,34 @@
+coinspr | sc/coinspr.py -- out=fin/coin_%02d.exr
+hall_fix | sc/hall.py -- w=2400 h=1313 over=1.06 t=0.00 lg=1 dn=0 spp=30 thr=.03 border=.415,.16,.585,.66
+wall_fix | sc/wall.py -- pxu=520 spp=20 step=.006 thr=.03 lg=1 dn=0 redg=0 border=.355,0,.85,.172
+games_fix | sc/games.py -- w=2720 h=1488 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 art=0 armg=0 border=.765,.67,.895,.80
+coins | sc/coins.py -- w=2720 h=1488 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=26 drops=5000
+hero_bg | sc/hero.py -- w=1904 h=1042 over=1.06 step=.012 burn=1.62 spk=0 drops=0 bg=1 spp=22 dn=0 thr=.03
+hero_mask | sc/hero.py -- w=1360 h=744 over=1.06 step=.02 burn=1.62 spk=0 drops=0 mask=1 spp=24 dn=0 thr=.001 bn=2
+games | sc/games.py -- w=2720 h=1488 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 art=0
+after | sc/after.py -- w=2720 h=1488 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 drops=40000
+sky | sc/sky.py -- w=2720 h=1488 over=1.06 lg=1 dn=0 thr=.025 spp=26 step=.018
+hero_nr | sc/hero.py -- w=2720 h=1488 over=1.06 thr=.025 step=.010 burn=1.62 spk=0 nr=1 drops=60000 spp=26 dn=0 border=.60,.04,1.,.97
+wall_rope | sc/wall.py -- mode=rope pxu=520 spp=20 thr=.03 dn=0
+wall | sc/wall.py -- pxu=520 spp=20 step=.006 thr=.03 lg=1 dn=0
+hall0 | sc/hall.py -- w=2400 h=1313 over=1.06 t=0.00 lg=1 dn=0 spp=22 thr=.03
+hero_f0 | sc/hero.py -- w=1360 h=744 over=1.06 step=.012 burn=1.62 spk=0 drops=30000 fl=0 spp=22 dn=0 thr=.04
+hero_fs | sc/hero.py -- w=1360 h=744 over=1.06 step=.012 burn=1.62 spk=0 drops=30000 fls=1:12 spp=22 dn=0 thr=.04 out=fin/hero_f%d.exr
+boomA | sc/boom.py -- w=1800 h=984 spp=6 thr=.05 step=.012 fr=0:21:1 out=fin/boom_%03d.exr
+boomB | sc/boom.py -- w=1800 h=984 spp=6 thr=.05 step=.012 fr=22:43:2 out=fin/boom_%03d.exr
+hall50 | sc/hall.py -- w=2400 h=1313 over=1.06 t=0.50 lg=1 dn=0 spp=22 thr=.03
+boomC | sc/boom.py -- w=1800 h=984 spp=6 thr=.05 step=.012 fr=23:42:2 out=fin/boom_%03d.exr
+p_hero | sc/phero.py -- w=960 h=2040 over=1.06 lg=1 thr=.025 step=.010 burn=1.42 spk=0 one=0 drops=50000 spp=24 dn=0
+p_games | sc/pgames.py -- w=960 h=2040 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 art=0
+p_coins | sc/coins.py -- w=960 h=2040 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 drops=5000 pt=1 env=env8b.hdr cx=-1.62 cy=-5.9 cz=9.4 tx=-1.62 ty=.25 fov=50
+p_sky | sc/psky.py -- w=960 h=2040 over=1.06 lg=1 dn=0 thr=.025 spp=24 step=.018 rot=-2.60
+p_after | sc/after.py -- w=960 h=2040 over=1.06 lg=1 dn=0 thr=.025 step=.010 spp=24 drops=30000 env=env8b.hdr pt=1 cx=.05 cy=-7.6 cz=.95 aim=2.25 hh=.1055 focus=7.0 ap=.07
+p_hero_bg | sc/phero.py -- w=672 h=1428 over=1.06 step=.012 burn=1.42 spk=0 drops=0 bg=1 spp=20 dn=0 thr=.03
+p_hero_mask | sc/phero.py -- w=480 h=1020 over=1.06 step=.02 burn=1.42 spk=0 drops=0 mask=1 spp=24 dn=0 thr=.001 bn=2
+p_hero_nr | sc/phero.py -- w=960 h=2040 over=1.06 thr=.025 step=.010 burn=1.42 spk=0 nr=1 drops=50000 spp=24 dn=0 border=.02,.10,1.,.66
+p_hall0 | sc/hall.py -- w=864 h=1836 over=1.06 t=0.00 lg=1 dn=0 spp=20 thr=.03 aim=1.75
+p_hall50 | sc/hall.py -- w=864 h=1836 over=1.06 t=0.50 lg=1 dn=0 spp=20 thr=.03 aim=1.75
+pboom | sc/pboom.py -- w=640 h=1360 spp=6 thr=.05 step=.012 fr=0:43:1 out=fin/pboom_%03d.exr
+p_hero_fs | sc/phero.py -- w=480 h=1020 over=1.06 step=.012 burn=1.42 spk=0 drops=20000 fls=0:12 spp=22 dn=0 thr=.04 out=fin/p_hero_f%d.exr
+p_wall_rope | sc/wall.py -- mode=rope pxu=330 za=-.72 zb=3.18 spp=20 thr=.03 dn=0
+p_wall | sc/wall.py -- pxu=330 za=-.72 zb=3.18 spp=20 step=.008 thr=.03 lg=1 dn=0 redg=0

@@ -1,0 +1,4 @@
+import {Film,T} from './film.js';const q=new URLSearchParams(location.search);
+(async()=>{const f=await Film(document.querySelector('canvas'));window.F=f;window.T=T;const only=(q.get('only')||'').split(',');f.size(innerWidth,innerHeight,Math.min(devicePixelRatio,2));
+ try{for(const n of only){if(n==='hero'){await f.shot('hero',{norope:3});try{f.R.hero.mesh=f.S.mesh(await f.bytes('hero.msh'));f.R.hero.bg=await f.tex('hero_bg.avif');f.R.hero.rope=await f.tex('hero_rope.avif')}catch(e){console.log('no rope mask')}try{f.R.smoke=await f.loop('smoke.avif')}catch(e){console.log('smoke '+e)}}else if(n==='all')await f.load();else if(n)await f.shot(n)}}catch(e){console.log('load '+e+' '+e.stack)}
+ window.show=(n,a,t=3,o={})=>{const V={t,fit:[1,1],off:[0,0],...o};f.now=t;f.post.fade=1;for(let i=0;i<(o.n||3);i++){V.t=t+i*.02;f.now=V.t;f.D[n](a,V);f.post.run(f.rt(),null,V.t)}};window.ready=true})();
