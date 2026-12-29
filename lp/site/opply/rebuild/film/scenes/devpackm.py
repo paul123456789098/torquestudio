@@ -3,7 +3,7 @@ import sys,os,glob,json,struct,io; sys.path.insert(0,'/home/claude/work/film'); 
 O='/home/claude/work/film/out/'; M='/home/claude/work/film/mac/'; D='/home/claude/work/dev2/a/p_'
 P=json.load(open('/home/claude/work/film/sel_p.json')); w=int(sys.argv[1]); h=round(w*1560/720/2)*2; q=int(sys.argv[2])
 FULL=lambda d,f:os.path.exists(M+d+'/%04d.exr'%f)
-J=dict(h=(list(range(13)) if FULL('psh',11) else [0,2,4,6,8,10,12],[M+'psh',O+'pshv'],0,0,lambda f:f),s=([6]+list(range(21,53)),[M+'psh',O+'pshv'],0,0,lambda f:0 if f==6 else f-20),v=(P['v'],[M+'pb',O+'pbv'],1,0,lambda f:f),l=(P['l'],[M+'pln',O+'plnv'],0,0,lambda f:f),k=(list(range(46,60,2)),[M+'pln',O+'plnv'],0,1,None),u=(P['u'],[M+'psu',O+'psuv'],0,0,lambda f:f),p=(list(range(100,116)),[M+'pai',O+'paiv'],0,0,lambda f:f-100),c=(list(range(0,18,2)),[M+'pai',O+'paiv'],0,1,None),r=(list(range(20)),[M+'prc',O+'prcv'],0,0,lambda f:f),f=(P['f'],[M+'pfi',O+'pfiv'],0,0,lambda f:f-60))
+J=dict(h=(list(range(13)) if FULL('psh',11) else [0,2,4,6,8,10,12],[M+'psh',O+'pshv'],0,0,lambda f:f),s=([6]+list(range(21,53)),[M+'psh',O+'pshv'],0,0,lambda f:0 if f==6 else f-20),v=(P['v'],[M+'pb',O+'pbv'],1,0,lambda f:f),l=(P['l'],[M+'pln3',M+'pln',O+'plnv'],0,0,lambda f:f),k=(list(range(46,60,2)),[M+'pln3',M+'pln',O+'plnv'],0,1,None),u=(P['u'],[M+'psu',O+'psuv'],0,0,lambda f:f),p=(list(range(100,116)),[M+'pai',O+'paiv'],0,0,lambda f:f-100),c=(list(range(0,18,2)),[M+'pai',O+'paiv'],0,1,None),r=(list(range(20)),[M+'prc',O+'prcv'],0,0,lambda f:f),f=(P['f'],[M+'pfi',O+'pfiv'],0,0,lambda f:f-60))
 for n in sys.argv[3:]:
     if n=='z':
         s,k=pick(range(5),[M+'pzm',O+'pzmv']); b=[]; W=min(1080,w*3//2)

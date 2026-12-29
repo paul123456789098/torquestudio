@@ -2,7 +2,7 @@
 import sys,json,os,glob; sys.path.insert(0,'/home/claude/work/film'); sys.path.insert(0,'/home/claude/work/bl')
 import numpy as np, OpenEXR
 from look import load
-D=json.load(open('/home/claude/work/film/lamps.json')); S='/home/claude/work/film/mac/ln2/'; T='/home/claude/work/film/mac/ln3/'; os.makedirs(T,exist_ok=True); LAMP=52
+PORT='p' in sys.argv; D=json.load(open('/home/claude/work/film/lamps'+('_p' if PORT else '')+'.json')); S='/home/claude/work/film/mac/'+('pln/' if PORT else 'ln2/'); T='/home/claude/work/film/mac/'+('pln3/' if PORT else 'ln3/'); os.makedirs(T,exist_ok=True); LAMP=52
 def at(f): return next((x for x in D[str(f)] if x[0]==LAMP),None)
 for p in sorted(glob.glob(S+'*.exr')):
     b=os.path.basename(p); n=int(b[:4]); f=(n-5000)/2 if n>=5000 else n
