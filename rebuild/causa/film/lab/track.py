@@ -30,6 +30,7 @@ def bed(name): # how high the sand stands at a place, the same functions that ma
 def film_(name,X,Y,eye): # a thin sheet of water on the sand, seen from far enough, is a mirror and moves like one
     d=np.hypot(X-eye[0],Y-eye[1]); ok=(d>4*eye[2])&(d<600)&np.isfinite(X); o=np.zeros(X.shape,np.float32)
     if ok.any(): h=bed(name)(X[ok].astype(np.float64),Y[ok].astype(np.float64)); o[ok]=(1-ss_(.0015,.018,h))*ss_(4*eye[2],9*eye[2],d[ok])
+    if name.endswith('dusk'): ok=np.isfinite(X)&(d<600); h=bed(name)(X[ok].astype(np.float64),Y[ok].astype(np.float64)); o[ok]=np.maximum(o[ok],1-ss_(-.014,-.002,h)) # at night the bottom is not seen: what is under water is a mirror
     return o
 def drift(name,m,X,Y):
     if 'sun' in m and name.endswith('sun') and m.get('s_',0)>0: return shade(m,X,Y)

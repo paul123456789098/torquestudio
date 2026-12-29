@@ -1,5 +1,5 @@
 // how many pictures a shot has when it is complete
-export const LEN={hero:31,fall:48,avenue:38,domino:55,bowl:38,sun:60,gates:45,sand:49,dusk:55,final:40};
+export const LEN={hero:31,fall:48,avenue:38,domino:55,bowl:38,sun:60,gates:45,sand:49,dusk:60,final:40};
 // what follows what, and how much of the page each piece takes
 export const PLAN={shots:['hero','fall','avenue','domino','bowl','sun','gates','sand','dusk','final'],
  seq:[{n:'hero',a:14,b:30,k:[[30,64,'hero']]},
@@ -10,7 +10,7 @@ export const PLAN={shots:['hero','fall','avenue','domino','bowl','sun','gates','
   {n:'sun',k:[[15,110,'through'],[59,260,'day']]},
   {n:'gates',k:[[9,70,'down2'],[13.5,130,'wallG'],[44,240,'gates']]},
   {n:'sand',k:[[10,90,'rise'],[36,210,'tide'],[48,84,'deep']]},
-  {n:'dusk',cut:true,k:[[7,60,'eyes'],[13,60,'screen2'],[26,150,'three'],[43,190,'papers'],[51,90,'faq'],[54,60,'pass']]},
-  {n:'final',cut:true,b:8,k:[[0,90,'dawn'],[8,150,'out']]},{n:'final',a:23,b:23,k:[[23,14]],hold:'end',len:30},
+  {n:'dusk',cut:true,k:[[7,60,'eyes'],[13,60,'screen2'],[26,150,'three'],[43,190,'papers'],[51,90,'faq'],[59,72,'pass']]},
+  {n:'final',cut:true,soft:true,b:8,k:[[0,74,'dawn'],[8,150,'out']]},{n:'final',a:23,b:23,k:[[23,14]],hold:'end',len:30},
  ],
  anchors:{top:0,platform:['avenue',36.6],video:['dusk',9]}};

@@ -2,12 +2,12 @@
 import {clamp,mix,ss} from './mat.js';
 export const Z={};            // zones of the page in vh: name -> [from,to]
 export const st={X:0,Xv:0,Xt:0,hand:null,ph:0,amp:1,phi:0,day:0,dayH:0,rest:0,orb:0};
-let R,strip=[],cuts=new Set(),keys=[],at0={};
+let R,strip=[],cuts=new Set(),soft=new Set(),keys=[],at0={};
 // some pictures of a shot may be missing: the two that are nearest hold the place between them
 export const shot=n=>R.shots.find(q=>q.name===n);
 const around=(s,x)=>{ let a=s.at[Math.floor(x)],b=s.at[Math.floor(x)]; let i=Math.floor(x),j=i+1; while(i>=0&&s.at[i]===undefined)i--; while(j<s.N&&s.at[j]===undefined)j++; if(i<0){i=j} if(j>=s.N)j=i; return[i,j] };
 export function cut(reel,plan){ R=reel; strip=[];cuts=new Set();keys=[]; let vh=0; // plan: shot, frames a..b, k: [frame, length in vh, name of the stretch]
-  for(const q of plan){ const s=shot(q.n); if(!s)continue; const a=q.a??0,b=Math.min(q.b??s.N-1,s.N-1),p0=strip.length; if(q.cut&&p0)cuts.add(p0-1); for(let i=a;i<=b;i++)strip.push(s.at[i]===undefined?-1:s.base+s.at[i]); if(!(q.n in at0))at0[q.n]=p0-a; if(!keys.length)keys.push([0,p0]);
+  for(const q of plan){ const s=shot(q.n); if(!s)continue; const a=q.a??0,b=Math.min(q.b??s.N-1,s.N-1),p0=strip.length; if(q.cut&&p0){cuts.add(p0-1);if(q.soft)soft.add(p0-1)} for(let i=a;i<=b;i++)strip.push(s.at[i]===undefined?-1:s.base+s.at[i]); if(!(q.n in at0))at0[q.n]=p0-a; if(!keys.length)keys.push([0,p0]);
     for(const[f,l,z]of q.k){ if(z)Z[z]=[vh,vh+l]; vh+=l; keys.push([vh,p0+Math.min(f,b)-a]) } if(q.hold){ Z[q.hold]=[vh,vh+q.len]; vh+=q.len; keys.push([vh,p0+b-a]) } }
   return vh }
 export const place=(n,i)=>(at0[n]??0)+i;
@@ -18,7 +18,7 @@ export const inZone=(z,v)=>Z[z]&&v>=Z[z][0]&&v<Z[z][1];
 export const part=(z,v)=>Z[z]?clamp((v-Z[z][0])/(Z[z][1]-Z[z][0])):0;
 export function pair(p){ p=clamp(p,0,strip.length-1.0001); let a=Math.floor(p),b=a+1; if(cuts.has(a)){ while(strip[a]<0)a--; while(strip[b]<0)b++; return{i:strip[a],j:strip[b],t:p%1,cut:true,k:a} } while(a>0&&strip[a]<0&&!cuts.has(a-1))a--; while(b<strip.length-1&&strip[b]<0&&!cuts.has(b))b++; if(strip[a]<0)a=b; if(strip[b]<0)b=a; return{i:strip[a],j:strip[b],t:b>a?clamp((p-a)/(b-a)):0,cut:false,k:a} }
 // the nearest picture that really was taken: that is where the film comes to rest
-export function whole(p){ const n=strip.length-1,c=clamp(Math.round(p),0,n),cutIn=(a,b)=>{for(let k=a;k<b;k++)if(cuts.has(k))return true;return false}; if(strip[c]>=0)return c; for(let d=1;d<6;d++){ const l=c-d,r=c+d,L=l>=0&&strip[l]>=0&&!cutIn(l,c),R_=r<=n&&strip[r]>=0&&!cutIn(c,r); if(L&&R_)return p-l<=r-p?l:r; if(L)return l; if(R_)return r } return c }
+export function whole(p){ if(soft.has(Math.floor(p)))return p; /* the same wall at night and in the morning: any light between them is a picture */ const n=strip.length-1,c=clamp(Math.round(p),0,n),cutIn=(a,b)=>{for(let k=a;k<b;k++)if(cuts.has(k))return true;return false}; if(strip[c]>=0)return c; for(let d=1;d<6;d++){ const l=c-d,r=c+d,L=l>=0&&strip[l]>=0&&!cutIn(l,c),R_=r<=n&&strip[r]>=0&&!cutIn(c,r); if(L&&R_)return p-l<=r-p?l:r; if(L)return l; if(R_)return r } return c }
 export const states=(n,off,x,m)=>{ const s=shot(n); x=off+clamp(x,0,m-1.0001); const[i,j]=around(s,x); return{i:s.base+s.at[i],j:s.base+s.at[j],t:j>i?clamp((x-i)/(j-i)):0,cut:false,state:true} };
 export const ids=(n,a,b)=>{ const s=shot(n),o=[]; if(s)for(let i=a;i<=b;i++)if(s.at[i]!==undefined)o.push(s.base+s.at[i]); return o };
 // what is known at a place between two pictures of a shot

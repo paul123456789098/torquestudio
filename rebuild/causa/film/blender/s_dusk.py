@@ -1,7 +1,7 @@
 # shot 8. After sunset, along the water: the film on a big screen, the people behind it, what the papers say, questions
 exec(compile(open(os.path.expanduser('~/claude-blend/assets/re_causa/film/lib.py')).read(),'lib','exec')) if 'Mt' not in globals() else None
 exec(compile(open(AS+'world.py').read().replace('from lib import *',''),'world','exec')); exec(compile(open(AS+'journey.py').read(),'journey','exec'))
-W,H,SPP,GPU,FR=CFG.get('w',2112),CFG.get('h',1152),CFG.get('spp',64),CFG.get('gpu',True),CFG.get('frames',list(range(55)))
+W,H,SPP,GPU,FR=CFG.get('w',2112),CFG.get('h',1152),CFG.get('spp',64),CFG.get('gpu',True),CFG.get('frames',list(range(60)))
 sc=reset(GPU,SPP,CFG.get('thr',.022)); dusk_sky(); D=25.
 def flats(x,y): return land(x,y)-.115+.05*ss(13.,5.,y)+.03*ss(.2,.6,fbm(x/24.,y/8.,47,3))-.24*ss(6.2,5.0,y)*ss(15.,10.,abs(x)) # right at the feet the water is deep enough to be a mirror
 c_=CFG.get('coarse'); x0,x1=-26.,124.; s_=.16 if c_ else .05; X_,Y_=np.meshgrid(np.arange(x0,x1,s_),np.arange(.6,30.,s_)); sand(); o=obj('sand5',mesh('sand5',np.stack([X_,Y_,flats(X_,Y_)],-1).reshape(-1,3),grid=X_.shape),bpy.data.materials['sand']); o.pass_index=1
@@ -33,7 +33,8 @@ block('near',118.2,11.5,6.2,141.,y=6.55,t=.8)
 cam=camera((0,0,1.5),lens=36*.97/(2*.60),focus=D-.6,fstop=3.2,horizon=.655,W=W,H=H); log('scene')
 IN=7 # first the film stands on its head in the dark water, then the camera lifts its eyes
 XK=np.array([(-8,-.6,0.),(0,0.,0.),(5,1.2,.4),(10,11.,3.2),(16,31.4,5.2),(21,34.8,5.3),(26,47.,5.6),(31,65.,5.),(35,76.,5.),(40,95.,4.4),(43,101.8,4.6),(45,104.,4.2),(47,111.5,4.2),(48,118.,4.2)])
+XE={53:110.2,54:111.4,55:112.066,56:112.8,57:113.6,58:115.2,59:118.0} # past the slab: it closes the picture like a door, and the last one stands before it exactly as the first one of the morning does
 def pose(k):
-    e=1-float(ss(0,IN,min(k,IN))); k=k-IN+1 if k>=IN else 0
-    x,y=[float(sum(np.interp(k+q,XK[:,0],XK[:,c])*g for q,g in ((-1.6,.12),(-.8,.23),(0,.30),(.8,.23),(1.6,.12)))) for c in (1,2)]; cam.location=(x,y,1.5+.035*y-.75*e); cam.data.dof.focus_distance=D-.6-y; cam.rotation_euler=(math.pi/2-math.radians(19.)*e,0,0); cam.data.shift_y=(.655-.5)*H/W*(1-e); return dict(ev=-.35,x=x)
+    K=k; e=1-float(ss(0,IN,min(k,IN))); k=k-IN+1 if k>=IN else 0
+    x,y=[float(sum(np.interp(k+q,XK[:,0],XK[:,c])*g for q,g in ((-1.6,.12),(-.8,.23),(0,.30),(.8,.23),(1.6,.12)))) for c in (1,2)]; x,y=(XE[K],4.2) if K in XE else (x,y); cam.location=(x,y,1.5+.035*y-.75*e); cam.data.dof.focus_distance=D-.6-y; cam.rotation_euler=(math.pi/2-math.radians(19.)*e,0,0); cam.data.shift_y=(.655-.5)*H/W*(1-e); return dict(ev=-.35,x=x)
 film(CFG.get('name','dusk'),FR,pose,W,H,CFG.get('budget',520.))
