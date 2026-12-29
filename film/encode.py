@@ -27,7 +27,7 @@ def plane(k,w,h,y0):
     m=np.array(k['m']).reshape(3,4); fx=k['mm']/36.; as_=16/9; u=(np.arange(w)+.5)/w; v=1-(np.arange(h)+.5)/h; X,Y=np.meshgrid((u-.5+k['sx'])/fx,(v-.5+k['sy']*as_)/(fx*as_)); d=m[1,0]*X+m[1,1]*Y-m[1,2]; return np.clip(d/(y0-m[1,3]),1e-4,None)
 def near(j,w,h):
     """depth of a key at the wanted size, the nearest of every block: from the sharp one if it was taken, else from what the frame left. j: path without ending"""
-    p=j+'_z.npz'
+    p=j+'_m.npz' if os.path.exists(j+'_m.npz') else j+'_z.npz'
     if os.path.exists(p):
         f=np.load(p); z,o=f['z'],f['id']; H,W=z.shape; q=W//w
         if q>1: B=z.reshape(h,q,w,q).transpose(0,2,1,3).reshape(h,w,-1); O=o.reshape(h,q,w,q).transpose(0,2,1,3).reshape(h,w,-1); i=B.argmin(-1)[...,None]; z=np.take_along_axis(B,i,-1)[...,0]; o=np.take_along_axis(O,i,-1)[...,0]
@@ -55,7 +55,7 @@ def grow(x,F,r,e):
         if G is not None:
             for g,f in zip(G,F): g[yd,xd][m]=f[ys,xs][m]
     return b,G
-def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True):
+def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2,aw=640,reuse=None,leaf=False,lens=True,mask=False):
     J=sorted(glob.glob(src+'/[0-9]*.json')); J=[j for j in J if not sel or int(os.path.basename(j)[:-5]) in sel]; K=[json.load(open(j)) for j in J]; h=w*9//16; evs=ev if callable(ev) else (lambda k,u:ev)
     def col():
         for j,k in zip(J,K):
@@ -84,6 +84,12 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
     if leaf:   # which leaf stands where, and how each of them goes
         for o in IDS: c=zlib.compressobj(9,zlib.DEFLATED,-15); X.append(c.compress(o.tobytes())+c.flush())
         meta['i']=[len(x) for x in X]; X.append(np.stack([np.load(j[:-5]+'_l.npy') for j in J]).astype('<f4').tobytes()); meta['leaf']=12
-    open(out+'/%s.bin'%name,'wb').write(b''.join(C)+b''.join(D)+b''.join(X)); json.dump(meta,open(out+'/%s.json'%name,'w'),separators=(',',':')); print(name,len(C),'keys colour %.0f KB (%.1f each) aux %.0f KB'%(sum(meta['c'])/1024,sum(meta['c'])/1024/len(C),sum(meta['a'])/1024),'leaves %.0f KB'%(sum(len(x) for x in X)/1024) if X else '')
+    if mask:   # what the page may colour: soft outlines, 16 steps, full size; 0 where there is nothing of it
+        M=[]
+        for j in J:
+            p=j[:-5]+'_c.png'; M.append(b'')
+            if os.path.exists(p): c=zlib.compressobj(9,zlib.DEFLATED,-15); M[-1]=c.compress(((cv2.imread(p,0).astype(np.int32)*15+127)//255*17).astype(np.uint8).tobytes())+c.flush()
+        meta['v']=[len(x) for x in M]; X+=M
+    open(out+'/%s.bin'%name,'wb').write(b''.join(C)+b''.join(D)+b''.join(X)); json.dump(meta,open(out+'/%s.json'%name,'w'),separators=(',',':')); print(name,len(C),'keys colour %.0f KB (%.1f each) aux %.0f KB'%(sum(meta['c'])/1024,sum(meta['c'])/1024/len(C),sum(meta['a'])/1024),'more %.0f KB'%(sum(len(x) for x in X)/1024) if X else '')
 if __name__=='__main__':
     a=argparse.ArgumentParser(); a.add_argument('name'); a.add_argument('--src',default=''); a.add_argument('--out',default='/home/claude/vera/reel'); a.add_argument('--w',type=int,default=2560); a.add_argument('--crf',type=int,default=30); a.add_argument('--gop',type=int,default=6); a.add_argument('--ev',type=float,default=0.); a.add_argument('--preset',type=int,default=4); a=a.parse_args(); reel(a.name,a.src or '/home/claude/film/frames/final/'+a.name,a.out,a.w,a.crf,a.gop,a.ev,preset=a.preset)

@@ -15,11 +15,18 @@ def council(K):
         for b in B: m=on&(P[...,2]>=b['z']-.02)&(P[...,2]<b['z']+b['T']+.02); D[...,1]=np.where(m,-(pull(K[j]['zc'],b)-pull(K[k]['zc'],b)),D[...,1])
         return P+D,on
     return mv
-def dome(K):
-    import cv2
+def glass(src):
+    """the jar is seen through: what counts is what stands under it. of the glass itself only what the eye holds on to keeps its own place: the letters (1), the rim, the knob and the outline of the vault (2). -> NNN_m.npz"""
     E=cv2.imread('/home/claude/film/tex/etch.png',0).astype(np.float32)/255; E=cv2.dilate(E,np.ones((13,25),np.uint8)); hh,ww=E.shape
+    for j in sorted(glob.glob(src+'/[0-9]*.json')):
+        a,b=j[:-5]+'_z.npz',j[:-5]+'_b.npz'
+        if not(os.path.exists(a) and os.path.exists(b)): continue
+        k=json.load(open(j)); f=np.load(a); z,o=f['z'],f['id']==1; zb=np.load(b)['z']; P=unproj(camera(k),np.clip(z.astype(np.float64),1,1e3)); L=P-np.array([0,0,k['h']]); an=(np.arctan2(L[...,1],L[...,0])/(2*np.pi)+.75)%1.; v=(L[...,2]-17.2)/4.4
+        tx=np.where((v>0)&(v<1)&(L[...,1]*k['m'][7]>0),E[np.clip(((1-v)*hh).astype(int),0,hh-1),np.clip((an*ww).astype(int),0,ww-1)],0.); d=cv2.distanceTransform(o.astype(np.uint8),cv2.DIST_L2,5); q=np.where(o&(tx>.3),1,np.where(o&((L[...,2]<.9)|(L[...,2]>26.4)|(d<np.where(L[...,2]>8.,26,9))),2,0)).astype(np.uint8); np.savez_compressed(j[:-5]+'_m.npz',z=np.where(q>0,z,zb).astype(np.float32),id=q)
+def dome(K):
+    C=[camera(k) for k in K]; az=[math.atan2(c['C'][0],-c['C'][1]) for c in C]
     def mv(k,j,P,ID):
-        h=K[k]['h']; L=P-np.array([0,0,h]); a=(np.arctan2(L[...,1],L[...,0])/(2*np.pi)+.75)%1.; v=(L[...,2]-17.2)/4.4; tx=np.where((v>0)&(v<1)&(L[...,1]<0),E[np.clip(((1-v)*hh).astype(int),0,hh-1),np.clip((a*ww).astype(int),0,ww-1)],0.); on=(ID==1)&((tx>.3)|(L[...,2]<.9)|(L[...,2]>26.6)); D=np.zeros_like(P); D[...,2]=np.where(on,K[j]['h']-h,0.); return P+D,on
+        d=az[j]-az[k]; c,s=math.cos(d),math.sin(d); Q=P.copy(); m=ID==2; X,Y=P[...,0],P[...,1]; Q[...,0]=np.where(m,X*c-Y*s,X); Q[...,1]=np.where(m,X*s+Y*c,Y); on=ID>0; Q[...,2]=np.where(on,P[...,2]+K[j]['h']-K[k]['h'],P[...,2]); return Q,on
     return mv
 def sheets(K):
     g=globals(); exec(compile(open('/home/claude/film/bl/film.py').read(),'film','exec'),g); start(64,36,1); mp=paper(prn=TEX+'/print.png'); mb=board(); mc=cloth('cover',None,.055,True); o=carved('block.npz',mp,mb,mc); s=Sheets(o,mp)
@@ -34,6 +41,7 @@ def sheets(K):
         return Q,on
     return mv
 def run(take,src):
+    if take=='dome': glass(src)
     J=sorted(glob.glob(src+'/[0-9]*.json')); K=[json.load(open(j)) for j in J]; mv=dict(council=council,dome=dome,sheets=sheets)[take](K); C=[camera(k) for k in K]; mx=0
     for i,j in enumerate(J):
         z,ID,_=near(j[:-5],640,360); z=z.astype(np.float64); P=unproj(C[i],np.clip(z,1,1e3)); F=[]; h,w=z.shape; own=np.zeros(z.shape,bool)

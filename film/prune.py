@@ -19,10 +19,12 @@ for t,n in N.items():
     for f in os.listdir(d):
         if f[:3] not in keep: os.remove(d+'/'+f)
     for k in K:
-        for e in ('exr','json','npz')+(('_z',) if os.path.exists('%s/%s/%03d_z.npz'%(S,t,k)) else ()):
-            if e=='_z':
-                l='%s/%03d_z.npz'%(d,k)
-                if not os.path.lexists(l): os.symlink(os.path.abspath('%s/%s/%03d_z.npz'%(S,t,k)),l)
+        c='%s/%s/%03d_c.png'%(S,t,k); l='%s/%03d_c.png'%(d,k)
+        if os.path.exists(c) and not os.path.lexists(l): os.symlink(os.path.abspath(c),l)
+        for e in ('exr','json','npz')+tuple(q for q in ('_z','_b') if os.path.exists('%s/%s/%03d%s.npz'%(S,t,k,q))):
+            if e[0]=='_':
+                l='%s/%03d%s.npz'%(d,k,e)
+                if not os.path.lexists(l): os.symlink(os.path.abspath('%s/%s/%03d%s.npz'%(S,t,k,e)),l)
                 continue
             l='%s/%03d.%s'%(d,k,e)
             if not os.path.lexists(l): os.symlink(os.path.abspath('%s/%s/%03d.%s'%(S,t,k,e)),l)
