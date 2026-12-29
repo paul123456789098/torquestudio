@@ -44,7 +44,7 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 /* 2 print */
 #games{position:relative;height:190vh}
 /* 3 promo */
-#promo{position:relative;height:135vh;min-height:92rem}
+#promo{position:relative;height:calc(68rem + 142vh)}
 #promo h2{position:absolute;left:var(--m);top:9rem;color:#fff}
 .pitems{position:absolute;left:var(--m);top:36rem;width:40rem;display:grid;gap:2.6rem}.pitems p{margin-top:.4rem;color:#fff}
 /* 4 partnership */
@@ -53,11 +53,12 @@ h2{font-size:8.6rem}h3{font-size:2.5rem;line-height:1.12;letter-spacing:-.01em}
 .dial article{position:absolute;will-change:transform}
 .dial h3{font-size:6.8rem;line-height:.98}.dial p{margin-top:1.6rem;font-size:2.2rem;line-height:1.4}
 /* 5 safety */
-#safety{position:relative;height:142vh}#safety h2{position:absolute;left:var(--m);top:8rem}
+#safety{position:relative;height:192vh}#safety h2{position:absolute;left:var(--m);top:8rem}
 .safe{position:absolute;left:var(--m);top:26rem;width:34rem;display:grid;gap:3rem}.safe p{color:var(--dim);margin-top:.4rem}.safe a{display:inline-block;margin-top:.8rem;font-weight:560;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
 .count{position:absolute;right:var(--m);bottom:4.6rem;text-align:right}.count p{display:flex;justify-content:flex-end;align-items:baseline;gap:.6rem;font-size:7.6rem;font-weight:700;font-stretch:125%;line-height:1;letter-spacing:-.03em}.count i{font-style:normal;color:var(--red);font-weight:400}.count button{transition:color .15s}.count button:hover,.count button[aria-pressed=true]{color:var(--red)}
 /* 6 news */
-#news{position:relative;z-index:2;height:125vh;min-height:92rem}#news h2{position:absolute;left:var(--m);top:8rem}#news>.btn{position:absolute;right:var(--m);top:10rem}
+/* the shutter falls with the news on it, stands, then goes up */
+#news{position:relative;z-index:2;margin-top:-100vh;height:153vh}.wall{position:sticky;top:0;height:117vh}.wall.fx{position:fixed;left:0;right:0;pointer-events:none;transform:translate3d(0,-300vh,0)}#news h2{position:absolute;left:var(--m);top:7.6rem}#news .btn{position:absolute;right:var(--m);top:9.4rem}
 .boards a{position:absolute;display:block}.boards time,.boards h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* 7 contact */
 /* the shutter with the news goes up, the lane behind it stands still until it is open */
@@ -90,11 +91,11 @@ footer .adr{width:25rem}footer nav{display:flex;gap:2.4rem}footer nav a:hover,fo
 .m .gain{position:relative;height:470svh}.m .intro{height:100svh;padding:30svh var(--m) 0}.m .lead{position:static;width:auto;font-size:2.2rem;line-height:1.36;font-weight:470}.m .lead.two{margin-top:1.8rem;font-size:1.75rem;line-height:1.48;color:#fff}
 .m .stick{height:100lvh}.m .gain h2{top:2.6rem;width:auto;right:var(--m);font-size:4.1rem}
 .m .gain ul{left:var(--m);right:var(--m);width:auto;top:auto;bottom:calc(100lvh - 100svh + 2.6rem);gap:1.2rem}.m .gain li h3{font-size:2.5rem}.m .gain li p{font-size:1.65rem;line-height:1.4;padding-top:.5rem;max-width:34rem}
-.m #games{height:284.5vw}.m #promo{height:296vw;min-height:0;touch-action:pan-y}.m #promo h2{top:20vw;font-size:4.8rem}.m .pitems{top:calc(20vw + 6.6rem);width:auto;right:var(--m);gap:1.5rem}.m .pitems h3{font-size:2.2rem}.m .pitems p{font-size:1.6rem;line-height:1.4;margin-top:.2rem}
-.m #partners{height:310lvh;touch-action:pan-y}.m #partners h2{position:sticky;top:2.6rem;left:auto;height:0;margin:0 0 0 var(--m);width:max-content;font-size:4.4rem;white-space:nowrap}.m .dial h3{font-size:4rem;line-height:1}.m .dial p{font-size:1.85rem;margin-top:1rem;line-height:1.42;max-width:32rem}
-.m #safety{height:150lvh;touch-action:pan-y}.m #safety{--x:max(0px,100svh - 66.4rem)}.m #safety h2{top:calc(77vw + 4.6rem + var(--x)*.42);font-size:4.4rem}.m .safe{top:calc(77vw + 10.6rem + var(--x)*.47);right:var(--m);width:auto;gap:calc(1.2rem + var(--x)*.07)}.m .safe h3{font-size:2rem}.m .safe p{font-size:1.55rem;line-height:1.4;margin-top:.1rem;color:#fff}.m .safe li{position:relative}.m .safe a{position:absolute;right:0;top:0;margin:0;font-size:1.45rem;padding:.2rem 0}
+.m #games{height:300lvh}.m #promo{height:calc(20vw + 34rem + 115lvh);min-height:0;touch-action:pan-y}.m #promo h2{top:20vw;font-size:4.8rem}.m .pitems{top:calc(20vw + 6.6rem);width:auto;right:var(--m);gap:1.5rem}.m .pitems h3{font-size:2.2rem}.m .pitems p{font-size:1.6rem;line-height:1.4;margin-top:.2rem}
+.m #partners{height:310lvh;touch-action:pan-y}.m #partners h2{position:sticky;top:2.6rem;left:auto;height:0;margin:0 0 0 var(--m);width:max-content;font-size:4.4rem;white-space:nowrap}.m #partners h2.fx,.m #partners h2.up{position:fixed;left:0;transition:transform .5s cubic-bezier(.3,.7,.2,1)}.m #partners h2.up{transform:translate3d(0,-9.6rem,0);visibility:hidden;transition:transform .3s,visibility 0s .3s}.m .dial h3{font-size:4rem;line-height:1}.m .dial p{font-size:1.85rem;margin-top:1rem;line-height:1.42;max-width:32rem}
+.m #safety{height:200lvh;touch-action:pan-y}.m #safety{--x:max(0px,100svh - 66.4rem)}.m #safety h2{top:calc(77vw + 4.6rem + var(--x)*.42);font-size:4.4rem}.m .safe{top:calc(77vw + 10.6rem + var(--x)*.47);right:var(--m);width:auto;gap:calc(1.2rem + var(--x)*.07)}.m .safe h3{font-size:2rem}.m .safe p{font-size:1.55rem;line-height:1.4;margin-top:.1rem;color:#fff}.m .safe li{position:relative}.m .safe a{position:absolute;right:0;top:0;margin:0;font-size:1.45rem;padding:.2rem 0}
 .m .count{left:var(--m);right:var(--m);bottom:calc(100lvh - 100svh + 2.2rem);display:flex;align-items:baseline;justify-content:space-between;text-align:left}.m .count h3{font-size:2.2rem}.m .count p{gap:.3rem;font-size:min(10.6vw,4.6rem)}
-.m #news{height:auto;min-height:0}.m #news h2{top:3.4rem;font-size:4.8rem}.m #news>.btn{top:3.2rem;height:4.8rem;padding:0 2.6rem 0 2rem}
+.m #news{margin-top:-100lvh}.m #news h2{top:3.4rem;font-size:4.8rem}.m #news .btn{top:3.2rem;height:4.8rem;padding:0 2.6rem 0 2rem}
 .m #contacts{margin-top:-100lvh}.m #contacts::after{height:100lvh}
 .m .lane{height:auto;min-height:0;padding:0 var(--m) 2.6rem}.m .lane::before{content:"";display:block;height:80svh}.m form{position:static;width:auto;padding:0;grid-template-columns:1fr;gap:1.5rem}.m form label span{font-size:1.6rem}.m form input:not([type=checkbox]){height:5.4rem;font-size:1.7rem}.m form textarea{height:10.4rem;font-size:1.7rem}.m .agree{margin:.4rem 0}.m .agree input{width:2.8rem;height:2.8rem}.m form .btn{justify-self:stretch;height:5.8rem}
 .m footer{position:static;padding:0;margin-top:7rem;flex-direction:column;align-items:flex-start;gap:2.2rem;font-size:1.6rem}.m footer .adr{width:auto;max-width:28rem}.m footer nav{gap:2.6rem}.m .legal{flex-wrap:wrap;gap:1.2rem 1.4rem}.m .legal span:last-child{margin-left:0;width:100%}

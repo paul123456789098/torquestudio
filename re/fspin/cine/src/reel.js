@@ -14,8 +14,21 @@ export const SKIN=`
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`;
 const FS=`in vec3 vT;in vec3 vP;out vec4 o;uniform sampler2D tD,tG,tH,tRub,tSide,tNoise;uniform sampler2DArray tTiles;uniform vec4 crop;uniform float turn,blur,wet,fr;uniform int uTile[6];uniform vec2 gk;
-#ifdef PRINT
-uniform sampler2D tR;uniform vec4 pr;uniform vec2 pw;
+#ifdef DRUM
+uniform sampler2D tR,tS;uniform vec4 pr,ps;       // metres across, metres along, turn at which the first line faces the lens; three sevens: start, length along, share of the width
+#define TL .128
+#define TN 18.
+#define DIRT .30
+#define CLN .14
+#define RLF .50
+#define CAV .35
+#else
+#define TL .256
+#define TN 9.
+#define DIRT 1.
+#define CLN 1.
+#define RLF 1.
+#define CAV 1.
 #endif
 
 ${SKIN}
@@ -51,24 +64,25 @@ void main(){float x=vT.x,rad=vT.y,an=vT.z,tn=an+turn,side=ss(.176,.181,abs(x)),s
     vec4 c=tileAt(u+blur*((i+.5+j)/N-.5),x,dx,vec2(0.,max(abs(dy.y),e.y)));
 #endif
     t+=vec4(c.rgb*c.a,c.a);}t/=N;t.rgb/=max(t.a,1e-3);}
-#ifdef PRINT
-  // the drum carries the line it is about to print: a point of the tread shows what the ground gets when it comes down there
-  {float dl=pr.y>0.?fract(.5-an):fract(an-.5),gx=pr.x+pr.y*dl*6.2831853*.36*pw.y;vec2 r=vec2(gx/pw.x+.5,(pr.z+x/.405+.5)/pr.w);float m=0.;if(r.x>0.&&r.x<1.){vec2 rx=vec2(6.2831853*.36*pw.y/pw.x*max(abs(dFdy(an))+abs(dFdx(an)),blur*.6),0.),ry=vec2(0.,(abs(dFdx(x))+abs(dFdy(x)))/.405/pr.w);if(rx.x>.05)rx.x=.004;m=textureGrad(tR,r,rx,ry).r;}t=vec4(.80,.79,.76,m*.96);gPh=.6;}
+#ifdef DRUM
+  // words and figures painted on the tread, white in one channel, red in the other
+  {float Q=(pr.z-(an+turn))*2.2619467;vec2 r=vec2(x/pr.x+.5,Q/pr.y),rx=vec2(dFdx(x)/pr.x,-dFdx(an)*2.2619467/pr.y),ry=vec2(dFdy(x)/pr.x,-dFdy(an)*2.2619467/pr.y);if(abs(rx.y)>.2||abs(ry.y)>.2){rx.y=0.;ry.y=.001;}t=vec4(0.);if(r.y>-.02&&r.y<1.02){vec2 m=vec2(0.);float bl=blur*2.2619467/pr.y;if(blur<.0006)m=textureGrad(tR,r,rx,ry).rg;else{for(float i=0.;i<9.;i++)m+=textureGrad(tR,r+vec2(0.,bl*((i+.5+j*.8)/9.-.5)),rx,ry+vec2(0.,bl/9.)).rg;m/=9.;}t=vec4((vec3(.90,.885,.85)*m.r+vec3(.74,.012,.012)*m.g)/max(m.r+m.g,1e-3),min(1.,m.r+m.g));}
+   else{vec2 e=vec2((x/pr.x/ps.z+.5)*3.,(Q-ps.x)/ps.y);if(e.x>0.&&e.x<3.&&e.y>0.&&e.y<ps.w){vec2 f=fract(e),fx=vec2(dFdx(x)/pr.x/ps.z*3.,-dFdx(an)*2.2619467/ps.y),fy=vec2(dFdy(x)/pr.x/ps.z*3.,-dFdy(an)*2.2619467/ps.y);if(abs(fx.y)>.3||abs(fy.y)>.3){fx.y=0.;fy.y=.002;}vec2 m=vec2(0.);float bl=blur*2.2619467/ps.y;if(blur<.0006)m=textureGrad(tS,f,fx,fy).rg;else{for(float i=0.;i<9.;i++)m+=textureGrad(tS,vec2(f.x,fract(f.y+bl*((i+.5+j*.8)/9.-.5))),fx,fy+vec2(0.,bl/9.)).rg;m/=9.;}t=vec4((vec3(.90,.885,.85)*m.r+vec3(.74,.012,.012)*m.g)/max(m.r+m.g,1e-3),min(1.,m.r+m.g));}}gPh=.80;}
 #endif
   t.a*=1.-side;
   // worn skin: one 256 mm tile of rubber, nine round the tyre
-  vec2 tu=vec2(mix(x,rad,side)/.256,tn*9.+j*blur*2.),tx=dFdx(vec2(mix(x,rad,side)/.256,an*9.)),ty=dFdy(vec2(mix(x,rad,side)/.256,an*9.));if(abs(tx.y)>1.||abs(ty.y)>1.){tx.y=.004;ty.y=.004;}ty.y+=blur*9.;
-  vec4 R=textureGrad(tRub,tu,tx,ty);float H=R.b,Du=R.a,B=texture(tNoise,vec2(x/.8,tn*3.)).r,B2=texture(tNoise,vec2(x/.27+.3,tn*8.)).r;
+  vec2 tu=vec2(mix(x,rad,side)/TL,tn*TN+j*blur*2.),tx=dFdx(vec2(mix(x,rad,side)/TL,an*TN)),ty=dFdy(vec2(mix(x,rad,side)/TL,an*TN));if(abs(tx.y)>1.||abs(ty.y)>1.){tx.y=.004;ty.y=.004;}ty.y+=blur*TN;
+  vec4 R=textureGrad(tRub,tu,tx,ty);R.a=mix(.5,R.a,CLN);R.rg*=RLF;float H=R.b,Du=R.a,B=texture(tNoise,vec2(x/.8,tn*3.)).r,B2=texture(tNoise,vec2(x/.27+.3,tn*8.)).r;
   vec2 su=vec2(tn*sg,(.358-rad)/.118),sx=dFdx(vec2(an*sg,su.y)),sy=dFdy(vec2(an*sg,su.y));if(abs(sx.x)>.3||abs(sy.x)>.3){sx.x=.0005;sy.x=.0005;}vec4 S=side>0.?textureGrad(tSide,su,sx,sy+vec2(blur,0.)):vec4(0.);float SP=S.a*side;
   float wa=mix(1.,.34,gPh),use=H*.85+Du*.45+B*.40+.07,keep=1.-ss(.93,1.10,use)*wa,p=t.a*mix(.10,1.,keep);
-  float band=ss(.3245,.3250,rad)*(1.-ss(.3345,.3350,rad))*side,dust=ss(.35,.95,Du)*mix(.35+.65*ss(.45,.75,B),.35,side);
+  float band=ss(.3245,.3250,rad)*(1.-ss(.3345,.3350,rad))*side,dust=ss(.35,.95,Du)*mix(.35+.65*ss(.45,.75,B),.35,side)*DIRT;
   vec3 base=mix(vec3(.0062,.0060,.0060),vec3(.030,.0285,.0272),dust),pc=mix(t.rgb*.92,vec3(.07,.066,.062),ss(.45,1.,Du)*.34*wa+.10*ss(.55,.8,B2));vec3 col=mix(base,pc,p);
   col=mix(col,mix(vec3(.62,.010,.010),vec3(.13,.03,.03),dust*.6),band*.96);col=mix(col,mix(vec3(.70,.69,.66),vec3(.26,.25,.24),dust*.8),SP);
   // relief
   vec2 sl=R.rg*mix(1.,.30,side)*(1.-.75*min(1.,blur*60.));float tilt=clamp(sl.y*.30,-.16,.16)/(2.*PI)*(1.-side);vec2 cb=cu+J*tilt;
   float damp=ss(.50,.66,B*.62+B2*.38+wet*.22-.12)*(1.-.4*p);                       // the lane is wet, the rubber has taken some of it
   vec3 D=texture(tD,mix(cu,cb,.85)).rgb,G=texture(tG,mix(cu,cb,.7)).rgb,Hh=texture(tH,cb).rgb;
-  float cav=mix(1.,ss(.05,.55,H)*.45+.55,.8*(1.-p*.5));float shp=mix(.10,.42,p)+damp*.55,sft=mix(1.05,.62,p)*(1.-damp*.45);sft*=1.+(.5-Du)*.9;
+  float cav=mix(1.,ss(.05,.55,H)*.45+.55,.8*(1.-p*.5)*CAV);float shp=mix(.10,.42,p)+damp*.55,sft=mix(1.05,.62,p)*(1.-damp*.45);sft*=1.+(.5-Du)*.9;
   vec3 c=col*D*cav*(1.-damp*.35)+(G*sft*gk.x+Hh*shp*gk.y)*cav;o=vec4(max(c,0.),1.);}`;
 export async function skin(small=false){const[rh,rd,nz,sh,sp]=await Promise.all(['rub_h','rub_d','noise','side_h','side_p'].map(n=>bitmap(n+'.webp')));
   const rel=new Prog(`in vec2 vU;out vec4 o;uniform sampler2D a,b;uniform vec2 px,mm;uniform float amp;void main(){vec2 u=vU;float l=textureLod(a,u-vec2(px.x,0.),0.).r,r=textureLod(a,u+vec2(px.x,0.),0.).r,d=textureLod(a,u-vec2(0.,px.y),0.).r,t=textureLod(a,u+vec2(0.,px.y),0.).r,h=textureLod(a,u,0.).r;o=vec4(vec2(r-l,t-d)*amp/(2.*px*mm),h,textureLod(b,u,0.).r);}`);
@@ -84,4 +98,4 @@ let turned=null;export const lathe=()=>turned||=lathe_();
 async function lathe_(seg=300){const P=(await json('tyre.json')).ov,K=P.length,n=(seg+1)*K,A=new Float32Array(n*3),N=new Float32Array(n*2),I=new Uint32Array(seg*(K-1)*6);let o=0;
   for(let j=0;j<=seg;j++)for(let i=0;i<K;i++){const q=j*K+i,a=P[Math.max(0,i-1)],b=P[Math.min(K-1,i+1)],nx=-(b[1]-a[1]),nr=b[0]-a[0],l=Math.hypot(nx,nr)||1;A.set([P[i][0],P[i][1],j/seg-.5],q*3);N.set([nx/l,nr/l],q*2)}
   for(let j=0;j<seg;j++)for(let i=0;i<K-1;i++){const a=j*K+i,b=a+K;I.set([a,a+1,b+1,a,b+1,b],o);o+=6}return mesh([[A,3],[N,2]],I)}
-let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let prp=null;let pst=null;export const stackProg=()=>pst||=new Prog(FS,VS,{STACK:1});export const printProg=()=>prp||=new Prog(FS,VS,{PRINT:1});
+let prog=null;export const reelProg=()=>prog||=new Prog(FS,VS);let pst=null;export const stackProg=()=>pst||=new Prog(FS,VS,{STACK:1});export const drumProg=()=>new Prog(FS,VS,{DRUM:1});

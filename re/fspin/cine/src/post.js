@@ -1,5 +1,5 @@
 import {gl,Prog,rt,into,quad,free,tex} from './gl.js';
-/* What happens to light after the scene: it wanders in the glass, spreads in the film, is printed, and the grain moves. */
+/* What happens to light after the scene: it wanders in the glass, spreads in the film, is printed. */
 const DN=`in vec2 vU;out vec4 o;uniform sampler2D a;uniform vec2 px;uniform float fst;void main(){vec3 c=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 s=texture(a,vU+vec2(i,j)*px).rgb;float k=(i==0?2.:1.)*(j==0?2.:1.);if(fst>.5){s=min(s,vec3(14.));k/=1.+max(s.r,max(s.g,s.b))*.35;}c+=s*k;w+=k;}o=vec4(c/w,1.);}`;
 const UP=`in vec2 vU;out vec4 o;uniform sampler2D a,b;uniform vec2 px;uniform vec3 wa,wb;void main(){vec3 c=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)c+=texture(b,vU+vec2(i,j)*px).rgb*((i==0?2.:1.)*(j==0?2.:1.)/16.);o=vec4(texture(a,vU).rgb*wa+c*wb,1.);}`;
 const SK=`in vec2 vU;out vec4 o;uniform sampler2D a;uniform float px;void main(){vec3 c=vec3(0.);float w=0.;for(int i=-20;i<=20;i++){float x=float(i)*2.4,k=exp(-abs(x)*.052);c+=max(texture(a,vU+vec2(x*px,0.)).rgb-1.3,0.)*k;w+=k;}o=vec4(c/w,1.);}`;
@@ -16,7 +16,8 @@ void main(){vec2 q=vU-.5;float asp=res.x/res.y;
   c=c*.93+texture(b,vU).rgb+texture(s,vU).rgb*vec3(1.,.55,.45)*.016;
   c*=1.-.75*(q.x*q.x*1.1+q.y*q.y*.55);vec3 d=print(c*ex);
   // grain: strongest in the middle greys, three layers of the film a little apart
-  vec4 g=texture(n,gl_FragCoord.xy*gr.z+gr.xy)-.5;float y=dot(d,vec3(.3,.55,.15)),k=(.030*sqrt(y)*(1.15-y)+.0035)*gr.w;d=clamp(d+(g.aaa*.8+g.rgb*.42)*k*4.6,0.,1.);o=vec4(oetf(d),1.);}`;
+  // the picture is clean: a breath of grain in the middle greys only, and half a step of the screen everywhere, so that dark slopes do not fall into bands
+  vec4 g=texture(n,gl_FragCoord.xy*gr.z+gr.xy)-.5;float y=dot(d,vec3(.3,.55,.15)),k=.030*y*(1.15-y)*gr.w;d=clamp(d+(g.aaa*.8+g.rgb*.42)*k*4.6,0.,1.);vec4 h=texture(n,gl_FragCoord.xy/512.+gr.yx);o=vec4(oetf(d)+(h.rgb-h.gba)*2.2/255.,1.);}`;
 export class Post{
   constructor(){this.dn=new Prog(DN);this.up=new Prog(UP);this.sk=new Prog(SK);this.fin=new Prog(FIN);this.lv=[];this.g=[0,0];this.gt=0;
     // the grain itself: 512 x 512, three layers and a common one, soft at the size of a crystal
