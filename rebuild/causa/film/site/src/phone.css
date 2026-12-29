@@ -13,20 +13,20 @@ body{font-size:1.5rem}
 .btn{height:5rem;font-size:1.65rem;padding:0 2.4rem .2rem}.hero .btn--g{color:#fff1dc}.row{gap:.8rem}.btn--s{height:4.4rem;font-size:1.4rem}
 #mani span{font-size:4.6rem;padding:.3rem 0}
 .ui{width:32rem;height:48.75rem;display:flex;flex-direction:column;font-size:1.32rem}
-.ui__l{padding:1.8rem 1.5rem 0;flex:none}.ui__r{padding:0 1.5rem 1.5rem;flex:1;justify-content:flex-end}
+.ui__l{padding:1.8rem 1.5rem 0;flex:none}.ui__r{padding:1.6rem 1.5rem 1.4rem;flex:1;justify-content:flex-end}
 .ui__from{gap:.7rem}.ui__from svg{width:1.8rem;height:1.8rem}
-.ui__say{font-size:2.55rem;line-height:1.08;min-height:11.4rem;margin-top:1rem}.ui__next{font-size:1.4rem;line-height:1.32;margin-top:.9rem}
+.ui__say{font-size:2.55rem;line-height:1.08;min-height:10.8rem;margin-top:1rem}.ui__next{font-size:1.4rem;line-height:1.32;margin-top:.9rem}
 .ui em{font-size:1.15rem}.inv{padding:1.2rem 0 0;margin-top:1rem}.inv__h{gap:1rem}.inv__h b{font-size:1.5rem}
 .inv__r{margin-top:.8rem;height:7.2rem}.inv__r div{line-height:2.4rem}.inv__why{margin-top:.8rem;height:7.2rem;font-size:1.24rem;line-height:1.34}
 .inv__t{gap:.8rem;margin-top:.8rem}.inv__t span{font-size:1.2rem}.inv__t b{font-size:2.1rem}.inv__t b,.inv__t s{white-space:nowrap}
 .ui__do{gap:.8rem;margin-top:1.4rem}.ui .btn{height:4.4rem;font-size:1.45rem;padding:0 2rem .2rem}
 .ui__h,.todo{display:none}.cap30{display:grid;grid-template-columns:auto 1fr;column-gap:1.6rem;align-items:end}.cap30>p:first-child{grid-column:1/-1;font-size:1.2rem}.cap30 strong{font-size:3.1rem;margin:0}.bars{height:4.2rem;margin:0;gap:.25rem}.cap30__d{font-size:1.1rem;grid-column:1/-1}.bars__x{display:none}
-.cap{width:32rem;font-size:1.42rem;line-height:1.3}#autoCap{width:36rem;font-size:1.95rem}.nums{gap:2.2rem;margin-top:1.4rem}
-#negCap .deal{grid-template-columns:auto auto auto auto;gap:0 1.7rem;margin-top:.9rem;align-items:end}#negCap .deal__a{grid-column:auto}.deal__a dd{font-size:3em}.deal dt{font-size:.78em}#dealT{width:7.4rem}
+.cap{width:32rem;font-size:1.42rem;line-height:1.3}#negCap{font-size:1.36rem;line-height:1.27}#autoCap{width:36rem;font-size:1.95rem}.nums{gap:2.2rem;margin-top:1.4rem}
+#negCap .deal{grid-template-columns:auto auto auto auto;gap:0 1.35rem;margin-top:.7rem;align-items:end}#negCap .deal dd{font-size:1.24em}#negCap .deal__a dd{font-size:2.8em}#negCap .deal__a{grid-column:auto}.deal__a dd{font-size:3em}.deal dt{font-size:.78em}#dealT{width:7rem}
 .horn{font-size:1.4rem}.mis{font-size:1.4rem;padding:.6rem 1.3rem .8rem}.say span{font-size:1.42rem;padding:.8rem 1.4rem 1rem}
 .cap--p{width:30.6rem;font-size:1.42rem}.cap--p .nums{gap:1.6rem;margin-top:1rem}.cap--p .nums dd{font-size:1.36em}.cap .row{margin-top:1.2rem;flex-wrap:wrap}.row__t{width:100%}.cap--p .btn--s{height:4.2rem;font-size:1.4rem;padding:0 1.8rem .2rem}
 .cap--g{width:26rem;color:#2b1c10;font-size:1.42rem}.cats{gap:0 1.5rem}.cats button{padding:.45rem 0}.cats button:hover,.cats button[aria-pressed=true]{color:#a63c08}#catList{color:#4a3424;font-size:1.2rem;margin-top:.8rem}
-#n86,#n16,#n11{font-size:1.9rem}#quote{width:31rem;font-size:1.8rem;line-height:1.12}#quote cite{font-size:1.25rem;margin-top:.8rem}#trust{font-size:1.5rem}
+#n86,#n16,#n11{font-size:1.9rem}#quote{width:25rem;font-size:1.75rem;line-height:1.12}#quote cite{font-size:1.25rem;margin-top:.8rem}#trust{font-size:1.5rem}
 .who{width:25rem}.who h3{font-size:2.1rem}.who p{font-size:1.24rem;line-height:1.24;margin-top:.35rem}
 .press{width:33.6rem}.press span{font-size:1.55rem}.press b{font-size:2.55rem}
 .faq{width:32rem}.q{padding:.5rem 0}.q button{font-size:1.9rem;line-height:1.16;padding:.5rem 0}.q__a p{font-size:1.4rem;line-height:1.34}.cert{display:grid;grid-template-columns:1fr 1fr;gap:.6rem 1.4rem;font-size:1.3rem}
