@@ -3,7 +3,8 @@ import {BASE,READ,TAKE,sheet,start_} from './strip.js';import {RIM} from './plat
 const N=1300;let D=null,P=null,BX;
 export async function load(url){const j=await (await fetch(url)).json(),z=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
 // what chrome sees at this place: for the parts of a ball that other balls hid from the camera
-let EV=null;export async function mirror(url){const r=await fetch(url);if(!r.ok)return;const b=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=tex(1,1,{src:1});put(t,b);EV=t;}
+let EV=null;export async function mirror(url){const r=await fetch(url);if(!r.ok)return;const b=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=tex(1,1,{src:1,mip:1});put(t,b);EV=t;}
+export const mirrored=()=>EV;
 export const ready=f=>!!D&&f>=D.f0&&f<=D.f0+D.m-1;
 // the place of ball i at film time f
 function at(f,i,o,p){const t=f-D.f0,a=Math.min(D.m-1,Math.max(0,Math.floor(t))),b=Math.min(D.m-1,a+1),k=t-a;if(a<D.born[i]||a>D.dead[i])return false;const X=D.X,x=(a*D.n+i)*3,q=D.q;if(X[x+2]*q<-10)return false;let y=(b*D.n+i)*3;if(b>D.dead[i]||X[y+2]*q<-10||Math.abs(X[y]-X[x])+Math.abs(X[y+1]-X[x+1])+Math.abs(X[y+2]-X[x+2])>1600)y=x;for(let j=0;j<3;j++)o[p+j]=(X[x+j]+(X[y+j]-X[x+j])*k)*q;return true;}
@@ -55,7 +56,7 @@ void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.
  float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
  cr=crA;vec4 A_=lit(A,MA,Ca,Ra,ta,a_,turn(g,ma_,h,w,L)),B_=A_;if(two>.5){cr=crB;B_=lit(B,MB,Cb,Rb,tb,b_,turn(g,mb_,h,w,L));}float ka=A_.a*(1.-mixT),kb=B_.a*mixT,sm=ka+kb;vec3 z=A_.rgb*ka+B_.rgb*kb;
  // hidden in both frames: a mirror still knows what it looks at
- if(sm<.985){if(hasE>.5){float ke=.08*(1.-sm);vec3 n=normalize(g-h*sqrt(max(R*R-dot(g,g),0.))),r=reflect(d,n);z+=textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),0.).rgb*ke;sm+=ke;}else{float f=1e-4*step(-50.,a_.z);z+=A_.rgb*f;sm+=f;}}
+ if(sm<.985){if(hasE>.5){float ke=.08*(1.-sm);vec3 n=normalize(g-h*sqrt(max(R*R-dot(g,g),0.))),r=reflect(d,n);z+=textureLod(Ev,vec2(atan(r.x,-r.y)/6.2831853+.5,.5-asin(clamp(r.z,-1.,1.))/3.1415927),max(6.*smoothstep(.05,.45,L),log2(float(textureSize(Ev,0).x)*.35/max(big,1.)))).rgb*ke;sm+=ke;}else{float f=1e-4*step(-50.,a_.z);z+=A_.rgb*f;sm+=f;}}
  if(sm<=0.)discard;z/=sm;
  // a streak lets the place behind it through, the longer the more
  o=vec4(grain(look(z,q)*dim+flash,gl_FragCoord.xy),min(1.,k/top)*mix(1.,top*top,smoothstep(.98,.70,top)));}
@@ -72,16 +73,16 @@ const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
 // the places in a frame that was shot are worked out once
 function frame(f){let x=SHOT.get(f);if(x){SHOT.delete(f);SHOT.set(f,x);return x;}if(SHOT.size>=6){const k=SHOT.keys().next().value;x=SHOT.get(k);SHOT.delete(k);}x||={P:new Float32Array(N*3),M:new Float32Array(N*3)};for(let i=0;i<D.n;i++)shot(f,i,x.P,i*3,x.M);SHOT.set(f,x);return x;}
 // u: what the reel would draw with, f: film time, fa and fb: the frames at hand
-export const moving={on:0};const off=new Float32Array(N*3),vel=new Float32Array(N*3);
+export const moving={on:0};let lastF=null;const off=new Float32Array(N*3),vel=new Float32Array(N*3);
 export function draw(u,f,fa,fb,key,clean,title,hand){const gl=G(),c=u.Ro,o=u.Co,vw=u.vw,a=frame(fa),b=u.two?frame(fb):a,n0=D.n;let n=0;ord.length=0;seenI.fill(0);
  // time stands still, but the balls can be moved: they make way for the hand and for the words
- const g=hand,dt=Math.min(.033,g?g.dt:0),tk=title?(title.mk??title.k??1):0;let live=0;
+ const g=hand,dt=Math.min(.033,g?g.dt:0),tk=title?(title.mk??title.k??1):0,ran=1-Math.exp(-.38*Math.min(30,Math.abs(f-(lastF??f))));lastF=f;let live=0;
  for(let i=0;i<n0;i++){const p=i*3;if(!at(f,i,now,p)){off[p]=off[p+1]=off[p+2]=vel[p]=vel[p+1]=vel[p+2]=0;continue;}
   // the way it makes now while the shutter is open, and its place in the middle of it, as in the frames
   way[p]=way[p+1]=way[p+2]=0;if(at(f+1,i,q3,0)){const a=(q3[0]-now[p])*.5,b=(q3[1]-now[p+1])*.5,e=(q3[2]-now[p+2])*.5;if(a*a+b*b+e*e<12){way[p]=a;way[p+1]=b;way[p+2]=e;now[p]+=a*.5;now[p+1]+=b*.5;now[p+2]+=e*.5;}}
   if(g){let x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],tx=0,ty=0,tz=0;const s=Math.hypot(x,y,z);if(s>.7){if(g.ray&&g.amp>.01){const r=g.ray,b=x*r[0]+y*r[1]+z*r[2],ux=x-r[0]*b,uy=y-r[1]*b,uz=z-r[2]*b,q=Math.hypot(ux,uy,uz)+1e-4,Q=.45+.15*b;if(b>0&&q<Q){const k=Math.pow(1-q/Q,1.2)*Q*.85*g.amp/q;tx=ux*k;ty=uy*k;tz=uz*k;}}
-   if(tk>0){const d=-(x*c[6]+y*c[7]+z*c[8]),e=.55/d;if(d>.6&&d<title.d+.7){const sx=(x*c[0]+y*c[1]+z*c[2])/d,sy=(x*c[3]+y*c[4]+z*c[5])/d,R=title.box;if(sx>R[0]-e*.6&&sx<R[2]+e*.6&&sy>R[1]-e*.6&&sy<R[3]+e*.6){const k=((title.d+1+((i*37)%17)*.12)/d-1)*tk;tx+=x*k;ty+=y*k;tz+=z*k;}}}}
-   for(let j=0;j<3;j++){const T_=j?j===1?ty:tz:tx,e=T_-off[p+j];if(Math.abs(e)+Math.abs(vel[p+j])<.002)continue;live=1;vel[p+j]+=(e*70-vel[p+j]*12.5)*dt;off[p+j]+=vel[p+j]*dt;}
+   if(tk>0){/* a ball that would touch a letter goes round behind it */const d=-(x*c[6]+y*c[7]+z*c[8]),e=.49/d;if(d>.6&&d<title.d+.7){const sx=(x*c[0]+y*c[1]+z*c[2])/d,sy=(x*c[3]+y*c[4]+z*c[5])/d,R=title.box,q=Math.hypot(Math.max(R[0]-sx,sx-R[2],0),Math.max(R[1]-sy,sy-R[3],0));if(q<e*1.6){const u=Math.min(1,(e*1.6-q)/(e*.55)),k=((title.d+1+((i*37)%17)*.12)/d-1)*tk*u*u*(3-2*u);tx+=x*k;ty+=y*k;tz+=z*k;}}}}
+   for(let j=0;j<3;j++){const T_=j?j===1?ty:tz:tx;/* while the film runs a ball keeps to its bent way; when time stands it swings there like a real thing */if(ran>.02){off[p+j]+=(T_-off[p+j])*ran;vel[p+j]*=1-ran;}const e=T_-off[p+j];if(Math.abs(e)+Math.abs(vel[p+j])<.002)continue;live=1;vel[p+j]+=(e*70-vel[p+j]*12.5)*dt;off[p+j]+=vel[p+j]*dt;}
    now[p]+=off[p];now[p+1]+=off[p+1];now[p+2]+=off[p+2];}
   const x=now[p]-o[0],y=now[p+1]-o[1],z=now[p+2]-o[2],d=-(x*c[6]+y*c[7]+z*c[8]);if(d<.6)continue;const r=1.2/d;if(Math.abs((x*c[0]+y*c[1]+z*c[2])/d-vw[0])>vw[2]+r||Math.abs((x*c[3]+y*c[4]+z*c[5])/d-vw[1])>vw[3]+r)continue;far[i]=d;ord.push(i);seenI[i]=1;}
  moving.on=live;ord.sort((p,q)=>far[q]-far[p]);n=ord.length;
