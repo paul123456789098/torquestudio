@@ -25,7 +25,16 @@ def av1(gen,w,h,pix,crf,gop,preset=4,fmt='rgb48le',extra=''):
 def plane(k,w,h,y0):
     """inverse depth of the plane the lamp ring stands in: glow, ring and wall move as one"""
     m=np.array(k['m']).reshape(3,4); fx=k['mm']/36.; as_=16/9; u=(np.arange(w)+.5)/w; v=1-(np.arange(h)+.5)/h; X,Y=np.meshgrid((u-.5+k['sx'])/fx,(v-.5+k['sy']*as_)/(fx*as_)); d=m[1,0]*X+m[1,1]*Y-m[1,2]; return np.clip(d/(y0-m[1,3]),1e-4,None)
-def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.):
+def grow(x,F,r,e):
+    """what stands in front reaches a little over its own outline: the outline itself is then drawn by the picture, not by the coarse depth"""
+    if not r: return x,F
+    b=x.copy(); G=None if F is None else [f.copy() for f in F]; O=sorted(((dx*dx+dy*dy,dx,dy) for dx in range(-r,r+1) for dy in range(-r,r+1) if 0<dx*dx+dy*dy<=r*r+.5)); h,w=x.shape
+    for _,dx,dy in O:
+        ys=slice(max(0,dy),h+min(0,dy)); xs=slice(max(0,dx),w+min(0,dx)); yd=slice(max(0,-dy),h+min(0,-dy)); xd=slice(max(0,-dx),w+min(0,-dx)); q=x[ys,xs]; m=(q>b[yd,xd]+1e-9)&(q>x[yd,xd]+e); b[yd,xd][m]=q[m]
+        if G is not None:
+            for g,f in zip(G,F): g[yd,xd][m]=f[ys,xs][m]
+    return b,G
+def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel=None,back=22.,edge=2):
     J=sorted(glob.glob(src+'/[0-9]*.json')); J=[j for j in J if not sel or int(os.path.basename(j)[:-5]) in sel]; K=[json.load(open(j)) for j in J]; h=w*9//16; evs=ev if callable(ev) else (lambda k,u:ev)
     def col():
         for j,k in zip(J,K):
@@ -37,8 +46,8 @@ def reel(name,src,out,w,crf,gop,ev=0.,bloom=1.,auxcrf=20,flow=False,preset=4,sel
         fl=[np.load(j[:-5]+'_f.npy') for j in J]; S=max(1e-4,max(float(np.abs(f[:4]).max()) for f in fl))*1.02; flow=dict(s=S,f=fl)
     def aux():
         for i,x in enumerate(W):
-            x=cv2.resize(cv2.medianBlur(x.astype(np.float32),5),(aw,ah),interpolation=cv2.INTER_LINEAR); x=np.clip((x-lo)/(hi-lo),0,1); P=[x]
-            if flow: P+=[np.clip(.5+cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST)/flow['s']*.5,0,1) for q in flow['f'][i][:4]]+[cv2.resize(flow['f'][i][4],(aw,ah),interpolation=cv2.INTER_NEAREST)]
+            x=cv2.resize(cv2.medianBlur(x.astype(np.float32),5),(aw,ah),interpolation=cv2.INTER_LINEAR); x=np.clip((x-lo)/(hi-lo),0,1); FL=[cv2.resize(q,(aw,ah),interpolation=cv2.INTER_NEAREST) for q in flow['f'][i]] if flow else None; x,FL=grow(x,FL,edge if back else 0,.035); P=[x]
+            if flow: P+=[np.clip(.5+q/flow['s']*.5,0,1) for q in FL[:4]]+[FL[4]]
             Y=(np.vstack(P)*1023+.5).astype(np.uint16); H=Y.shape[0]; yield Y.tobytes()+np.full((H//2)*(aw//2)*2,512,np.uint16).tobytes()
     D=av1(aux(),aw,ah*(6 if flow else 1),None,auxcrf,gop,preset,'yuv420p10le'); assert len(C)==len(J)==len(D),(len(C),len(J),len(D))
     meta=dict(w=w,h=h,gop=gop,aw=aw,ah=ah,lo=lo,hi=hi,flow=round(flow['s'],6) if flow else 0,keys=[dict(u=round(k['u'],5),m=k['m'],mm=k['mm'],sx=k['sx'],sy=k['sy'],fd=k['fd'],**{q:k[q] for q in ('zc',) if q in k}) for k in K],c=[len(x) for x in C],a=[len(x) for x in D]); os.makedirs(out,exist_ok=True)
