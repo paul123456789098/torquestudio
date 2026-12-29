@@ -37,7 +37,7 @@ float carry(vec3 P){ vec3 d=P-uLamp; return pow(clamp(dot(d,d)/70.,.3,8.),.8); }
 vec3 drum(Cam c,vec2 uv,vec2 px){ vec3 o=c.p-uLC,d=rayOf(c,uv); vec2 q=uTurn; o=vec3(o.x*q.x+o.y*q.y,-o.x*q.y+o.y*q.x,o.z)/1.6; d=vec3(d.x*q.x+d.y*q.y,-d.x*q.y+d.y*q.x,d.z)/1.6; o.z-=.632; float A=dot(d.yz,d.yz),B=dot(o.yz,d.yz),D=max(B*B-A*(dot(o.yz,o.yz)-.062001),0.),t=(-B-sqrt(D))/A; vec3 h=o+d*t; float a=atan(h.z,-h.y)/6.2831853,i=clamp(floor(h.x/.2+.5),-1.,1.); vec3 is=vec3(i<-.5,abs(i)<.5,i>.5); float u=(h.x-i*.2)/.171+.5; return art((i+1.+clamp(u,0.,1.))/3.,dot(is,uTh)+.125+a,vec2(px.x,px.y/max(abs(dot(normalize(d).yz,h.yz))/.249,.12)),dot(is,uSw)); }
 // how much of the picture one pixel covers, at distance z
 vec2 fine(vec3 P,float z,float k){ return min(vec2(z*k*.00062)/max(length(P-uLamp),.5)*vec2(.9,.22),vec2(.02,.006)); }
-float trust(float z,float e){ float r=(z-e)/(.022*e+.004); return exp(-r*r); }
+float trust(float z,float e){ float r=(z-e)/(LOOSE); return exp(-r*r); }
 float inside(vec2 e){ vec2 b=smoothstep(vec2(-.004),vec2(.004),e)*smoothstep(vec2(-.004),vec2(.004),1.-e); return b.x*b.y; }
 float OK;
 `;
@@ -49,7 +49,8 @@ vec2 at(vec2 u){ return (u-uRc.xy)/uRc.zw; }
 #define TX(t) lin(textureLod(t,at(q),uLod).rgb)
 float pulse(vec3 P){ vec3 d=P-uSignA.xyz; float x=dot(d.xy,uSignB.xy),n=abs(dot(d.xy,vec2(-uSignB.y,uSignB.x))),on=smoothstep(.7,.4,n)*smoothstep(.5,.2,abs(x)-uSignA.w)*smoothstep(.5,.2,abs(d.z)-uSignB.w); float r=.5+.5*cos((x/uSignA.w*1.6-uWave.x)*3.14159); return 1.+uWave.y*mix(uWave.z,pow(r,3.)*2.2-.55,on); }
 `;
-const UNDER=`${LOG}${THROW}${LAYER}
+const UNDER=`#define LOOSE .022*e+.004
+${LOG}${THROW}${LAYER}
 uniform sampler2D tNz;
 #define ZP(u) (1./max(tell(tZ,at(u),-.10),1e-4))
 vec3 lookFor(vec3 d,vec2 uv,vec2 cs,float z,out float ok,out float t){ vec3 e=vec3(uv,1.); vec2 q=clamp(uv,0.,1.); t=max(-dot(spun(uS.p+rayOf(uS,q)*z,cs)-uT.p,uT.R[2]),.02); for(int i=0;i<3;i++){ e=seen(uS,spun(uT.p+d*t,vec2(cs.x,-cs.y))); z=ZP(e.xy); if(i<2) t=max(-dot(spun(uS.p+rayOf(uS,e.xy)*z,cs)-uT.p,uT.R[2]),.02); } ok=trust(z,e.z)*inside(e.xy); return vec3(e.xy,z); }
@@ -62,14 +63,15 @@ vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 w=warpP(uv,uSpunS,OK); vec2 q=c
  if(uBeams>0){ vec3 a=TX(tWhite),l=vec3(0.); float zs=1./max(tellG(tZ,at(q),-.06),1e-4); vec3 Q=uS.p+rayOf(uS,q)*zs; vec2 g=fine(Q,zs,uS.k.x); for(int i=0;i<uBeams;i++) l+=hurl(Q,i,g); c+=a*l*carry(Q); }   // thin things (wires, twigs) do not tear the picture
  return c; }
 `;
-const OVER=`${LOG}
+const OVER=`#define LOOSE .022*e+.004
+${LOG}
 #define tRev tX
 ${RUB}${THROW}${LAYER}
 uniform sampler2D tUnder,tAl,tSkin; uniform int uOv; uniform float uSkin; uniform vec4 uArm,uArmF,uArmM[2]; uniform vec2 uArmP;
 // a point of the picture on the sheet of a ticket
 vec3 flat_(vec2 q,vec3 P){ vec3 d=rayOf(uS,q); for(int j=0;j<2;j++){ vec3 X=uTk[j*3+1],Y=uTk[j*3+2],n=normalize(cross(X,Y)),Q=uS.p+d*(dot(uTk[j*3]-uS.p,n)/dot(d,n)); vec2 a=vec2(dot(Q-uTk[j*3],X),dot(Q-uTk[j*3],Y)); if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.) return Q; } return P; }
 // the near thing is one body: its distance is smooth, so it bends without ever tearing
-vec3 bend(vec2 uv,vec2 cs){ vec3 d=rayOf(uT,uv),e=vec3(uv,1.); for(int i=0;i<4;i++){ float z=1./max(textureLod(tZ,at(e.xy),0.).r,1e-4),t=max(-dot(spun(uS.p+rayOf(uS,e.xy)*z,cs)-uT.p,uT.R[2]),.02); e=vec3(seen(uS,spun(uT.p+d*t,vec2(cs.x,-cs.y))).xy,z); } return e; }
+uniform float uF0; vec3 bend(vec2 uv,vec2 cs){ vec3 d=rayOf(uT,uv),e=seen(uS,spun(uT.p+d*uF0,vec2(cs.x,-cs.y))); for(int i=0;i<4;i++){ float z=1./max(textureLod(tZ,at(e.xy),0.).r,1e-4),t=max(-dot(spun(uS.p+rayOf(uS,e.xy)*z,cs)-uT.p,uT.R[2]),.02); e=vec3(seen(uS,spun(uT.p+d*t,vec2(cs.x,-cs.y))).xy,z); } return e; }
 // U: the street as it is already drawn; its fourth number is distance (low) or how sure the picture is
 vec4 over(vec2 uv,vec4 U,bool low){ vec3 c=U.rgb; float ok=U.a; if(uOv==0) return U; vec2 b=at(uv);
  if(b.x>-.08&&b.y>-.08&&b.x<1.08&&b.y<1.08){ float k; vec3 w=bend(uv,uSpunS); vec2 q=w.xy,r=at(q); if((r.x>0.||uRc.x<.001)&&(r.y>0.||uRc.y<.001)&&(r.x<1.||uRc.x+uRc.z>.999)&&(r.y<1.||uRc.y+uRc.w>.999)){ float a=textureLod(tAl,r,uLod).r; if(a>.003){ vec3 P=uS.p+rayOf(uS,q)*w.z,n=TX(t0)*uG[0]; if(uN>1) n+=TX(t1)*uG[1]*(uWave.y>0.?pulse(P):1.); if(uN>2) n+=TX(t2)*uG[2]; if(uN>3) n+=TX(t3)*uG[3]; n*=a;
@@ -80,7 +82,8 @@ vec4 over(vec2 uv,vec4 U,bool low){ vec3 c=U.rgb; float ok=U.a; if(uOv==0) retur
  return vec4(c,ok); }
 `;
 // everything a moment of the film consists of: two neighbouring frames, both bent to where the camera is between them, lit by the lantern as it stands now
-const FRAMES=`${LOG}${RUB}${THROW}
+const FRAMES=`#define LOOSE .040*e+.010
+${LOG}${RUB}${THROW}
 #define ZZ(d,u) exp2(tell(d,u,.014)*9.8-2.)
 #define Z1(d,u) exp2(textureLod(d,u,0.).r*9.8-2.)
 #define Z2(d,u) exp2(tellG(d,u,.012)*9.8-2.)
@@ -88,13 +91,19 @@ uniform Cam uA,uB,uT,uV,uW; uniform sampler2D a0,a1,d0,d1,n0,n1,w0,w1,s0,s1; uni
 float back(Cam S,vec2 e,float z,vec2 cs){ return max(-dot(spun(S.p+rayOf(S,e)*z,cs)-uT.p,uT.R[2]),.02); }
 // along the ray of this pixel: how far the first thing is that this frame has seen
 vec2 find(Cam S,sampler2D D,vec3 d,vec2 uv,vec2 cs,float z){ float t=back(S,uv,z,cs); vec3 e=vec3(uv,1.); for(int i=0;i<3;i++){ e=seen(S,spun(uT.p+d*t,vec2(cs.x,-cs.y))); z=ZZ(D,e.xy); if(i<2) t=back(S,e.xy,z,cs); } return vec2(t,trust(z,e.z)*inside(e.xy)); }
+// the same for a near thing: walk from the lens outwards in short steps until the ray meets it
+vec2 close(Cam S,sampler2D D,vec3 d,vec2 uv,vec2 cs,float n){ float t=back(S,uv,n,cs)*.97,l; vec3 e; for(int i=0;i<10;i++){ e=seen(S,spun(uT.p+d*t,vec2(cs.x,-cs.y))); l=ZZ(D,e.xy)-e.z; t+=clamp(l,-.3*t,.05*t); if(abs(l)<.002*t) break; } e=seen(S,spun(uT.p+d*t,vec2(cs.x,-cs.y))); return vec2(t,trust(ZZ(D,e.xy),e.z)*inside(e.xy)); }
 float peep(sampler2D t,vec4 k,vec2 e){ e=(e-k.xy)/k.zw; if(e.x<=0.||e.y<=0.||e.x>=1.||e.y>=1.) return 0.; float m=textureLod(t,e,0.).r; return m*m*1.2; }
 // A is the frame nearer in time: it says what stands where; B fills in what A could not see
-vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv,0.,1.); 
- float z0=ZZ(d0,q),nn=Z1(n0,q); vec2 A=find(uA,d0,d,uv,uCa,z0),C=vec2(0.); if(A.y<=.3||nn<z0*.93) C=find(uA,d0,d,uv,uCa,nn); float t=1e6; if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x);   // a second look only where something nearer is about 
- if(t>9e5){ A=find(uB,d1,d,uv,uCb,ZZ(d1,q)); C=find(uB,d1,d,uv,uCb,Z1(n1,q)); if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x); if(t>9e5) t=A.x; }
- z=t; P=uT.p+d*t; vec3 a=seen(uA,spun(P,vec2(uCa.x,-uCa.y))),b=seen(uB,spun(P,vec2(uCb.x,-uCb.y))); float va=trust(ZZ(d0,a.xy),a.z)*inside(a.xy),vb=trust(ZZ(d1,b.xy),b.z)*inside(b.xy),f=smoothstep(0.,1.,uF); 
- float k0=(1.-f)*va+.0005,k1=max(f,.5*(1.-va))*vb+.0001,w=0.; float ts=va>=.3||va>=vb?back(uA,a.xy,Z2(d0,a.xy),uCa):back(uB,b.xy,Z2(d1,b.xy),uCb); vec3 c=vec3(0.),Ps=uT.p+d*ts; float cy=carry(Ps); vec2 g=fine(Ps,ts,uT.k.x),m=vec2(0.); int n=1; OK=1.;
+float where(vec2 uv,vec3 d,out vec3 P,out vec3 a,out vec3 b,out vec2 see){ vec2 q=clamp(uv,0.,1.); 
+ float z0=ZZ(d0,q),nn=Z1(n0,q),nf=exp2(textureLod(n0,q,0.).g*9.8-2.); vec2 A=find(uA,d0,d,uv,uCa,z0),C=vec2(0.); if(A.y<=.3||nn<z0*.93) C=close(uA,d0,d,uv,uCa,nn); if(nf<min(z0,nn)*.93){ vec2 F=close(uA,d0,d,uv,uCa,nf); if(F.y>.3&&(C.y<=.3||F.x<C.x)) C=F; } float t=1e6; if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x);   // a second look only where something nearer is about 
+ if(t>9e5){ A=find(uB,d1,d,uv,uCb,ZZ(d1,q)); C=close(uB,d1,d,uv,uCb,Z1(n1,q)); if(A.y>.3) t=A.x; if(C.y>.3) t=min(t,C.x); if(t>9e5) t=A.x; }
+ P=uT.p+d*t; a=seen(uA,spun(P,vec2(uCa.x,-uCa.y))); b=seen(uB,spun(P,vec2(uCb.x,-uCb.y))); see=vec2(trust(ZZ(d0,a.xy),a.z)*inside(a.xy),trust(ZZ(d1,b.xy),b.z)*inside(b.xy)); return t; }
+#ifndef VIS
+uniform sampler2D tVis;
+vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 d=rayOf(uT,uv),a,b; vec2 S; float t=z=where(uv,d,P,a,b,S),va=S.x,vb=S.y,f=smoothstep(0.,1.,uF);
+ vec2 vs=max(smoothstep(.5,.96,textureLod(tVis,vec2(uv.x,1.-uv.y),0.).rg),.02);   // a frame fades out before the place it cannot see, so there is no edge
+ float k0=(1.-f)*va*vs.x+.0005,k1=max(f,.5*(1.-va))*vb*vs.y+.0001,w=0.; float ts=va>=.3||va>=vb?back(uA,a.xy,Z2(d0,a.xy),uCa):back(uB,b.xy,Z2(d1,b.xy),uCb); vec3 c=vec3(0.),Ps=uT.p+d*ts; float cy=carry(Ps); vec2 g=fine(Ps,ts,uT.k.x),m=vec2(0.); int n=1; OK=1.;
  if(uBlur>0.){ m=(uv-seen(uV,spun(P,uSpin)).xy)*uBlur; float l=length(m*vec2(1.,.5625)); m*=min(1.,.06/max(l,1e-5)); n=int(clamp(l*640.,1.,9.)); }
  for(int i=0;i<n;i++){ vec2 s=n>1?m*((float(i)+.5)/float(n)-.5):vec2(0.); float x=k0,y=k1; if(n>1){ x=k0*step(a.z*.9,Z1(d0,a.xy+s))+1e-5; y=k1*step(b.z*.9,Z1(d1,b.xy+s))+1e-5; }
   vec3 l=textureLod(a0,a.xy+s,0.).rgb*x+textureLod(a1,b.xy+s,0.).rgb*y; 
@@ -103,10 +112,15 @@ vec3 stage(vec2 uv,out float z,out vec3 P){ vec3 d=rayOf(uT,uv); vec2 q=clamp(uv
   c+=l; w+=x+y; }
  c/=w; if(uRevR.z>0.){ vec3 r; float e,k=rubbed(P,seen(uW,P).xy,r,e); c=mix(c*(1.+e*(1.-k)),r,k); }
  return c; }
+#endif
 `;
 const V4='in vec2 v; out vec4 o;';
+const VISF=`#define VIS
+${CAM}${FRAMES}${V4} void main(){ vec3 P,a,b; vec2 s,u=vec2(v.x,1.-v.y); where(u,rayOf(uT,u),P,a,b,s); o=vec4(s,0.,1.); }`;
 const LOWF=S=>`${CAM}${S}${V4} void main(){ float z; vec3 P; vec3 c=stage(vec2(v.x,1.-v.y),z,P); o=vec4(min(c,vec3(200.)),z); }`;
-const SHAFT=`${CAM}${THROW}${V4} uniform Cam uT; uniform sampler2D tLow; uniform float uMist; uniform vec2 uAir;
+const SHAFT=`${CAM}
+#define LOOSE .1
+${THROW}${V4} uniform Cam uT; uniform sampler2D tLow; uniform float uMist; uniform vec2 uAir;
 float drift(vec3 p){ p+=uAir.x*vec3(.07,.045,-.085); return (sin(p.x*2.1+2.*sin(p.y*1.3+p.z*.7))+sin(p.y*2.7+1.7*sin(p.z*1.9-p.x*.8))+.7*sin(p.z*4.3+1.5*sin(p.x*3.1+p.y*2.2))+.45*sin(p.x*7.1-p.y*5.3+2.*sin(p.z*6.1)))/3.15; }
 void main(){ vec2 uv=vec2(v.x,1.-v.y); float z=min(textureLod(tLow,v,0.).a,24.); vec3 d=rayOf(uT,uv),s=vec3(0.); float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),L=length(d); 
  vec3 m=uLamp-uT.p; float tm=dot(m,d)/dot(d,d); 
@@ -128,6 +142,8 @@ const NEAR=`${V4} uniform sampler2D t; uniform float uWay; void main(){ ivec2 n=
 // distance without its thin things: what the throw of the lantern goes by
 const THIN=`${V4} uniform sampler2D t; uniform vec2 uD; uniform int uR; uniform float uM; void main(){ ivec2 n=textureSize(t,0)-1,p=ivec2(gl_FragCoord.xy),D=ivec2(uD); float m=texelFetch(t,p,0).r*uM; for(int i=1;i<=uR;i++) m=max(m,max(texelFetch(t,clamp(p+D*i,ivec2(0),n),0).r*uM,texelFetch(t,clamp(p-D*i,ivec2(0),n),0).r*uM)); o=vec4(m*uM,0.,0.,1.); }`;
 const PACK=`${V4} uniform sampler2D a,b; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); o=vec4(texelFetch(a,p,0).r,texelFetch(b,p,0).r,0.,1.); }`;
+// and the nearest thing further around, for things that rush past the lens
+const WIDE=`${V4} uniform sampler2D t; void main(){ ivec2 n=textureSize(t,0)-1,p=ivec2(gl_FragCoord.xy); float a=texelFetch(t,p,0).r,m=a; for(int y=-4;y<=4;y++) for(int x=-7;x<=7;x++) m=min(m,texelFetch(t,clamp(p+ivec2(x,y),ivec2(0),n),0).r); o=vec4(a,m,0.,1.); }`;
 // ---- planes of a decoded frame -> colour, or distance
 const YUV=`out vec4 o; vec3 un(vec3 y){ y=clamp(y,0.,.988); vec3 x=.0490365*pow(y/(1.-y),vec3(1.1904762)); float m=max(x.r,max(x.g,x.b)); return m>2.?x*(2.-12.*log(1.-min((m-2.)/6.,.965)))/m:x; }
  uniform usampler2D y,u,w; uniform int uM; float g(usampler2D t,vec2 p){ vec2 q=p-.5,f=fract(q); ivec2 i=ivec2(floor(q)),m=textureSize(t,0)-1; float a=float(texelFetch(t,clamp(i,ivec2(0),m),0).r),b=float(texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).r),c=float(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).r),d=float(texelFetch(t,clamp(i+1,ivec2(0),m),0).r); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
@@ -145,15 +161,15 @@ void main(){ vec2 e=v-.5; float r=dot(e,e); vec3 c=see(v); if(r>.05){ vec2 s=e*(
  if(w>.6) c=mix(c,mix(texture(tS1,v).rgb,texture(tS2,v).rgb,smoothstep(.85,1.,w)),smoothstep(.6,1.,w)*.8); c*=pow(k*uK,.4545); 
  vec2 f=gl_FragCoord.xy+uSeed; o=vec4(c+(h(f)+h(f+17.31)-1.)/255.,1.); }`;
 export class Look{
-  constructor(){ const p=(f,n)=>program(FSV,f,n); this.p={low:p(LOWF(UNDER),'street low'),olow:p(OVERL,'near low'),under:p(UNDERF,'street'),shaft:p(SHAFT,'shaft'),final:p(OVERF,'near and film'),flow:p(LOWF(FRAMES),'film low'),ffinal:p(FINALF,'film final'),down:p(DOWN,'down'),fogged:p(FOGGED,'fogged'),gauss:p(GAUSS,'gauss'),halo:p(HALO,'halo'),join:p(JOIN,'join'),near:p(NEAR,'near'),thin:p(THIN,'thin'),pack:p(PACK,'pack'),yuv:p(YUV,'yuv'),show:p(SHOW,'show'),soft:p(SOFT,'soft')};
-    const m=(w,h,f='rgba16f')=>fbo(tex(w,h,{fmt:f})); this.b={low:m(W0,H0),low0:m(W0,H0),sh:m(480,270),sh2:m(480,270),d1:m(480,270),d2:m(240,135),d3:m(120,68),d4:m(60,34),x1:m(480,270),x2:m(240,135),x3:m(120,68),x4:m(60,34),fg:m(W0,H0),h:m(480,270),h2:m(480,270),glow:m(480,270),s0:m(480,270,'rgb10'),s1:m(480,270,'rgb10'),s2:m(480,270,'rgb10'),st:m(480,270,'rgb10')} }
+  constructor(){ const p=(f,n)=>program(FSV,f,n); this.p={low:p(LOWF(UNDER),'street low'),olow:p(OVERL,'near low'),under:p(UNDERF,'street'),shaft:p(SHAFT,'shaft'),final:p(OVERF,'near and film'),flow:p(LOWF(FRAMES),'film low'),ffinal:p(FINALF,'film final'),vis:p(VISF,'who sees what'),down:p(DOWN,'down'),fogged:p(FOGGED,'fogged'),gauss:p(GAUSS,'gauss'),halo:p(HALO,'halo'),join:p(JOIN,'join'),near:p(NEAR,'near'),wide:p(WIDE,'wide'),thin:p(THIN,'thin'),pack:p(PACK,'pack'),yuv:p(YUV,'yuv'),show:p(SHOW,'show'),soft:p(SOFT,'soft')};
+    const m=(w,h,f='rgba16f')=>fbo(tex(w,h,{fmt:f})); this.b={low:m(W0,H0),low0:m(W0,H0),sh:m(480,270),sh2:m(480,270),d1:m(480,270),d2:m(240,135),d3:m(120,68),d4:m(60,34),x1:m(480,270),x2:m(240,135),x3:m(120,68),x4:m(60,34),fg:m(W0,H0),h:m(480,270),h2:m(480,270),glow:m(480,270),v0:m(240,135,'rg16f'),v1:m(240,135,'rg16f'),vis:m(240,135,'rg16f'),s0:m(480,270,'rgb10'),s1:m(480,270,'rgb10'),s2:m(480,270,'rgb10'),st:m(480,270,'rgb10')} }
   compiled(){ const e=gl.getExtension('KHR_parallel_shader_compile'); return !e||Object.values(this.p).every(o=>o.u||gl.getProgramParameter(o.p,e.COMPLETION_STATUS_KHR)) }
-  pass(o,t,u){ target(t); if(!t) gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight); use(o); let n=0; const q={}; for(const k in u){ const x=u[k]; if(x&&x.tex!==undefined){ bind(n,x.tex,x.arr?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D); q[k]=n++ } else q[k]=x } U(o,q); full() }
+  pass(o,t,u){ target(t); if(!t) gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight); use(o); let n=0; const q={}; for(const k in u){ const x=u[k]; if(!o.u[k]) continue; if(x&&x.tex!==undefined){ bind(n,x.tex,x.arr?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D); q[k]=n++ } else q[k]=x } U(o,q); full() }
   blur(src,tmp,dst,s,w,h){ const R=Math.ceil(s*2.6); this.pass(this.p.gauss,tmp,{t:T(src),uD:[1/w,0],uS:s,uR:R}); this.pass(this.p.gauss,dst,{t:T(tmp),uD:[0,1/h],uS:s,uR:R}) }
   // way 1: the texture grows with distance, -1: with nearness
   thin(src,out,way,R){ const w=out.w,h=out.h,k=w+'.'+h,t=(this.tm??={})[k]??=[fbo(tex(w,h,{fmt:'r16f'})),fbo(tex(w,h,{fmt:'r16f'}))]; const p=(a,b,d,m)=>this.pass(this.p.thin,b,{t:T(a),uD:d,uR:R,uM:m}); p(src,t[0],[1,0],way); p(t[0],t[1],[0,1],way); p(t[1],t[0],[1,0],-way); p(t[0],t[1],[0,1],-way); this.pass(this.p.pack,out,{a:T(src),b:T(t[1])}); return out }
   // glow and shafts of a place, at a fixed size
-  air(u,mist,near=null,low=this.p.low){ const p=this.p,b=this.b,q={uFit:[1,1],uOff:[0,0]}; gl.disable(gl.BLEND); this.pass(low,near?b.low0:b.low,{...u,...q,uLod:u.uLodL||0}); if(near) this.pass(p.olow,b.low,{...near,...q,uLod:near.uLodL||0,tUnder:T(b.low0)});
+  air(u,mist,near=null,low=this.p.low){ const p=this.p,b=this.b,q={uFit:[1,1],uOff:[0,0]}; gl.disable(gl.BLEND); if(low===p.flow){ this.pass(p.vis,b.v0,{...u,...q}); this.blur(b.v0,b.v1,b.vis,2.1,240,135); u={...u,tVis:T(b.vis)} } this.pass(low,near?b.low0:b.low,{...u,...q,uLod:u.uLodL||0}); if(near) this.pass(p.olow,b.low,{...near,...q,uLod:near.uLodL||0,tUnder:T(b.low0)});
     const dn=(s,d,w,h,c)=>this.pass(p.down,d,{t:T(s),uP:[1/w,1/h],uCap:c});
     if(u.uBeams>0&&mist>0){ this.pass(p.shaft,b.sh2,{...u,tLow:T(b.low),uMist:mist}); this.blur(b.sh2,b.x1,b.sh,2.6,480,270) } else { target(b.sh); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT) }
     this.pass(p.fogged,b.fg,{t:T(b.low),tShaft:T(b.sh)}); dn(b.fg,b.d1,W0,H0,60); this.pass(p.halo,b.h2,{t:T(b.fg),uP:[1/W0,1/H0]}); this.blur(b.h2,b.x1,b.h,1.6,480,270);
@@ -161,6 +177,6 @@ export class Look{
     dn(b.x1,b.d2,480,270,60); this.blur(b.d2,b.x2,b.d2b??=fbo(tex(240,135,{fmt:'rgba16f'})),1.35,240,135); dn(b.d2b,b.d3,240,135,60); this.blur(b.d3,b.x3,b.d3b??=fbo(tex(120,68,{fmt:'rgba16f'})),2.3,120,68); dn(b.d3b,b.d4,120,68,60); this.blur(b.d4,b.x4,b.d4b??=fbo(tex(60,34,{fmt:'rgba16f'})),3.5,60,34);
     this.pass(p.join,b.glow,{b1:T(b.x1),b2:T(b.d2b),b3:T(b.d3b),b4:T(b.d4b),h:T(b.h)}) }
   screen(u,calm){ const b=this.b,p=this.p; if(calm){ this.pass(p.soft,b.s0,u); this.blur(b.s0,b.st,b.s1,1.15,480,270); this.blur(b.s1,b.st,b.s2,2.8,480,270) } this.pass(p.show,null,{...u,tS1:T(b.s1),tS2:T(b.s2)}) }
-  place(u,out,by=this.p.final){ const b=this.b; this.pass(by,out,{...u,tGlow:T(b.glow),tShaft:T(b.sh)}) }
+  place(u,out,by=this.p.final){ const b=this.b; this.pass(by,out,{...u,tGlow:T(b.glow),tShaft:T(b.sh),tVis:T(b.vis)}) }
 }
 export const T=f=>({tex:f.t||f}), A=t=>({tex:t,arr:1});

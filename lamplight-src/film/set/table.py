@@ -48,7 +48,10 @@ def build(F):
     # cup, saucer, coffee
     Q=Matrix.Translation((-.195,.105,0))@Matrix.Rotation(math.radians(24),4,'Z'); g=Geo(); g.push(Q); g.lathe([(1e-5,.0030),(.030,.0030),(.034,.0042),(.052,.0075),(.066,.0135),(.0685,.0155),(.0690,.0165),(.0680,.0172),(.0655,.0165),(.050,.0100),(.036,.0072),(.030,.0068),(.0285,.0075),(1e-5,.0075)],'porcelain',96,cap=False)
     g.lathe([(.0165,.0076),(.0185,.0085),(.0190,.0115),(.0260,.0200),(.0325,.0340),(.0355,.0500),(.0365,.0600),(.0362,.0612),(.0350,.0612),(.0342,.0600),(.0330,.0500),(.0300,.0345),(.0235,.0215),(.015,.0170),(1e-5,.0165)],'porcelain',96,cap=False)
-    P=[Vector((-(.0345+.0205*math.sin(v)**.8),0,.0335+.0165*-math.cos(v))) for v in np.linspace(.12,math.pi-.10,14)]; g.tube(P,.0031,'porcelain',12); g.lathe([(.0366,.0588),(.0368,.0600),(.0363,.0613),(.0352,.0614)],'t_brass',96,cap=False)
+    q=[(.0150,.0215),(.0235,.0190),(.0315,.0172),(.0425,.0190),(.0520,.0268),(.0552,.0372),(.0510,.0462),(.0430,.0502),(.0345,.0502),(.0250,.0490)]; P=[]      # the handle: grows out of the wall below, comes back to it under the rim
+    for i in range(1,len(q)-2):
+        for t in (0,.2,.4,.6,.8): P.append(Vector((-sum(c*q[i-1+j][0] for j,c in enumerate((-.5*t+t*t-.5*t**3,1-2.5*t*t+1.5*t**3,.5*t+2*t*t-1.5*t**3,-.5*t*t+.5*t**3))),0,sum(c*q[i-1+j][1] for j,c in enumerate((-.5*t+t*t-.5*t**3,1-2.5*t*t+1.5*t**3,.5*t+2*t*t-1.5*t**3,-.5*t*t+.5*t**3))))))
+    P.append(Vector((-q[-2][0],0,q[-2][1]))); g.tube(P,.0031,'porcelain',14); g.lathe([(.0366,.0588),(.0368,.0600),(.0363,.0613),(.0352,.0614)],'t_brass',96,cap=False)
     s=N('coffee'); p=s.n('TexCoord').outputs['Object']; n1=s.noise(70,5,.65,vec=p,dist=.8); s.bs(col=s.mix(s.maprange(n1,.40,.62,0,1),(.060,.020,.006),(.34,.165,.058)),rough=.12); K['coffee']=s.m; g.lathe([(1e-5,.0530),(.0332,.0530)],'coffee',64,cap=False); g.pop(); out(g,'cup')
     # a short candle on a brass dish
     Q=Matrix.Translation((-.345,.300,0)); g=Geo(); g.push(Q); g.lathe([(1e-5,.0030),(.030,.0030),(.040,.0050),(.0485,.0105),(.0500,.0110),(.0500,.0125),(.0480,.0125),(.0395,.0070),(.030,.0052),(1e-5,.0052)],'t_brass',72,cap=False)
