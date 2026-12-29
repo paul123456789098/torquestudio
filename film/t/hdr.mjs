@@ -1,0 +1,7 @@
+// the header over every section, called back by a pull: node t/hdr.mjs out
+import { createRequire } from 'module';const require=createRequire('/opt/npm-tools/node_modules/');const { chromium } = require('playwright');import fs from 'fs';
+const [out]=process.argv.slice(2),FILE=process.env.FILE||'/home/claude/vera/dist/film.html';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:1512,height:827}});const p=await c.newPage();
+await p.addInitScript(()=>{window.__hold=1});await p.goto('file://'+FILE);await p.waitForFunction(()=>window.__v&&document.fonts.status==='loaded');const H=await p.evaluate(()=>document.documentElement.scrollHeight);
+let i=0;for(const y of [900,2200,4700,7000,8600,10200,11300,12700,14000,15200,16900,17800,18700,19800,20660,21700,22274]){await p.evaluate(async y=>{const v=__v;let t=window.__t=window.__t||performance.now();scrollTo(0,y+60);for(let k=0;k<4;k++){__t+=42;v.step(__t,.042,true);await new Promise(q=>setTimeout(q,20))}scrollTo(0,y+30);__t+=2000;v.step(__t,.042,true);scrollTo(0,y);for(let k=0;k<60;k++){__t+=42;v.step(__t,.042,k<3);await new Promise(q=>setTimeout(q,k<6?30:8));const F=v.film;if(k>16&&!F.r.run&&!F.r.up.length&&!F.r.q.length)break}await new Promise(q=>setTimeout(q,650))},y);fs.writeFileSync(`${out}_${String(i++).padStart(2,'0')}.png`,await p.screenshot({clip:{x:0,y:0,width:1512,height:210}}))}
+await b.close();
