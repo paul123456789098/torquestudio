@@ -45,7 +45,7 @@ def ways(a): # they roll in out of the blur and come to rest
     run(a,list(R.values()),pose,aspect=WAYASP)
 def onecoin(i):
     def go(a): # the finger turns one of them, 40 positions
-        R=wayset(a); w=W.FACES[i]
+        R=wayset(a); w=W.FACES[i]; bpy.data.objects.remove(bpy.data.objects['back'+w]); G=mount(mats.movement(),R[w],a.geo+'move.npz'); G['glass'].parent.matrix_basis=Matrix.Rotation(math.radians(ROLL-SPIN),4,'Z')@Matrix.Rotation(math.pi,4,'Y'); beat(G,.3,rotor=.6,train=False) # the back of every coin is at work
         def pose(f):
             for j,v in enumerate(W.FACES): W.place(R[v],X3[j],0,YAW3+(f*9. if j==i else 0),ROLL3[j])
         c=.5+X3[i]/11.87; run(a,[R[w]],pose,aspect=WAYASP,crop=(c-.112,c+.140,0.,.76))
