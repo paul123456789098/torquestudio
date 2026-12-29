@@ -1,6 +1,6 @@
 # Torque Studio – Marketing design subscription for iGaming and SaaS teams
 
-> Marketing design subscription for iGaming and SaaS teams that ship campaigns every week. Landing pages designed, built and launched, plus ads, promos, social and decks, from a senior team that led design production inside a global betting brand and a SaaS product company.
+> A fixed amount of senior design every month for iGaming and SaaS marketing teams, from €950. Ads, social, decks and motion on every plan, AI video and campaign landing pages on the higher ones. From a team that led design production inside a global betting brand and a SaaS company.
 
 Based in Barcelona, Spain · working with clients in the EU, UK & US. Design subscription in Spain: https://torquestudio.es/design-subscription-spain (Español: https://torquestudio.es/es/suscripcion-diseno-espana).
 
@@ -13,21 +13,24 @@ Torque Studio is a design studio on subscription, run by Pavlo Lobodiuk (Founder
 
 ## Services ("Everything your marketing runs on")
 
-- **Campaign landing pages**: Single pages for ads, launches and events. Designed, built, launched and hosted, no developer needed.
-- **Ad creatives**: Several versions to test, not one pretty version.
-- **Pitch decks**: Complex product stories made simple for investors and buyers.
-- **Social media**: Posts, carousels, covers. Consistent every week.
-- **AI visuals & video**: Product shots, campaign imagery, animated banners and short AI video.
+- **Ad creatives**: Several versions to test, not one pretty version. Every plan.
+- **Social media**: Posts, carousels, covers. Consistent every month. Every plan.
+- **Pitch decks**: Complex product stories made simple for investors and buyers. Every plan.
+- **Motion design**: Animated posts and banners built on your finished visuals. Up to 30 seconds a month. Every plan.
+- **AI visuals & video**: Product shots, campaign imagery, animated banners and short AI video. AI visuals on every plan · AI video from Cruise.
+- **Campaign landing pages**: Single pages for ads, launches and events. Designed, built, launched and hosted, no developer needed. Full Throttle.
 
 ## Work
 
 Concept projects – self-initiated work that shows how we think and build.
-- [Betting & iGaming](https://torquestudio.es/lamplight/): Fewer slots, each one finished.
-- [Running Shoes](https://torquestudio.es/umbra.html): Show the engineering, skip the hype.
-- [Architecture Firm](https://torquestudio.es/obra-gris.html): Feel the buildings before you meet the architect.
-- [Urban Sunglasses](https://torquestudio.es/obskura.html): Six frames. 640 pairs. Then gone.
-- [IT Company](https://torquestudio.es/sonde/): Monitoring that lets the team sleep.
-- [Beverage](https://torquestudio.es/undergrove.html): A soda that explains itself.
+- [Lamplight](https://torquestudio.es/lamplight/): Slot studio. Fewer slots, each one finished.
+- [Sonde](https://torquestudio.es/sonde/): Observability platform. Monitoring that lets the team sleep.
+- Booming Games: slots provider. Website, social posts, pitch deck.
+- Spiko: fintech treasury. Website, social posts, pitch deck.
+- Formula Spin: game provider. Website, social posts, pitch deck.
+- Opply: CPG operations platform. Website, social posts, pitch deck.
+
+Other concept work: [Running Shoes](https://torquestudio.es/umbra.html), [Architecture Firm](https://torquestudio.es/obra-gris.html), [Urban Sunglasses](https://torquestudio.es/obskura.html), [Beverage](https://torquestudio.es/undergrove.html).
 
 ## Contact
 
