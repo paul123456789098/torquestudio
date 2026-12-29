@@ -13,7 +13,7 @@ def coinset(a,**k): reset(); M=materials(); MM=mats.movement(); rig,G=coin2(M,MM
 def turn(a):
     rig,G,cam=coinset(a); cam_at(cam,0.); beat(G,.3,rotor=math.radians(ROLL),train=False); N=80
     def pose(f): rig.matrix_basis=Matrix.Translation((0,0,1))@Matrix.Rotation(math.radians(YAW+f*360/N),4,'Z')@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Rotation(math.radians(SPIN),4,'Z')
-    run(a,[rig],pose,crop=(.33,.98,0,1))
+    run(a,[rig],pose,crop=(.33,1.,0,1))
 N1=104
 @shot('take')
 def take(a):
@@ -48,7 +48,7 @@ def onecoin(i):
         R=wayset(a); w=W.FACES[i]
         def pose(f):
             for j,v in enumerate(W.FACES): W.place(R[v],X3[j],0,YAW3+(f*9. if j==i else 0),ROLL3[j])
-        c=.5+X3[i]/11.87; run(a,[R[w]],pose,aspect=WAYASP,crop=(c-.112,c+.112,.20,.78))
+        c=.5+X3[i]/11.87; run(a,[R[w]],pose,aspect=WAYASP,crop=(c-.112,c+.140,0.,.76))
     return go
 for i,w in enumerate(W.FACES): SHOTS['spin_'+w]=onecoin(i)
 # ---------------------------------------------------------------- 4: a year of interest
