@@ -42,7 +42,7 @@ html{animation:day 1s 2.8s both}@keyframes day{from{background:#010207}to{backgr
 .week{margin:150vh 0 0 var(--gut);width:27vw;color:#fff;padding-bottom:36vh}.week h2{color:#fff;font-size:min(4.5vw,9vh);line-height:1}.week .lead{margin-top:16px;color:#b4c5f2}
 .days{margin-top:7vh}.days li{height:15vh;display:flex;align-items:baseline;gap:min(1.1vw,17px);font-family:Everett,sans-serif;font-weight:700;letter-spacing:-.035em;color:#33477f;cursor:pointer}
 .days li b{font-weight:700;font-size:min(4.9vw,9.8vh);line-height:15vh}.days li span{font-size:min(1.85vw,3.7vh);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.days li b,.days li span{transition:color .2s}
-.days li.on b{color:#fff}.days li.on span{color:#7fb0ff}.days li.was b,.days li.was span{color:#6f86c4}.week .fine{margin-top:22px;color:#9fb3e6}
+.days li.on b{color:#fff}.days li.on span{color:#7fb0ff}.days li.was b,.days li.was span{color:#6f86c4}.week .fine{margin-top:22px;color:#9fb3e6;width:min(21vw,400px)}
 /* four currencies */
 .ways{padding-bottom:17vh}.band{position:relative;height:58vw;padding:min(9vh,84px) var(--gut) 0}.band h2{position:relative;line-height:1.03}
 .rates{position:absolute;left:3.6vw;width:92.8vw;top:calc(100% - 15.6vw);display:grid;grid-template-columns:repeat(4,1fr)}.rates li{text-align:center}.rates b{display:block;font-weight:700;font-size:min(5vw,76px);color:var(--navy);line-height:1}.rates span{display:block;margin-top:9px;font-size:16px;color:#3d4663}.rates li b{transition:color .4s}.rates li.no b{color:transparent}.rates li.no span{color:#8b99ba}
