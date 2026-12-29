@@ -1,0 +1,62 @@
+// the pour: thirteen hundred balls. each of them is drawn where it is at this very moment, with the light the camera caught on it in the two frames next to it
+import {BASE,READ} from './strip.js';import {prog,use,G,tex,sub,fbo} from './gl.js';import {see} from './cam.js';
+const N=1300;let D=null,P=null,BX;
+export async function load(url){const j=await (await fetch(url)).json(),z=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0));const s=new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw')),u=new Uint8Array(await new Response(s).arrayBuffer()),{m,n}=j,k=m*n*3,X=new Int16Array(k);for(let i=0;i<k;i++){const v=(u[i]<<8|u[k+i])<<16>>16;X[i]=i<n*3?v:X[i-n*3]+v;}D={...j,X,born:u.subarray(2*k,2*k+n),dead:u.subarray(2*k+n)};}
+export const ready=f=>!!D&&f>=D.f0&&f<=D.f0+D.m-1;
+// the place of ball i at film time f
+function at(f,i,o,p){const t=f-D.f0,a=Math.min(D.m-1,Math.max(0,Math.floor(t))),b=Math.min(D.m-1,a+1),k=t-a;if(a<D.born[i]||a>D.dead[i])return false;const X=D.X,x=(a*D.n+i)*3,q=D.q;if(X[x+2]*q<-10)return false;let y=(b*D.n+i)*3;if(b>D.dead[i]||X[y+2]*q<-10||Math.abs(X[y]-X[x])+Math.abs(X[y+1]-X[x+1])+Math.abs(X[y+2]-X[x+2])>1600)y=x;for(let j=0;j<3;j++)o[p+j]=(X[x+j]+(X[y+j]-X[x+j])*k)*q;return true;}
+// place in the middle of the open shutter and the way during it, for a frame that was shot
+function shot(f,i,T,p,M){const o=[0,0,0,0,0,0];if(!at(f,i,o,0)){T[p]=T[p+1]=0;T[p+2]=-90;M[p]=M[p+1]=M[p+2]=0;return;}if(!at(f+1,i,o,3)||Math.hypot(o[3]-o[0],o[4]-o[1],o[5]-o[2])>7)for(let j=0;j<3;j++)o[3+j]=o[j];for(let j=0;j<3;j++){const d=(o[3+j]-o[j])*.5;T[p+j]=o[j]+d*.5;M[p+j]=d;}}
+const VH=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D bt;uniform int first;const float R=.46;vec4 row(int k){return texelFetch(bt,ivec2(gl_InstanceID+first,k),0);}
+vec2 corner(){int v=gl_VertexID;return vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);}
+`;
+// where the balls stand in a frame: one patch for each, in the frame's own coordinates
+const VM=VH+`uniform vec3 C;uniform mat3 Rm;uniform float tx,as;uniform int wh;flat out vec3 p_,m_;out vec2 t_;
+void main(){vec3 p=row(1+wh).xyz,m=row(3+wh).xyz;p_=p;m_=m;vec3 l=(p-C)*Rm;if(p.z<-50.||l.z>-.6){gl_Position=vec4(2,2,2,1);t_=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.16+.5*length(m))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.004;t_=c+corner()*r;gl_Position=vec4(t_.x/tx,-t_.y/tx*as,0,1);}`;
+const FM=`flat in vec3 p_,m_;in vec2 t_;out vec4 o;uniform vec3 C;uniform mat3 Rm;uniform float grow;
+void main(){vec3 d=normalize(Rm*vec3(t_,-1.)),e=p_-C;float l=length(e);vec3 h=e/l,r=d-h*dot(d,h),m=(m_-h*dot(m_,h))/l;float mm=dot(m,m),t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;if(length(r-m*t)>.46*grow/l+.0012)discard;o=vec4(1);}`;
+// the place without them. what a ball hides in both frames comes from a third film of the same place, shot without a single ball
+const own=s=>s.replace(/\b(cu|raw|D2|Df|tol|tx1|col|settle|pk|dn|nf|fq|ck|cr)\b/g,'$1K');
+const FB=(find)=>BASE+find('A','','',0)+find('B','','',0)+'uniform sampler2D MA,MB,K;uniform vec4 pkK;uniform vec2 dnK,crK;uniform float nfK,fqK,ckK,tK,hasK;uniform vec3 CK;uniform mat3 RK;\n'+own(READ+find('K','','',0))+`
+void main(){vec3 d=normalize(ray(q));vec4 a=findA(A,Ca,Ra,ta,d),b=a;bool ca=texture(MA,a.xy).r>.3,cb=false;if(two>.5){b=findB(B,Cb,Rb,tb,d);cb=texture(MB,b.xy).r>.3;}
+ vec3 c;if(ca&&(two<.5||cb)){vec4 k=vec4(0,0,9,0);if(hasK>.5){k=findK(K,CK,RK,tK,d);c=colK(K,k.xy);}
+  // or else the nearest place that is not hidden
+  if(k.z>5.){vec2 g=a.xy;bool inB=false,ok=false;for(int r=1;r<=7&&!ok;r++)for(int j=0;j<6;j++){float an=(float(j)+.5*float(r&1))*1.0472;vec2 s=vec2(cos(an),sin(an)*as)*float(r)*.0055,u=a.xy+s,w=b.xy+s;if(texture(MA,u).r<.3){g=u;ok=true;break;}if(two>.5&&texture(MB,w).r<.3){g=w;ok=inB=true;break;}}
+   c=inB?col(B,g):col(A,g);}}
+ else{float wa=ca?0.:(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8,wb=two<.5||cb?0.:(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8;c=wa>0.?col(A,a.xy)*wa:vec3(0);if(wb>0.)c+=col(B,b.xy)*wb;c/=wa+wb;}
+ c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
+`;
+// the balls themselves, the far ones first
+const VS=VH+`uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform float mixT;out vec2 q;flat out vec3 p_,a_,b_,m_;
+void main(){p_=row(0).xyz;a_=row(1).xyz;b_=row(2).xyz;m_=mix(row(3).xyz,row(4).xyz,mixT);vec3 l=(p_-Co)*Ro;if(l.z>-.6){gl_Position=vec4(2,2,2,1);q=vec2(0);return;}vec2 c=l.xy/-l.z;float r=(R*1.04+.5*length(m_))/(-l.z-R*.8)*sqrt(1.+dot(c,c))+.002;vec2 t=c+corner()*r;q=(t-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
+const FP=()=>BASE+`flat in vec3 p_,a_,b_,m_;const float R=.46;
+// its light in a frame, and whether another one stood before it
+vec4 lit(sampler2D s,vec3 C,mat3 Rm,float tx,vec3 p,vec3 e,float L){if(p.z<-50.)return vec4(0);vec2 uv=seen(p+e,C,Rm,tx,as),uc=seen(p+e*.6,C,Rm,tx,as);float x=cu(uv).x;if(x<0.||x>1.||uv.y<0.||uv.y>1.)return vec4(0);float D=Df(s,uc),Y=length(p-C);float ok=L>.25?.6:abs(D-Y+.3)<.75+tol(Y)?1.:.03;return vec4(col(s,uv),ok);}
+void main(){vec3 d=normalize(ray(q)),e=p_-Co;float b=dot(e,d),l=length(e);if(b<.3)discard;vec3 h=e/l,u=d*b-e,m=m_-h*dot(m_,h);float L=length(m);vec3 w=L>1e-4?m/L:normalize(cross(h,vec3(.12,.31,.94)));float x=dot(u,w);vec3 v=u-w*x;float y=length(v),px1=b*2.*vw.z/px.x,cc=dof.x*abs(b-dof.y)/dof.y,s=sqrt(L*L+px1*px1+cc*cc);if(y>=R)discard;float c=sqrt(R*R-y*y);
+ // the part of the open shutter during which it stood on this line
+ float k=clamp((x+c)/s,-.5,.5)-clamp((x-c)/s,-.5,.5),top=min(1.,2.*c/s);if(k<.004)discard;float in_=max(c-.5*s,0.)*.97;vec3 g=w*clamp(x,-in_,in_)+v*.975;
+ vec4 A_=lit(A,Ca,Ra,ta,a_,g,L),B_=two>.5?lit(B,Cb,Rb,tb,b_,g,L):A_;float ka=A_.a*(1.-mixT)+1e-5*step(.001,A_.a),kb=B_.a*mixT+1e-5*step(.001,B_.a);if(ka+kb<=0.)discard;vec3 z=(A_.rgb*ka+B_.rgb*kb)/(ka+kb);
+ o=vec4(grain(z*dim+flash,gl_FragCoord.xy),min(1.,k/top));}
+`;
+// words that stand among them
+const VW=`#version 300 es
+precision highp float;precision highp int;uniform vec4 vw;uniform vec3 Co;uniform mat3 Ro;uniform vec3 Tp,Tx,Ty;out vec2 q,t_;
+void main(){int v=gl_VertexID;t_=vec2(v==1||v==2||v==4?1.:0.,v==2||v==4||v==5?1.:0.);vec3 l=(Tp+Tx*t_.x+Ty*t_.y-Co)*Ro;q=(l.xy/-l.z-vw.xy)/vw.zw*.5+.5;gl_Position=vec4(q*2.-1.,0,1);}`;
+const FW=()=>BASE+`in vec2 t_;void main(){float k=texture(txt,vec2(t_.x,1.-t_.y)).a*Tn;o=vec4(grain(Tc.rgb,gl_FragCoord.xy),k);}`;
+export const build=find=>P={mask:prog(FM,'',VM),back:prog(FB(find)),ball:prog(FP(),'',VS),word:prog(FW(),'',VW)};
+const T=new Float32Array(N*20),now=new Float32Array(N*4),A=new Float32Array(N*4),B=new Float32Array(N*4),MA=new Float32Array(N*4),MB=new Float32Array(N*4),ord=new Uint16Array(N),far=new Float32Array(N),HOLD=new Map();
+const inst=n=>G().drawArraysInstanced(G().TRIANGLES,0,6,n);
+// u: what the reel would draw with, f: film time, fa and fb: the frames at hand
+export function draw(u,f,fa,fb,key,clean,title){const gl=G(),cam={p:u.Co,R:u.Ro};let n=0;const all=[];for(let i=0;i<D.n;i++){const p=i*4,a=at(f,i,now,p);shot(fa,i,A,p,MA);if(u.two)shot(fb,i,B,p,MB);else{for(let j=0;j<4;j++){B[p+j]=A[p+j];MB[p+j]=MA[p+j];}}if(!a){now[p+2]=-90;continue;}const s=see(cam,[now[p],now[p+1],now[p+2]]);far[i]=s[2];if(s[2]<.6||Math.abs(s[0]-u.vw[0])>u.vw[2]+1.2/s[2]||Math.abs(s[1]-u.vw[1])>u.vw[3]+1.2/s[2])continue;ord[n++]=i;}
+ const O=Array.from(ord.subarray(0,n)).sort((a,b)=>far[b]-far[a]);
+ // the table: first the ones on the screen, far to near, then everything the two frames saw, for the masks
+ const put=(j,i)=>{const p=i*4;for(const [r,Q] of [[0,now],[1,A],[2,B],[3,MA],[4,MB]])T.set(Q.subarray(p,p+4),(r*N+j)*4);};const seenI=new Uint8Array(D.n);O.forEach((i,j)=>{put(j,i);seenI[i]=1;});let m=n;for(let i=0;i<D.n;i++)if(!seenI[i]&&(A[i*4+2]>-50||B[i*4+2]>-50))put(m++,i);
+ BX||=tex(N,5,{near:1,fmt:[gl.RGBA32F,gl.RGBA,gl.FLOAT],data:null});sub(BX,N,5,T);u.bt=BX;
+ const vp=gl.getParameter(gl.VIEWPORT),sc=gl.getParameter(gl.SCISSOR_BOX),se=gl.isEnabled(gl.SCISSOR_TEST);
+ const mask=(w,F,C,R,tx)=>{const k=key+F;let x=HOLD.get(k);if(x){HOLD.delete(k);HOLD.set(k,x);return x;}if(HOLD.size>=4){const o=HOLD.keys().next().value;x=HOLD.get(o);HOLD.delete(o);}x||=fbo(1024,560,[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE]);gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,1024,560);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);use(P.mask,{bt:BX,C,Rm:R,tx,as:u.as,wh:w,grow:1.09,first:0});inst(m);HOLD.set(k,x);return x;};
+ u.MA=mask(0,fa,u.Ca,u.Ra,u.ta);u.MB=u.two?mask(1,fb,u.Cb,u.Rb,u.tb):u.MA;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(...vp);if(se){gl.enable(gl.SCISSOR_TEST);gl.scissor(...sc);}
+ if(clean)Object.assign(u,clean);u.hasK=clean?1:0;use(P.back,u);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);let cut=n;if(title){cut=0;while(cut<n&&far[O[cut]]>title.d)cut++;}
+ const part=(a,b)=>{if(b<=a)return;use(P.ball,{...u,first:a});inst(b-a);};
+ if(title){part(0,cut);use(P.word,{...u,Tp:title.p,Tx:title.x,Ty:title.y,Tc:[...title.c,1],Tn:title.k??1,txt:title.tex});gl.drawArrays(gl.TRIANGLES,0,6);part(cut,n);}else part(0,n);gl.disable(gl.BLEND);return true;}

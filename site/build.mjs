@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild';import fs from 'fs';
-const full=process.argv.includes('--full'),art=process.argv.includes('--art');const b64=(p,m)=>`data:${m};base64,${fs.readFileSync(p).toString('base64')}`;const MIME={webp:'image/webp',png:'image/png',mp4:'video/mp4',jpg:'image/jpeg'};
+const full=process.argv.includes('--full'),art=process.argv.includes('--art');const b64=(p,m)=>`data:${m};base64,${fs.readFileSync(p).toString('base64')}`;const MIME={webp:'image/webp',png:'image/png',mp4:'video/mp4',jpg:'image/jpeg',json:'application/json'};
 const r=await esbuild.build({entryPoints:['src/main.js'],bundle:true,format:'iife',write:false,minify:!process.argv.includes('--raw'),target:'es2022',logLevel:'warning',loader:{'.json':'json'}});
 const F=(fam,w,f)=>`@font-face{font-family:'${fam}';font-weight:${w};font-display:swap;src:url(${b64('node_modules/@fontsource/'+f,'font/woff2')}) format('woff2')}`;
 const css=[F('Barlow',500,'barlow/files/barlow-latin-500-normal.woff2'),F('Barlow',600,'barlow/files/barlow-latin-600-normal.woff2'),F('Barlow Condensed',600,'barlow-condensed/files/barlow-condensed-latin-600-normal.woff2'),F('Barlow Condensed',700,'barlow-condensed/files/barlow-condensed-latin-700-normal.woff2')].join('')+fs.readFileSync('src/style.css','utf8');

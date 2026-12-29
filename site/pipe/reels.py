@@ -1,7 +1,7 @@
 # python3 reels.py A B1 B2 C D E  (wide)   Am B1m B2m Cm Dm Em  (narrow prints for phones).  frames come from the Mac and from the container's own
 import sys; from assets import *
 U='/mnt/user-data/uploads/claude-blend/out/re_tx/film/'; V='/home/claude/work/film/cpu/'
-CROP=dict(A=(.36,.84),B1=(.30,.82),B2=(.26,.82),C=(.36,.82),D=(.36,.84),E=(.30,.77))
+CROP=dict(A=(.36,.84),B1=(.30,.82),B2=(.26,.82),K=(.26,.82),C=(.36,.82),D=(.36,.84),E=(.30,.77))
 ok=lambda q:os.path.exists(q) and os.path.getsize(q)>1000
 def src(names):
     # the first place that has a frame wins
@@ -16,11 +16,15 @@ def even(fr,a,b,s):
         w=list(range(a,b,q))
         if all(f in fr for f in w): return w
     return fr
+def pack_k(s,fr,n,c):
+    # half the size: it is only ever seen between the balls
+    return reel(n,s,fr,lookB,.5,206,'b',1024,560,dw=512,dh=280,fine=True,crop=c,crf=23,gop=4)
 def go(n):
     ph=n.endswith('m'); k=n[:-1] if ph else n; c=CROP[k] if ph else None; q=23 if ph else 21; X=dict(dw=1024,dh=560,fine=True,crop=c,crf=q)
     if k=='A': nine=all(ok(U+f'A9_{f:04d}.exr') for f in range(-120,0,4)); s=src([U+'A9'] if nine else [U+'A']); fr=even(have(s,range(-120,0)),-120,0,4); r=trim(reel(n,s,fr,still_air(s,fr),.5,206,'b',2560,1400,dw=640,dh=350,crf=q-1,crop=c,poster=None if ph else OUT+'still.webp'),0,0); r['blur']=.5; r['plate']='a0m' if ph else 'a0'
     if k=='B1': s=src([U+'P'] if ph and ok(U+'P_0080.exr') else [U+'B9'] if ok(U+'B9_0080.exr') else [U+'B']); fr=have(s,range(0,81)); r=trim(reel(n,s,fr,lookB,.5,206,'b',**X),0,80)
     if k=='B2': s=src([U+'B']); fr=have(s,range(216,523)); r=trim(reel(n,s,fr,lookB,.5,206,'b',**X),216,522)
+    if k=='K': s=src([U+'K',V+'Kt']); fr=have(s,range(232,449,8)); r=trim(pack_k(s,fr,n,c),216,522)
     if k=='D': s=src([U+'D',V+'D']); fr=have(s,range(0,137)); r=reel(n,s,fr,lookD,.1,181,'d',n0=.4,**X)
     if k=='E': s=src([U+'E',V+'E']); fr=have(s,range(0,73)); r=reel(n,s,fr,lookE,.3,183,'e',**X)
     if k=='C':

@@ -1,6 +1,6 @@
 # reel B: up from the seats, the stand counts, the balls pour, one seat stays
 from bowl import *; from anim import *; import seattext, balls, time
-P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1),cb=0)
+P=dict(W=2560,H=1400,spp=48,pct=100,out='/home/claude/work/film/out/fb',f='0:1:1',sunaz=-14,sunel=9.0,sunk=5.0,skyk=.16,exr=True,rows=(0,ROWS),south=True,mb=1,thr=.02,pers=1,ph=0,bx=(0,1),by=(0,1),cb=0,nob=0)
 for a in sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []:
     k,v=a.split('=',1); P[k]=v if isinstance(P[k],str) else eval(v)
 s=reset(); K=kit.build(s)
@@ -81,7 +81,8 @@ PC=((0,3,19),(0,70,13.0),33,70,2.8)
 KEYS=[(0,(-31,53.4,4.4),(6,57.2,7.6),27,7,2.0),(28,(-31,46.5,11.5),(0,60,9.6),28.5,30,2.2),(56,(-15,19,20.4),(-.6,68.4,12.7),32,60,2.8),(80,*PC),(214,*PC),(244,(6,16,10.6),(.6,71.6,14.1),28,58,2.8),(276,(9,33,8.2),(-1,72,13.8),25,30,2.4),(300,(7.5,46.5,6.9),(-3,72,13.0),25,12,2.2),(338,(1.0,54.6,7.1),(-1,74,13.2),25,9,2.0),(372,(-6.5,57.2,8.9),(4,74,13.6),26,10,2.0),(414,(-13,30,14),(1,70,12.4),30,46,2.8),(446,(-11,14,17),(-1,70,12.0),32,62,2.8),(478,(-9,26,14.5),(-4.2,59.8,6.0),44,36,2.8),(522,(-6.1,55.6,6.55),(-4.66,60.0,5.68),50,4.7,2.0)]
 az=math.radians(P['sunaz']); el=math.radians(P['sunel']); SD=-np.array([math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el)])
 sky_image(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sky_sunset.exr'),1.0,cam=.58); sun(SD,P['sunk'],(1.0,.46,.225),.6)
-CB=ballsrc(balls.R,chrome()); BL=scatter_live('ballslive',CB,NB); CB2=ballsrc(balls.R,CB.data.materials[0]); HB=scatter_live('heroballs',CB2,HN*HK) 
+CB=ballsrc(balls.R,chrome()); BL=scatter_live('ballslive',CB,NB); CB2=ballsrc(balls.R,CB.data.materials[0]); HB=scatter_live('heroballs',CB2,HN*HK); BL.hide_render=HB.hide_render=bool(P['nob'])   # the place without a single ball, for what they hide
+
 cam=camera((0,0,10),(0,50,10),30,36,20,2.8); setup(P['W'],P['H'],P['spp'],P['out'],P['pct'],P['exr'],bounces=6,mblur=.5 if P['mb'] else None,thr=P['thr']); mist(.5,206)
 s.render.use_persistent_data=bool(P['pers'])
 if tuple(P['bx'])!=(0,1) or tuple(P['by'])!=(0,1): s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=P['bx']; s.render.border_min_y,s.render.border_max_y=P['by']

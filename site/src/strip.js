@@ -1,15 +1,12 @@
 // a reel on the screen: two neighbouring frames are moved to where the camera stands right now and joined
-import {CAM,TONE} from './glsl.js';import {prog,use,G,tex,sub} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';
+import {CAM,TONE} from './glsl.js';import {prog,use,G,tex,sub} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';import * as pour from './pour.js';
 // the screen is cut into patches. most of them have no ball near and get a short program, the rest get the long one
 const TW=56,TH=30,TN=12;
 const VT=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 uniform sampler2D tile;uniform float want;out vec2 q;
 void main(){ivec2 c=ivec2(gl_InstanceID%${TW},gl_InstanceID/${TW});float has=want<0.?want:texelFetch(tile,c,0).r>0.?1.:0.;int v=gl_VertexID;ivec2 k=ivec2(v==1||v==2||v==4?1:0,v==2||v==4||v==5?1:0);q=vec2(c+k)/vec2(${TW},${TH});gl_Position=has==want?vec4(q*2.-1.,0,1):vec4(2,2,2,1);}`;
-const BASE=CAM+TONE+`
-in vec2 q;out vec4 o;uniform sampler2D A,B,Pl,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash,nf,fq,ck;uniform vec4 pk;uniform vec2 dn,rad,cr,dof;
-uniform vec3 Tp,Tx,Ty;uniform vec4 Tc;uniform float Tn,Td;
-vec2 cu(vec2 u){return vec2((u.x-cr.x)*cr.y,u.y);}
+export const READ=`vec2 cu(vec2 u){return vec2((u.x-cr.x)*cr.y,u.y);}
 float raw(sampler2D s,vec2 uv){uv=cu(uv);vec2 c=(floor(clamp(uv,vec2(.0005),vec2(.9995))*dn)+.5)/dn;return textureLod(s,vec2(c.x*pk.z,pk.x+c.y*pk.y),0.).r;}
 float D2(float v){return v<.030?far:pk.w/(v*v);}
 // the exact distance: the coarse map picks the tooth of the zigzag, the tooth gives the place on it
@@ -28,6 +25,10 @@ vec3 col(sampler2D s,vec2 uv){uv=cu(uv);vec2 T=vec2(textureSize(s,0)),p=vec2(cla
 vec4 settle(sampler2D s,vec3 C,mat3 R,float tx,vec3 d,float D){vec2 uv;for(int i=0;i<3;i++){uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*(i==2?Df(s,uv):D2(raw(s,uv)));D=length(P-Co);}
  uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*Df(s,uv);vec3 l=(P-Co)*Ro;vec2 b=(l.xy/max(-l.z,1e-3)-vw.xy)/vw.zw*.5+.5;float ux=cu(uv).x,off=max(0.,max(max(-ux,ux-1.),max(-uv.y,uv.y-1.))*60.);return vec4(uv,length((b-q)*px)+off,D);}
 `;
+export const BASE=CAM+TONE+`
+in vec2 q;out vec4 o;uniform sampler2D A,B,Pl,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash,nf,fq,ck;uniform vec4 pk;uniform vec2 dn,rad,cr,dof;
+uniform vec3 Tp,Tx,Ty;uniform vec4 Tc;uniform float Tn,Td;
+`+READ;
 // every ball has a place now and in both frames next to it (the middle of the open shutter) and the way it went while the shutter was open: rows of a small table
 const TABLE=`
 uniform sampler2D tile,bt;uniform vec4 roll;uniform float mv_;ivec4 kA,kB,kC;int who(int k){return (k<4?kA[k]:k<8?kB[k-4]:kC[k-8])-1;}
@@ -40,7 +41,7 @@ float edge(int i,vec3 d,out float t){vec4 s=bN(i);vec3 e=s.xyz-Co;float b=dot(e,
 `;
 const LOOP='for(int k_=0;k_<12;k_++)';
 // where this point of the world was in the other frame, and how sure we are: the near surface wins over the far one behind it.  S: the ball's place in the frame we read, Z: its way
-const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 d){
+export const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 d){
  vec2 u0=seen(Co+d*40.,C,R,tx,as);float m=raw(s,u0),lo=m,hi=m;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-1.:1.):0.,i<2?0.:(i==2?-1.:1.))*rad;float v=raw(s,u0+o);lo=min(lo,v);hi=max(hi,v);}
  vec4 a=settle(s,C,R,tx,d,D2(hi));if(hi-lo>.012){vec4 b=settle(s,C,R,tx,d,D2(lo));bool ga=a.z<1.6,gb=b.z<1.6;a=(ga&&gb)?(a.w<b.w?a:b):ga?a:gb?b:(a.z<b.z?a:b);}
 `+(balls?` // a ball that has its own path is not part of the still world
@@ -79,7 +80,7 @@ const FS=(balls,still)=>BASE+(balls?TABLE+ball('A','bA','mA')+ball('B','bB','mB'
  if(Tn>.0){vec3 n=cross(Tx,Ty);float t=dot(Tp-Co,n)/dot(d,n);if(t>0.){vec3 P=Co+d*t-Tp;vec2 u=vec2(dot(P,Tx)/dot(Tx,Tx),dot(P,Ty)/dot(Ty,Ty));if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(txt,vec2(u.x,1.-u.y)).a*Tn;float open=smoothstep(Td*.985,Td*1.0+.001,D);c=mix(c,Tc.rgb,k*open);}}}
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
-let P;export const build=()=>P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};
+let P;export const build=()=>{P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};pour.build(find);};
 // a coarse map of the screen: up to twelve balls for each patch of it, the biggest first
 const TM=new Uint8Array(TW*TH*3*4),TC=new Uint8Array(TW*TH),BT=new Float32Array(MAX*20);let TX,BX;
 function table(q){BT.set(q.now.subarray(0,q.n*4),0);BT.set(q.a.subarray(0,q.n*4),MAX*4);BT.set(q.b.subarray(0,q.n*4),MAX*8);if(q.ma){BT.set(q.ma.subarray(0,q.n*4),MAX*12);BT.set(q.mb.subarray(0,q.n*4),MAX*16);}else BT.fill(0,MAX*12);BX||=tex(MAX,5,{near:1,fmt:[G().RGBA32F,G().RGBA,G().FLOAT],data:null});sub(BX,MAX,5,BT);return BX;}
@@ -89,10 +90,13 @@ function tiles(q,cam,ca,cb,vw){TM.fill(0);TC.fill(0);const put=(i,x,y,rx,ry)=>{c
  TX||=tex(TW,TH*3,{near:1,data:null});sub(TX,TW,TH*3,TM);return TX;}
 const patches=()=>G().drawArraysInstanced(G().TRIANGLES,0,6,TW*TH);
 // o: rect in device pixels, cam = where we look from, reel, position on the strip
+// a reel by itself: which of its frames is nearest to a film time, and how its picture is laid out
+export function third(R,f){if(!R||!R.on)return null;const t=R.at(f),i=Math.round(t);R.want(i,1);const x=R.has(i)||(R.best(t)||[])[1];if(!x)return null;const k=R.has(i)?i:R.best(t)[0],m=R.o,c=along(m.cam,m.f0,R.frames[k]);if(Math.abs(R.frames[k]-f)>9)return null;return {K:x,CK:c.p,RK:c.R,tK:c.tx,pkK:[(m.dy+.5)/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],dnK:[m.dw,m.dh],nfK:m.fine||0,fqK:m.fq||0,ckK:m.h/m.th,crK:m.cr?[m.cr[0],1/(m.cr[1]-m.cr[0])]:[0,1]};}
 export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o,two=i0!==i1?1:0;let k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
  const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,cr:m.cr?[m.cr[0],1/(m.cr[1]-m.cr[0])]:[0,1],rad:o.rad||[.012,.02],want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
+ if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title);
  const w=o.plate?'s':'n';if(o.plate)u.Pl=o.plate;
  if(o.balls){const q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(q.n){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.tile=tiles(q,o.cam,ca,cb,o.vw);u.want=1;use(P[w+1],u);patches();u.want=0;}}
  use(P[w+0],u);patches();return true;}
