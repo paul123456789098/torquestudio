@@ -24,12 +24,15 @@ export class Stage {
     const H = T ? V[0].offsetHeight || innerHeight : innerHeight, Hs = T ? Math.min(H, V[1].offsetHeight || H) : H, P = slim(W, H), M = T ? 90 : 0, D = Math.min(devicePixelRatio || 1, P ? 3 : 2, Math.sqrt((P ? 2.9e6 : 6.4e6) / (W * (H + 2 * M)))); if (W === S.W && H === S.H && D === S.D) return false;
     S.W = W; S.H = H; S.D = D; S.T = T; S.P = P; S.M = M; S.Hs = Hs; const w = Math.round(W * D), h = Math.round((H + 2 * M) * D); this.w = w; this.h = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cv.style.width = W + 'px'; this.cv.style.height = H + 2 * M + 'px';
     if (T && !this.box) { const b = this.box = document.createElement('div'), p = this.pole = document.createElement('div'); b.id = 'cvb'; p.style.cssText = 'position:absolute;left:0;right:0'; this.cv.style.position = 'sticky'; this.cv.before(b); b.append(p); p.append(this.cv) }
-    for (const k of ['rt4', 'rt0', 'xr', 'acc']) this[k]?.dispose();
+    for (const k of ['rt4', 'rt0', 'xr', 'acc']) this[k]?.dispose(); this.ft?.forEach(t => t.dispose()); this.ft = []; this.two?.dispose(); this.two = null;
     this.rt4 = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     this.rt0 = new THREE.WebGLRenderTarget(w, h, { samples: 0, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.rt = this.rt4;
     this.xr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     this.acc = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this.need = 3; this.still = 0; return true;
   }
+  /* where a film is worked out before it goes on the page. one for the page, one for what lies over it */
+  film(p) { return this.ft[p.hi ? 1 : 0] ??= new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }) }
+  pair() { return this.two ??= new THREE.WebGLRenderTarget(this.w, this.h, { count: 2, type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }) }
   /* visible part of a page rectangle, in pixels of the canvas (y up) */
   clip(R, cut = 1e9) { const { W, D } = this.S, y = this.S.y - this.S.M, H = this.S.H + 2 * this.S.M; const x0 = Math.max(0, R.x), x1 = Math.min(W, R.x + R.w), y0 = Math.max(0, R.y - y), y1 = Math.min(H, R.y - y + R.h, cut - y); if (x1 - x0 < 1 || y1 - y0 < 1) return null; const X0 = Math.round(x0 * D), X1 = Math.round(x1 * D), Y0 = Math.round(y0 * D), Y1 = Math.round(y1 * D); return { x: X0, y: this.h - Y1, w: X1 - X0, h: Y1 - Y0, ox: X0 / D - R.x, oy: Y0 / D - (R.y - y) } }
   /* camera sees the whole rectangle, draws only the visible part of it. jx, jy: part of a pixel, for smoothing at rest */
@@ -60,7 +63,7 @@ export class Stage {
   prime(v) { this.pr = v; this.need = Math.max(this.need, 1) }
   first(v) {
     this.pr = null; const r = this.r, S = this.S, R = v.R, sl = v.slot; v.R = v.rect(S) || { x: 0, y: S.y, w: S.W, h: S.H }; const c = { x: 0, y: 0, w: 8, h: 8, ox: v.R.w * .5, oy: v.R.h * .5 };
-    try { if (v.slot !== undefined) v.slot = 300; if (!v.over && v.slot === undefined) v.update?.(S, true); v.real?.(this, c); v.xray?.(this, c); r.setRenderTarget(null); r.setViewport(0, 0, 8, 8); r.setScissor(0, 0, 8, 8); r.setScissorTest(true); v.comp(this, c, 0) } catch (e) { if (window.MANUAL) console.error('prime', e) }
+    try { if (v.slot !== undefined) v.slot = 300; if (!v.over && v.slot === undefined) v.update?.(S, true); v.pj?.warm?.(this, c); v.real?.(this, c); v.xray?.(this, c); r.setRenderTarget(null); r.setViewport(0, 0, 8, 8); r.setScissor(0, 0, 8, 8); r.setScissorTest(true); v.comp(this, c, 0) } catch (e) { if (window.MANUAL) console.error('prime', e) }
     if (sl !== undefined) v.slot = sl; v.R = R; r.setRenderTarget(null)
   }
   /* returns true when something was drawn */

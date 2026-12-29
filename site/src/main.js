@@ -52,7 +52,7 @@ async function boot() {
   // everything below the first screen gets ready while the portrait plays: shaders side by side, first pictures opened
   const warm = async () => {
     const r = st.r, nap = () => new Promise(f => (window.requestIdleCallback || setTimeout)(f, { timeout: 120 })), beat = n => new Promise(f => { const k = () => n-- > 0 ? requestAnimationFrame(k) : f(); k() });
-    for (const [s, c] of [[gate.pj.q.scene, gate.pj.q.cam], [gate.rays.scene, gate.rays.cam], [gate.mon.scene, gate.mon.cam], [drop.pj.q.scene, drop.pj.q.cam], [fall.pj.q.scene, fall.pj.q.cam], [face.q.scene, face.q.cam], [twin.q.scene, twin.q.cam], [keep.q.scene, keep.q.cam], [end.q.scene, end.q.cam], [item.pj.q.scene, item.pj.q.cam], [list.plate.scene, list.plate.cam]]) { await nap(); await r.compileAsync(s, c).catch(() => { }) }
+    for (const [s, c] of [...[gate, drop, fall, item].flatMap(v => [[v.pj.q.scene, v.pj.q.cam], [v.pj.f.scene, v.pj.f.cam]]), [gate.pj.pk.scene, gate.pj.pk.cam], [gate.rays.scene, gate.rays.cam], [gate.mon.scene, gate.mon.cam], [face.q.scene, face.q.cam], [twin.q.scene, twin.q.cam], [keep.q.scene, keep.q.cam], [end.q.scene, end.q.cam], [list.plate.scene, list.plate.cam]]) { await nap(); await r.compileAsync(s, c).catch(() => { }) }
     tx.seek(0, 1); await nap(); face.reel.go(0); await nap(); td.seek(0, 1); await nap(); twin.reel.go(0); for (const n in A) if (A[n]?.isTexture && A[n].image && !A[n].isVideoTexture) { await nap(); r.initTexture(A[n]) } tf.seek(0, 1); await nap(); tt.seek(0, 1);
     for (const v of [list, item, bag]) { while (S.y > 0 && sc.busy) await beat(4); if (S.y < 2 && !item.to && !bag.to) { st.prime(v); await beat(6) } } await nap(); keep.load(S.P); window.warm = 1;
   };

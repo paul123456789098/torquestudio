@@ -4,7 +4,7 @@ const mark = u => { try { history.replaceState(null, '', u) } catch (e) { } };  
 const flick = (t, S, z) => { let v = z; for (const [a, b] of S) if (t >= a) v = b; return v }, OUT = .24, UP = .31;
 export class Item {
   constructor(st, take, src, api) {
-    this.over = true; this.st = st; this.src = src; this.api = api; this.el = document.querySelector('#item'); this.rays = new TurnRays(st.gl); this.bt = new Between(this.rays, st.S.P); this.bt.u.tH.value = st.gl.black; this.pj = new Projector(st, take, BETWEEN, this.bt.u); picture('hall0', { mip: false }).then(t => { this.bt.u.tH.value = t }).catch(() => { }); this.T = take; const h = take.h; this.per = h.per; this.a0 = h.a[0]; this.da = h.a[1] - h.a[0]; this.a1 = h.a[h.a.length - 1]; this.mon = monitor(); this.win = { k: 0, x: 0, y: 0 }; this.k = 0; this.to = 0; this.t = 0; this.v = 0; this.a = -30; this.w = 0;
+    this.over = true; this.st = st; this.src = src; this.api = api; this.el = document.querySelector('#item'); this.rays = new TurnRays(st.gl); this.bt = new Between(this.rays, st.S.P); this.bt.u.tH.value = st.gl.black; this.pj = new Projector(st, take, BETWEEN, this.bt.u); this.pj.hi = true; picture('hall0', { mip: false }).then(t => { this.bt.u.tH.value = t }).catch(() => { }); this.T = take; const h = take.h; this.per = h.per; this.a0 = h.a[0]; this.da = h.a[1] - h.a[0]; this.a1 = h.a[h.a.length - 1]; this.mon = monitor(); this.win = { k: 0, x: 0, y: 0 }; this.k = 0; this.to = 0; this.t = 0; this.v = 0; this.a = -30; this.w = 0;
     this.el.innerHTML = `<div class="ihead"><button type="button" data-go="-1" aria-label="Previous frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8M4 12h17"/></svg></button><button type="button" data-go="1" aria-label="Next frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 4 8 8-8 8M20 12H3"/></svg></button><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div><h2 class="in"></h2><div class="ibody"><p class="ik"></p><dl></dl><p class="buy"><button type="button" class="btn inv" data-add></button></p></div><div class="iph"></div>`;
     this.el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.close !== undefined) this.close(); else if (b.dataset.go) this.swap(+b.dataset.go); else if (b.dataset.add !== undefined) this.api.add(this.d.id, b) });
   }
@@ -39,10 +39,10 @@ export class Item {
     return [a + w / 2, b + h / 2];
   }
   /* the shape of the frame at this very angle and in the two photographs next to it */
-  real(st) { const g = this.pj.got; if (!g?.two) return; const A = this.T.h.a, j = g.i % this.per; this.bt.set(st, this.d.id, A[j], A[j + 1], lerp(A[j], A[j + 1], g.f)) }
+  real(st, c) { const g = this.pj.got; if (!g || this.k < 1) return; const A = this.T.h.a, j = g.i % this.per; this.pj.work(st, c, { sig: this.d.id, pre: g.two ? () => this.bt.set(st, this.d.id, A[j], A[j + 1], lerp(A[j], A[j + 1], g.f)) : null }) }
   xray(st, c) { const M = this.win; if (!M.k) return; const D = Math.min(st.S.D * 1.5, 3); M.sz = this.rays.draw(st, st.xr, this.av, this.pj.u.uFit.value, M.bx, Math.min(D, st.w / M.w, st.h / M.h)) }
   comp(st, c) {
-    const r = st.r; if (this.k < 1 || !this.pj.got) { this.dark(r, this.k); if (this.k < 1) return } this.pj.draw(st, c, 0); const M = this.win; if (!M.k) return; const q = this.mon.u; q.tX.value = st.xr.texture; q.uO.value.set(c.x, c.y + c.h, c.ox, c.oy); q.uW.value.set(...M.bx); q.uCv.value.set(st.w, st.h); q.uSz.value.set(...M.sz); q.uGo.value.copy(this.pj.u.uGo.value); q.uD.value = st.S.D; this.mon.draw(r, 0);
+    const r = st.r; if (this.k < 1 || !this.pj.got) { this.dark(r, this.k); if (this.k < 1) return } this.pj.draw(st, c); const M = this.win; if (!M.k) return; const q = this.mon.u; q.tX.value = st.xr.texture; q.uO.value.set(c.x, c.y + c.h, c.ox, c.oy); q.uW.value.set(...M.bx); q.uCv.value.set(st.w, st.h); q.uSz.value.set(...M.sz); q.uGo.value.copy(this.pj.u.uGo.value); q.uD.value = st.S.D; this.mon.draw(r, 0);
   }
   dark(r, k) { this.bl ??= this.st.sheet(); this.bl.u.uA.value = k; this.bl.draw(r, 0) }
 }

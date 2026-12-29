@@ -3,7 +3,7 @@ import { THREE, fsq, clamp, comp, setLines } from './stage.js'; import { sm } fr
 export class Reel {
   constructor(gl, buf, o, still) { this.T = new Take(gl, buf, { ...o, fail: () => this.fail() }); this.n = this.T.n; this.still = still; this.tex = gl.black; this.cur = -1; this.p = 0; if (this.T.dead) this.fail() }
   async fail() { if (this.lost) return; this.lost = true; try { this.tex = tex(await this.still(), { mip: false }); this.fresh = true } catch (e) { console.warn(e) } }
-  go(x) { if (this.lost) return; const i = clamp(Math.round(x), 0, this.n - 1), d = i < this.p ? -1 : 1; this.p = i; const g = this.T.seek(i, d), k = g ? g.i : -1; if (g && (k !== this.cur || g.a !== this.tex)) { this.cur = k; this.tex = g.a; this.fresh = true } }
+  go(x) { if (this.lost) return; const i = clamp(Math.round(x), 0, this.n - 1), d = this.d = i < this.p ? -1 : i > this.p ? 1 : this.d || 1; this.p = i; const g = this.T.seek(i, d), k = g ? g.i : -1; if (g && (k !== this.cur || g.a !== this.tex)) { this.cur = k; this.tex = g.a; this.fresh = true } }
 }
 const F = /* glsl */`precision highp float; uniform sampler2D tV, tT, tG; uniform vec4 uO, uBox, uF; uniform float uD, uHas, uEnd, uFr, uGr; uniform vec2 uGo;
 ${GRAIN}
