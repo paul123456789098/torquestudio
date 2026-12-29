@@ -2,6 +2,10 @@
 from fl import *; from props import *; import splash as SP, a as A, numpy as np
 cl=lambda x,a=0.,b=1.:max(a,min(b,x)); ss=lambda t:(lambda q:q*q*(3-2*q))(cl(t)); s5=lambda t:(lambda q:q*q*q*(q*(q*6-15)+10))(cl(t)); L=lambda a,b,t:a+(b-a)*t
 MOUTH=V3((0,0,.93)); TF=1.12
+def gone(o):
+    """the object and its mesh: otherwise every frame of the take stays in memory"""
+    m=o.data; bpy.data.objects.remove(o)
+    if m and m.users==0: bpy.data.meshes.remove(m)
 # where things hang when time stops: kind, place, size, spin. The first ones are placed by hand for the close ups
 def cast(seed=4):
     R=random.Random(seed); C=[]
@@ -59,7 +63,7 @@ class Set:
             k=cl((t-dl*.6)/(TF-dl*.6)); o.hide_render=k<=.02; g=.36*4*k*(1-k)*.5; q=m0+(p-m0)*(1-(1-k)**1.55)+V3((0,0,g*.35)); x=max(0,t-TF); q=q+(p-m0)*x*.045+V3((0,0,-.02*x)); o.location=q; o.rotation_quaternion=Matrix.Rotation(a0+sp*(1-(1-k)**1.4)*1.5+sp*x*.05,3,ax).to_quaternion(); o.scale=(sc*min(1,.55+k*1.6),)*3
         s.dust.hide_render=t<.15; kk=1-(1-cl(t/TF))**1.6; s.dust.scale=(.15+.85*kk,)*3; s.dust.location=(0,0,(1-kk)*.8+lift*.2)
         for o in (s.sp,s.sy): 
-            if o: bpy.data.objects.remove(o)
+            if o: gone(o)
         s.sp=s.sy=None
         if t>.04:
             s.sy=SP.spray(min(t,TF)+max(0,t-TF)*.05,s.choc)
@@ -71,7 +75,7 @@ class Set:
         s.wall.default_value=wall
     def hang(s,t):
         for o in (s.dr,): 
-            if o: bpy.data.objects.remove(o)
+            if o: gone(o)
         s.dr=None; s.under.hide_render=t<.02
         if t<.55: return
         M=s.lid.rotation_quaternion.to_matrix(); c=V3(s.lid.location); P=min((c+M@V3((math.sin(a/90*math.pi)*.372,-math.cos(a/90*math.pi)*.372,-.004)) for a in range(180)),key=lambda p:p.z-.25*p.x*0+.12*p.y); k=ss((t-.55)/.55); Lh=.10+.34*k+.07*max(0,t-TF)/.55; R0=.112*(.55+.45*k); n=64; m=40; pr=[]

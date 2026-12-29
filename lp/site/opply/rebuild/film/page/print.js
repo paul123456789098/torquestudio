@@ -16,9 +16,11 @@ export function drawName(c,name,x,y,w,h,color,{align='left',lines=2,lh=.86,valig
   const last=b.L[b.L.length-1], lw=c.measureText(last).width, cx=(align=='center'?X+lw/2:align=='right'?X:X+lw)+b.s*.05, cy=y0+(b.L.length-1)*lh*b.s;
   return {size:b.s,cx,cy,H,lines:b.L};
 }
+/* a tint is dots of a stronger ink, the way presses do it. t: dot distance in label pixels */
+const TT=new Map(); export function tint(c,a,b,cov=.5,t=6.4){ const id=a+b+cov+t; let m=TT.get(id); if(!m){ m=document.createElement('canvas'); m.width=m.height=96; const x=m.getContext('2d'); x.fillStyle=b; x.fillRect(0,0,96,96); x.fillStyle=a; const r=96*Math.sqrt(cov/2/Math.PI); for(const [i,j] of [[0,0],[96,0],[0,96],[96,96],[48,48]]){ x.beginPath(); x.arc(i,j,r,0,7); x.fill(); } TT.set(id,m); } const p=c.createPattern(m,'repeat'); p.setTransform(new DOMMatrix().rotate(17).scale(t/96)); return p; }
 // flat ingredient shapes: hazelnut, cocoa bean, sugar cube, cocoa half-moon
 export function shape(c,k,x,y,s,a,b){
-  c.save(); c.translate(x,y); c.scale(s,s); c.fillStyle=a; c.beginPath();
+  if(typeof b==='function')b=b(s); c.save(); c.translate(x,y); c.scale(s,s); c.fillStyle=a; c.beginPath();
   if(k=='nut'){ c.moveTo(0,-.56); c.bezierCurveTo(.12,-.36,.5,-.30,.5,.06); c.bezierCurveTo(.5,.36,.28,.5,0,.5); c.bezierCurveTo(-.28,.5,-.5,.36,-.5,.06); c.bezierCurveTo(-.5,-.30,-.12,-.36,0,-.56); c.fill(); c.fillStyle=b; c.beginPath(); c.moveTo(-.5,.06); c.bezierCurveTo(-.25,.16,.25,.16,.5,.06); c.bezierCurveTo(.5,.36,.28,.5,0,.5); c.bezierCurveTo(-.28,.5,-.5,.36,-.5,.06); c.fill(); }
   if(k=='bean'){ c.ellipse(0,0,.34,.52,.42,0,7); c.fill(); c.strokeStyle=b; c.lineWidth=.075; c.lineCap='round'; for(const d of[-.13,.03,.19]){ c.beginPath(); c.moveTo(d+.14,-.30); c.quadraticCurveTo(d+.02,0,d-.20,.30); c.stroke(); } }
   if(k=='cube'){ c.rect(-.44,-.44,.88,.88); c.fill(); c.fillStyle=b; c.beginPath(); c.moveTo(-.44,.44); c.lineTo(.44,-.44); c.lineTo(.44,.44); c.fill(); }
@@ -36,7 +38,7 @@ const S=['nut','moon','cube','bean'];
 export function jarLabel(c,name,W=4096,H=916,o={}){
   const k=W/4096; c.save(); c.scale(k,k); c.fillStyle=C.teal; c.fillRect(0,0,4096,916);
   // frieze of ingredients runs round the whole jar
-  const cols=[[C.violet,'#5A1FE0'],[C.amber,'#F29A00'],[C.white,'#DCD3FF'],[C.ink,'#2B2379']]; const y0=716,s=300;
+  const tk=(a,b,v)=>u=>tint(c,a,b,v,6.4/u),cols=[[C.violet,tk('#4313C4',C.violet,.42)],[C.amber,tk('#E27C00',C.amber,.42)],[C.white,tk('#B79CFF',C.white,.46)],[C.ink,tk('#4F45B8',C.ink,.36)]]; const y0=716,s=300;
   for(let i=-1;i<15;i++){ const a=cols[(i+8)%4]; shape(c,S[(i*3+9)%4],150+i*296,y0,s*.88,a[0],a[1]); }
   c.fillStyle=C.teal; c.fillRect(2330,0,1540,916);
   // front
@@ -85,7 +87,7 @@ export function drumLabel(c,name,k){ const {H,step,pr,A0}=DR,X=a=>(a-A0)*pr,T=C;
   let x=pan(1,T.violet)+86; c.fillStyle='#fff'; c.textAlign='left'; c.textBaseline='alphabetic'; c.font='800 176px '+P; c.letterSpacing='-9px'; let y=226; for(const l of['Three','ways to','more','profit']){ c.fillText(l,x-8,y); y+=150; } c.letterSpacing='0px'; c.font='600 33px '+P; wr('One system. Brain cuts costs, grows revenue and protects it, all at once.',x,y-34,W0(w),44);
   x=pan(2,T.white)+70; c.fillStyle=T.violet; c.font='800 452px '+P; c.letterSpacing='-32px'; const m=c.measureText('40%').width; const f=Math.min(1,(w-150)/m); c.font=`800 ${452*f}px `+P; c.letterSpacing=-32*f+'px'; c.fillText('40%',x-14,470); c.letterSpacing='-3px'; c.fillStyle=T.ink; c.font='700 92px '+P; c.fillText('lower annual',x,628); c.fillText('COGS',x,724); c.letterSpacing='0px'; c.fillStyle=T.ink; c.fillRect(x,790,w-150,14);
   x=pan(3,T.ink)+80; c.fillStyle=T.teal; c.font='800 104px '+P; c.letterSpacing='-5px'; c.fillText('Same recipe.',x,176); c.fillText('Bigger margin.',x,284); c.letterSpacing='0px'; c.fillStyle='#fff'; c.font='500 38px '+I; wr('Lower costs at every step, without touching the recipe. Brain finds savings across your whole operation: stronger rates through the network, the right suppliers for your spec and hours of admin your team gets back.',x,392,w-160,56);
-  x=pan(4,T.lilac)+80; y=96; for(const [a,b] of [['Group purchasing','Pooled rates on the ingredients you buy most, without changing your recipe.'],['Supplier sourcing','Qualified suppliers matched to your spec, with quotes compared on price and lead time.'],['Supply chain alerts','Price, supply and regulatory moves on your ingredients, flagged before your next order.']]){ c.fillStyle=T.ink; c.fillRect(x,y-22,w-160,12); c.font='700 58px '+P; c.letterSpacing='-1.5px'; c.fillText(a,x,y+62); c.letterSpacing='0px'; c.font='500 35px '+I; wr(b,x,y+118,w-160,48); y+=278; }
+  x=pan(4,tint(c,'#9A70FF','#D6C9FF',.5,6.4))+80; y=96; for(const [a,b] of [['Group purchasing','Pooled rates on the ingredients you buy most, without changing your recipe.'],['Supplier sourcing','Qualified suppliers matched to your spec, with quotes compared on price and lead time.'],['Supply chain alerts','Price, supply and regulatory moves on your ingredients, flagged before your next order.']]){ c.fillStyle=T.ink; c.fillRect(x,y-22,w-160,12); c.font='700 58px '+P; c.letterSpacing='-1.5px'; c.fillText(a,x,y+62); c.letterSpacing='0px'; c.font='500 35px '+I; wr(b,x,y+118,w-160,48); y+=278; }
   c.restore(); }
 const W0=w=>w-172;
 /* round sticker on the lid, 1024 px */

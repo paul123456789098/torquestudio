@@ -103,12 +103,18 @@ def last(S,f):
     for n in ('rimT','rimV','key','fill'):
         o=bpy.data.objects.get(n); o.data.energy={'rimT':120,'rimV':110,'key':85,'fill':10}[n]*(1-.86*ss(k*2.2))
     S.view(l,l+d*8,q[4],2.6,(W(0,0,.4)-l).length*.96,(0,L(.01,.035,u)),1.2); return dict(f=f,lift=0)
+LA=dict(rimT=((2.6,1.5,1.3),(0,0,.5)),rimV=((-2.3,1.4,1.2),(0,0,.5)),key=((-3.2,-3.6,3.0),(0,0,.55)))
+def lamps(S,x):
+    """the hand that leads the camera carries the lamps as well: x -1 .. 1, in the middle they stand where they stand in the next take"""
+    for n,g,ex in (('rimT',30,.35),('rimV',30,-.35),('key',-34,0)):
+        o=bpy.data.objects[n]; p,t=LA[n]; a=math.radians(-g*x); c,q=math.cos(a),math.sin(a); l=V3((p[0]*c-p[1]*q,p[0]*q+p[1]*c,p[2])); o.location=l; o.rotation_euler=(V3(t)-l).to_track_quat('-Z','Y').to_euler(); o.data.energy={'rimT':120,'rimV':110,'key':85}[n]*(1+ex*x)
 def frame(S,f):
     """0..12 the operator looks round the jar, 20..52 the lights go"""
     if f>=60: return last(S,f)
     HL=(0,-A0['d'],A0['h'])
     if f<20: k=0; u=0; yaw=math.radians((f-6)*1.35)
     else: k=(f-20)/26; u=s5((f-22)/30); yaw=0
+    if f<20: lamps(S,(f-6)/6)
     S.light(cl(k)); lift=.25*ss((f-34)/18) if f>=20 else 0; S.root.location.z=lift
     l0=V3((math.sin(yaw)*A0['d'],-math.cos(yaw)*A0['d'],HL[2])); t0=V3((0,0,HL[2])); l=l0.lerp(V3((0,-7.6,.92)),u); t=t0.lerp(V3((0,0,.66)),u); foc=(l-V3((0,-.42,.40+lift))).length; S.view(l,t,L(A0['mm'],100,u),math.exp(L(math.log(A0['f']),math.log(2.0),u)),foc,(L(A0['sx'],-.19,u),L(A0['sy'],.02,u)),L(1.35,1.0,u)); return dict(f=f,lift=lift)
 def matrices(S,f):

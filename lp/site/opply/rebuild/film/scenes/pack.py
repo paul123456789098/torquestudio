@@ -21,14 +21,22 @@ def flows(gs,fw=120,loop=False):
     for i in range(len(gs)-(0 if loop else 1)):
         a,b=gs[i],gs[(i+1)%len(gs)]; f=d.calc(a,b,None); r=d.calc(b,a,None); m=(f-r)*.5; m=np.dstack([cv2.medianBlur(m[...,0].copy(),5),cv2.medianBlur(m[...,1].copy(),5)]); m=cv2.resize(m,(fw,fh),interpolation=cv2.INTER_AREA)/np.array([W,H],np.float32); k=float(np.abs(m).max())+1e-6; out.append(np.round(m/k*127).astype(np.int8)); sc.append(round(k,6))
     return out,sc,fw,fh
-def pack(name,srcs,alpha,out,w=W0,h=H0,q=52,look={},meta={},loop=False,cache='/home/claude/work/film/out/cache'):
+def geo(p,n):
+    """motion that was computed from the set; small numbers keep their precision, a few wild ones are cut. Third channel: which of the two frames shows the place"""
+    a=np.load(p)['f'].astype(np.float32); assert len(a) in (n-1,n),(p,len(a),n); out=[];sc=[]
+    for m in a:
+        k=float(np.percentile(np.abs(m[...,:2]),99.6))*1.25+1e-5; o=[np.round(np.clip(m[...,:2]/k,-1,1)*127)]
+        if m.shape[2]>2: o.append(np.round(np.clip(m[...,2:],-1,1)*15)*8)
+        out.append(np.concatenate(o,2).astype(np.int8)); sc.append(round(k,6))
+    return out,sc,a.shape[2],a.shape[1]
+def pack(name,srcs,alpha,out,w=W0,h=H0,q=52,look={},meta={},loop=False,cache='/home/claude/work/film/out/cache',gflow=None):
     os.makedirs(cache,exist_ok=True); T=time.time()
     with ProcessPoolExecutor(2) as ex: keys=list(ex.map(one,[(s,alpha,w,h,q,cache,look) for s in srcs]))
     fr=[open(k+'.avif','rb').read() for k in keys]; gs=[cv2.imread(k+'.g.png',0) for k in keys]
     hd=dict(n=len(fr),w=w,h=h,a=int(alpha),loop=int(loop),**meta); off=0; hd['f']=[]
     for b in fr: hd['f'].append([off,len(b)]); off+=len(b)
     tail=b''
-    if len(gs)>1:
-        F,sc,fw,fh=flows(gs,loop=loop); d=np.stack(F); d=np.concatenate([d[:,:,:1],np.diff(d,axis=2)],2).astype(np.int8); z=zlib.compressobj(9,zlib.DEFLATED,-15); tail=z.compress(np.moveaxis(d,3,1).tobytes())+z.flush(); hd['fl']=dict(w=fw,h=fh,s=sc,o=off,l=len(tail))
+    if len(gs)>1 and gflow!='no':
+        F,sc,fw,fh=geo(gflow,len(gs)) if gflow else flows(gs,loop=loop); d=np.stack(F); d=np.concatenate([d[:,:,:1],np.diff(d,axis=2)],2).astype(np.int8); z=zlib.compressobj(9,zlib.DEFLATED,-15); tail=z.compress(np.moveaxis(d,3,1).tobytes())+z.flush(); hd['fl']=dict(w=fw,h=fh,c=int(d.shape[3]),s=sc,o=off,l=len(tail))
     j=json.dumps(hd,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(out,'wb').write(struct.pack('<I',len(j))+j+b''.join(fr)+tail); print(name,len(fr),'frames',round(sum(map(len,fr))/len(fr)/1024,1),'KB each, flow',len(tail)>>10,'KB, reel',round(os.path.getsize(out)/1048576,2),'MB',round(time.time()-T,1),'s')
 if __name__=='__main__': pass
