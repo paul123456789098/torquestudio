@@ -32,7 +32,7 @@ uniform sampler2D uDep,uG,uPap;uniform mat4 uIVP,uVP;uniform vec3 uC;uniform int
 uniform sampler2DArray uKey,uLo;uniform highp sampler2DArrayShadow uKd;uniform mat4 uKm[4];uniform vec4 uKi[4];uniform int uKn; // layer or -1, index in lo, 1/exposure, weight
 uniform sampler2D uA0,uIa;uniform mat4 uAm;uniform vec4 uAe;uniform vec4 uIw;uniform vec4 uIo[4];uniform vec3 uSun;uniform vec3 uIe;
 uniform sampler2D uRef,uPud,uTile;uniform vec4 uWat;uniform float uT;uniform vec3 uSkyC;
-uniform mat4 uBm;uniform vec4 uBay[24];uniform vec4 uBex[24];uniform vec2 uBeh[24];uniform sampler2DArray uMask;uniform vec4 uBv;uniform sampler2DArray uPaint;uniform vec4 uPo[10],uPu[10],uPv[10],uPc[10];uniform int uPn;uniform vec4 uOg;uniform sampler2D uTau;uniform sampler2D uSkyT;uniform vec4 uSkP;uniform vec3 uSkA,uSkB;uniform float uTy,uA0k,uRev,uLg;
+uniform mat4 uBm;uniform vec4 uBay[24];uniform vec4 uBex[24];uniform vec2 uBeh[24];uniform float uYo[25];uniform sampler2DArray uMask;uniform vec4 uBv;uniform sampler2DArray uPaint;uniform vec4 uPo[10],uPu[10],uPv[10],uPc[10];uniform int uPn;uniform vec4 uOg;uniform sampler2D uTau;uniform sampler2D uSkyT;uniform vec4 uSkP;uniform vec3 uSkA,uSkB;uniform float uTy,uA0k,uRev,uLg;
 ${NUM}${CODE}${WALL}${LANT}
 // a frame holds the light only; the skin of the wall is laid back on by the page
 vec3 key(int i,vec2 q){vec4 k=uKi[i];return (k.x>=0.?lay(uKey,q,k.x):lay(uLo,q,k.y))*k.z;}
@@ -50,16 +50,26 @@ vec2 snap(vec2 s,float l,mat4 M,vec4 q,out float v){vec2 g=slope(M,q),px=vec2(1.
   if(dot(m,m)>.03){m=normalize(m);float lo=0.,hi=R*1.7;for(int j=0;j<6;j++){float e=.5*(lo+hi);if(cov(s,m*px*e,l,q.w,h,tl)>.97)hi=e;else lo=e;}return s+m*px*hi;}R*=1.62;}
  v=0.;return s;}
 vec3 skyAt(vec3 rd){if(uSkP.x<.5){float h=clamp(rd.z,0.,1.);return mix(uSkA,uSkB,pow(h,.55))*uSkP.z;}float a=uSkP.y*6.2831853,ca=cos(a),sa=sin(a);vec2 d=rd.xy/max(length(rd.xy),1e-5);d=vec2(d.x*ca+d.y*sa,d.y*ca-d.x*sa);gS=1.;vec3 v=lay(uSkyT,.5+.5*uSkP.w*(acos(clamp(rd.z,.002,1.))/1.5707963)*d,vec4(0,0,1,1))*uSkP.z;gS=0.;return v;}
-// frames are laid over each other in the order given: first the ones that see more, then the nearer; where one ends it melts into the one below
-vec3 film(vec3 P,bool sky,vec3 rd,out float ok){ok=1.;if(sky)return skyAt(rd);vec3 c=vec3(0);float A=0.,bo=-9.;vec2 bs=vec2(.5);int bi=0;ok=0.;for(int i=0;i<4;i++){if(i>=uKn)break;vec4 q=uKm[i]*vec4(P,1.);if(q.w<=0.)continue;vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);float m=min(e.x,e.y*1.4);if(m<0.){if(m>bo){bo=m;bs=s;bi=i;}continue;}float v=1.;
-  if(uKi[i].x>=0.)s=snap(s,uKi[i].x,uKm[i],q,v);float t=uKi[i].w*smoothstep(0.,.20,m+.004)*(v+3e-4);if(t<=0.)continue;c=mix(c,key(i,s),t/(t+A*(1.-t)));A+=t*(1.-A);ok=max(ok,v);}if(A<=0.&&bo>-9.)c=key(bi,clamp(bs,.003,.997));return c;}
+// frames lie over each other: the nearest on top, under it the ones that see more; where one ends it melts into the one below
+vec3 film(vec3 P,bool sky,vec3 rd,out float ok){ok=1.;if(sky)return skyAt(rd);vec3 c=vec3(0);float A=0.,L=1.,bo=-9.;vec2 bs=vec2(.5);int bi=0;ok=0.;
+ for(int j=0;j<4;j++){int i=uKn-1-j;if(i<0)break;vec4 q=uKm[i]*vec4(P,1.);if(q.w<=0.)continue;vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);float m=min(e.x,e.y*1.4);if(m<0.){if(m>bo){bo=m;bs=s;bi=i;}continue;}float v=1.;
+  if(uKi[i].x>=0.)s=snap(s,uKi[i].x,uKm[i],q,v);float t=uKi[i].w*smoothstep(0.,.20,m+.004)*(v+3e-4);if(t<=0.)continue;c+=key(i,s)*t*L;A+=t*L;L*=1.-t;ok=max(ok,v);if(L<.004)break;} // the uppermost first: what is quite covered is not read at all
+ return A>0.?c/A:bo>-9.?key(bi,clamp(bs,.003,.997)):c;}
 void paint(inout vec3 c,vec3 P,vec3 N,vec3 dx,vec3 dy){for(int i=0;i<10;i++){if(i>=uPn)break;vec2 q,gx,gy;if(uPu[i].w>0.){float r=uPu[i].w;if(abs(length(P.xy)-r)>.2)continue;float a=atan(P.x,P.y)-uPo[i].x;a-=6.2831853*floor(a/6.2831853+.5);vec3 t=vec3(cos(a+uPo[i].x),-sin(a+uPo[i].x),0.)/uPu[i].x;q=vec2(a*r/uPu[i].x+.5,(P.z-uPo[i].z-uPv[i].x*a*r)/uPv[i].z);gx=vec2(dot(dx,t),dx.z/uPv[i].z);gy=vec2(dot(dy,t),dy.z/uPv[i].z);}else{vec3 d=P-uPo[i].xyz,U=uPu[i].xyz/dot(uPu[i].xyz,uPu[i].xyz),W=uPv[i].xyz/dot(uPv[i].xyz,uPv[i].xyz);if(abs(dot(d,cross(normalize(U),normalize(W))))>.03)continue;q=vec2(dot(d,U),dot(d,W));gx=vec2(dot(dx,U),dot(dx,W));gy=vec2(dot(dy,U),dot(dy,W));}if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;float a=textureGrad(uPaint,vec3(q,uPo[i].w),gx,gy).r*uPc[i].a;c=uPv[i].w>.5?mix(c,uPc[i].rgb/uE,a):c*mix(vec3(1.),uPc[i].rgb,a);}}
 // the light of a frame can be moved while the wall it lies on stays: sheets in the wind, a swing, two people dancing
 uniform ivec2 uMi;uniform vec4 uMv[12];uniform vec2 uMg;
 vec2 life(int i,vec2 s){int r=i==uMi.x?0:i==uMi.y?1:-1;if(r<0)return s;for(int e=0;e<2;e++){vec4 A=uMv[r*6+e*3],B=uMv[r*6+e*3+1],C=uMv[r*6+e*3+2];if(A.z<=0.)continue;vec2 q=abs(s-A.xy)/A.zw;float m=smoothstep(1.,.6,q.x)*smoothstep(1.,.6,q.y);if(m<=0.)continue;vec2 v=s-B.xy,d;
  if(B.z<.5)d=vec2(C.y*v.y-C.x*v.y/1.828+C.z,C.x*v.x*1.828+C.w);else if(B.z<1.5){float h=max(-v.y,0.);d=C.y*h*vec2(sin(uT*1.25+s.x*10.)+.45*sin(uT*2.3+s.x*24.+1.),.30*sin(uT*1.9+s.x*15.));}else d=vec2(0.,C.y*v.y);s-=d*m;}return s;}
 // a room: rgb the light, alpha where it falls on concrete and not on a chair
-vec4 bayC(int i,vec3 P,out float ok){vec4 b=uBay[i],x=uBex[i];vec4 q=uBm*vec4(P-vec3(b.x,0.,b.y),1.);ok=0.;if(q.w<=0.)return vec4(0,0,0,1);vec2 s=q.xy/q.w*.5+.5;vec2 e=min(s,1.-s);ok=smoothstep(-.001,.02,min(e.x,e.y));s=life(i,clamp(s,.001,.999));float m=uBeh[i].x;vec4 c=vec4((i==uMi.x?uMg.x:i==uMi.y?uMg.y:1.)*(b.z>=0.&&x.w<=0.?lay(uKey,s,b.z):lay(uLo,s,b.w))*x.x,textureLod(uMask,vec3(s,m),0.).r);if(x.w>0.)c=mix(c,vec4(lay(uLo,s,x.z)*x.y,textureLod(uMask,vec3(s,uBeh[i].y),0.).r),x.w);return c;}
+// one room as its frame shows it: the light, and which part of the point is concrete
+vec4 bayAt(int i,vec2 s){vec4 b=uBay[i],x=uBex[i];s=life(i,clamp(s,.001,.999));vec4 c=vec4((i==uMi.x?uMg.x:i==uMi.y?uMg.y:1.)*(b.z>=0.&&x.w<=0.?lay(uKey,s,b.z):lay(uLo,s,b.w))*x.x,textureLod(uMask,vec3(s,uBeh[i].x),0.).r);if(x.w>0.)c=mix(c,vec4(lay(uLo,s,x.z)*x.y,textureLod(uMask,vec3(s,uBeh[i].y),0.).r),x.w);return c;}
+vec2 bayUv(int i,vec3 P){vec4 q=uBm*vec4(P-vec3(uBay[i].x,0.,uBay[i].y),1.);return q.w>0.?q.xy/q.w*.5+.5:vec2(-9.);}
+vec4 bayC(int i,vec3 P,out float ok){ok=0.;vec2 s=bayUv(i,P);if(s.x<-8.)return vec4(0,0,0,1);vec2 e=min(s,1.-s);ok=smoothstep(-.001,.02,min(e.x,e.y));vec4 c=bayAt(i,s);
+ // a chair does not lie on the wall behind it: seen from the side it stands on a plane of its own, and the wall goes on behind it
+ float y=uYo[int(uBeh[i].x+.5)],t=(y-uC.y)/(P.y-uC.y);if(y<=0.||t>=1.||t<=0.)return c;float k=smoothstep(.004,.035,length(uC.xz-vec2(uBay[i].x,uBay[i].y+2.11))/(y-uC.y));if(k<=0.)return c;
+ vec4 w=c;if(c.a<.985){vec4 a=vec4(0);float n=0.;for(int r=0;r<5&&n<=0.;r++){float d=.018*pow(1.75,float(r));for(int m=0;m<4;m++){vec2 u=m==0?vec2(d,0):m==1?vec2(-d,0):m==2?vec2(0,d*1.6):vec2(0,-d*1.6);vec4 q=bayAt(i,s+u);if(q.a>.985){a+=q;n+=1.;}}}if(n>0.)w=a/n;w.a=1.;}
+ vec2 z=bayUv(i,uC+(P-uC)*t);if(z.x>0.&&z.y>0.&&z.x<1.&&z.y<1.){vec4 o=bayAt(i,z);w=mix(w,o,smoothstep(.93,.45,o.a));}
+ return mix(c,w,k);}
 // ten in the evening: the room round the lamp
 vec3 lampC(float id,vec3 P,vec3 N,vec3 al,float T){float r2;if(id==12.){vec3 L=uLp.xyz-P;r2=dot(L,L);L/=sqrt(r2);return al*(uSkyC+uLp.w*vec3(1.,.74,.48)*max(dot(N,L),0.)/r2*.085);}
  vec4 q=uAm*vec4(P,1.);vec2 s=clamp(q.xy/q.w*.5+.5,.0005,.9995);vec3 n=N,c=lay(uA0,s,ALL)*uAe.x*T;float V=lampV(P,r2);vec3 L=normalize(uLp.xyz-P);if(abs(P.x-uLp.x)<.30&&abs(P.y-uLp.y)<.30&&P.z<uLp.z){float g=smoothstep(uLp.z-.95,uLp.z-.15,P.z);return al*uLp.w*vec3(1.,.66,.40)*(.0075+.004*max(-N.y,0.)+.012*abs(N.x))*(1.-.72*g);}return c+al*(lay(uIa,s,ALL)*uAe.y+uLp.w*vec3(1.,.74,.48)*max(dot(n,L),0.)*V/r2/PI);}
