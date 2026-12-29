@@ -1,6 +1,6 @@
 """python3 encode_all.py <src root> <out> <width> <crf> [takes...]: every take with its own settings"""
 import sys,os,glob; sys.path.insert(0,'/home/claude/film'); from encode import reel
-C=dict(lamps=dict(gop=4,aw=1280,edge=2,every=4),push=dict(gop=6,aw=1280,edge=2),sheets=dict(gop=6,aw=1280,edge=1,leaf=True,auxcrf=12),orb=dict(gop=6,aw=1280,edge=2),docs=dict(gop=2,back=None,bloom=.5),desk2=dict(gop=2,back=None,bloom=.5),council=dict(gop=6,back=46.,flow=True),cabinet=dict(gop=6,back=13.,aw=1280,edge=2,mask=True),board=dict(gop=2,back=None,bloom=.3),dome=dict(gop=6,aw=1280,edge=2,bare=True),peers=dict(gop=2,every=2),foot=dict(gop=2,every=2))
+C=dict(lamps=dict(gop=4,aw=1280,edge=2,every=4),push=dict(gop=6,aw=1280,edge=2),sheets=dict(gop=6,aw=1280,edge=1,leaf=True,auxcrf=12),orb=dict(gop=6,aw=1280,edge=2),docs=dict(gop=2,back=None,bloom=.5),desk2=dict(gop=2,back=None,bloom=.5),council=dict(gop=6,back=46.,flow=True,bloom=.3),cabinet=dict(gop=6,back=13.,aw=1280,edge=2,mask=True,bloom=.4),board=dict(gop=2,back=None,bloom=.3),dome=dict(gop=6,aw=1280,edge=2,bare=True),peers=dict(gop=2,every=2),foot=dict(gop=2,every=2))
 # how fine each take is packed, against the common number: the first screen and the paper that is looked at from close by get the most
 Q=dict(lamps=-6,push=-4,sheets=-4,orb=-4,dome=-4,peers=-3,foot=-5,board=-3,council=-2,cabinet=-2,docs=-6,desk2=-6)
 if __name__=='__main__':

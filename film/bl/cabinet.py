@@ -16,13 +16,15 @@ def daylight(z,power=1.,golden=0.):
     def bar(x,y,w,h): p=[C+r*(x+a*w/2)+u*(y+b*h/2) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]; q=rawmesh('bar',[tuple(v) for v in p],[(0,1,2,3)],None,None,(bk,)); q.visible_camera=q.visible_glossy=q.visible_diffuse=False
     for i in range(-5,6): bar(i*21+1.9,0,3.0,300)
     for j in range(-6,7): bar(0,j*26+7,300,3.0)
-def clear_letters():
+def clear_letters(breath=.78,wide=4.2,side=4.):
     """the bars of the window throw no shadow on what has to be read: the letters get the same sun through an open window"""
     sn=bpy.data.objects['sun']; LT=[o for o in bpy.data.objects if o.name.startswith('letter')]; BR=[o for o in bpy.data.objects if o.name.startswith('bar')]; co=lambda n,O:(lambda c:[c.objects.link(o) for o in O] and c)(bpy.data.collections.new(n))
     a=co('notletters',LT); sn.light_linking.receiver_collection=a
     for q in a.collection_objects: q.light_linking.link_state='EXCLUDE'
     s2=sn.copy(); s2.data=sn.data.copy(); s2.name='sun_letters'; link(s2); s2.light_linking.receiver_collection=co('letters',LT); b=co('nobars',BR); s2.light_linking.blocker_collection=b
     for q in b.collection_objects: q.light_linking.link_state='EXCLUDE'
+    # one bar still falls between the two sheets, over their empty margins: without it they look cut out
+    s3=sn.copy(); s3.data=sn.data.copy(); s3.name='sun_breath'; link(s3); s3.light_linking.receiver_collection=co('letters2',LT); s3.data.size=wide; s3.location.x+=side; e=sn.data.energy; s2.data.energy=e*(1-breath); s3.data.energy=e*breath
 class Cabinet:
     STK=[-13.7,-6.85,0.,6.85,13.7]; SW,SD,CT=5.7,6.4,.085
     def __init__(s):
@@ -44,10 +46,16 @@ class Cabinet:
             w=b['W']; c=bind('nh%d'%k,srgb(cc[k]),TEX+'/nh3_%d.png'%k,fo[k]); O=[box('bt',-w/2,w/2,-7+.55,7,0,.26,c),box('tp',-w/2,w/2,-7+.55,7,T-.26,T,c),box('pg',-w/2+.32,w/2-.32,-7+.35,6.7,.24,T-.24,pg,.03),spine(dict(t=T,W=w),c,front=-7.,bulge=[.5,.2,.6,.45][k],n=40)]; group(O,(X0_+w/2,FR+7.7+[.1,-.2,.15,0][k],z),(0,0,math.radians([.5,-.3,.2,0][k])),name='nh%d'%k); z+=T+.012
         # bay 3: two letters stand against a pair of old volumes
         st=fine('letter',(.86,.85,.82)); z=-BAY*2-OPEN
-        def leaf(x,w,h,lean,seed,y): 
-            nx,ny=60,60; U,Vv=np.meshgrid(np.linspace(-w/2,w/2,nx+1),np.linspace(0,h,ny+1)); bw=.10*np.sin(U/w*3.1+seed)*(Vv/h)+.16*((U/(w/2))**2)*(-1)**seed*(Vv/h)**1.5; Y=y+Vv*math.sin(lean)+bw; Zz=z+Vv*math.cos(lean)+.004; P=np.stack([x+U,Y,Zz],-1).reshape(-1,3); I=np.arange((nx+1)*(ny+1)).reshape(ny+1,nx+1); F=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4); o=rawmesh('letter',P,F,np.stack([U+seed*9,Vv],-1).reshape(-1,2),None,(st,)); m=o.modifiers.new('t','SOLIDIFY'); m.thickness=.07; m.offset=1
-        leaf(-8.85,15.4,15.2,math.radians(4),1,FR+.2); leaf(8.1,16.9,17.2,math.radians(4),2,FR+.2)
-        for x,w,h,c,q in ((-12.4,5.2,16.9,'#1f4438',0),(-6.4,3.6,16.1,'#74212c',1),(4.4,4.2,18.6,'#1c3a72',2),(9.2,3.8,19.3,'#8fb9d6',3),(13.6,4.,18.1,'#1f232b',4)): c_=cloth('st%d'%q,srgb(c),.032,sheen=.06,wear=0.,dust=0.,soft=.3); O=[box('b',-w/2,w/2,0,13,0,h,c_,.10)]; group(O,(x,FR+2.1+q%2*.3,z),(0,0,math.radians((-1)**q*1.2)))
+        def leaf(x,w,h,lean,seed,y):
+            """a sheet that leans: it bows a little between the shelf and the books, its upper corners come towards the room"""
+            nx,ny=80,80; U,Vv=np.meshgrid(np.linspace(-w/2,w/2,nx+1),np.linspace(0,h,ny+1)); u,v=U/(w/2),Vv/h; sg=(-1)**seed
+            bw=.20*np.sin(v*math.pi)-.95*np.abs(u-.12*sg)**2.4*(.20+.80*v**1.3)-.16*np.sin(u*2.2+seed)*v+.030*(_fbm(U.ravel()*.16+seed*5,Vv.ravel()*.16,seed+3,3).reshape(U.shape)-.5)*2
+            Y=y+Vv*math.sin(lean)+bw; Zz=z+Vv*math.cos(lean)+.004; P=np.stack([x+U,Y,Zz],-1).reshape(-1,3); I=np.arange((nx+1)*(ny+1)).reshape(ny+1,nx+1); F=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4); o=rawmesh('letter',P,F,np.stack([U+seed*9,Vv],-1).reshape(-1,2),None,(st,)); m=o.modifiers.new('t','SOLIDIFY'); m.thickness=.032; m.offset=1
+        leaf(-8.85,15.4,15.2,math.radians(4),1,FR+.45); leaf(8.1,16.9,17.2,math.radians(4),2,FR+.45)
+        # they lean on volumes of the council that stand upright here
+        CB=json.load(open(GEO+'/council3.json'))
+        for x,k,dy in ((-14.6,6,.10),(-11.7,8,.35),(-6.1,4,.0),(3.0,0,.15),(9.4,7,.05),(12.6,3,.30),(15.3,10,.1)):
+            b=CB[k]; T,W=b['T'],b['W']; c_=bind('up%d'%k,srgb(CC[k]),TEX+'/council3/c%02d.png'%k if not MAC else TEX+'/council3_c%02d.png'%k,FO[k]); O=[box('bt',-W/2,W/2,-6.5+.55,6.5,0,.26,c_),box('tp',-W/2,W/2,-6.5+.55,6.5,T-.26,T,c_),box('pg',-W/2+.32,W/2-.32,-6.5+.35,6.2,.24,T-.24,pg,.03),spine(dict(t=T,W=W),c_,front=-6.5,bulge=b['bulge'],n=40)]; group(O,(x+T/2,FR+2.15+6.5+dy,z+W/2+.004),(0,math.radians(-90),0),name='up%d'%k)
         # bay 4: the ACEP volume, face out
         z=-BAY*3-OPEN; w,h=13.4,18.6; c=bind('acep',srgb('#142c54'),TEX+'/acep3.png','g',wear=0.); o=box('cover',-w/2,w/2,-.16,.16,0,h,c,.07); at=o.data.attributes.new('st','FLOAT2','POINT'); at.data.foreach_set('vector',np.array([((v.co.x+w/2)/w,v.co.z/h) for v in o.data.vertices],np.float32).ravel()); at=o.data.attributes['uv0']; at.data.foreach_set('vector',np.array([(v.co.x,v.co.z) for v in o.data.vertices],np.float32).ravel()); O=[o,box('bk',-w/2,w/2,2.9,3.2,0,h,cloth('acb',srgb('#142c54'),.032,sheen=.06,dust=0.,wear=0.,soft=.3),.07),box('pgs',-w/2+.3,w/2-.35,.14,2.92,.3,h-.3,pg,.03)]; group(O,(8.4,FR+1.0,z+.02),(math.radians(-6.5),0,math.radians(-4)),name='acep')
         s.keep=O
