@@ -21,5 +21,5 @@ export class ContactM{
     let w=[0,1,2,3,4].map(j=>s>(-.72+.08*j)*H?1:0);if(this.run)w=[0,0,0,0,0];else if(this.won!=null){this.won+=dt;const k=Math.floor(this.won/.13);if(k<11)w=w.map((_,j)=>(j+k)%2?0:1);else this.won=null}for(let j=0;j<5;j++)this.lamp[j]+=(w[j]-this.lamp[j])*(1-Math.exp(-dt*22));G.lamp=this.lamp;
     const o=1,dk=this.run?.6:0;this.dark=lerp(this.dark||0,dk,1-Math.exp(-dt*(dk?5:2.2)));const K=o*(1-this.dark),W=G.w,Z=[0,.09,.19,.31,.45,.62,.83,1.10],open=lerp(.10,.52,o);for(let j=0;j<5;j++)W['L'+j]=this.lamp[j];for(let j=0;j<7;j++)W['D'+j]=cl((open-Z[j])/(Z[j+1]-Z[j]))*.16;W.K=1.9*K;W.B=.46*(.35+.65*K);W.S=1.05*K;
     G.A=0;G.s=0;G.shake*=Math.exp(-dt*1.7);const T=t/1000,n=(f,q)=>Math.sin(T*f+q)*.6+Math.sin(T*f*2.13+q*1.7)*.3+Math.sin(T*f*4.7+q*.6)*.12,q=G.shake;G.hx=n(.55,0)*.9+n(17,1)*1.5*q;G.hy=n(.47,2)*.8+n(21,3)*1.9*q;return true}
-  draw(cx){const G=this.G,H=this.H,Y=this.Y,up=this.up;if(Y>=H||!G.J||up>H*1.02)return;const k=G.k0*1.02;G.o.k=1.02;G.o.off=[0,(this.Hs*.02)/k+up/k];G.o.fall=1;G.draw({...cx,clip:(a,b)=>cx.clip(Math.max(a,Y),Math.min(b,H-up))});gl.disable(gl.SCISSOR_TEST)}
+  draw(cx){const G=this.G,H=this.H,Y=this.Y,up=this.up;if(Y>=H||!G.J)return;const k=G.k0*1.02;G.o.k=1.02;G.o.off=[0,(this.Hs*.02)/k+up/k];G.o.fall=1;G.draw({...cx,clip:(a,b)=>cx.clip(Math.max(a,Y),b)});gl.disable(gl.SCISSOR_TEST)}
 }
