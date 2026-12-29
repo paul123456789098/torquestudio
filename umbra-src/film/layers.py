@@ -25,13 +25,13 @@ def flight(src,ids,name='E',crf=22,pcrf=28,key=8,cache='/tmp/film/lay/',scale=1.
     import encode as X; os.makedirs(cache,exist_ok=True); sm=[]; W=H=None
     for i in ids:
         f=cache+'%03d.npz'%i
-        if not os.path.exists(f): C=X.developed('E',grade.load(src+'E/E_%03d.exr'%i)); B=X.developed('E',grade.load(src+'P/P_%03d.exr'%i)); a=stencil(src+'K/K_%03d.exr'%i); F,al=clean(C,B,a,water(grade.depth(src+'E/E_%03d.exr'%i),grade.depth(src+'P/P_%03d.exr'%i))); q=far(grade.depth(src+'K/K_%03d.exr'%i),a); u=lambda x: (np.clip(x,0,1)*65535+.5).astype(np.uint16); np.savez(f,F=u(F),a=u(al),B=u(B),q=q)
-    L=lambda i: np.load(cache+'%03d.npz'%i); d=L(ids[0]); H,W=d['a'].shape; w,h=int(W*scale)//2*2,int(H*scale)//2*2; sw=240; sh=int(round(sw*h/w/2)*2); rs=lambda x: x if (w,h)==(W,H) else cv2.resize(x,(w,h),interpolation=cv2.INTER_LANCZOS4)
+        if not os.path.exists(f): C=X.developed('E',grade.load(src+'E/E_%03d.exr'%i)); B0=X.developed('E',grade.load(src+'P/P_%03d.exr'%i)); zp=grade.depth(src+'P/P_%03d.exr'%i); up=lambda x,m: x if x.shape[:2]==C.shape[:2] else cv2.resize(x.astype(np.float32),(C.shape[1],C.shape[0]),interpolation=m); B=np.clip(up(B0,cv2.INTER_CUBIC),0,1); a=stencil(src+'K/K_%03d.exr'%i); F,al=clean(C,B,a,water(grade.depth(src+'E/E_%03d.exr'%i),up(zp,cv2.INTER_NEAREST))); q=far(grade.depth(src+'K/K_%03d.exr'%i),a); u=lambda x: (np.clip(x,0,1)*65535+.5).astype(np.uint16); np.savez(f,F=u(F),a=u(al),B=u(B0),q=q)
+    L=lambda i: np.load(cache+'%03d.npz'%i); d=d0=L(ids[0]); H,W=d['a'].shape; w,h=int(W*scale)//2*2,int(H*scale)//2*2; sw=240; sh=int(round(sw*h/w/2)*2); rs=lambda x: x if (w,h)==(W,H) else cv2.resize(x,(w,h),interpolation=cv2.INTER_LANCZOS4)
     def fg():
         for i in ids:
-            d=L(i); F,a,B=(d[k].astype(np.float32)/65535 for k in 'FaB'); c=F+(1-a[...,None])*B; sm.append((np.clip(cv2.resize(c,(sw,sh),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); yield np.vstack([np.clip(rs(F),0,1),np.repeat(np.clip(rs(a),0,1)[...,None],3,2)])
-    f=X.av1(fg(),w,h*2,crf,key,name); p=X.av1((L(i)['B'].astype(np.float32)/65535 for i in ids),W,H,pcrf,key,name+'_street'); gh,gw=d['q'].shape; dl=X.av1((np.pad(np.clip((L(i)['q']-Q0)/(Q1-Q0),0,1),((0,0),(0,1)),mode='edge') for i in ids),gw+1,gh,12,key,name+'_far',gray=True); cols=min(16,4096//sw)
-    X.pack(name,dict(n=len(ids),ids=list(ids),w=w,h=h,key=key,codec='av01.0.12M.10',sw=sw,sh=sh,cols=cols,near=1/Q1,far=1/Q0,lay=1,pw=W,ph=H,dw=gw+1,dh=gh),dict(f=f,p=p,d=dl,s=X.avif(X.strip(sm,cols),52)))
+            d=L(i); F,a,B=(d[k].astype(np.float32)/65535 for k in 'FaB'); B=B if B.shape==F.shape else np.clip(cv2.resize(B,(F.shape[1],F.shape[0]),interpolation=cv2.INTER_CUBIC),0,1); c=F+(1-a[...,None])*B; sm.append((np.clip(cv2.resize(c,(sw,sh),interpolation=cv2.INTER_AREA),0,1)*255+.5).astype(np.uint8)); yield np.vstack([np.clip(rs(F),0,1),np.repeat(np.clip(rs(a),0,1)[...,None],3,2)])
+    f=X.av1(fg(),w,h*2,crf,key,name); PH,PW=d0['B'].shape[:2]; p=X.av1((L(i)['B'].astype(np.float32)/65535 for i in ids),PW,PH,pcrf,key,name+'_street'); gh,gw=d['q'].shape; dl=X.av1((np.pad(np.clip((L(i)['q']-Q0)/(Q1-Q0),0,1),((0,0),(0,1)),mode='edge') for i in ids),gw+1,gh,12,key,name+'_far',gray=True); cols=min(16,4096//sw)
+    X.pack(name,dict(n=len(ids),ids=list(ids),w=w,h=h,key=key,codec='av01.0.12M.10',sw=sw,sh=sh,cols=cols,near=1/Q1,far=1/Q0,lay=1,sx=.12,pw=PW,ph=PH,dw=gw+1,dh=gh),dict(f=f,p=p,d=dl,s=X.avif(X.strip(sm,cols),52)))
 if __name__=='__main__':
     P='/home/claude/film/low/'
     if sys.argv[1]=='pack': ids=[i for i in range(0,90) if all(os.path.exists(P+f'{k}/{k}_{i:03d}.exr') for k in 'EPK')]; print(len(ids),ids); flight(P,ids,*(sys.argv[2:3] or ['E'])); sys.exit()

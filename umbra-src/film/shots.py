@@ -30,7 +30,7 @@ class Runner:
                 x=v[:,0]; b=soleB(x); top=41+(34-41)*ss(40,190,x)+np.maximum(0,x-200)*.19; u=v.copy(); u[:,2]=b; g=((deform(u,**D)-piv)@R.T+piv+off)[:,2]; h=np.clip((v[:,2]-b)/(top-b),0,1); w[:,2]+=np.maximum(0,-g)*(1-h)**1.35; w[:,2]=np.maximum(w[:,2],np.where(h<.03,0.,-9))
             return w
         return f
-    def build(s,st,p,parts=KIT,leg_=True,bead=1500,name='shoe',swing=0.,clean=0.):
+    def build(s,st,p,parts=KIT,leg_=True,bead=460,name='shoe',swing=0.,clean=0.):
         f=s.place(p); now={}
         for k in parts:
             d=RAWS[k]; v=f(d['v']); now[k]=v; st.add(mesh(name+'_'+k,v*.01,d['f'],d['uv'],d['uv2'],None,{'rz':d['v'][:,2]*.01+clean,**({'misc':d['a'][:,3]/255.} if k=='shell' else {})},MAT[k]))
@@ -44,12 +44,12 @@ class Runner:
 RINGS=[(420,-170,50,.9),(60,-240,110,.8),(330,90,30,.8),(-150,-60,160,.6),(250,-300,20,1.),(-40,-330,70,.7),(520,-60,130,.5),(180,-420,5,.8),(-260,-260,45,.7),(610,-260,90,.6),(-60,160,60,.7),(700,60,15,.8)]
 class A(Set):
     """the touch: low on a wet street at night, the foot comes down into a puddle"""
-    size=(1920,1050); n=96; vox=.6; car=5.
+    size=(1920,1050); n=96; vox=.66; car=5.
     def __init__(s):
-        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.03,.03); s.t=ST.frames_a(s.n); s.c,s.N,s.T,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9); s.late=7*ST.ss(-25,45,s.c[:,1])+3*ST.ss(170,290,s.c[:,0])
+        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.012,.0); s.t=ST.frames_a(s.n); s.c,s.N,s.T,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9); s.late=7*ST.ss(-25,45,s.c[:,1])+3*ST.ss(170,290,s.c[:,0])
         road(1); s.sheet=[o for o in bpy.data.objects if o.name.startswith('water') and not o.name.startswith('water2')][0]; s.wm=s.sheet.data.materials[0]
-        world((.0010,.0018,.0040),(.0040,.0066,.0125),(0,0,0),1.); s.lights()
-        r=np.random.default_rng(9); n=1500; s.P=np.stack([r.uniform(-700,1150,n),r.uniform(-720,950,n),r.uniform(-250,980,n)],1); s.Rr=np.clip(r.lognormal(-.12,.38,n),.35,2.0); s.V=np.tile(np.array([.5,0,-7.5]),(n,1))*(.75+.5*(s.Rr/2))[:,None]+r.normal(0,.25,(n,3))
+        quiet((10.4,-5.3,1.02),(1.27,-.84,1.10),70,(-.2,-.2,.40,.62)); s.calm=QUIET[0]; world((.0010,.0018,.0040),(.0040,.0066,.0125),(0,0,0),1.); s.lights(); QUIET[0]=None
+        r=np.random.default_rng(9); n=420; s.P=np.stack([r.uniform(-700,1150,n),r.uniform(-720,950,n),r.uniform(-250,980,n)],1); s.Rr=np.clip(r.lognormal(-.12,.38,n),.35,2.0); s.V=np.tile(np.array([.5,0,-7.5]),(n,1))*(.75+.5*(s.Rr/2))[:,None]+r.normal(0,.25,(n,3))
     def lights(s): # a car waits behind on the left, a street lamp behind on the right, one hard lamp from the side for the shoe
         D,R,O=Vector((-.90,.436,0.)),Vector((.436,.90,0.)),Vector((1.25,-.1,.6)); at=lambda d,r,z: (O.x+D.x*d+R.x*r,O.y+D.y*d+R.y*r,z)
         for e in (-6.5,6.5): ball(at(95,s.car+e,6.5),1.10,(.93,.96,1.),230,20); spot(at(93.5,s.car+e,6.5),(O.x,O.y,.9),(.93,.96,1.),190000,26,.9,.5)
@@ -60,11 +60,11 @@ class A(Set):
         n=2.; ax=np.arange(-620,900,n); ay=np.arange(-620,700,n); X,Y=np.meshgrid(ax,ay); w=ripples(X,Y,[(x,y,(a+t)/1000.,k) for x,y,a,k in RINGS])+.05*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
         if t>0: # the push that runs out under the splash
             m=np.zeros(X.shape,np.uint8); cv2.fillPoly(m,[np.stack([(s.c[:,0]-ax[0])/n,(s.c[:,1]-ay[0])/n],1).astype(np.int32)],255); d=cv2.distanceTransform(255-m,cv2.DIST_L2,5)*n; w=w+4.2*(1-math.exp(-t/5))*np.exp(-t/70)*np.exp(-((d-3-1.15*t)/(5+.30*t))**2)-1.6*(1-math.exp(-t/9))*np.exp(-(d/(12+.8*t))**2)
-        e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); w=w*np.clip(e/60,0,1); v=np.empty(X.size*3,np.float32); v[0::3]=X.ravel()*.01; v[1::3]=Y.ravel()*.01; v[2::3]=w.ravel()*.01; s.sheet.data.vertices.foreach_set('co',v); s.sheet.data.update()
+        e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); w=w*np.clip(e/60,0,1); v=np.empty(X.size*3,np.float32); v[0::3]=X.ravel()*.01; v[1::3]=Y.ravel()*.01; v[2::3]=(w.ravel()+LEVEL)*.01; s.sheet.data.vertices.foreach_set('co',v); s.sheet.data.update()
     def frame(s,i):
         s.clear(); t=float(s.t[i]); u=i/(s.n-1); p=ST.pose(t); s.now=s.r.build(s,p,swing=5*math.exp(-max(0,t)/9)-9*(1-math.exp(-max(0,t)/11))*math.exp(-max(0,t)/38)); s.water(t)
-        if t>.4: (b,br),(d,r,v)=SP.splash(s.c,s.N,s.T,t,7,late=s.late); s.add(melt(b,br,s.vox)) if len(b)>50 else None; [s.add(mesh('drops',vv*.01,ff,mat=MAT['liquid'])) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g) for k,e,g in ((r>=.30,.16,(12,8)),(r<.30,.22,(6,4)))) if len(vv)]
-        P=s.P+s.V*t; ok=P[:,2]>1.5; vv,ff=SP.drops_mesh(P[ok],s.Rr[ok],s.V[ok],.30); s.add(mesh('rain',vv*.01,ff,mat=MAT['liquid'])); s.cam(u,t); return t
+        if t>.4: (b,br),(d,r,v)=SP.splash(s.c,s.N,s.T,t,7,late=s.late); s.add(melt(b,br,s.vox,smooth=5)) if len(b)>50 else None; [s.add(mesh('drops',vv*.01,ff,mat=MAT['liquid'])) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g) for k,e,g in ((r>=.30,.16,(12,8)),(r<.30,.22,(6,4)))) if len(vv)]
+        P=s.P+s.V*t; ok=(P[:,2]>1.5)&np.array([s.calm(q*.01)>.35 for q in P]); vv,ff=SP.drops_mesh(P[ok],s.Rr[ok],s.V[ok],.30); s.add(mesh('rain',vv*.01,ff,mat=MAT['liquid'])); s.cam(u,t); return t
     def cam(s,u,t):
         h=lambda a,b: math.sin(t*a+b)*.010+math.sin(t*a*2.3+b*3)*.005; p=np.array([10.6,-5.4,1.02])+np.array([-.45,.24,-.02])*u+[h(.05,0),h(.041,1),h(.047,2)]; at=np.array([1.22,-.86,1.12])+np.array([.10,.05,-.05])*u+[h(.05,3),h(.043,4),h(.045,5)*.7]; s.add(camera(tuple(p),tuple(at),lens=70,f=3.2,focus=(2.62,-.25,.55+.25*max(0,-t)/26),blades=9,ratio=1.45))
 class Z(A):
@@ -86,37 +86,39 @@ class B(Set):
         world((.0014,.0024,.0052),(.0050,.0080,.0150),(.0002,.0003,.0004),1.); s.lights(); s.rg=np.random.default_rng(17); s.rings=[(s.rg.uniform(-420,760),s.rg.uniform(-380,420),s.rg.uniform(-190,240),s.rg.uniform(.6,1.5)) for _ in range(90)]
     def lights(s):
         r=np.random.default_rng(8); C=[(1.,.42,.10),(1.,.60,.28),(.86,.92,1.),(.42,.72,1.),(1.,.07,.03)]
-        for i in range(210): a=r.uniform(0,2*np.pi); el=r.uniform(.12,1.15); d=420.; ball((math.cos(a)*math.cos(el)*d,math.sin(a)*math.cos(el)*d,math.sin(el)*d),r.uniform(2,8),C[r.choice(5,p=[.34,.24,.2,.12,.10])],float(np.clip(r.lognormal(1.9,1.0),2,60)),12)
+        quiet((.78,.78,-4.35),(.84,.10,0.),34,(-.2,-.2,.35,1.2),water=True)
+        for i in range(120): a=r.uniform(0,2*np.pi); el=r.uniform(.12,1.15); d=420.; q=(math.cos(a)*math.cos(el)*d,math.sin(a)*math.cos(el)*d,math.sin(el)*d); ball(q,r.uniform(3,8),C[r.choice(5,p=[.34,.24,.2,.12,.10])],float(np.clip(r.lognormal(1.9,1.0),2,60))*QUIET[0](q),12)
+        QUIET[0]=None
         glow((-30,26,30),(1.5,0,0),26,(.62,.82,1.),5.2); glow((26,34,26),(1.5,0,0),17,(1.,.50,.18),4.2); glow((4,-40,34),(1.5,0,0),22,(.30,.55,1.),2.0); glow((-6,30,16),(1.5,0,0),7,(.85,.93,1.),44)
         for a in (area((2,-4,16),(1.5,0,0),6,6,(.72,.84,1.),900),area((-9,9,9),(1.5,0,0),4,4,(.85,.92,1.),700)): a.visible_transmission=False; a.visible_glossy=False
         l=area((6.5,-6,-3.2),(1.6,0,0),2.4,2.4,(.50,.74,1.),2600); l.visible_transmission=False; l.visible_glossy=False
-        spot((-14,-22,26),(1.5,0,.3),(.85,.92,1.),40000,26,.8,.8); bm=N('bubble',False); b=bm.n('BsdfGlass'); b.inputs['IOR'].default_value=.75; b.inputs['Roughness'].default_value=0; bm.t.links.new(b.outputs[0],bm.out.inputs[0]); s.bub=bm.m; r=np.random.default_rng(31); n=520; s.bi=r.integers(0,720,n); s.bv=r.uniform(.4,3.4,n); s.bz=r.uniform(.3,1.9,n); s.bt=r.uniform(0,26,n); s.br=np.clip(r.lognormal(-.35,.6,n),.2,3.0); s.bj=r.normal(0,9,(n,2)); s.c,s.N,s.T,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9)
+        spot((-14,-22,26),(1.5,0,.3),(.85,.92,1.),40000,26,.8,.8); bm=N('bubble',False); b=bm.n('BsdfGlass'); b.inputs['IOR'].default_value=.75; b.inputs['Roughness'].default_value=0; bm.t.links.new(b.outputs[0],bm.out.inputs[0]); s.bub=bm.m; r=np.random.default_rng(31); n=110; s.bi=r.integers(0,720,n); s.bv=r.uniform(.4,3.4,n); s.bz=r.uniform(.3,1.9,n); s.bt=r.uniform(0,26,n); s.br=np.clip(r.lognormal(.25,.5,n),.7,3.4); s.bj=r.normal(0,9,(n,2)); s.c,s.N,s.T,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9)
     def frame(s,i):
-        s.clear(); t=float(s.t[i]); p=ST.pose(t); p['give']*=.92; s.cop.outputs[0].default_value=(p['cop']+p['x'])*.01; now=s.r.build(s,p,bead=700,leg_=False); X,Y=s.X,s.Y; age=[(x,y,(t-a)/1000.,k) for x,y,a,k in s.rings if 0<t-a<260]; w=ripples(X,Y,age)*.9+.10*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
+        s.clear(); t=float(s.t[i]); p=ST.pose(t); p['give']*=.92; s.cop.outputs[0].default_value=(p['cop']+p['x'])*.01; now=s.r.build(s,p,bead=220,leg_=False); X,Y=s.X,s.Y; age=[(x,y,(t-a)/1000.,k) for x,y,a,k in s.rings if 0<t-a<260]; w=ripples(X,Y,age)*.9+.10*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
         # where the sole is down the water is squeezed out, and heaps up round it
         V=np.concatenate([now['rubber'],now['lower']]); q=V[V[:,2]<3.2]; m=np.zeros(X.shape,np.uint8)
         if len(q)>30: c=((q[:,:2]-[s.ax[0],s.ay[0]])/2.).astype(int); m[np.clip(c[:,1],0,m.shape[0]-1),np.clip(c[:,0],0,m.shape[1]-1)]=255; m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)); d=cv2.distanceTransform(255-m,cv2.DIST_L2,5)*2.; T=max(0,t); w=w+3.4*np.exp(-T/90)*np.exp(-((d-4-1.0*T)/(5+.28*T))**2); w=np.where(m>0,-.15,w)
         w=w+1.2; w=np.where(m>0,-.05,w); v=np.empty(X.size*3,np.float32); v[0::3]=X.ravel()*.01; v[1::3]=Y.ravel()*.01; v[2::3]=w.ravel()*.01; s.sheet.data.vertices.foreach_set('co',v); s.sheet.data.update(); s.cam(i/(s.n-1),t)
         g=np.maximum(0,t-s.bt); ok=(t>s.bt)&(g<190); d=s.bv*42*(1-np.exp(-g/42)); P=np.c_[s.c[s.bi]+s.N[s.bi]*(d-6)[:,None]+s.bj,-2-s.bz*26*(np.exp(-g/60)-np.exp(-g/12))-s.br]; vv,ff=SP.drops_mesh(P[ok],s.br[ok]*np.exp(-g[ok]/150)) if ok.any() else (None,None); s.add(mesh('bubbles',vv*.01,ff,mat=s.bub)) if vv is not None else None; return t
     def cam(s,u,t):
-        p=(2.02+.16*u,.95-.35*u,-4.1+.25*u); at=(2.08+.16*u,.10,0.); c=camera(p,at,lens=34,f=5.6,focus=(1.6,0,.02),blades=9,ratio=1.3,); Z=Vector(p)-Vector(at); Z.normalize(); X=Vector((math.cos(.16),math.sin(.16),0)); Y=Z.cross(X); Y.normalize(); X=Y.cross(Z); c.rotation_mode='QUATERNION'; c.rotation_quaternion=Matrix((X,Y,Z)).transposed().to_quaternion(); s.add(c)
+        p=(.72+.12*u,.95-.35*u,-4.45+.20*u); at=(.78+.12*u,.10,0.); c=camera(p,at,lens=34,f=5.6,focus=(1.6,0,.02),blades=9,ratio=1.3,); Z=Vector(p)-Vector(at); Z.normalize(); X=Vector((math.cos(.16),math.sin(.16),0)); Y=Z.cross(X); Y.normalize(); X=Y.cross(Z); c.rotation_mode='QUATERNION'; c.rotation_quaternion=Matrix((X,Y,Z)).transposed().to_quaternion(); s.add(c)
 class C(Set):
     """close on the foam while the whole runner stands on it; frame = how many millimetres it gives"""
     size=(1920,1050); n=36
     def __init__(s):
-        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.03,.03); MAT['bead']=liquid(0.,.0,.80); s.g=11.5*np.linspace(0,1,s.n)**1.12; road(1,rings=[(20,-160,.06,.5),(210,-190,.12,.5),(-120,-120,.09,.5)]); world((.0008,.0014,.0031),(.0024,.0040,.0076),(0,0,0),1.); nights(math.radians(96),seed=12)
+        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.03,.03); MAT['bead']=liquid(0.,.0,.80); s.g=11.5*np.linspace(0,1,s.n)**1.12; road(1,rings=[(20,-160,.06,.5),(210,-190,.12,.5),(-120,-120,.09,.5)]); world((.0008,.0014,.0031),(.0024,.0040,.0076),(0,0,0),1.); quiet((.55,-6.1,.62),(.47,-.2,.45),94,(-.2,-.2,.31,1.2),soft=.05); nights(math.radians(96),seed=12); QUIET[0]=None
         spot((-7.5,-4.4,3.6),(.62,-.5,.30),(.90,.95,1.),9000,15,.8,.16); spot((15,7,5.),(1.1,-.3,.6),(1.,.50,.19),52000,17,.6,.3); spot((-14,13,9),(.7,0,.8),(.86,.93,1.),52000,18,.6,.4)
         glow((-10,16,6),(.9,0,.5),5,(.82,.91,1.),44); glow((14,12,5),(.9,0,.5),4,(1.,.47,.16),40); area((.8,3,8),(.9,-.4,.6),5,3,(.74,.85,1.),150); area((1.,-9,2.2),(.9,-.5,.4),3.2,1.2,(.74,.85,1.),46)
     def frame(s,i):
-        s.clear(); g=float(s.g[i]); p=dict(ST.pose(60)); p.update(give=g,sink=1.5+4.2*(g/11.5)**.6,cop=88.,shin=.06+.10*g/11.5,z=0,roll=0,pitch=0,toe=0,x=0); now=s.r.build(s,p,bead=4200)
+        s.clear(); g=float(s.g[i]); p=dict(ST.pose(60)); p.update(give=g,sink=1.5+4.2*(g/11.5)**.6,cop=88.,shin=.06+.10*g/11.5,z=0,roll=0,pitch=0,toe=0,x=0); now=s.r.build(s,p,bead=650)
         c=camera((.55,-6.1,.62),(.47,-.2,.45-.02*g/11.5),lens=94,f=7.1,focus=(.70,-.47,.4),blades=9,ratio=1.35); s.add(c); return g
 class D(Set):
     """close on the plate, wet from the rain: a long lamp passes over it from left to right and the weave answers; frame = where the lamp is"""
-    size=(1920,1050); n=24; GLOW=.12
+    size=(1920,1050); n=47; GLOW=.12
     def __init__(s):
         super().__init__(); p=raw('plate')['v']; X=np.linspace(15.7,276.4,1500); e=np.linspace(p[:,0].min(),p[:,0].max(),88); lo=[];hi=[];zz=[]
         for a in e: k=p[np.abs(p[:,0]-a)<2.6]; lo.append(k[:,1].min()); hi.append(k[:,1].max()); zz.append(np.median(k[:,2]))
-        lo,hi,zz=(gaussian_filter1d(np.array(k),q,mode='nearest') for k,q in ((lo,1.6),(hi,1.6),(zz,3.))); cap=lambda x: np.sqrt(np.clip(1-np.clip((26-(x-15.7))/26,0,1)**2.4,0,1))*np.sqrt(np.clip(1-np.clip((30-(276.4-x))/30,0,1)**2.4,0,1)); L=np.interp(X,e,lo); H=np.interp(X,e,hi); c=cap(X); mid=(L+H)/2; L=mid+(L-mid)*np.maximum(c,.02); H=mid+(H-mid)*np.maximum(c,.02); Z=np.interp(X,e,zz); s.zx=lambda x: np.interp(x,X,Z)
+        lo,hi,zz=(gaussian_filter1d(np.array(k),q,mode='nearest') for k,q in ((lo[::-1],1.6),(hi[::-1],1.6),(zz[::-1],3.))); cap=lambda x: np.sqrt(np.clip(1-np.clip((26-(x-15.7))/26,0,1)**2.4,0,1))*np.sqrt(np.clip(1-np.clip((30-(276.4-x))/30,0,1)**2.4,0,1)); L=np.interp(X,e,lo); H=np.interp(X,e,hi); c=cap(X); mid=(L+H)/2; L=mid+(L-mid)*np.maximum(c,.02); H=mid+(H-mid)*np.maximum(c,.02); Z=np.interp(X,e,zz); s.zx=lambda x: np.interp(x,X,Z)
         S=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(Z)))]; T=.9; b=.26; prof=[(1.,-T/2+b)]+[(1-0*b,-T/2+b)]; ny=260; q=np.linspace(-1,1,ny); ring=[(a,1) for a in q]+[(1.,0)]+[(a,-1) for a in q[::-1]]+[(-1.,0)]; V=[];UV=[]
         for a,k in ring:
             half=(H-L)/2; y=mid+a*np.maximum(half-(b if k else 0),0)*1.; z=Z+k*T/2+.0011*(y-mid)**2; V.append(np.stack([X,y,z],1)); UV.append(np.stack([S/8.,(y+(0 if k>=0 else 3))/8.],1))
@@ -140,27 +142,27 @@ class D(Set):
             if keep[q_]: g=np.hypot(x-x[q_],y-y[q_]); near=(g<(R+R[q_])*1.12); near[q_]=False; keep[near&(R<=R[q_])]=False
         x,y,R=x[keep],y[keep],R[keep]; vv,ff=SP.drops_mesh(np.zeros((len(x),3)),np.ones(len(x)),seg=(40,28)); k=len(vv)//len(x); vv=vv.reshape(len(x),k,3); an=np.arctan2(vv[...,1],vv[...,0]); wob=1+.10*np.sin(2*an+r.uniform(0,6.3,(len(x),1)))+.05*np.sin(3*an+r.uniform(0,6.3,(len(x),1))); fl=np.clip(.80-.11*R,.42,.80); vv=np.stack([vv[...,0]*wob,vv[...,1]*wob,vv[...,2]],-1)*R[:,None,None]; vv[...,2]*=fl[:,None]; P=np.stack([x,y,np.interp(x,X,Z)+T/2+.0011*(y-np.interp(x,X,mid))**2+R*fl*.34],1); mesh('beads',(vv+P[:,None]).reshape(-1,3)*.01,ff,mat=liquid(0.,0.,.80))
         world((0,0,0),(0,0,0),(0,0,0),0.); s.tube=emit('tube',(1.,.93,.84),130.)
-    LAMP=dict(x0=1.20,x1=3.00,z=1.02,w=.078,L=3.4,y=.9); CAM=dict(p=(1.80,-.98,.80),at=(1.88,.06,.34),lens=52,f=7.1,focus=(1.9,-.02,.22))
+    LAMP=dict(x0=.30,x1=2.9,z=1.06,w=.078,L=3.4,y=.9); CAM=dict(p=(.19,-1.04,.80),at=(.245,.02,.235),lens=52,f=6.3,focus=(.40,-.06,.22))
     def frame(s,i):
         s.clear(); u=i/(s.n-1); q=s.LAMP; x=q['x0']+(q['x1']-q['x0'])*u; bpy.ops.mesh.primitive_cube_add(size=1,location=(x,q['y'],q['z'])); o=bpy.context.object; o.scale=(q['w'],q['L'],.02); o.data.materials.append(s.tube); s.live.append(o); s.lx.outputs[0].default_value=x; s.add(camera(s.CAM['p'],s.CAM['at'],lens=s.CAM['lens'],f=s.CAM['f'],focus=s.CAM['focus'],blades=9,ratio=1.35)); return x
 class E(Set):
     """150 ms in the air: the water it tore off the road hangs under it, the camera goes round by hand; frame = angle"""
-    size=(1600,1050); n=90
+    size=(1600,1050); n=90; SX=.12
     def __init__(s):
-        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.03,.03); p=dict(ST.pose(214)); p['z']=236.; p['x']=0; p['pitch']=-.50; p['shin']=.62; p['toe']=0.; s.now=s.r.build(s,p,bead=3600); s.live=[]; s.o=np.array([1.32,0,3.05]); world((.0008,.0014,.0031),(.0022,.0036,.0070),(0,0,0),1.)
-        for k in range(4): nights(k*math.pi/2,seed=30+k,n=70)
-        c,N_,T_,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9); m=c[:,0]>118; lt=np.where(m,0,18.); late=np.convolve(np.r_[lt[-40:],lt,lt[:40]],np.ones(81)/81,'valid'); (b,br),(d,r,v)=SP.splash(c,N_,T_,41.,11,V0=8.6,rise=52.,forward=-.10,late=late,breakup=58.)
-        melt(b,br,.65); [mesh('drops',vv*.01,ff,mat=MAT['liquid']) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g) for k,e,g in ((r>=.30,.12,(12,8)),(r<.30,.18,(6,4)))) if len(vv)]
-        g=np.random.default_rng(5); road(1,rings=[(420,-170,.05,.9),(60,-240,.11,.8),(-180,120,.08,.8),(300,220,.13,.7)],tiles=((-3,3),(-3,3))); n=5200; P=np.stack([g.uniform(-1100,1300,n),g.uniform(-1150,1150,n),g.uniform(5,1000,n)],1); R=np.clip(g.lognormal(-.75,.45,n),.18,1.5); V=np.tile(np.array([.5,0,-7.5]),(n,1))*(.75+.5*(R/2))[:,None]; q=np.linalg.norm((P-s.o*100)[:,:2],axis=1); ok=q<1150; vv,ff=SP.drops_mesh(P[ok],R[ok],V[ok],.32); mesh('rain',vv*.01,ff,mat=MAT['liquid'])
+        super().__init__(); s.r=Runner(); MAT['liquid']=liquid(.012,.0); p=dict(ST.pose(214)); p['z']=236.; p['x']=0; p['pitch']=-.50; p['shin']=.62; p['toe']=0.; s.now=s.r.build(s,p,bead=700); s.live=[]; s.o=np.array([1.32,0,3.05]); world((.0008,.0014,.0031),(.0022,.0036,.0070),(0,0,0),1.)
+        for k in range(4): nights(k*math.pi/2,seed=30+k,n=30)
+        c,N_,T_,_=SP.outline(np.concatenate([deform(RAWS[k]['v'],give=6,x0=110,w=80,flat=.6) for k in ('lower','rubber')]),9); m=c[:,0]>118; lt=np.where(m,0,18.); late=np.convolve(np.r_[lt[-40:],lt,lt[:40]],np.ones(81)/81,'valid'); (b,br),(d,r,v)=SP.splash(c,N_,T_,41.,11,V0=8.6,rise=52.,forward=-.10,late=late,breakup=84.,few=.13,least=.85,lace=.16)
+        melt(b,br,.75,smooth=6); [mesh('drops',vv*.01,ff,mat=MAT['liquid']) for vv,ff in (SP.drops_mesh(d[k],r[k],v[k],e,g) for k,e,g in ((r>=.30,.12,(12,8)),(r<.30,.18,(6,4)))) if len(vv)]
+        g=np.random.default_rng(5); road(1,rings=[(420,-170,.05,.9),(60,-240,.11,.8),(-180,120,.08,.8),(300,220,.13,.7)],tiles=((-3,3),(-3,3))); n=900; P=np.stack([g.uniform(-1100,1300,n),g.uniform(-1150,1150,n),g.uniform(5,1000,n)],1); R=np.clip(g.lognormal(-.75,.45,n),.18,1.5); V=np.tile(np.array([.5,0,-7.5]),(n,1))*(.75+.5*(R/2))[:,None]; q=np.linalg.norm((P-s.o*100)[:,:2],axis=1); ok=q<1150; vv,ff=SP.drops_mesh(P[ok],R[ok],V[ok],.32); mesh('rain',vv*.01,ff,mat=MAT['liquid'])
         # threads that still hold on to the sole
         t=s.now['rubber']; hang=np.concatenate([t,s.now['lower'][::3]]); hang=hang[np.argsort(hang[:,2])[:len(hang)//3]]; B=[];BR=[];D=[];DR=[]
-        for k in g.integers(0,len(hang),150):
+        for k in g.integers(0,len(hang),70):
             a=hang[k]; L=g.uniform(8,34)*g.uniform(.4,1.6); w=g.normal(0,1.0,2); z=np.arange(0,L,.32); x=np.stack([a[0]-(z/60)**2*18+w[0]*z*.06,a[1]+w[1]*z*.06,a[2]-z+.4],1); rr=(.95*np.exp(-z/5)+.40+.16*np.sin(z*g.uniform(.5,1.1)+g.uniform(0,6)))*(1-.5*z/L); B.append(x[rr>.34]); BR.append(np.maximum(rr[rr>.34],.42))
-            e=a+[-(L/60)**2*18+w[0]*L*.06,w[1]*L*.06,-L]; m=g.integers(2,7); u=np.cumsum(g.exponential(9,m)); D.append(np.stack([e[0]-u*.35+g.normal(0,1.5,m),e[1]+g.normal(0,1.5,m),e[2]-u],1)); DR.append(np.clip(g.lognormal(-.25,.5,m),.25,1.9))
+            e=a+[-(L/60)**2*18+w[0]*L*.06,w[1]*L*.06,-L]; m=g.integers(1,4); u=np.cumsum(5+g.exponential(11,m)); D.append(np.stack([e[0]-u*.35+g.normal(0,1.5,m),e[1]+g.normal(0,1.5,m),e[2]-u],1)); DR.append(np.clip(g.lognormal(.10,.42,m),.7,2.1))
         melt(np.concatenate(B),np.concatenate(BR),.42,name='threads'); D=np.concatenate(D); DR=np.concatenate(DR); ok=D[:,2]>3; vv,ff=SP.drops_mesh(D[ok],DR[ok],np.tile(np.array([0,0,-1.5]),(ok.sum(),1)),.4); mesh('trail',vv*.01,ff,mat=MAT['liquid'])
         at=tuple(s.o); spot((-26,20,9),at,(.88,.94,1.),62000,16,.6,.35); spot((25,17,12),at,(1.,.50,.18),50000,16,.6,.35); spot((6,-31,10),(1.32,0,2.7),(.90,.95,1.),21000,11,.7,.30); area((2,1,14),at,3.5,3.5,(.76,.87,1.),260); glow((-13,10,7),at,4,(.82,.91,1.),60); glow((13,9,6),at,4,(1.,.47,.16),50); glow((3,-16,6),at,3.5,(.85,.93,1.),36)
     def frame(s,i):
-        s.clear(); a=2*math.pi*i/s.n-math.radians(62); d=12.7; z=1.9; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,z); s.add(camera(p,(s.o[0],s.o[1],2.44),lens=66,f=4.5,focus=tuple(s.o),blades=9,ratio=1.35)); return a
+        s.clear(); a=2*math.pi*i/s.n-math.radians(62); d=12.7; z=1.9; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,z); c=camera(p,(s.o[0],s.o[1],2.44),lens=66,f=4.5,focus=tuple(s.o),blades=9,ratio=1.35); c.data.shift_x=-s.SX; s.add(c); return a
 class F(Set):
     """one flash after another on the same piece of film: a whole stride, side on, nothing else lit"""
     size=(3360,1050); n=26
@@ -179,7 +181,7 @@ class H(Set):
     """the upper from inside, a car goes by and its lamps come through the holes; frame = where the car is"""
     size=(1920,1050); n=48
     def __init__(s):
-        super().__init__(); D=np.load(ROOT+'out/net_tile.npz'); w,h=float(D['w']),float(D['h']); m=N('nylon',False); t=m.n('BsdfTranslucent'); t.inputs[0].default_value=(.80,.80,.82,1); d=m.n('BsdfDiffuse'); d.inputs[0].default_value=(.62,.62,.64,1); g=m.n('BsdfGlossy'); g.inputs[0].default_value=(.9,.9,.9,1); g.inputs['Roughness'].default_value=.22; a=m.n('MixShader',{0:.42}); L=m.t.links.new; L(t.outputs[0],a.inputs[1]); L(d.outputs[0],a.inputs[2]); fr=m.n('Fresnel'); fr.inputs[0].default_value=1.5; b=m.n('MixShader'); L(fr.outputs[0],b.inputs[0]); L(a.outputs[0],b.inputs[1]); L(g.outputs[0],b.inputs[2]); L(b.outputs[0],m.out.inputs[0])
+        super().__init__(); D=np.load(ROOT+'out/net_tile.npz'); w,h=float(D['w']),float(D['h']); m=N('nylon',False); t=m.n('BsdfTranslucent'); t.inputs[0].default_value=(.80,.80,.82,1); d=m.n('BsdfDiffuse'); d.inputs[0].default_value=(.62,.62,.64,1); g=m.n('BsdfGlossy'); g.inputs[0].default_value=(.9,.9,.9,1); g.inputs['Roughness'].default_value=.38; a=m.n('MixShader',{0:.42}); L=m.t.links.new; L(t.outputs[0],a.inputs[1]); L(d.outputs[0],a.inputs[2]); fr=m.n('Fresnel'); fr.inputs[0].default_value=1.5; b=m.n('MixShader'); L(fr.outputs[0],b.inputs[0]); L(a.outputs[0],b.inputs[1]); L(g.outputs[0],b.inputs[2]); L(b.outputs[0],m.out.inputs[0])
         K=.2; o=mesh('tile',D['v']*K,D['f'],mat=m.m); me=o.data; bpy.data.objects.remove(o); nx,ny=9,6; r=np.random.default_rng(4); s.sag=lambda x,y: -.9*math.exp(-((x/9)**2+(y/6)**2))
         for i in range(-nx,nx+1):
             for j in range(-ny,ny+1): x,y=(i-.5)*w*K,(j-.5)*h*K; q=link(bpy.data.objects.new('t',me)); q.location=(x,y,s.sag(x,y)); e=.4; q.rotation_euler=((s.sag(x,y+e)-s.sag(x,y-e))/(2*e),-(s.sag(x+e,y)-s.sag(x-e,y))/(2*e),0)
@@ -189,14 +191,14 @@ class H(Set):
             for j in range(-ny,ny+1):
                 for a in range(2):
                     for b in range(3):
-                        if r.random()<.20: x=((i-.5)*w+w*(.25+.5*a))*K; y=((j-.5)*h+h*(1/6+1/3*b+(1/6 if a%2 else 0)))*K; P.append((x,y,s.sag(x,y)-.01)); R.append(r.uniform(.60,.74)*K)
-        P=np.array(P); R=np.array(R); vv,ff=SP.drops_mesh(P*0,np.ones(len(P)),seg=(28,18)); k=len(vv)//len(P); vv=vv.reshape(len(P),k,3)*R[:,None,None]; vv[...,2]*=.62; mesh('drops',(vv+P[:,None]).reshape(-1,3),ff,mat=liquid(0.,0.)); world((.0010,.0018,.0040),(.0030,.0050,.0095),(.0010,.0018,.0040),1.); area((-3,-5,7),(0,0,0),5,3,(.55,.74,1.),26)
+                        if r.random()<.10: x=((i-.5)*w+w*(.25+.5*a))*K; y=((j-.5)*h+h*(1/6+1/3*b+(1/6 if a%2 else 0)))*K; P.append((x,y,s.sag(x,y)-.01)); R.append(r.uniform(.60,.74)*K)
+        P=np.array(P); R=np.array(R); vv,ff=SP.drops_mesh(P*0,np.ones(len(P)),seg=(28,18)); k=len(vv)//len(P); vv=vv.reshape(len(P),k,3)*R[:,None,None]; vv[...,2]*=.62; mesh('drops',(vv+P[:,None]).reshape(-1,3),ff,mat=liquid(0.,0.)); world((.0010,.0018,.0040),(.0030,.0050,.0095),(.0010,.0018,.0040),1.); area((5,-4,6),(1.,0,-.8),4,3,(.55,.74,1.),13,spread=70)
         rg=np.random.default_rng(6)
         for i in range(46): a=rg.uniform(0,6.28); d=rg.uniform(10,90); ball((math.cos(a)*d,math.sin(a)*d*.7,-150),rg.uniform(1.2,3.6),[(1.,.42,.10),(.86,.92,1.),(1.,.07,.03),(.42,.72,1.)][rg.choice(4,p=[.5,.25,.15,.1])],float(np.clip(rg.lognormal(1.2,.9),.6,16)),12)
     def frame(s,i):
-        s.clear(); u=i/(s.n-1); x=-7.4+18*u; e=1.
-        for k,(dx,c) in enumerate(((-1.1,(1.,.90,.74)),(1.1,(1.,.92,.78)))): l=bpy.data.lights.new('car','AREA'); l.shape='DISK'; l.size=1.7; l.color=c; l.energy=2100; o=aim(link(bpy.data.objects.new('car',l)),(x+dx,3.5-1.*u,-6.5),(x*.35,0,0)); s.live.append(o); s.live.append(ball((x+dx,3.5-1.*u,-6.6),.62,c,60,20))
-        s.add(camera((-1.7+1.6*u,-3.6,6.6),(.15+.25*u,.1,-.55),lens=62,f=5.0,focus=(.1+.25*u,-.1,-.80),blades=9,ratio=1.3)); return x
+        s.clear(); u=i/(s.n-1); x=float(np.interp(u,[0,.55,1],[11.4,5.0,4.2])); z=float(np.interp(u,[0,.45,1],[-5.2,-6.0,-17.])); y=float(np.interp(u,[0,.5,1],[2.7,1.5,.9])); dx=float(np.interp(u,[0,.45,1],[1.15,1.05,.95])); hot=float(np.interp(u,[0,.12,.6,.9,1],[.5,1.,1.,.35,.0]))
+        for k in (-1,1): c=(1.,.90,.74); s.live.append(spot((x+k*dx,y,z+.85),(1.25+.05*x+k*.22,.05,-.85),c,6500*hot,float(np.degrees(2*np.arctan(1.02/np.hypot(np.hypot(x+k*dx-1.4,y),z+.85)))),1.,.55)); s.live.append(ball((x+k*dx,y,z-.1),.62,c,60*max(.05,hot),20))
+        s.add(camera((-2.05+.45*u,-.95,1.75),(.12+.10*u,.02,-.80),lens=56,f=2.0,focus=(.98+.10*u,.05,-.86),blades=9,ratio=1.3)); return x
     def clear(s):
         for o in s.live:
             d=o.data; bpy.data.objects.remove(o,do_unlink=True)
@@ -233,19 +235,74 @@ class P(E):
     """the flight with nobody in it: the street on its own, so that what was behind the shoe is known"""
     def __init__(s):
         Set.__init__(s); s.o=np.array([1.32,0,3.05]); world((.0008,.0014,.0031),(.0022,.0036,.0070),(0,0,0),1.)
-        for k in range(4): nights(k*math.pi/2,seed=30+k,n=70)
+        for k in range(4): nights(k*math.pi/2,seed=30+k,n=30)
         road(1,rings=[(420,-170,.05,.9),(60,-240,.11,.8),(-180,120,.08,.8),(300,220,.13,.7)],tiles=((-3,3),(-3,3))); at=tuple(s.o); spot((-26,20,9),at,(.88,.94,1.),62000,16,.6,.35); spot((25,17,12),at,(1.,.50,.18),50000,16,.6,.35); spot((6,-31,10),(1.32,0,2.7),(.90,.95,1.),21000,11,.7,.30); area((2,1,14),at,3.5,3.5,(.76,.87,1.),260); glow((-13,10,7),at,4,(.82,.91,1.),60); glow((13,9,6),at,4,(1.,.47,.16),50); glow((3,-16,6),at,3.5,(.85,.93,1.),36)
 class K(E):
     """the flight as a stencil: where the runner is, and how far"""
     def __init__(s):
-        Set.__init__(s); s.r=Runner(); p=dict(ST.pose(214)); p['z']=236.; p['x']=0; p['pitch']=-.50; p['shin']=.62; p['toe']=0.; s.now=s.r.build(s,p,bead=3600); s.live=[]; s.o=np.array([1.32,0,3.05]); world((0,0,0),(0,0,0),(0,0,0),0.)
+        Set.__init__(s); s.r=Runner(); p=dict(ST.pose(214)); p['z']=236.; p['x']=0; p['pitch']=-.50; p['shin']=.62; p['toe']=0.; s.now=s.r.build(s,p,bead=700); s.live=[]; s.o=np.array([1.32,0,3.05]); world((0,0,0),(0,0,0),(0,0,0),0.)
         lib.sc.render.film_transparent=True; c=lib.sc.cycles; c.use_denoising=False; c.use_adaptive_sampling=False; c.max_bounces=0; lib.sc.view_layers[0].material_override=emit('one',(1.,1.,1.),1.)
 class X(E):
     """the last picture of the flight again, three, nine and twenty times closer: the lens goes for the knit over the toes"""
     AT=(.628,.371)
     def frame(s,i):
         s.clear(); k=(1,3,9,20)[i]; a=-math.radians(62); d=12.7; p=(s.o[0]+math.cos(a)*d,s.o[1]+math.sin(a)*d,1.9); c=camera(p,(s.o[0],s.o[1],2.44),lens=66*k,f=4.5*k*(1.,1.,1.25,1.6)[i],focus=tuple(s.o) if i==0 else (2.498,-.466,2.943),blades=9,ratio=1.35); c.data.shift_x=(s.AT[0]-.5)*k; c.data.shift_y=-(s.AT[1]-.5)*k*1050/1600; s.add(c); return k
-SHOTS={'X':X,'P':P,'K':K,'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
+class CF(C):
+    """the foam again, closer and closer: at rest, on the plain wall under the ribs (1 to 3), and pressed flat, into the slit where the plate is (4 to 6)"""
+    AT=((.560,.800),(.615,.6355)); KS=(3,9,27)
+    def frame(s,i):
+        press=i>3; s.clear(); g=float(s.g[35 if press else 0]); p=dict(ST.pose(60)); p.update(give=g,sink=1.5+4.2*(g/11.5)**.6,cop=88.,shin=.06+.10*g/11.5,z=0,roll=0,pitch=0,toe=0,x=0); s.r.build(s,p,bead=650); k=s.KS[(i-1)%3]; a=s.AT[1 if press else 0]
+        c=camera((.55,-6.1,.62),(.47,-.2,.45-.02*g/11.5),lens=94*k,f=7.1*k*(1.,.8,.5)[(i-1)%3],focus=(.70,-.47,.2) if not press else (.70,-.50,.4),blades=9,ratio=1.35); c.data.shift_x=(a[0]-.5)*k; c.data.shift_y=-(a[1]-.5)*k*1050/1920; s.add(c); return k
+class Q(Set):
+    """inside the foam: a cut through cells a tenth of a millimetre wide. 0 the glow of the rubber comes up through them, 1 the street lamp from the side"""
+    size=(1920,1050); n=2; clear=H.clear
+    def __init__(s):
+        super().__init__(); F=np.load(ROOT+'out/cells.npz'); h=F['h'].astype(np.float32); dx=float(F['dx']); H,W=h.shape; X,Y=np.meshgrid((np.arange(W)-W/2+.5)*dx,(np.arange(H)-H/2+.5)*dx); v=np.stack([X,-Y,h],-1).reshape(-1,3); a=np.arange((H-1)*W).reshape(H-1,W)[:,:-1].ravel(); m=N('cell'); fi=m.noise(9,3,.6); m.set(Base_Color=(.86,.83,.78),Roughness=m.mix(fi,.30,.44,'FLOAT'),Subsurface_Weight=1.,Subsurface_Scale=.15,IOR=1.45,Specular_IOR_Level=.5,Coat_Weight=.25,Coat_Roughness=.08,Normal=m.bumps((fi,.12))); m.b.inputs['Subsurface Radius'].default_value=(1.,.80,.62)
+        # closed below, so that light has to go through it
+        rim=np.r_[np.arange(W),np.arange(1,H)*W+W-1,(H-1)*W+np.arange(W-2,-1,-1),np.arange(H-2,0,-1)*W]; b=v[rim].copy(); b[:,2]=-float(F['deep']); n0=len(v); V=np.concatenate([v,b]); k=len(rim); q=np.arange(k); side=np.stack([rim[q],rim[(q+1)%k],n0+(q+1)%k,n0+q],1); c_=np.arange(W-1); e_=n0+W+H-2; under=np.stack([n0+c_,n0+c_+1,e_+W-2-c_,e_+W-1-c_],1); mesh('cells',V,np.concatenate([np.stack([a,a+W,a+W+1,a+1],1),side,under]),mat=m.m); z=-float(F['deep']); world((.004,.005,.007),(.004,.005,.007),(0,0,0),1.); s.deep=z
+    def frame(s,i):
+        s.clear(); z=s.deep
+        if i==0: s.add(area((2.1,0,z-.9),(2.1,0,0),6.0,4.6,(1.,.17,.022),720)); s.add(area((9,3.,3.),(0,0,0),2,2,(1.,.36,.10),14))
+        else: s.add(area((8.2,4.2,3.0),(1.,0,0),1.7,1.7,(.95,.97,1.),1050)); s.add(area((4.,-7,3.4),(2,0,0),3,1.4,(1.,.74,.50),130))
+        s.add(camera((0,-1.7,16.),(0,0,-.15),lens=57,f=6.5,focus=(0,0,-.12),blades=9,ratio=1.2)); return i
+class S(Set):
+    """the last picture: an empty wet street, one window with a light in it. 0 the whole street, 1 closer. what is in the window is the shop itself"""
+    size=(1920,1050); n=2; clear=H.clear; W_=(36.6,20.0); AT=(.700,.420); Z0=9.5
+    def __init__(s):
+        super().__init__(); w,h=s.W_; z0=s.Z0
+        g=N('window',False); u=g.n('UVMap',uv_map='uv'); t=g.n('TexImage'); t.image=bpy.data.images.load(ROOT+'out/window.exr'); e=g.n('Emission'); g.t.links.new(u.outputs[0],t.inputs[0]); g.t.links.new(t.outputs[0],e.inputs[0]); e.inputs[1].default_value=1.; g.t.links.new(e.outputs[0],g.out.inputs[0]); quad=lambda a,b,c,d,mat,name,uv=None: mesh(name,np.array([a,b,c,d],float),np.array([[0,1,2,3]]),uv,mat=mat,smooth=False); quad((-w/2,1.2,z0),(w/2,1.2,z0),(w/2,1.2,z0+h),(-w/2,1.2,z0+h),g.m,'shop',np.array([[0,0],[1,0],[1,1],[0,1]],float))
+        wall=N('stone'); v=wall.obj(); n1=wall.noise(.35,6,.62,v); n2=wall.noise(6,4,.6,v); rnd=wall.n('ObjectInfo').outputs['Random']; wall.set(Base_Color=wall.mix(1.,wall.ramp(n1,.3,.72,(.034,.035,.038),(.070,.069,.068)),wall.ramp(rnd,0.,1.,(.62,.62,.64),(1.15,1.13,1.10)),blend='MULTIPLY'),Roughness=wall.mix(n1,.42,.75,'FLOAT'),Normal=wall.bumps((n1,14.),(n2,2.6),(wall.noise(40,3,.6,v),.5))); steel=N('frame'); steel.set(Base_Color=(.010,.0105,.012),Metallic=.7,Roughness=.38)
+        def box(c,d,mat,bev=.12): bpy.ops.mesh.primitive_cube_add(size=1,location=c); o=bpy.context.object; o.scale=d; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=2; o.data.materials.append(mat); return o
+        # the front of the house in big blocks, with a hole for the window
+        r=np.random.default_rng(5); top=z0+h+3.2; xs=[-w/2-1.2,w/2+1.2]
+        for row in range(9):
+            z=row*7.2; 
+            for c in range(-12,13):
+                x=c*17.5+(8.75 if row%2 else 0); a,b=x-8.7,x+8.7
+                if z<top and z+7.2>z0-1.5:
+                    if a<xs[1] and b>xs[0]:
+                        if a<xs[0]<b: b=xs[0]
+                        elif a<xs[1]<b: a=xs[1]
+                        else: continue
+                if b-a<.6: continue
+                box(((a+b)/2,3.+r.normal(0,.05),z+3.6),(b-a-.10,3.6,7.08),wall.m,.16)
+        box((0,2.6,top+4),(w+2.4,3.4,2*(top+4-z0-h-1.0)-2*(top+4-z0-h)+6.4),wall.m,.1); box((0,2.6,(z0-1.2)/2),(w+2.4,3.2,z0-1.2),wall.m,.1)
+        for a,b in (((-w/2-.6,1.1,z0+h/2),(1.2,1.6,h+2.4)),((w/2+.6,1.1,z0+h/2),(1.2,1.6,h+2.4)),((0,1.1,z0+h+.6),(w,1.6,1.2)),((0,1.1,z0-.6),(w,1.9,1.2))): box(a,b,steel.m,.08)
+        # pavement, kerb, road
+        slab=N('slab'); q=slab.obj(); a1=slab.noise(1.1,5,.6,q); slab.set(Base_Color=slab.ramp(a1,.3,.7,(.030,.030,.032),(.060,.059,.058)),Roughness=slab.mix(slab.step(slab.noise(.11,3,.5,q),.40,.60),.05,.34,'FLOAT'),Normal=slab.bumps((a1,.9),(slab.noise(18,3,.6,q),.35)))
+        for j in range(3):
+            for i in range(-11,12): box((i*10.2+(5.1 if j%2 else 0),-4.6-j*6.6,-.4+r.normal(0,.012)),(10.12,6.52,1.6),slab.m,.10)
+        for i in range(-8,9): box((i*14.6,-22.5,-.45),(14.5,2.6,1.5),slab.m,.35)
+        D=np.load(ROOT+'out/road.npz'); 
+        road(1,rings=[(120,-60,.05,.9),(-260,40,.10,1.),(330,-160,.12,.8),(20,170,.07,.7)],tiles=((-5,5),(-1,3)))
+        for o in list(bpy.data.objects):
+            if o.name.startswith(('road','street','water')): o.location=o.location+Vector((0,-78.,-1.25))
+        world((.0008,.0013,.0026),(.0016,.0026,.0050),(0,0,0),1.)
+        spot((-3,-17,s.Z0+h+25),(0,-2.,s.Z0+3),(1.,.56,.24),330000,74,1.,1.2); spot((88,-24,60),(84,-2,6),(1.,.52,.20),260000,70,1.,1.6)
+        area((0,-60,95),(0,0,10),60,40,(.40,.58,1.),30000); l=area((0,.4,s.Z0+h*.62),(0,-60,-6),w*.9,h*.6,(1.,.86,.70),42000); l.visible_camera=False; l.visible_glossy=False
+    def frame(s,i):
+        s.clear(); k=(1.,2.35)[i]; w,h=s.W_; d=165.; f=36*d/(w/.262); cx,cz=0.,s.Z0+h/2; a=s.AT; c=camera((0,1.2-d,cz),(0,1.2,cz),lens=f*k,f=None); c.data.shift_x=-(a[0]-.5) if k==1 else 0.; c.data.shift_y=(a[1]-.5)*1050/1920 if k==1 else 0.; s.add(c); return i
+SHOTS={'CF':CF,'Q':Q,'S':S,'X':X,'P':P,'K':K,'Z':Z,'A':A,'B':B,'C':C,'D':D,'E':E,'F':F,'G':G,'H':H}
 def run(shot,frames,out,scale=1.,spp=64,until=None):
     todo=[i for i in frames if not os.path.exists('%s/%s_%03d.exr'%(out,shot,i))]
     if not todo: return

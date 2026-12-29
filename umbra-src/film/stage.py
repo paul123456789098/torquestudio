@@ -18,6 +18,7 @@ def ripples(X,Y,rings,t=0.):
     for x,y,a,k in rings:
         r=np.hypot(X-x,Y-y); R=a*260; w=6+a*50; h+=k*np.exp(-((r-R)/w)**2)*np.cos((r-R)/(2.2+a*9))*np.exp(-a*5)
     return h
+LEVEL=1.7 # mm of water over the lowest stones: enough for the street to be a black mirror with a few stones standing out of it
 def road(step=1,rings=(),tiles=((-3,3),(-1,7)),bump=None):
     """the patch in the middle is repeated, mirrored, so the street is made of the same stone everywhere the lens can still tell"""
     D=np.load(ROOT+'out/road.npz'); z,alb,mm,x0,y0=D['z'],D['alb'],float(D['mm']),float(D['x0']),float(D['y0']); v,f=grid(z,mm,x0,y0,step); H,W=z.shape; w,h=W*mm,H*mm; cx,cy=x0+w/2,y0+h/2; v=v-np.array([cx,cy,0]); a=mesh('road',v*.01,f,attr={'alb':alb[::step,::step].ravel(),'rock':alb[::step,::step].ravel()*0},mat=asphalt()); me=a.data; bpy.data.objects.remove(a)
@@ -26,8 +27,8 @@ def road(step=1,rings=(),tiles=((-3,3),(-1,7)),bump=None):
     X0,X1=cx+(tiles[0][0]-.5)*w,cx+(tiles[0][1]+.5)*w; Y0,Y1=cy+(tiles[1][0]-.5)*h,cy+(tiles[1][1]+.5)*h; B=90000.; xs=[-B,X0,X1,B]; ys=[-B,Y0,Y1,B]; vv=[(x,y,-.2) for y in ys for x in xs]; ff=[(q*4+p,q*4+p+1,q*4+p+5,q*4+p+4) for q in range(3) for p in range(3) if not (p==1 and q==1)]; mesh('street',np.array(vv)*.01,np.array(ff),mat=asphalt(True),smooth=False)
     n=2.; ax=np.arange(-620,900,n); ay=np.arange(-620,700,n); X,Y=np.meshgrid(ax,ay); wz=ripples(X,Y,rings)+.05*np.sin(X/61+1.3*np.sin(Y/83))*np.cos(Y/47)
     if bump is not None: wz=wz+bump(X,Y)
-    e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); wz*=np.clip(e/60,0,1); H2,W2=X.shape; q=np.arange((H2-1)*W2).reshape(H2-1,W2)[:,:-1].ravel(); wm=water(); mesh('water',np.stack([X,Y,wz],-1).reshape(-1,3)*.01,np.stack([q,q+1,q+W2+1,q+W2],1),mat=wm)
-    xs=[X0,ax[0],ax[-1],X1]; ys=[Y0,ay[0],ay[-1],Y1]; vv=[(x,y,0) for y in ys for x in xs]; mesh('water2',np.array(vv)*.01,np.array(ff),mat=wm,smooth=False)
+    e=np.minimum.reduce([X-ax[0],ax[-1]-X,Y-ay[0],ay[-1]-Y]); wz*=np.clip(e/60,0,1); H2,W2=X.shape; q=np.arange((H2-1)*W2).reshape(H2-1,W2)[:,:-1].ravel(); wm=water(); mesh('water',np.stack([X,Y,wz+LEVEL],-1).reshape(-1,3)*.01,np.stack([q,q+1,q+W2+1,q+W2],1),mat=wm)
+    xs=[X0,ax[0],ax[-1],X1]; ys=[Y0,ay[0],ay[-1],Y1]; vv=[(x,y,LEVEL) for y in ys for x in xs]; mesh('water2',np.array(vv)*.01,np.array(ff),mat=wm,smooth=False)
 # ---------------------------------------------------------------- the leg in the shoe
 LEG=dict(z=[60,90,110,130,150,175,200,235,270,310,350,395,440,480],w=[50,55,60,62,62,65,70,80,92,103,110,113,111,106],fr=[34,38,42,42,40,40,42,46,50,54,57,58,57,55],bk=[36,36,37,37,37,39,43,52,62,71,76,76,71,64])
 FADE=[0]
@@ -45,10 +46,23 @@ def leg(ang=.10,off=(0,0,0),bend=0.):
     kn=m_.uvt('knit','uv',5,5); col=m_.mix(sock,(.0075,.008,.0095),m_.ramp(rib,-1,1,(.004,.0043,.005),(.017,.0175,.019))); col=m_.mix(hem,col,(.012,.0125,.014)); dk=m_.step(u[1],400,FADE[0]) if FADE[0] else None; col=m_.mix(dk,(0,0,0),col) if dk is not None else col; m_.set(Base_Color=col,Roughness=m_.mix(sock,.62,.88,'FLOAT'),Sheen_Weight=.05 if dk is None else m_.math('MULTIPLY',dk,.05),Sheen_Roughness=.5,Specular_IOR_Level=.22 if dk is None else m_.math('MULTIPLY',dk,.22),Normal=m_.bumps((m_.math('MULTIPLY',m_.math('MULTIPLY_ADD',rib,.5,.5),sock),.55),(m_.math('MULTIPLY_ADD',row,.5,.5),.06),(kn,.05),(wr,1.6),(fz,.03)))
     return mesh('leg',V.reshape(-1,3)*.01,f,uv,mat=m_.m)
 # ---------------------------------------------------------------- the night
+QUIET=[None]
+def quiet(p,at,lens,box,soft=.09,least=.004,water=False):
+    """lamps that would stand behind the words are far weaker ones: box is the part of the frame the words need (left, top, right, bottom); water: seen from under the surface"""
+    p,at=np.array(p,float),np.array(at,float); z=p-at; z/=np.linalg.norm(z)
+    def basis(up): x=np.cross(up,z); x/=np.linalg.norm(x); return x,np.cross(z,x)
+    X,Y=basis([0,0,1.]) if not water else (np.array([math.cos(.16),math.sin(.16),0.]),np.cross(z,[math.cos(.16),math.sin(.16),0.])); S=lambda a,b,v: float(ss(a,b,v))
+    def f(q):
+        d=np.array(q,float)-p; d/=np.linalg.norm(d)
+        if water: t=math.hypot(d[0],d[1]); k=t/1.33; d=np.array([d[0]/max(t,1e-6)*k,d[1]/max(t,1e-6)*k,math.sqrt(max(0,1-k*k))])
+        c=-(d@z)
+        if c<=.02: return 1.
+        u=.5+(d@X)/c*lens/36; v=.5-(d@Y)/c*lens/36*1920/1050; k=S(box[0]-soft,box[0],u)*(1-S(box[2],box[2]+soft,u))*S(box[1]-soft,box[1],v)*(1-S(box[3],box[3]+soft,v)); return 1-(1-least)*k
+    QUIET[0]=f
 def nights(base,seed=5,k=1.,n=150):
     """a street far out of focus: rows of lamps, windows, signals, tail lights, and the dark shapes that hide them"""
     r=np.random.default_rng(seed); C=dict(na=(1.,.42,.10),wa=(1.,.60,.28),ne=(.86,.92,1.),cy=(.42,.72,1.),re=(1.,.07,.03),gr=(.20,1.,.55))
-    def put(a,d,z,R,c,e): ball((math.cos(base+a)*d,math.sin(base+a)*d,z),R,C[c],e,12)
+    def put(a,d,z,R,c,e): q=(math.cos(base+a)*d,math.sin(base+a)*d,z); ball(q,R,C[c],e*(QUIET[0](q) if QUIET[0] else 1.),12)
     for side in (-1,1): # two rows of street lamps running away
         for i in range(12): d=170+i*58; a=side*(.60-.036*i)+r.normal(0,.006); put(a,d,34+r.normal(0,1.2),1.15*(1+.10*i),r.choice(['na','wa','ne'],p=[.55,.25,.2]),r.uniform(60,120))
     for i in range(n): # windows, shop fronts, cars
@@ -92,8 +106,8 @@ def wet_splash_old(t,parts,seed=1,off=(0,0),**k):
 def rain(n,box,speed=(0.5,0,-7.5),seed=9,smear=.30):
     r=np.random.default_rng(seed); P=np.stack([r.uniform(a,b,n) for a,b in box],1); R=np.clip(r.lognormal(-.12,.38,n),.35,2.0); V=np.tile(np.array(speed,float),(n,1))*(.75+.5*(R/2))[:,None]+r.normal(0,.25,(n,3)); vv,ff=SP.drops_mesh(P,R,V,smear); return mesh('rain',vv*.01,ff,mat=MAT.setdefault('liquid',liquid()))
 BEAD={}
-def beads(rest,now,n=1500,seed=4,rmax=1.5):
+def beads(rest,now,n=1500,seed=4,rmax=1.9):
     """drops that sit on the shoe and move with it: rest, now: [(vertices mm, faces)] before and after it is bent; same faces in both"""
-    if seed not in BEAD:
-        r=np.random.default_rng(seed); a=np.concatenate([p[0][p[1][:,0]] for p in rest]); b=np.concatenate([p[0][p[1][:,1]] for p in rest]); c=np.concatenate([p[0][p[1][:,2]] for p in rest]); V=(a+b+c)/3; q=np.cross(b-a,c-a); A=np.linalg.norm(q,axis=1); q/=A[:,None]+1e-9; w=A*np.exp(-V[:,2]/62)*(V[:,2]>6)*(q[:,2]>-.55); w/=w.sum(); i=r.choice(len(V),n,p=w); BEAD[seed]=(i,np.clip(r.lognormal(-.55,.55,n),.18,rmax),r.uniform(.8,1.25,n),r.uniform(.42,.62,n))
-    i,R,e1,e2=BEAD[seed]; a,b,c=(np.concatenate([p[0][p[1][:,k]] for p in now])[i] for k in range(3)); m=np.cross(b-a,c-a); m/=np.linalg.norm(m,axis=1,keepdims=True)+1e-9; P=(a+b+c)/3+m*(R*.18)[:,None]; t=np.cross(m,np.array([.31,.2,.93])); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9; b=np.cross(m,t); vv,ff=SP.drops_mesh(np.zeros((n,3)),np.ones(n)); k=len(vv)//n; u=vv.reshape(n,k,3)*R[:,None,None]; u=u[...,0:1]*t[:,None]+u[...,1:2]*b[:,None]*e1[:,None,None]+u[...,2:3]*m[:,None]*e2[:,None,None]; return (u+P[:,None]).reshape(-1,3),ff
+    if (seed,n) not in BEAD:
+        r=np.random.default_rng(seed); a=np.concatenate([p[0][p[1][:,0]] for p in rest]); b=np.concatenate([p[0][p[1][:,1]] for p in rest]); c=np.concatenate([p[0][p[1][:,2]] for p in rest]); V=(a+b+c)/3; q=np.cross(b-a,c-a); A=np.linalg.norm(q,axis=1); q/=A[:,None]+1e-9; w=A*np.exp(-V[:,2]/62)*(V[:,2]>6)*(q[:,2]>-.55); w/=w.sum(); i=r.choice(len(V),n,p=w); BEAD[(seed,n)]=(i,np.clip(r.lognormal(-.12,.48,n),.36,rmax),r.uniform(.8,1.25,n),r.uniform(.42,.62,n))
+    i,R,e1,e2=BEAD[(seed,n)]; a,b,c=(np.concatenate([p[0][p[1][:,k]] for p in now])[i] for k in range(3)); m=np.cross(b-a,c-a); m/=np.linalg.norm(m,axis=1,keepdims=True)+1e-9; P=(a+b+c)/3+m*(R*.18)[:,None]; t=np.cross(m,np.array([.31,.2,.93])); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9; b=np.cross(m,t); vv,ff=SP.drops_mesh(np.zeros((n,3)),np.ones(n)); k=len(vv)//n; u=vv.reshape(n,k,3)*R[:,None,None]; u=u[...,0:1]*t[:,None]+u[...,1:2]*b[:,None]*e1[:,None,None]+u[...,2:3]*m[:,None]*e2[:,None,None]; return (u+P[:,None]).reshape(-1,3),ff

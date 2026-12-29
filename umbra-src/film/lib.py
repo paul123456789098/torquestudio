@@ -6,6 +6,7 @@ def log(*a): print('%6.1f'%(time.time()-T0),*a,flush=True)
 sc=None
 def init(spp=64,w=1512,h=827,scale=1.,bounces=8,denoise=True,blur=False):
     global sc
+    MAT.clear(); IM.clear() # what was made for the shot before is gone with it
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; r=sc.render; r.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=float(os.environ.get('ADAPT','.05')); c.adaptive_min_samples=min(int(os.environ.get('AMIN','8')),spp); c.use_denoising=denoise
     if os.environ.get('UMBRA_GPU'):
         p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type=os.environ['UMBRA_GPU']; p.get_devices(); c.device='GPU'
@@ -78,9 +79,9 @@ def emit(name,c,k=1.,lamp=True):
 # ---------------------------------------------------------------- the shoe
 def wetmask(m,z0=.02,z1=.62):
     """how wet a point is: soaked at the ground, specks further up"""
-    z=m.attr('rz'); low=m.step(z,z1,z0); n=m.noise(9,4,.6); sp=m.noise(46,2,.5); a=m.math('MULTIPLY',low,m.step(n,.30,.62)); return m.math('MAXIMUM',a,m.math('MULTIPLY',m.math('MULTIPLY',m.step(sp,.60,.70),m.step(z,1.5,.3)),.20),clamp=True)
+    z=m.attr('rz'); low=m.step(z,z1,z0); n=m.noise(9,4,.6); a=m.math('MULTIPLY',low,m.step(n,.30,.62),clamp=True); return a
 def foam():
-    m=N('foam'); a=m.box('foam',26); f=m.noise(210,2,.6); big=m.noise(14,3,.55); wet=wetmask(m); col=m.ramp(a,0,1,(.60,.565,.50),(.735,.695,.625)); col=m.mix(m.math('MULTIPLY',m.step(big,.45,.75),.10),col,(.50,.46,.40)); col=m.mix(m.math('MULTIPLY',wet,.42),col,(.30,.28,.245)); g=m.attr('rz'); lowz=m.step(g,.62,.05); sp1=m.step(m.noise(38,4,.62),.56,.66); sp2=m.step(m.noise(150,2,.5),.60,.68); st=m.step(m.noise(7,4,.7,m.n('Mapping',{0:m.obj(),'Scale':(3.2,3.2,.5)}).outputs[0]),.50,.72); dirt=m.math('MULTIPLY',lowz,m.math('MAXIMUM',m.math('MULTIPLY',sp1,.55),m.math('MAXIMUM',m.math('MULTIPLY',sp2,.62),m.math('MULTIPLY',st,.30))),clamp=True); col=m.mix(dirt,col,(.060,.050,.040)); m.set(Base_Color=col,Roughness=m.mix(wet,.50,.22,'FLOAT'),Subsurface_Weight=.55,Subsurface_Scale=.018,IOR=1.5,Coat_Weight=m.math('MULTIPLY',wet,.85),Coat_Roughness=.05,Coat_IOR=1.33)
+    m=N('foam'); a=m.box('foam',26); f=m.noise(210,2,.6); big=m.noise(14,3,.55); wet=wetmask(m); col=m.ramp(a,0,1,(.60,.565,.50),(.735,.695,.625)); col=m.mix(m.math('MULTIPLY',m.step(big,.45,.75),.10),col,(.50,.46,.40)); col=m.mix(m.math('MULTIPLY',wet,.42),col,(.30,.28,.245)); g=m.attr('rz'); lowz=m.step(g,.62,.05); sp1=m.step(m.noise(38,4,.62),.56,.66); sp2=m.step(m.noise(150,2,.5),.60,.68); st=m.step(m.noise(7,4,.7,m.n('Mapping',{0:m.obj(),'Scale':(3.2,3.2,.5)}).outputs[0]),.50,.72); dirt=m.math('MULTIPLY',lowz,m.math('MULTIPLY',st,.16),clamp=True); col=m.mix(dirt,col,(.060,.050,.040)); m.set(Base_Color=col,Roughness=m.mix(wet,.50,.22,'FLOAT'),Subsurface_Weight=.55,Subsurface_Scale=.018,IOR=1.5,Coat_Weight=m.math('MULTIPLY',wet,.85),Coat_Roughness=.05,Coat_IOR=1.33)
     m.b.inputs['Subsurface Radius'].default_value=(1,.70,.46); m.set(Normal=m.bumps((a,.055),(f,.022),(big,.12))); return m.m
 def shell():
     m=N('shell'); nM,aM=m.uvt('mesh','uv',4.96,5.04,suf='_n.png'),m.uvt('mesh','uv',4.96,5.04); nK,aK=m.uvt('knit','uv',5,5,suf='_n.png'),m.uvt('knit','uv',5,5); u=m.n('UVMap',uv_map='uv2'); mp=m.n('Mapping'); mp.inputs['Scale'].default_value=(1,-1,1); mp.inputs['Location'].default_value=(0,1,0); m.t.links.new(u.outputs[0],mp.inputs[0]); z=m.n('TexImage',extension='EXTEND'); z.image=img('zone.png'); m.t.links.new(mp.outputs[0],z.inputs[0]); s=m.n('SeparateColor'); m.t.links.new(z.outputs[0],s.inputs[0]); film,navy,pad=s.outputs
