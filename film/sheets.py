@@ -1,7 +1,7 @@
 """real books cut to a shape: every leaf is its own sheet with a cut rim, leaves lie wavy in their gatherings, gatherings part.
 output npz: V (n,3) blender axes (x right, y away, z up, cm), T triangles, U uv, A per vertex: leaf id 0..1, kind (0 top 1 rim 2 bottom 3 board rim 4 board face), volume, gathering tone; S start of each leaf in T"""
 import sys,time,numpy as np,triangle
-sys.path.insert(0,'/home/claude/vera/tools')
+sys.path.insert(0,'/home/claude/vera/v1/tools')
 from skimage.measure import find_contours
 rng=np.random.default_rng(7)
 TB=.27; TL=.0125; GATH=8                    # board, leaf (cm), leaves in a gathering

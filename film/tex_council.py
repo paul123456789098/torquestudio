@@ -1,7 +1,7 @@
 # stamps for the backs of the council books, one png per book, 100 px per cm
 import re,html,json,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
-s=open('/home/claude/vera/src/index.html').read(); i=s.index('id="council"'); t=s[i:s.index('</section>',i)]; N=[html.unescape(x) for x in re.findall(r'<b>([^<]+)</b>',t)]; N=[n for n in N if not n.isdigit()]; print(len(N),N)
+s=open('/home/claude/vera/v1/src/index.html').read(); i=s.index('id="council"'); t=s[i:s.index('</section>',i)]; N=[html.unescape(x) for x in re.findall(r'<b>([^<]+)</b>',t)]; N=[n for n in N if not n.isdigit()]; print(len(N),N)
 rng=np.random.default_rng(12); K=100; B=[]
 T=[3.1,2.7,3.4,2.5,2.9,3.6,2.6,3.0,2.4,3.3,2.8,3.5,2.6,3.2,2.7,3.1,2.5,3.4]
 for k,n in enumerate(N):

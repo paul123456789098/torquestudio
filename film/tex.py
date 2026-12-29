@@ -1,6 +1,6 @@
 import re,numpy as np,cv2,random
 from PIL import Image,ImageDraw,ImageFont
-s=open('/home/claude/vera/src/print.js').read(); T=dict(re.findall(r'(\w+):`([^`]+)`',s)); W=[re.sub(r'\s+',' ',t).strip() for t in T.values()]; print(list(T),sum(map(len,W)))
+s=open('/home/claude/vera/v1/src/print.js').read(); T=dict(re.findall(r'(\w+):`([^`]+)`',s)); W=[re.sub(r'\s+',' ',t).strip() for t in T.values()]; print(list(T),sum(map(len,W)))
 F=lambda n,z:ImageFont.truetype('/home/claude/film/tex/%s.ttf'%n,z)
 def printed(out,N=4096,cm=16.,cols=2,lead=.395,size=.335,seed=1,ink=(38,33,30),paper=(255,255,255)):
     """a sheet of set type that tiles; blank gutters, chapter heads, foot notes"""

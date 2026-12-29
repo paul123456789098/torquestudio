@@ -2,7 +2,7 @@
 plan axes x right, z to the viewer; blender (x,-z,y). output npz: V,T,U, per vertex leaf hash, kind (0 top 1 rim 2 under 3 board rim 4 board top 5 board under 6 trimmed rim), volume, gathering hash"""
 import sys,time,numpy as np,triangle
 from multiprocessing import Pool
-sys.path.insert(0,'/home/claude/vera/tools'); sys.path.insert(0,'/home/claude/film')
+sys.path.insert(0,'/home/claude/vera/v1/tools'); sys.path.insert(0,'/home/claude/film')
 from sheets import hash2,vnoise,fbm,resample,area,holept
 from skimage.measure import find_contours
 from scipy.spatial import cKDTree
