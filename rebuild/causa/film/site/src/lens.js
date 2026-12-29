@@ -1,11 +1,11 @@
 // between two pictures: every point is carried to where it is at this very moment, by the same matrices the renderer used. Then the camera: motion blur, live water, grain
 import {mul,inv,mixM,flip,I,quat,rot} from './mat.js';
-import {W,H,DW,DH} from './reel.js';
+import {W,H,DW,DH,AR,PT} from './reel.js';
 const VS=`#version 300 es
 out vec2 w; void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);w=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const COMMON=`
 precision highp float; precision highp int; precision highp usampler2D;
-uniform highp sampler2D Mx; const vec2 S=vec2(${DW}.,${DH}.); const float HW=${(1152/2112).toFixed(8)};
+uniform highp sampler2D Mx; const vec2 S=vec2(${DW}.,${DH}.); const float HW=${AR.toFixed(8)};
 vec3 mm(int set,int c,vec4 q){int y=set*64+c;return vec3(dot(texelFetch(Mx,ivec2(0,y),0),q),dot(texelFetch(Mx,ivec2(1,y),0),q),dot(texelFetch(Mx,ivec2(2,y),0),q));}
 uniform vec3 Dz[4]; vec4 mv(int set,uvec4 d,vec4 q){ if((d.r&128u)>0u)q.xyz+=float(d.g|(d.b<<8u))/64.*Dz[set]; return q; } // a shadow or the edge of the water slides over the sand
 vec4 back(uvec4 d,vec4 L,vec4 G,vec2 s){ // the point behind a pixel, in the space of that camera
@@ -66,7 +66,7 @@ vec4 sg(vec2 T0){ vec4 b=ly(bT2R,bT2I,bT2J,T0,vec2(0.,1.)); if(b.a>.995)return b
 vec3 at(vec2 p,vec2 d){ if(sgn<.5)return bk(p,d); vec4 e=sg(crop.xy+p*crop.zw); return e.a>.995?e.rgb:bk(p,d)*(1.-e.a)+e.rgb; }
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y)*2.-1.;}
-const float HW_=${(1152/2112).toFixed(8)};
+const float HW_=${AR.toFixed(8)};
 vec2 rings(vec2 q){ vec2 g=vec2(0.); for(int i=0;i<10;i++){ if(i>=nr)break; vec2 e=q-rp[i].xy; float r=length(e)+1e-3,a=rp[i].z,c=r-a*(1.15+.25*rp[i].w); if(c>1.1)continue; float n=1.+a*1.6; g+=e/r*cos(c*15./(1.+a*.35))*exp(-c*c*7./n)*exp(-a*1.05)*smoothstep(0.,.10,a)*rp[i].w; } return g; }
 float hh(vec2 u){ vec4 t=textureLod(Tr,u,0.); float g=max(t.x,t.z); return max(t.y,t.w)*(1.-min(1.,g*34.))-g; }
 vec4 sand(vec2 q){ vec2 u=(q-tro.xy)*tro.z; if(min(u.x,u.y)<.004||max(u.x,u.y)>.996)return vec4(1.,1.,1.,0.); const float e=1./1280.; float h=hh(u),hx=hh(u+vec2(e,0.))-hh(u-vec2(e,0.)),hy=hh(u+vec2(0.,e))-hh(u-vec2(0.,e)); vec2 sd=normalize(sunv.xy); float te=sunv.z/length(sunv.xy),sh=0.; for(int i=1;i<9;i++){ float l=float(i)*float(i)*.0052+.006; sh=max(sh,smoothstep(0.,.006,hh(u+sd*l*tro.z)-h-l*te)); } float on=abs(hx)+abs(hy)+abs(h)+sh*.02; if(on<1e-4)return vec4(1.,1.,1.,0.);
@@ -74,7 +74,7 @@ vec4 sand(vec2 q){ vec2 u=(q-tro.xy)*tro.z; if(min(u.x,u.y)<.004||max(u.x,u.y)>.
 void main(){
   vec2 c=w-.5; vec4 m=texelFetch(A1,ivec2(w*vec2(textureSize(A1,0))),0); float z0=exp2(fract(m.w)*20.); m.w=floor(m.w); vec2 d=vec2(0.),gq=vec2(1e6),gd=vec2(0.); float gn=0.;
   if(m.w>.5&&m.w<1.5||m.w>2.5&&tro.w>.5){ // the water never stands still
-    vec2 T=crop.xy+w*crop.zw; vec3 r=vec3((T.x-.5+ray.y)*ray.x,((.5-T.y)*${(1152/2112).toFixed(8)}+ray.z)*ray.x,-1.); vec3 g=vec3(dot(fx,r),dot(fy,r),dot(fz,r)); float l=g.z<-1e-4?-cam.z/g.z:1e4; if(l<900.&&m.w>2.5){gq=cam.xy+g.xy*l; gd=normalize(g.xy)*l*l/max(cam.z,.2)*ray.x/px;} else if(l<900.){ vec2 q=cam.xy+g.xy*l; if(nr>0&&l<90.){ vec2 rg=rings(q); vec2 vd=normalize(g.xy); float al=dot(rg,vd),ac=dot(rg,vec2(vd.y,-vd.x)); d=vec2(ac*.022,al*.085)*min(1.,16./l); gn=(al+ac*.35)*min(1.,24./l); if(texelFetch(A1,ivec2(clamp(w+d,0.,.9999)*vec2(textureSize(A1,0))),0).w>=3.){d=vec2(0.);gn*=.25;} } float a=vn(q*vec2(.9,2.1)+vec2(time*.35,time*.62))*.6+vn(q*vec2(2.3,5.1)+vec2(-time*.5,time*1.1))*.4, b=vn(q*vec2(1.3,2.9)+vec2(7.+time*.4,-time*.55)); d+=vec2(b*.0007,a*.0016)*min(1.,14./l)*smoothstep(.0,.35,1.-exp(-l*.12))*hot; } }
+    vec2 T=crop.xy+w*crop.zw; vec3 r=vec3((T.x-.5+ray.y)*ray.x,((.5-T.y)*${AR.toFixed(8)}+ray.z)*ray.x,-1.); vec3 g=vec3(dot(fx,r),dot(fy,r),dot(fz,r)); float l=g.z<-1e-4?-cam.z/g.z:1e4; if(l<900.&&m.w>2.5){gq=cam.xy+g.xy*l; gd=normalize(g.xy)*l*l/max(cam.z,.2)*ray.x/px;} else if(l<900.){ vec2 q=cam.xy+g.xy*l; if(nr>0&&l<90.){ vec2 rg=rings(q); vec2 vd=normalize(g.xy); float al=dot(rg,vd),ac=dot(rg,vec2(vd.y,-vd.x)); d=vec2(ac*.022,al*.085)*min(1.,16./l); gn=(al+ac*.35)*min(1.,24./l); if(texelFetch(A1,ivec2(clamp(w+d,0.,.9999)*vec2(textureSize(A1,0))),0).w>=3.){d=vec2(0.);gn*=.25;} } float a=vn(q*vec2(.9,2.1)+vec2(time*.35,time*.62))*.6+vn(q*vec2(2.3,5.1)+vec2(-time*.5,time*1.1))*.4, b=vn(q*vec2(1.3,2.9)+vec2(7.+time*.4,-time*.55)); d+=vec2(b*.0007,a*.0016)*min(1.,14./l)*smoothstep(.0,.35,1.-exp(-l*.12))*hot; } }
   // the shutter is open for half a frame: what moves is smeared over what stands, never the other way round
   vec2 A1s=vec2(textureSize(A1,0)),pp=vec2(px,px*A1s.y/A1s.x),v=m.yz*spd/crop.zw,vm=v; float L0=length(v*pp),L=L0,j=0.; vec3 q; if(abs(spd)>.01){ j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+floor(seed.xy*61.)*vec2(5.588238,5.588238),vec2(.06711056,.00583715)))); for(int i=0;i<7;i++){ float an=(j+float(i))*.8976,r=(.12+.88*fract(j*7.+float(i)*.382))*px*.017; vec2 e=texelFetch(A1,ivec2(clamp(w+vec2(cos(an),sin(an))*r/pp,0.,.9999)*A1s),0).yz*spd/crop.zw; float l=length(e*pp); if(l>L*1.15+1.){L=l;vm=e;} } }
   vec4 e0=vec4(0.); vec2 us=vec2(0.); if(sgn>.5){ vec2 T0=crop.xy+w*crop.zw; vec3 a=bT2I*vec3(T0,1.),b=bT2J*vec3(T0,1.); us=(b.xy/b.z-a.xy/a.z)*spd; if(length(us/crop.zw*pp)<1.5){crisp=true;e0=sg(T0);crisp=false;} else { for(int i=0;i<6;i++)e0+=sg(T0+us*((float(i)+j)/6.-.5)); e0/=6.; } }
@@ -103,13 +103,15 @@ export class Lens{
   tx(f,w,h,l){ const gl=this.gl,t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texStorage2D(gl.TEXTURE_2D,1,f,w,h); for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,l); for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE); return t }
   size(w,h,dpr){ const gl=this.gl; this.w=w;this.h=h;this.dpr=dpr; this.cv.width=Math.round(w*dpr); this.cv.height=Math.round(h*dpr); this.fw=Math.round(w*dpr/2); this.fh=Math.round(h*dpr/2); for(const k of ['a0','a1','ti','tj'])if(this[k])gl.deleteTexture(this[k]); for(const k of ['a0','a1','ti','tj'])this[k]=this.tx(gl.RGBA16F,this.fw,this.fh,gl.NEAREST); if(this.rz)gl.deleteRenderbuffer(this.rz); this.rz=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,this.rz); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,this.fw,this.fh); this.fi=this.fi||gl.createFramebuffer(); this.fj=this.fj||gl.createFramebuffer(); for(const[f,t]of [[this.fi,this.ti],[this.fj,this.tj]]){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.rz)} gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.a0,0); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,this.a1,0); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
     const s=Math.max(w/(W*.97),h/(H*.97)); this.crop=[.5-w/2/(s*W),.5-h/2/(s*H),w/(s*W),h/(s*H)] }
+  // on a short screen the picture is taller than the window: 0 keeps its top, 1 its bottom
+  anchor(a){ const c=this.crop; c[1]=c[3]>.96?.5-c[3]/2:.015+(.97-c[3])*a }
   static cam(m){ return{c:m.c,a:m.a,s:m.s} }
   static mid(p,q,t){ return t<=0?p:t>=1?q:{c:mixM(p.c,q.c,t),a:p.a+(q.a-p.a)*t,s:[p.s[0]+(q.s[0]-p.s[0])*t,p.s[1]+(q.s[1]-p.s[1])*t]} }
-  static view(k){ const V=inv(k.c),r=2112/1152; const K=[1/k.a,0,-(.5-k.s[0]),0, 0,-r/k.a,-(.5+k.s[1]*r),0, 0,0,-1,0]; return mul(K,V) }
+  static view(k){ const V=inv(k.c),r=1/AR; const K=[1/k.a,0,-(.5-k.s[0]),0, 0,-r/k.a,-(.5+k.s[1]*r),0, 0,0,-1,0]; return mul(K,V) }
   // where a point of the world is in the window, 0..1 ; z is the distance
   point(x,y,z){ const m=this.now,X=m[0]*x+m[1]*y+m[2]*z+m[3],Y=m[4]*x+m[5]*y+m[6]*z+m[7],Z=m[8]*x+m[9]*y+m[10]*z+m[11]; return[(X/Z-this.crop[0])/this.crop[2],(Y/Z-this.crop[1])/this.crop[3],Z] }
   // the beach under a place of the window: x, y, how far
-  beach(px,py){ const k=this.seen; if(!k)return null; const c=this.crop,u=c[0]+px/this.w*c[2],v=c[1]+py/this.h*c[3],r=[(u-.5+k.s[0])*k.a,((.5-v)*1152/2112+k.s[1])*k.a,-1],m=k.c,f=i=>m[i]*r[0]+m[i+1]*r[1]+m[i+2]*r[2],z=f(8); if(z>-1e-4)return null; const l=-m[11]/z; return l>90?null:[m[3]+f(0)*l,m[7]+f(4)*l,l] }
+  beach(px,py){ const k=this.seen; if(!k)return null; const c=this.crop,u=c[0]+px/this.w*c[2],v=c[1]+py/this.h*c[3],r=[(u-.5+k.s[0])*k.a,((.5-v)*AR+k.s[1])*k.a,-1],m=k.c,f=i=>m[i]*r[0]+m[i+1]*r[1]+m[i+2]*r[2],z=f(8); if(z>-1e-4)return null; const l=-m[11]/z; return l>90?null:[m[3]+f(0)*l,m[7]+f(4)*l,l] }
   sets(P,Q,t,cam){ // P,Q: what is known about the two pictures
     const o=this.mx, put=(set,c,M)=>o.set(M,(set*64+c)*12), wi=P.c,wj=Q.c, vt=inv(cam.c),vi=Lens.view(P),vj=Lens.view(Q); const ids=new Set([...Object.keys(P.o),...Object.keys(Q.o)]);
     this.dz=new Float32Array(12); if(P.d&&Q.d){ const dt=[P.d[0]+(Q.d[0]-P.d[0])*t,P.d[1]+(Q.d[1]-P.d[1])*t]; [[P,dt,P.d],[Q,dt,Q.d],[P,Q.d,P.d],[Q,P.d,Q.d]].forEach(([m,a,b],i)=>{const x=a[0]-b[0],y=a[1]-b[1],c=m.c;this.dz.set([c[0]*x+c[4]*y,c[1]*x+c[5]*y,c[2]*x+c[6]*y],i*3)}) }

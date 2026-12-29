@@ -3,11 +3,14 @@ import math,sys,json,zlib,struct,numpy as np,os,cv2; sys.path.insert(0,'/home/cl
 A='/home/claude/w/bh/claude-blend/out/re_causa/film/'
 CLS={0:2,1:2,2:2,3:2,11:3,10:4,12:4,13:4,14:4,15:4}; CLS.update({20+i:5+i for i in range(12)}); CLS.update({40+i:17+i for i in range(12)}) # renderer's number -> 2 stands still, 3 disc, 4 beam and sign, 5.. slabs, 17.. whatever else moves
 def rd(p):
-    ch=load(p); z=[v for q,v in ch.items() if 'Depth' in q][0].astype(np.float64); i=np.rint([v for q,v in ch.items() if 'Index' in q][0]).astype(int); return z,i
+    ch=load(p); z=[v for q,v in ch.items() if 'Depth' in q][0].astype(np.float64); i=np.rint([v for q,v in ch.items() if 'Index' in q][0]).astype(int)
+    if BIG and z.shape[0]>z.shape[1] and z.shape[0] not in (1792,448): z=cv2.resize(z,(896,1792),interpolation=cv2.INTER_NEAREST); i=cv2.resize(i.astype(np.int32),(896,1792),interpolation=cv2.INTER_NEAREST).astype(int)
+    return z,i
+BIG=bool(os.environ.get('RAW')); RAW=os.environ.get('RAW','raw/')
 COLS=[5.2,6.6,8.3,7.2,9.6,11.0,9.0,6.1,3.4,4.6,6.9,9.2,11.6]
 def shade(m,X,Y): # for a spot of sand: how high above it is the edge that keeps the sun away. The shadow moves by that height
     el,az=np.radians(m['sun'][0]),np.radians(m['sun'][1]); ux,uy=np.sin(az),np.cos(az); T=np.tan(el); best=np.full(X.shape,1e9); h=np.zeros(X.shape)
-    B=[(600+6.4+(i-6)*4.15,86.+4.2*np.sin((i-6)*.42),.875,.88,hh) for i,hh in enumerate(COLS)]+[(600-6.4,66.,5.6,.55,7.4),(600+19.4,66.,5.6,.55,7.4)]
+    B=[(600+6.4+(i-6)*4.15,86.+4.2*np.sin((i-6)*.42),.875,.88,hh) for i,hh in enumerate(COLS)]+([(606.4,51.6,5.2,.5,7.3)] if TALL else [(600-6.4,66.,5.6,.55,7.4),(600+19.4,66.,5.6,.55,7.4)])
     for bx,by,hx,hy,hh in B:
         dx,dy=bx-X,by-Y; al=dx*ux+dy*uy; ac=np.abs(dx*uy-dy*ux); w=abs(hx*uy)+abs(hy*ux)+.45; ok=(al>-.2)&(ac<w)&(al*T<hh+.45*T+.12)&(al<best); best=np.where(ok,al,best); h=np.where(ok,np.maximum(al,0)*T,h)
     return h
@@ -16,9 +19,10 @@ def tide_near(m,X,Y): # 1 on the edge of the water, less and less on both sides 
     if not _N: src=open('lib.py').read(); a=src.index('def _h('); b=src.index('def fbm('); exec('import numpy as np\nf32=np.float32\n'+src[a:b],_N)
     n=_N['noise']; Y0=m['tide']; x=X.astype(np.float64); fr=Y0+1.5*n(x/9.,x*0+Y0*.045,97)+.55*n(x/2.9,x*0+Y0*.09,98)+.12*n(x/.7,x*0+Y0*.2,99); r=Y-fr; s=lambda a,b,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b-a),0,1)); return s(-.75,-.25,r)*s(1.9,.45,r)
 def drift(name,m,X,Y):
-    if 'sun' in m and name=='sun' and m.get('s_',0)>0: return shade(m,X,Y)
+    if 'sun' in m and name.endswith('sun') and m.get('s_',0)>0: return shade(m,X,Y)
     if 'tide' in m: return tide_near(m,X,Y)
     return None
+TALL=False
 STEP=2 # 1/64 of an octave is enough
 BEAM=('hero2','final')
 ROD={'hero2':4,'hero':4,'fall':4,'final':4} # thin rods go with what they are welded to
@@ -37,11 +41,12 @@ def frozen(raw,k): # the moment stands still: nothing but the camera moves betwe
         return _J[q]
     return g(k) is not None and (g(k)==g(k-1) or g(k)==g(k+1))
 def pack(name,frames=None,clean=0):
-    raw,ax='raw/'+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in ([raw] if os.path.isdir(raw) else [ax]) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
+    global TALL; TALL=name.startswith('pt_')
+    raw,ax=RAW+name+'/',A+name+'_aux/'; has=lambda p:os.path.exists(p); K=frames or sorted({int(f[:4]) for d in ([raw] if os.path.isdir(raw) else [ax]) for f in os.listdir(d) if f.endswith('.json')}); out=[]; meta=[]; pc=pz=None; lut=np.array([CLS.get(v,2) for v in range(64)],np.uint8); lut[50]=ROD.get(name,2)
     for k in K:
         big=has(raw+'%04d.exr'%k); d=raw if big else ax; m=json.load(open(d+'%04d.json'%k)); z,i=rd(d+('%04d.exr' if big else '%04d_a.exr')%k); cp=A+name+'_c/%04d_c.exr'%k
         if has(cp): zc,ic=rd(cp); si=((i>=12)&(i<=15))|(i==50); si=cv2.dilate(si.astype(np.uint8),np.ones((5,5),np.uint8))>0; z=np.where(si,zc,z); i=np.where(si,ic,i)
-        zb,ib=rd((raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
+        bp=(raw if has(raw+'%04d_b.exr'%k) else ax)+'%04d_b.exr'%k; zb,ib=rd(bp) if has(bp) else (np.full((z.shape[0]//4,z.shape[1]//4),6e4),np.zeros((z.shape[0]//4,z.shape[1]//4),int)); zb,ib=zb[:,::-1],ib[:,::-1]; fz=None
         if big:
             ii=np.clip(i,0,63); cf=np.where((z>5.5e4)|(ii==1)|(ii==2),0,lut[ii]); cf=np.where((ii==0)&(z<clean),0,cf) if clean else cf; fz,fc=front(np.minimum(z,1e9),cf); Z_=z; z,i=z[2::4,2::4],i[2::4,2::4]
         H,W=z.shape
@@ -82,6 +87,6 @@ def pack(name,frames=None,clean=0):
         if pc is not None:
             q=(L-pz).astype(np.int16); b1=b'\1'+zlib.compress(np.concatenate([(cls^pc).ravel(),(q&255).astype(np.uint8).ravel(),((q>>8)&255).astype(np.uint8).ravel()]).tobytes(),9); best=min(b0,b1,key=len)
         out.append(best); pc,pz=cls,L; f=lambda M:[round(v,6) for r in M[:3] for v in r]
-        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name=='sun' else {'d':[0,round(m['tide'],4)]} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
+        meta.append(dict(k=k,c=f(m['cam']),a=round(a,6),s=[round(v,6) for v in m['shift']],o={str(CLS[int(q)]):f(M) for q,M in m['obj'].items()},**({'ui':f(m['ui'])} if 'ui' in m else {}),**({'d':[round(-math.sin(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5),round(-math.cos(math.radians(m['sun'][1]))/math.tan(math.radians(m['sun'][0])),5)]} if name.endswith('sun') else {'d':[0,round(m['tide'],4)]} if 'tide' in m else {}),**{q:m[q] for q in ('X','t','v','th','phi','sun','s_','tide') if q in m}))
     open('enc/%s.trk'%name,'wb').write(struct.pack('<%dI'%(len(out)+1),len(out),*[len(b) for b in out])+b''.join(out)); json.dump(meta,open('enc/%s.json'%name,'w'),separators=(',',':')); print(name,len(out),'track KB',sum(map(len,out))//1024,'per frame',round(sum(map(len,out))/len(out)/1024,1),'json',os.path.getsize('enc/%s.json'%name)//1024)
 if __name__=='__main__': pack(sys.argv[1],clean=int(sys.argv[2]) if len(sys.argv)>2 else 0)
