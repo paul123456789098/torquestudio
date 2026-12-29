@@ -37,7 +37,7 @@ function titles(){for(const k in T)kill(T[k].tex);T={};const u=V.u*V.dpr;const m
 const base=()=>({noise,seed:S.seed,gr:RM.matches?.04:.052,gs:V.dpr>1.6?.66:V.dpr>1.2?.8:1});
 function reel(r,t,cam,F,x={}){return strip(r,clamp(t,0,r.n-(x.wrap?.0005:1)),{...base(),...F,...x});}
 // the loop has one still camera, so there is a picture of the place with nothing falling
-const clean=r=>{const k=r.o.plate;if(!k||!A[k])return null;if(!r.cl){r.cl={};bmp(k).then(b=>turn(()=>{const x=tex(1,1,{src:1});put(x,b);b.close&&b.close();r.cl={x};S.live=2;})).catch(()=>{});}return r.cl.x||null;};
+const clean=r=>{const k=r.o.plate;if(!k||!A[k])return null;if(!r.cl){r.cl={};bmp(k).then(b=>turn(()=>{const x=tex(1,1,{src:1});put(x,b);b.close&&b.close();r.cl={x};S.live=2;})).catch(()=>{r.cl={bad:1};});}return r.cl.x||null;};
 const LOOP={t:0,v:0,on:true};const lens=mono([[0,.0135],[28,.013],[56,.0114],[80,.0118]]),focus=mono([[0,7],[28,30],[56,60],[80,70]]),focusD=mono([[0,2.4],[40,1.62],[76,1.45],[100,1.36],[136,1.22]]),focusE=mono([[0,8.2],[36,5],[72,2.9]]);
 let sheet=null;
 const HERO=()=>V.ph?[.055,.045]:null;
@@ -46,7 +46,7 @@ const FIT={hero:()=>V.ph?{fx:.34}:{fy:.15},b1:s=>V.ph?{fx:lerp(.34,0,ss(.3,1,s))
 let lastTop=null;
 function film(sec,x,y,w,h,s){const o=sec,cut=bars(s)*o.lb/V.h;o.bar=bars(s);const dimT=ss(4.42,4.85,s)*(1-ss(5.32,5.58,s));
  // 1 the loop
- if(s<K1.loop||(s<K1.b1&&(!RB()||!RB().tx.size))){const r=rl('A');if(!r||!r.tx.size)return false;const c=along(r.o.cam,r.o.f0,0),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.hero(),par:.05,foc:9});const q=((LOOP.t%r.n)+r.n)%r.n,f=r.frames[0]+q*(r.frames[1]-r.frames[0]);return reel(r,q,c,F,{wrap:r.n>8,plate:clean(r),dof:[.0135,7],balls:r.n>8?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&{...o.ht,k:1}});}
+ if(s<K1.loop||(s<K1.b1&&(!RB()||!RB().tx.size))){const r=rl('A');if(!r||!r.tx.size)return false;const cl=clean(r);if(!cl&&r.cl&&!r.cl.bad)return false;const c=along(r.o.cam,r.o.f0,0),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.hero(),par:.05,foc:9});const q=((LOOP.t%r.n)+r.n)%r.n,f=r.frames[0]+q*(r.frames[1]-r.frames[0]);return reel(r,q,c,F,{wrap:r.n>8,plate:cl,dof:[.0135,7],balls:r.n>8?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&{...o.ht,k:1}});}
  if((s<K1.b1||(!P.S.on&&s<K1.cut))&&RB()&&RB().tx.size){const r=RB(),f=clamp(f1(s),0,80),c=along(r.o.cam,r.o.f0,f),F=frame(c,r.o.w/r.o.h,w,h,{...FIT.b1(s),par:.05+.25*ss(20,80,f),foc:lerp(9,60,ss(0,80,f))});return reel(r,r.at(f),c,F,{dof:[lens(f),focus(f)],balls:f<74?(a,b,s,q)=>ballList(s??f,a,b,F.cam,F.vw,q):null,title:o.ht&&f<46&&{...o.ht,k:1-ss(34,46,f)}});}
  if(s>=K1.slots)return night(s,w,h,cut);if(s<K1.cut){const e=ss(K1.b1,K1.b1+.4,s)*(1-ss(K1.cut-.34,K1.cut-.04,s)),a=(s-K1.b1)/(K1.cut-K1.b1);const mx=e*Math.sin(a*6.283)*(V.ph?-1:-3.4),my=e*.5*Math.sin(a*3.1416);const cam=move(PC,mx,my,-e*.8*Math.sin(a*3.1416));const F=frame({...cam},1.8286,w,h,{par:(V.ph?.5:1.5)*e+.3,foc:62,z:.965,ox:-mx/58,oy:-my/90});return stand(P.S,F,{sun:1});}
  if(!rl('B2')||!rl('B2').tx.size)return false;

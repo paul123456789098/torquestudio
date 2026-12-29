@@ -1,33 +1,15 @@
 // a reel on the screen: two neighbouring frames are moved to where the camera stands right now and joined
-import {CAM,TONE} from './glsl.js';import {prog,use,tri,G,tex,sub} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';
-// every ball has a place now and in both frames next to it (the middle of the open shutter) and the way it went while the shutter was open: rows of a small table.  S is the place in the frame we read, Z the way
-const find=(n,S,Z)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 d){
- vec2 u0=seen(Co+d*40.,C,R,tx,as);float m=raw(s,u0),lo=m,hi=m;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-1.:1.):0.,i<2?0.:(i==2?-1.:1.))*rad;float v=raw(s,u0+o);lo=min(lo,v);hi=max(hi,v);}
- vec4 a=settle(s,C,R,tx,d,D2(hi));if(hi-lo>.012){vec4 b=settle(s,C,R,tx,d,D2(lo));bool ga=a.z<1.6,gb=b.z<1.6;a=(ga&&gb)?(a.w<b.w?a:b):ga?a:gb?b:(a.z<b.z?a:b);}
- // a ball that has its own path is not part of the still world, neither is the soft edge it left while the shutter was open
- if(nb>0&&kA.x>0){vec2 g=1.5/dn;float n=raw(s,a.xy);vec2 at=a.xy;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-g.x:g.x):0.,i<2?0.:(i==2?-g.y:g.y));float v=raw(s,a.xy+o);if(v>n){n=v;at=a.xy+o;}}float Dn=Df(s,at);vec3 dd=rayAt(a.xy,R,tx,as);
-  for(int k_=0;k_<12;k_++){int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;vec3 mv=${Z}(i),e=si.xyz-C;float l=length(e);vec3 h=e/l,q=dd-h*dot(dd,h),m=(mv-h*dot(mv,h))/l;float mm=dot(m,m),t=mm>1e-8?clamp(dot(q,m)/mm,-.5,.5):0.,w=(si.w*(pl>.5?1.09:1.05)+.75*dof.x*abs(l-dof.y)/dof.y)/l+.0022;
-   if(dot(dd,h)>0.&&length(q-m*t)<w&&(pl>.5||Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w))){
-    if(pl>.5){a.z=9.;break;}
-    // the stand repeats every seat: step along the row until the ball is out of the way
-    w+=.5*sqrt(mm);vec3 k=dd*R;h=e*R;vec2 tc=h.xy/max(-h.z,1e-3),dt=k.xy/max(-k.z,1e-3)-tc;float W=w/sqrt(max(1.-w*w,.05))*sqrt(1.+dot(tc,tc))*1.05,q0=length(dt);vec2 uv=a.xy;if(q0<W){float sx=(dt.x<0.?-1.:1.)*(2.*sqrt(max(W*W-dt.y*dt.y,0.))-abs(dt.x));vec2 ub=clamp(vec2(.5+.5*(tc.x+sx)/tx,.5-.5*(tc.y+dt.y)/tx*as),vec2(.001),vec2(.999));
-     vec3 Q=C+dd*D2(raw(s,ub)),T=abs(Q.x)<42.2?vec3(1,0,0):normalize(vec3(-Q.y,Q.x-sign(Q.x)*42.2,1e-4));vec3 l0=Q*R-C*R,l1=(Q+T*.52)*R-C*R;vec2 st=l1.xy/max(-l1.z,1e-3)-l0.xy/max(-l0.z,1e-3);float n1=max(length(st),1e-5);vec2 sd=st/n1;float bb=dot(dt,sd),rt=sqrt(max(bb*bb-q0*q0+W*W,0.)),s1=ceil((rt-bb)/n1),s2=ceil((rt+bb)/n1);uv=clamp(seen(Q+T*.52*(s1<s2?s1:-s2),C,R,tx,as),vec2(.001),vec2(.999));}
-    a=vec4(uv,12.-1.5*min(q0/W,1.),D2(raw(s,uv)));break;}}}
- return a;}
-`;
-const ball=(n,S,Z)=>`vec3 ball${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 P,int me,out float ok){vec4 n=bN(me),a=${S}(me);if(a.z<-50.){ok=0.;return vec3(0);}vec3 e=(P-n.xyz)*(a.w/n.w);float back=1.;if(roll.w>0.){float g=(a.x-n.x)/roll.w;vec3 k=roll.xyz;e=e*cos(g)+cross(k,e)*sin(g)+k*dot(k,e)*(1.-cos(g));back=smoothstep(.02,.30,dot(normalize(e),normalize(C-a.xyz)));}
- vec3 mv=${Z}(me),c0=a.xyz;float sh=.985-min(.14,.3*length(mv)/a.w);vec2 uv=seen(c0+e*sh,C,R,tx,as),uc=seen(c0+e*.62,C,R,tx,as);
- // what stood before it in that frame: another ball is known by its own path, the still world by the distance map
- vec3 pt=c0+e*sh-C;float X=length(pt),hid=0.;pt/=X;bool by=false;for(int k_=0;k_<12;k_++){int j=who(k_);if(j<0)break;if(j==me)continue;vec4 sj=${S}(j);if(sj.z<-50.)continue;vec3 mj=${Z}(j),g=sj.xyz-C;float b=dot(g,pt);if(b>0.&&b<X-.05){float q=length(g-pt*b),r=sj.w+.5*length(mj)+.004*b;hid=max(hid,smoothstep(r*1.07,r*1.01,q));by=by||q<r*1.35;}}
- float D=Df(s,uc),Y=length(c0+e*.62-C);bool tiny=by||a.w/Y/tx*dn.x<7.;ok=(cu(uv).x<0.||cu(uv).x>1.||uv.y<0.||uv.y>1.)?0.:(!tiny&&(D<Y-.8-tol(Y)||D>Y+1.6+tol(Y)))?.02:1.;ok*=(1.-.985*hid)*(back+.001);return col(s,uv);}
-`;
-const TW=56,TH=30,TN=12;const FS=`#define TW ${TW}\n#define TH ${TH}\n`+CAM+TONE+`
-in vec2 q;out vec4 o;uniform sampler2D A,B,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash;uniform vec4 pk;uniform float nf,fq;uniform float ck;uniform vec2 dn,rad;uniform vec4 roll;uniform int nb;uniform sampler2D tile;
-ivec4 kA,kB,kC;int who(int k){return (k<4?kA[k]:k<8?kB[k-4]:kC[k-8])-1;}
-uniform vec2 dof;uniform sampler2D bt,Pl;uniform float pl;vec4 bN(int i){return texelFetch(bt,ivec2(i,0),0);}vec4 bA(int i){return texelFetch(bt,ivec2(i,1),0);}vec4 bB(int i){return texelFetch(bt,ivec2(i,2),0);}
-vec3 mA(int i){return texelFetch(bt,ivec2(i,3),0).xyz;}vec3 mB(int i){return texelFetch(bt,ivec2(i,4),0).xyz;}
+import {CAM,TONE} from './glsl.js';import {prog,use,G,tex,sub} from './gl.js';import {along,clamp,see} from './cam.js';import {MAX} from './balls.js';
+// the screen is cut into patches. most of them have no ball near and get a short program, the rest get the long one
+const TW=56,TH=30,TN=12;
+const VT=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D tile;uniform float want;out vec2 q;
+void main(){ivec2 c=ivec2(gl_InstanceID%${TW},gl_InstanceID/${TW});float has=want<0.?want:texelFetch(tile,c,0).r>0.?1.:0.;int v=gl_VertexID;ivec2 k=ivec2(v==1||v==2||v==4?1:0,v==2||v==4||v==5?1:0);q=vec2(c+k)/vec2(${TW},${TH});gl_Position=has==want?vec4(q*2.-1.,0,1):vec4(2,2,2,1);}`;
+const BASE=CAM+TONE+`
+in vec2 q;out vec4 o;uniform sampler2D A,B,Pl,txt;uniform vec3 Ca,Cb;uniform mat3 Ra,Rb;uniform float ta,tb,as,mixT,far,two,dim,flash,nf,fq,ck;uniform vec4 pk;uniform vec2 dn,rad,cr,dof;
 uniform vec3 Tp,Tx,Ty;uniform vec4 Tc;uniform float Tn,Td;
-uniform vec2 cr;vec2 cu(vec2 u){return vec2((u.x-cr.x)*cr.y,u.y);}
+vec2 cu(vec2 u){return vec2((u.x-cr.x)*cr.y,u.y);}
 float raw(sampler2D s,vec2 uv){uv=cu(uv);vec2 c=(floor(clamp(uv,vec2(.0005),vec2(.9995))*dn)+.5)/dn;return textureLod(s,vec2(c.x*pk.z,pk.x+c.y*pk.y),0.).r;}
 float D2(float v){return v<.030?far:pk.w/(v*v);}
 // the exact distance: the coarse map picks the tooth of the zigzag, the tooth gives the place on it
@@ -45,23 +27,59 @@ vec3 col(sampler2D s,vec2 uv){uv=cu(uv);vec2 T=vec2(textureSize(s,0)),p=vec2(cla
 // one guess at how far the surface is, corrected until the point really lands on this pixel
 vec4 settle(sampler2D s,vec3 C,mat3 R,float tx,vec3 d,float D){vec2 uv;for(int i=0;i<3;i++){uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*(i==2?Df(s,uv):D2(raw(s,uv)));D=length(P-Co);}
  uv=seen(Co+d*D,C,R,tx,as);vec3 P=C+rayAt(uv,R,tx,as)*Df(s,uv);vec3 l=(P-Co)*Ro;vec2 b=(l.xy/max(-l.z,1e-3)-vw.xy)/vw.zw*.5+.5;float ux=cu(uv).x,off=max(0.,max(max(-ux,ux-1.),max(-uv.y,uv.y-1.))*60.);return vec4(uv,length((b-q)*px)+off,D);}
-// where this point of the world was in the other frame, and how sure we are: the near surface wins over the far one behind it
-`+find('A','bA','mA')+find('B','bB','mB')+ball('A','bA','mA')+ball('B','bB','mB')+`// how much of the pixel a ball covers: its edge is as soft as its way during the shutter and the lens make it
+`;
+// every ball has a place now and in both frames next to it (the middle of the open shutter) and the way it went while the shutter was open: rows of a small table
+const TABLE=`
+uniform sampler2D tile,bt;uniform vec4 roll;uniform float mv_;ivec4 kA,kB,kC;int who(int k){return (k<4?kA[k]:k<8?kB[k-4]:kC[k-8])-1;}
+vec4 bN(int i){return texelFetch(bt,ivec2(i,0),0);}vec4 bA(int i){return texelFetch(bt,ivec2(i,1),0);}vec4 bB(int i){return texelFetch(bt,ivec2(i,2),0);}
+vec3 mA(int i){return mv_>.5?texelFetch(bt,ivec2(i,3),0).xyz:vec3(0);}vec3 mB(int i){return mv_>.5?texelFetch(bt,ivec2(i,4),0).xyz:vec3(0);}
+// does a ball stand on this line of sight in a frame, with the soft edge it left while the shutter was open. s: its place, mv: its way
+bool on(vec4 s,vec3 mv,vec3 C,vec3 dd,float k,out float l,out vec3 h,out float w,out float mm){vec3 e=s.xyz-C;l=length(e);h=e/l;vec3 r=dd-h*dot(dd,h),m=(mv-h*dot(mv,h))/l;mm=dot(m,m);float t=mm>1e-8?clamp(dot(r,m)/mm,-.5,.5):0.;w=(s.w*k+.75*dof.x*abs(l-dof.y)/dof.y)/l+.0022;return dot(dd,h)>0.&&length(r-m*t)<w;}
+// how much of the pixel a ball covers now: its edge is as soft as its way during the shutter and the lens make it
 float edge(int i,vec3 d,out float t){vec4 s=bN(i);vec3 e=s.xyz-Co;float b=dot(e,d);t=1e9;if(b<.05)return 0.;vec3 u=d*b-e;float g=length(u),W=abs(dot(mix(mA(i),mB(i),mixT),u))/max(g,1e-4)+dof.x*abs(b-dof.y)/dof.y+b*2.*vw.z/px.x;t=b-sqrt(max(s.w*s.w-g*g,0.));return clamp((s.w-g)/W+.5,0.,1.);}
-void main(){vec3 d=normalize(ray(q));int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;kA=kB=kC=ivec4(0);if(nb>0){ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(TW,TH));kA=ivec4(texelFetch(tile,c,0)*255.+.5);if(kA.w>0)kB=ivec4(texelFetch(tile,c+ivec2(0,TH),0)*255.+.5);if(kB.w>0)kC=ivec4(texelFetch(tile,c+ivec2(0,2*TH),0)*255.+.5);}
- for(int k_=0;k_<12;k_++){int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
- vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;vec3 c=col(A,a.xy);float best=a.z;
- if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;c=(c*wa+col(B,b.xy)*wb)/(wa+wb);D=(a.w*wa+b.w*wb)/(wa+wb);best=wa>wb?a.z:b.z;}
- // the same place with nothing falling, where a ball hid it: the picture never has to be guessed
- if(pl>.5&&(a.z>8.5||(two>.5&&b.z>8.5))){vec4 g=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as))));vec3 e=col(Pl,g.xy),x=a.z>8.5?e:col(A,a.xy),y=two<.5?x:b.z>8.5?e:col(B,b.xy);c=mix(x,y,mixT);D=g.w;best=g.z;if(a.z>8.5)a=g;if(b.z>8.5)b=g;}
- // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
+`;
+const LOOP='for(int k_=0;k_<12;k_++)';
+// where this point of the world was in the other frame, and how sure we are: the near surface wins over the far one behind it.  S: the ball's place in the frame we read, Z: its way
+const find=(n,S,Z,balls)=>`vec4 find${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 d){
+ vec2 u0=seen(Co+d*40.,C,R,tx,as);float m=raw(s,u0),lo=m,hi=m;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-1.:1.):0.,i<2?0.:(i==2?-1.:1.))*rad;float v=raw(s,u0+o);lo=min(lo,v);hi=max(hi,v);}
+ vec4 a=settle(s,C,R,tx,d,D2(hi));if(hi-lo>.012){vec4 b=settle(s,C,R,tx,d,D2(lo));bool ga=a.z<1.6,gb=b.z<1.6;a=(ga&&gb)?(a.w<b.w?a:b):ga?a:gb?b:(a.z<b.z?a:b);}
+`+(balls?` // a ball that has its own path is not part of the still world
+ {vec2 g=1.5/dn;float n=raw(s,a.xy);vec2 at=a.xy;for(int i=0;i<4;i++){vec2 o=vec2(i<2?(i==0?-g.x:g.x):0.,i<2?0.:(i==2?-g.y:g.y));float v=raw(s,a.xy+o);if(v>n){n=v;at=a.xy+o;}}float Dn=Df(s,at);vec3 dd=rayAt(a.xy,R,tx,as);
+  ${LOOP}{int i=who(k_);if(i<0)break;vec4 si=${S}(i);if(si.z<-50.)continue;float l,w,mm;vec3 h;if(on(si,${Z}(i),C,dd,1.05,l,h,w,mm)&&Dn>l-si.w*1.4-.03-.014*l*sqrt(l/pk.w)){
+    // the stand repeats every seat: step along the row until the ball is out of the way
+    w+=.5*sqrt(mm);vec3 k=dd*R;h=h*R;vec2 tc=h.xy/max(-h.z,1e-3),dt=k.xy/max(-k.z,1e-3)-tc;float W=w/sqrt(max(1.-w*w,.05))*sqrt(1.+dot(tc,tc))*1.05,q0=length(dt);vec2 uv=a.xy;if(q0<W){float sx=(dt.x<0.?-1.:1.)*(2.*sqrt(max(W*W-dt.y*dt.y,0.))-abs(dt.x));vec2 ub=clamp(vec2(.5+.5*(tc.x+sx)/tx,.5-.5*(tc.y+dt.y)/tx*as),vec2(.001),vec2(.999));
+     vec3 Q=C+dd*D2(raw(s,ub)),T=abs(Q.x)<42.2?vec3(1,0,0):normalize(vec3(-Q.y,Q.x-sign(Q.x)*42.2,1e-4));vec3 l0=Q*R-C*R,l1=(Q+T*.52)*R-C*R;vec2 st=l1.xy/max(-l1.z,1e-3)-l0.xy/max(-l0.z,1e-3);float n1=max(length(st),1e-5);vec2 sd=st/n1;float bb=dot(dt,sd),rt=sqrt(max(bb*bb-q0*q0+W*W,0.)),s1=ceil((rt-bb)/n1),s2=ceil((rt+bb)/n1);uv=clamp(seen(Q+T*.52*(s1<s2?s1:-s2),C,R,tx,as),vec2(.001),vec2(.999));}
+    a=vec4(uv,12.-1.5*min(q0/W,1.),D2(raw(s,uv)));break;}}}
+`:'')+` return a;}
+`;
+const ball=(n,S,Z)=>`vec3 ball${n}(sampler2D s,vec3 C,mat3 R,float tx,vec3 P,int me,out float ok){vec4 n=bN(me),a=${S}(me);if(a.z<-50.){ok=0.;return vec3(0);}vec3 e=(P-n.xyz)*(a.w/n.w);float back=1.;if(roll.w>0.){float g=(a.x-n.x)/roll.w;vec3 k=roll.xyz;e=e*cos(g)+cross(k,e)*sin(g)+k*dot(k,e)*(1.-cos(g));back=smoothstep(.02,.30,dot(normalize(e),normalize(C-a.xyz)));}
+ vec3 mv=${Z}(me),c0=a.xyz;float sh=.985-min(.14,.3*length(mv)/a.w);vec2 uv=seen(c0+e*sh,C,R,tx,as),uc=seen(c0+e*.62,C,R,tx,as);
+ // what stood before it in that frame: another ball is known by its own path, the still world by the distance map
+ vec3 pt=c0+e*sh-C;float X=length(pt),hid=0.;pt/=X;bool by=false;${LOOP}{int j=who(k_);if(j<0)break;if(j==me)continue;vec4 sj=${S}(j);if(sj.z<-50.)continue;vec3 mj=${Z}(j),g=sj.xyz-C;float b=dot(g,pt);if(b>0.&&b<X-.05){float q=length(g-pt*b),r=sj.w+.5*length(mj)+.004*b;hid=max(hid,smoothstep(r*1.07,r*1.01,q));by=by||q<r*1.35;}}
+ float D=Df(s,uc),Y=length(c0+e*.62-C);bool tiny=by||a.w/Y/tx*dn.x<7.;ok=(cu(uv).x<0.||cu(uv).x>1.||uv.y<0.||uv.y>1.)?0.:(!tiny&&(D<Y-.8-tol(Y)||D>Y+1.6+tol(Y)))?.02:1.;ok*=(1.-.985*hid)*(back+.001);return col(s,uv);}
+`;
+const hide=(n,S,Z)=>`bool hide${n}(vec3 dd,vec3 C){${LOOP}{int i=who(k_);if(i<0)break;vec4 s=${S}(i);if(s.z<-50.)continue;float l,w,mm;vec3 h;if(on(s,${Z}(i),C,dd,1.09,l,h,w,mm))return true;}return false;}
+`;
+// balls: with things that fly;  still: one camera for the whole reel and a picture of the place with nothing flying
+const FS=(balls,still)=>BASE+(balls?TABLE+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):find('A','bA','mA',balls)+find('B','bB','mB',balls))+`void main(){vec3 d=normalize(ray(q));
+`+(balls?` int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;kA=kB=kC=ivec4(0);{ivec2 c=ivec2(clamp(q,0.,.9999)*vec2(${TW},${TH}));kA=ivec4(texelFetch(tile,c,0)*255.+.5);if(kA.w>0)kB=ivec4(texelFetch(tile,c+ivec2(0,${TH}),0)*255.+.5);if(kB.w>0)kC=ivec4(texelFetch(tile,c+ivec2(0,${2*TH}),0)*255.+.5);}
+ ${LOOP}{int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
+`:'')+(still?` // the same point of the place is at the same spot of every frame; where a ball hid it, the clean picture knows it
+ vec4 a=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as)))),b=a;float D=a.w;vec3 c,x,y;
+`+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb?col(Pl,a.xy):vec3(0);x=ha?e:col(A,a.xy);y=two<.5?x:hb?e:col(B,a.xy);
+`:` x=col(A,a.xy);y=two<.5?x:col(B,a.xy);
+`)+` c=mix(x,y,mixT);
+`:` // a frame always leaves a little room for the other one, which may see what is hidden in this one
+ vec4 a=findA(A,Ca,Ra,ta,d),b=a;float wa=(two>.5?1.-mixT*.998:1.)*exp(-min(a.z*a.z*.10,14.))+1e-8*(1.-mixT)+1e-9,wb=0.,D=a.w;vec3 c=col(A,a.xy);
+ if(two>.5){b=findB(B,Cb,Rb,tb,d);wb=(.002+.998*mixT)*exp(-min(b.z*b.z*.10,14.))+1e-8*mixT+1e-9;c=(c*wa+col(B,b.xy)*wb)/(wa+wb);D=(a.w*wa+b.w*wb)/(wa+wb);}
+`)+(balls?` // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
  for(int l=0;l<2;l++){int j=l==0?m2:me;float tj=l==0?t2:tm,k=l==0?k2:km;if(j<0||(l==0&&km>=1.))continue;if(a.z<1.6&&(two<.5||b.z<1.6)&&max(a.w,two>.5?b.w:0.)<tj-.15-tol(tj))continue;
   vec4 s=bN(j);vec3 e=s.xyz-Co,u=d*dot(e,d)-e;float g=length(u);vec3 P=g>s.w*.998?s.xyz+u/g*s.w*.998:Co+d*tj;float ka,kb=0.;vec3 x=ballA(A,Ca,Ra,ta,P,j,ka),y=x;if(two>.5)y=ballB(B,Cb,Rb,tb,P,j,kb);ka=ka*(1.-mixT)+1e-5;kb=kb*mixT+1e-6*two;c=mix(c,(x*ka+y*kb)/(ka+kb),k*k*(3.-2.*k));if(k>.5)D=tj;}
- // titles that stand in the scene
+`:'')+` // titles that stand in the scene
  if(Tn>.0){vec3 n=cross(Tx,Ty);float t=dot(Tp-Co,n)/dot(d,n);if(t>0.){vec3 P=Co+d*t-Tp;vec2 u=vec2(dot(P,Tx)/dot(Tx,Tx),dot(P,Ty)/dot(Ty,Ty));if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(txt,vec2(u.x,1.-u.y)).a*Tn;float open=smoothstep(Td*.985,Td*1.0+.001,D);c=mix(c,Tc.rgb,k*open);}}}
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
 `;
-let P;export const build=()=>P=prog(FS);
+let P;export const build=()=>P={s0:prog(FS(0,1),'',VT),s1:prog(FS(1,1),'',VT),n0:prog(FS(0,0),'',VT),n1:prog(FS(1,0),'',VT)};
 // a coarse map of the screen: up to twelve balls for each patch of it, the biggest first
 const TM=new Uint8Array(TW*TH*3*4),TC=new Uint8Array(TW*TH),BT=new Float32Array(MAX*20);let TX,BX;
 function table(q){BT.set(q.now.subarray(0,q.n*4),0);BT.set(q.a.subarray(0,q.n*4),MAX*4);BT.set(q.b.subarray(0,q.n*4),MAX*8);if(q.ma){BT.set(q.ma.subarray(0,q.n*4),MAX*12);BT.set(q.mb.subarray(0,q.n*4),MAX*16);}else BT.fill(0,MAX*12);BX||=tex(MAX,5,{near:1,fmt:[G().RGBA32F,G().RGBA,G().FLOAT],data:null});sub(BX,MAX,5,BT);return BX;}
@@ -69,10 +87,12 @@ function tiles(q,cam,ca,cb,vw){TM.fill(0);TC.fill(0);const put=(i,x,y,rx,ry)=>{c
  const add=(i,P,r,m)=>{const s=see(cam,P),z=s[2];if(z<.05)return;const g=Math.sqrt(1+s[0]*s[0]+s[1]*s[1]),w=(Math.min(3,r/Math.max(.05,z-r))*g*1.12+m);put(i,(s[0]-vw[0])/vw[2]*.5+.5,(s[1]-vw[1])/vw[3]*.5+.5,w/vw[2]*.5,w/vw[3]*.5);};
  for(let i=0;i<q.n;i++){const g=(L)=>[L[i*4],L[i*4+1],L[i*4+2]],r=q.now[i*4+3];add(i,g(q.now),r,.004);const a=g(q.a),b=g(q.b),len=m=>m?Math.hypot(m[i*4],m[i*4+1],m[i*4+2]):0;for(const [P,C,mv] of [[a,ca,len(q.ma)],[b,cb,len(q.mb)]]){if(P[2]<-50)continue;const e=P.map((v,j)=>v-C.p[j]),l=Math.hypot(...e);add(i,P,r*1.06+mv,.008);add(i,e.map((v,j)=>cam.p[j]+v/l*900),(r*1.06+mv)/l*900,.008);}}
  TX||=tex(TW,TH*3,{near:1,data:null});sub(TX,TW,TH*3,TM);return TX;}
+const patches=()=>G().drawArraysInstanced(G().TRIANGLES,0,6,TW*TH);
 // o: rect in device pixels, cam = where we look from, reel, position on the strip
-export function strip(R,t,o){const a=R.has(Math.floor(t))?Math.floor(t):null,n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
+export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o,two=i0!==i1?1:0;let k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
- const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,nb:0,pl:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,cr:m.cr?[m.cr[0],1/(m.cr[1]-m.cr[0])]:[0,1],rad:o.rad||[.012,.02]};u.pk[0]=(m.dy+.5)/m.th;
+ const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,cr:m.cr?[m.cr[0],1/(m.cr[1]-m.cr[0])]:[0,1],rad:o.rad||[.012,.02],want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
- if(o.balls){const q=typeof o.balls==='function'?o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0):o.balls;u.nb=q.n;u.bt=table(q);u.Pl=o.plate;u.pl=o.plate?1:0;u.roll=q.roll||[0,1,0,0];u.tile=tiles(q,o.cam,ca,cb,o.vw);}
- use(P,u);tri();return true;}
+ const w=o.plate?'s':'n';if(o.plate)u.Pl=o.plate;
+ if(o.balls){const q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(q.n){u.bt=table(q);u.mv_=m.blur?1:0;u.roll=q.roll||[0,1,0,0];u.tile=tiles(q,o.cam,ca,cb,o.vw);u.want=1;use(P[w+1],u);patches();u.want=0;}}
+ use(P[w+0],u);patches();return true;}
