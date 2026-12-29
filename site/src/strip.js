@@ -79,6 +79,8 @@ float rimY(vec2 u,vec3 C,mat3 R,float tx){vec3 k=rayAt(u,R,tx,as),P=C+k*rimT(C,k
 vec2 mast(vec3 C,vec3 d){float g=length(d.xy);vec2 r=vec2(0.,99.);for(int i=0;i<4;i++){vec2 m=vec2(i<2?90.:-90.,(i&1)==0?90.:-90.)-C.xy;float u=dot(m,d.xy)/(g*g),z=C.z+d.z*u,h=abs(m.x*d.y-m.y*d.x)/g-(z>41.?7.:3.6);if(u>0.&&z<56.&&h<r.y)r=vec2(u,h);}return r;}
 void rim_(vec3 d){sky_=false;Dr_=1e9;Dm_=0.;if(brim<.5||Co.z>27.)return;Dr_=rimT(Co,d);sky_=Co.z+d.z*Dr_>28.12;if(sky_){vec2 m=mast(Co,d);if(m.y<0.)Dm_=m.x;}}
 `;
+export const OVERS=`uniform float shr;float over_(vec3 d){if(shr<.5||shd.w<=0.)return 0.;rim_(d);return Dr_>1e8?0.:clamp((Co.z+d.z*Dr_-28.12)/(Dr_*2.*vw.w/px.y)+.5,0.,1.);}
+`;
 export const OVER_=`void over(inout vec4 a,sampler2D s,vec3 C,mat3 R,float tx,vec3 d){if(brim<.5||Dr_>1e8)return;if(a.w<Dr_*.45&&a.z<1.6)return;
  // the sky: a frame that saw it close to its own rim, behind a mast or behind a ball leaves it to the other one, little by little
  if(sky_){/* how high over the edge this place is, in parts of the frame */float hv=(Co.z+d.z*Dr_-28.12)*as/(2.*tx*Dr_);/* seen from below, the seats of the last row stand over the edge */if(Dm_<=0.&&!hid_&&a.z<1.6&&abs(a.w-Dr_)<.13*Dr_&&raw(s,vec2(a.x,rimY(a.xy,C,R,tx)-max(hv,.0022)-.0008))>.030)return;
@@ -95,10 +97,14 @@ const GEO=balls=>BASE(1)+BRIM+OVER_+(balls?TABLE:'')+find('A','bA','mA',balls)+f
 `;
 // second pass: over an edge the nearest answer is taken, elsewhere the answers are smooth
 export const TAKE=`uniform sampler2D G1,G2;uniform vec2 gz;void take_(vec2 q,vec3 d,out vec4 g,out vec2 ua,out vec2 ub){ivec2 i=ivec2(clamp(q,0.,.9999)*gz);vec4 n=texelFetch(G2,i,0),t=textureLod(G1,q,0.),m=texelFetch(G1,i,0),j=abs(t-m);g=textureLod(G2,q,0.);/* a leap from one place to another is never smoothed: half way there is nothing */if(abs(g.y-n.y)>.012*n.y||abs(g.x-n.x)>.3||g.w>.004||max(max(j.x,j.y),max(j.z,j.w))>.006){g=n;t=m;}ua=seen(Co+d*40.,Ca,Ra,ta,as)+t.xy;ub=seen(Co+d*40.,Cb,Rb,tb,as)+t.zw;}
-void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){take_(q,d,g,ua,ub);}
+uniform vec4 frt;void take(vec3 d,out vec4 g,out vec2 ua,out vec2 ub){take_(q,d,g,ua,ub);if(frt.w>0.)g.x=smoothstep(-frt.w,frt.w,dot(q,frt.xy)-frt.z);}
 // a lens darkens its corners. a place that comes from the corner of a frame gets the light of the place where it stands now
 float vg_(vec2 u){vec2 c=u-.5;return log2(1.-.48*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1));}
-vec3 lens_(vec3 c,vec2 u){vec2 t=(vw.xy+(q*2.-1.)*vw.zw)/mix(ta,tb,mixT*two);return c*exp2((.75-.78*clamp(c,0.,.9))*clamp(vg_(vec2(.5+.5*t.x,.5-.5*t.y*as))-vg_(u),-1.,1.));}
+// over the frame the corners are left open, see pipe/more_sky.py
+float vo_(vec2 u){float y=u.y-.5;if(y<-.5)y*=clamp(1.-(-.5-y)*1.6,0.,1.);return vg_(vec2(u.x,y+.5));}
+vec2 at_(){vec2 t=(vw.xy+(q*2.-1.)*vw.zw)/mix(ta,tb,mixT*two);return vec2(.5+.5*t.x,.5-.5*t.y*as);}
+vec3 lens_(vec3 c,vec2 u){return c*exp2((.75-.78*clamp(c,0.,.9))*clamp(vo_(at_())-vg_(u),-1.,1.));}
+bool sky2(vec3 d,out vec3 c){if(!above(d,c))return false;vec3 l=d*Ru;vec2 t=l.xy/-l.z/upr.x;c*=exp2((.75-.78*clamp(c,0.,.9))*clamp(vo_(at_())-vo_(vec2(.5+.5*t.x,.5-.5*t.y*as)),-1.,1.));return true;}
 vec3 cA(vec2 u){cr=crA;return lens_(col(A,u),u);}vec3 cB(vec2 u){cr=crB;return lens_(col(B,u),u);}
 vec3 join(float m,vec2 ua,vec2 ub){return m<.004?cA(ua):m>.996?cB(ub):mix(cA(ua),cB(ub),m);}
 `;
@@ -108,7 +114,7 @@ export const EDGE=`bool rimline(vec3 d,out vec4 g,out vec3 c){if(brim<.5)return 
  a.y=min(a.y,rimY(a,Ca,Ra,ta)-.0020);b.y=min(b.y,rimY(b,Cb,Rb,tb)-.0020);e.y=max(e.y,rimY(e,Ca,Ra,ta)+.0006);f.y=max(f.y,rimY(f,Cb,Rb,tb)+.0006);
  float k=clamp(h+.5,0.,1.);c=mix(join(t.x,e,f),join(s.x,a,b),k);g=k>.5?s:t;return true;}
 `;
-const WORDS=` c=look(c,q);
+const WORDS=` c=shade(look(c,q),q,over_(d));
  // titles that stand in the scene
  if(Tn>.0){vec3 n=cross(Tx,Ty);float t=dot(Tp-Co,n)/dot(d,n);if(t>0.){vec3 P=Co+d*t-Tp;vec2 u=vec2(dot(P,Tx)/dot(Tx,Tx),dot(P,Ty)/dot(Ty,Ty));if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(txt,vec2(u.x,1.-u.y)).a*Tn;float open=smoothstep(Td*.985,Td*1.0+.001,D);c=mix(c,Tc.rgb,k*open);}}}
  c*=dim;o=vec4(grain(c+flash,gl_FragCoord.xy),1);}
@@ -122,14 +128,15 @@ const PLACE=`uniform float hq;
 vec3 low_(sampler2D s,vec2 u,vec2 h,float l){u=cu(u);u.y*=ck;return .25*(textureLod(s,u+h,l).rgb+textureLod(s,u-h,l).rgb+textureLod(s,u+vec2(h.x,-h.y),l).rgb+textureLod(s,u+vec2(-h.x,h.y),l).rgb);}
 vec3 place(sampler2D s,vec2 u,vec3 e,vec3 le,vec2 h){vec3 x=col(s,u);if(hq<.5)return x;vec3 l=low_(s,u,h,0.),f=abs(l-le);float w=smoothstep(.05,.12,max(f.r,max(f.g,f.b)));return mix(clamp(e*(l+.03)/(le+.03),0.,1.),x,w);}
 `;
-const FS=(balls,still)=>BASE(0)+(balls?'uniform sampler2D Ev;uniform float hasE;\n'+TABLE+(still?'':CROWN)+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?PLACE+(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):TAKE+BRIM+EDGE)+`void main(){cr=crA;vec3 d=normalize(ray(q));
+const FS=(balls,still)=>BASE(0)+(still?'float over_(vec3 d){return 0.;}':'')+(balls?'uniform sampler2D Ev;uniform float hasE;\n'+TABLE+(still?'':CROWN)+ball('A','bA','mA')+ball('B','bB','mB'):'')+(still?PLACE+(balls?hide('A','bA','mA')+hide('B','bB','mB'):''):TAKE+BRIM+EDGE+OVERS)+`void main(){cr=crA;vec3 d=normalize(ray(q));
 `+(balls?` int me=-1,m2=-1;float tm=1e9,t2=1e9,km=0.,k2=0.;${TILE} ${LOOP}{int i=who(k_);if(i<0)break;float t,k=edge(i,d,t);if(k<=0.)continue;if(t<tm){t2=tm;m2=me;k2=km;tm=t;me=i;km=k;}else if(t<t2){t2=t;m2=i;k2=k;}}
 `:'')+(still?` // the same point of the place is at the same spot of every frame; where a ball hid it, the clean picture knows it
  vec4 a=settle(Pl,Ca,Ra,ta,d,D2(raw(Pl,seen(Co+d*40.,Ca,Ra,ta,as))));float D=a.w,Z=a.z<1.6?a.w:2e4;vec3 c,x,y;
 `+(balls?` vec3 dd=rayAt(a.xy,Ra,ta,as);bool ha=hideA(dd,Ca),hb=two>.5&&hideB(dd,Ca);vec3 e=ha||hb||hq>.5?col(Pl,a.xy):vec3(0),le=vec3(0);vec2 h_=1.6/vec2(textureSize(A,0));if(hq>.5)le=low_(Pl,a.xy,h_,1.);x=ha?e:place(A,a.xy,e,le,h_);y=two<.5?x:hb?e:place(B,a.xy,e,le,h_);
 `:` vec3 e=vec3(0),le=e;vec2 h_=1.6/vec2(textureSize(A,0));if(hq>.5){e=col(Pl,a.xy);le=low_(Pl,a.xy,h_,1.);}x=place(A,a.xy,e,le,h_);y=two<.5?x:place(B,a.xy,e,le,h_);
 `)+` c=mix(x,y,mixT);
-`:` vec4 g;vec2 ua,ub;vec3 c;if(!rimline(d,g,c)){take(d,g,ua,ub);c=join(g.x,ua,ub);}float D=g.y,Z=g.z;
+ {vec3 s;vec2 u_=seen(Co+d*far,Ca,Ra,ta,as);if(u_.y<.05&&above(d,s)){c=mix(s,c,smoothstep(.004,.045,u_.y));if(u_.y<.03){D=far;Z=2e4;}}}
+`:` vec4 g;vec2 ua,ub;vec3 c;if(!rimline(d,g,c)){take(d,g,ua,ub);c=join(g.x,ua,ub);}float D=g.y,Z=g.z;{vec3 s;float y_=min(seen(Co+d*far,Ca,Ra,ta,as).y,two>.5?seen(Co+d*far,Cb,Rb,tb,as).y:1.);if(y_<.05&&sky2(d,s)){c=mix(s,c,smoothstep(.004,.045,y_));if(y_<.03){D=far;Z=2e4;}}}
 `)+(balls?` // something of the still world stands before the ball only if both frames say so. the one behind shows through the soft edge of the first
  for(int l=0;l<2;l++){int j=l==0?m2:me;float tj=l==0?t2:tm,k=l==0?k2:km;if(j<0||(l==0&&km>=1.))continue;if(Z<tj-.15-tol(tj))continue;
   vec4 s=bN(j);vec3 e=s.xyz-Co,u=d*dot(e,d)-e;float g=length(u);vec3 P=g>s.w*.998?s.xyz+u/g*s.w*.998:Co+d*tj;float ka,kb=0.;vec3 x=ballA(A,Ca,Ra,ta,P,j,ka),y=x;if(two>.5)y=ballB(B,Cb,Rb,tb,P,j,kb);ka=ka*(1.-mixT)+1e-5;kb=kb*mixT+1e-6*two;vec3 z=(x*ka+y*kb)/(ka+kb);
@@ -157,12 +164,13 @@ const patches=()=>G().drawArraysInstanced(G().TRIANGLES,0,6,TW*TH);
 // narrow prints keep a part of the width: one part for the whole reel, or each frame its own
 const win=(m,i)=>{const c=m.crs?m.crs[i]:m.cr;return c?[c[0],1/(c[1]-c[0])]:[0,1];};
 export function third(R,f){if(!R||!R.on)return null;const t=R.at(f),i=Math.round(t);R.want(i,1);const x=R.has(i)||(R.best(t)||[])[1];if(!x)return null;const k=R.has(i)?i:R.best(t)[0],m=R.o,c=along(m.cam,m.f0,R.frames[k]);if(Math.abs(R.frames[k]-f)>9)return null;return {K:x,CK:c.p,RK:c.R,tK:c.tx,pkK:[(m.dy+.5)/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],dnK:[m.dw,m.dh],nfK:m.fine||0,fqK:m.fq||0,ckK:m.h/m.th,crK:win(m,k)};}
+const Z4=[0,0,0,0],O3=[1,1,1,0],I9=new Float32Array([1,0,0,0,1,0,0,0,1]);
 export function strip(R,t,o){const n=R.n;let i0,i1,A,B;const f=Math.floor(t),g=o.wrap?(f+1)%n:Math.min(n-1,f+1);A=R.has(f);B=R.has(g);i0=f;i1=g;if(!A&&!B){const b=R.best(t);if(!b||(!R.done&&!R.here(f)&&Math.abs(b[0]-t)>2.5))return false;i0=i1=b[0];A=B=b[1];}else if(!A){A=B;i0=i1;}else if(!B||g===f){B=A;i1=i0;}
  let two=i0!==i1?1:0,k=two?t-f:0;if(two&&o.step>0){k=clamp((k-.5)*(1+o.step*12)+.5);}else if(two)k=clamp((k-.5)*1.7+.5);
  // while the light itself changes, a frame has nothing to lend to the next one
  /* solo 2: only where the film stands on a frame that was shot */if(two&&o.solo&&(k<=0||k>=1)&&(o.solo!==2||Math.abs(t-Math.round(t))<.03)){if(k>=1){A=B;i0=i1;}else{B=A;i1=i0;}two=k=0;}
  const fa=R.frames[i0],fb=R.frames[i1],ca=along(R.o.cam,R.o.f0,fa),cb=along(R.o.cam,R.o.f0,fb),m=R.o;
- const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],brim:o.brim?1:0,want:-1};u.pk[0]=(m.dy+.5)/m.th;
+ const u={A,B,Ca:ca.p,Cb:cb.p,Ra:ca.R,Rb:cb.R,ta:ca.tx,tb:cb.tx,as:m.w/m.h,mixT:k,two,far:900,pk:[m.h/m.th,(m.dh-1)/m.th,m.dw/(m.cw||m.w),m.n0],vw:o.vw,Co:o.cam.p,Ro:o.cam.R,px:[o.w,o.h],ev:0,seed:o.seed,gr:o.gr,noise:o.noise,dim:o.dim??1,shd:o.shd||Z4,shc:o.shc||O3,shr:o.shr||0,upr:o.upr||Z4,Up:o.Up||null,Ru:o.Ru||I9,frt:o.frt||Z4,lk:o.lk||[0,1,1,0],lw:o.lw||0,flash:o.flash||0,Tn:0,dof:o.dof||[0,1],ck:m.h/m.th,dn:[m.dw,m.dh],nf:m.fine||0,fq:m.fq||0,crA:win(m,i0),crB:win(m,i1),rad:o.rad||[.012,.02],gd:o.gd||[9,150],brim:o.brim?1:0,want:-1};u.pk[0]=(m.dy+.5)/m.th;
  if(o.title){const T=o.title;Object.assign(u,{Tp:T.p,Tx:T.x,Ty:T.y,Tc:[...T.c,1],Tn:T.k??1,Td:T.d,txt:T.tex});}
  if(o.pour!=null&&pour.ready(o.pour)&&pour.ready(fa)&&pour.ready(fb))return pour.draw(u,o.pour,fa,fb,R.name,o.clean,o.title,o.hand);
  let q=null;if(o.balls){q=o.balls(fa,o.wrap&&i1<i0?fa+(R.frames[1]-R.frames[0]):fb,two?undefined:fa,m.blur||0);if(!q.n)q=null;}

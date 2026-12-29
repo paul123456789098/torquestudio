@@ -19,7 +19,8 @@ vec2 inplate(vec3 d,out float D){off_=dot(d,Co-Cp);float a=1./near,b=1./dk.w,e0,
    if(fh-fl<max(.035,.0110/sqrt(dk.x*h))/h||(i==N&&e>dk.w*.98)){D=1./mix(l,h,clamp(fl/(fl-fh-1e-6),0.,1.));break;}}f0=f;e0=e;u0=u;}
  if(D<0.)D=1./uF;vec2 uv=seen(Co+d*D,Cp,Rp,tp,as);float ee=dist(uv);if(ee>dk.w)D=ee;return uv;}
 float vign(vec2 u){vec2 c=(u-.5)*vsc;return 1.-vig*pow(clamp(c.x*c.x*3.3+c.y*c.y,0.,1.),1.1)*1.5;}
-vec4 out4(vec3 x,vec2 uv){x=x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):texture(bloom,q).rgb)*blk;return vec4(grain(look(print(x),q),gl_FragCoord.xy),1.);}
+vec4 out4(vec3 x,vec2 uv){x=x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):texture(bloom,q).rgb)*blk;return vec4(grain(shade(look(print(x),q),q,0.),gl_FragCoord.xy),1.);}
+vec4 raw4(vec3 y){return vec4(grain(shade(look(y,q),q,0.),gl_FragCoord.xy),1.);}
 `;
 // ------------------------------------------------------------ the stand that writes
 export const RIM=`// the rim of the bowl is known to the centimetre: a line of sight either clears it and ends in the sky or lands on the stand
@@ -42,6 +43,7 @@ ${RIM}void main(){vec3 d=normalize(ray(q));float D=rimAt(d);vec3 E=Co+d*D;vec2 r
   if(cl>.002&&D<dk.y*.9){vec3 P=Cp+rayAt(uv,Rp,tp,as)*D;float u=P.x*.040+P.y*.022-time*.13,v=P.y*.055-P.x*.013+time*.035,n=.5+.5*sin(u+1.6*sin(v*1.2+.6)+.8*sin(u*.53+v*.7+2.));n=smoothstep(.30,1.04,n);x*=mix(vec3(1),mix(vec3(1.17,1.06,.92),vec3(.50,.58,.75),n),cl);}}
  if(wM.g+wD.r+wK.b>.001){vec3 g=mix(Lg(sC,uv)/(Ll(sC,uv,lodg)+.004),Lg(sO,uv)/(Ll(sO,uv,lodg)+.004),step(.5,a));g=clamp(g,.35,2.4);float isky=step(D,dk.y*.9);g=mix(vec3(1),g,isky);
   if(wM.g>.001)x+=tri3(mA,uv,a)*g*wM;if(wD.r>.001)x+=tri3(dA,uv,a)*g*wD;if(wK.b>.0005)x+=tri3(kA,uv,a)*g*wK;}
+ if(sky&&upr.x>0.){vec2 us=seen(E,Cp,Rp,tp,as);vec3 s;if(us.y<.05&&above(d,s)){vec3 y=print(x*exp2(ev)*vign(uv)+(bsp>.5?dec(texture(bloom,uv).rgb):vec3(0))*blk);o=raw4(mix(s,y,smoothstep(.004,.045,us.y)));return;}}
  o=out4(x,uv);}
 `;
 // ------------------------------------------------------------ the ground at night, masts and a spot in the hand
@@ -57,7 +59,7 @@ void main(){vec3 d=normalize(ray(q));float D;vec2 uv=inplate(d,D);
  vec3 S=vec3(0,-90,54);float c=dot(normalize(P-S),normalize(sp-S)),an=acos(clamp(c,-1.,1.));float sd=spk*(1.-smoothstep(.052,.074,an))*(1.+.35*exp(-an*an*900.))+spk*.035*exp(-an*14.);vec3 sx=F*sd*far*vec3(1.,.97,.90);x+=sx;
  // paint on the grass takes whatever light falls there
  vec2 t=(Co.xy+d.xy*(-Co.z/min(d.z,-.002))-tr.xy)/tr.zw;if(tk>0.&&P.z<.7&&far>.5){if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float gF=dot(F,vec3(.3,.6,.1));float lo=dot(Ll(fl,uv,3.),vec3(.3,.6,.1));// the size of a pixel on the grass is worked out, not measured: some cards measure it wrong along the edge of the words
-  vec3 r_=ray(q);vec2 gx_=-Co.z*(Ro[0].xy*r_.z-r_.xy*Ro[0].z)/(r_.z*r_.z)*2.*vw.z/px.x/tr.zw,gy_=-Co.z*(Ro[1].xy*r_.z-r_.xy*Ro[1].z)/(r_.z*r_.z)*2.*vw.w/px.y/tr.zw;float k=textureGrad(txt,vec2(t.x,1.-t.y),vec2(gx_.x,-gx_.y),vec2(gy_.x,-gy_.y)).r*step(.006,t.x);float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.35)*vec3(3.3,3.3,3.12)*mix(.82,1.06,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
+  vec3 r_=ray(q);vec2 gx_=-Co.z*(Ro[0].xy*r_.z-r_.xy*Ro[0].z)/(r_.z*r_.z)*2.*vw.z/px.x/tr.zw,gy_=-Co.z*(Ro[1].xy*r_.z-r_.xy*Ro[1].z)/(r_.z*r_.z)*2.*vw.w/px.y/tr.zw;float k=textureGrad(txt,vec2(t.x,1.-t.y),vec2(gx_.x,-gx_.y),vec2(gy_.x,-gy_.y)).r*step(.006,t.x);float n=gF/(lo+.01);k*=clamp(1.25-abs(n-1.)*.55,.45,1.)*tk;vec3 E=x/max(F,vec3(.05,.10,.018));float e=dot(E,vec3(.34,.56,.10));vec3 pc=mix(vec3(e),E,.22)*vec3(4.7,4.65,4.35)*mix(.86,1.05,clamp(n-.5,0.,1.));x=mix(x,pc,k*.93);}}
  // damp air of the evening. over the town it swallows the far lights, so the ground runs into the sky without a line
  if(far<.5){vec3 hz=vec3(.0235,.0205,.0225)*wa;float e=d.z;if(e<-.0005){float s=(Co.z+30.)/-e;x=mix(hz,x*vec3(1.25,1.15,1.05),exp(-s/2600.));}else x=mix(x,hz,exp(-e*7.)*.96);}
  // every lit mast fills the air around it: what a line of sight gathers from a lamp on its way to the grass
@@ -71,7 +73,7 @@ void main(){vec3 d=normalize(ray(q));float D;vec2 uv=inplate(d,D);
 `;
 // ------------------------------------------------------------ boards and the big screen: a blank lamp, the picture on it is ours
 const LED=HEAD+`
-uniform sampler2D am,ld,pic,avg;uniform vec3 wa;uniform float wl,full,pit,gap,run,cw,n,mode,lodk;uniform vec4 pl;uniform vec3 O,U,V;uniform vec2 dim;uniform vec4 qa,qb;uniform float glw;
+uniform sampler2D am,ld,pic,avg;uniform vec3 wa;uniform float wl,full,pit,gap,run,cw,n,mode,lodk;uniform vec4 pl;uniform vec3 O,U,V;uniform vec2 dim;uniform vec4 qa,qb;uniform float glw,soft_,dead;
 // how far a point of the picture is from the lit field
 float away(vec2 p){vec2 v[4];v[0]=qa.xy;v[1]=qa.zw;v[2]=qb.xy;v[3]=qb.zw;float d=dot(p-v[0],p-v[0]),s=1.;for(int i=0,j=3;i<4;j=i,i++){vec2 e=v[j]-v[i],w=p-v[i];vec2 b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(b,b));bvec3 c=bvec3(p.y>=v[i].y,p.y<v[j].y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s*=-1.;}return s*sqrt(d);}
 vec4 content(vec2 m,float lod){ // metres along the board and up
@@ -80,9 +82,9 @@ vec4 content(vec2 m,float lod){ // metres along the board and up
 void main(){vec3 d=normalize(ray(q));float D;vec2 uv=clamp(inplate(d,D),vec2(.0004),vec2(.9996));vec3 x=L(am,uv)*wa;vec3 l=L(ld,uv);float on=smoothstep(.62,.93,l.g/full);
  vec3 N=cross(U,V);float t=dot(O-Co,N)/dot(d,N);vec3 P=Co+d*t-O;vec2 m=vec2(dot(P,U),dot(P,V));
  vec2 mx=vec2(length(vec2(dFdx(m.x),dFdy(m.x))),length(vec2(dFdx(m.y),dFdy(m.y))));float foot=max(mx.x,mx.y);
- vec3 c;{float led=pit;float k=mode>.5?smoothstep(.62,.28,foot/led):smoothstep(.44,.17,foot/led);vec2 g=m/led,ci=(floor(g)+.5)*led;float lod=max(0.,log2(foot*lodk));vec3 a=content(clamp(m,vec2(-1e4,.0),vec2(1e4,dim.y)),lod).rgb;vec3 b=content(clamp(ci,vec2(-1e4,.0),vec2(1e4,dim.y)),max(0.,log2(led*lodk))).rgb;vec2 f=fract(g)-.5;float r=length(f);/* a lit board fills the gaps between its lamps with its own glow */float dot_=mix(1.,smoothstep(.47,.27,r)*2.02+.10,.46);c=mix(a,b*dot_,k);float se=0.;if(gap>0.){vec2 w=abs(fract(m/gap+.5)-.5)*gap;float e=min(w.x,w.y);se=(1.-smoothstep(.006,.006+foot*1.2,e))*min(1.,.012/foot);}c*=1.-.55*se;}
+ vec3 c;{float led=pit;float k=mode>.5?smoothstep(.62,.28,foot/led):smoothstep(.44,.17,foot/led);vec2 g=m/led,ci=(floor(g)+.5)*led;float lod=max(0.,log2(foot*lodk));vec3 a=content(clamp(m,vec2(-1e4,.0),vec2(1e4,dim.y)),lod).rgb;vec3 b=content(clamp(ci,vec2(-1e4,.0),vec2(1e4,dim.y)),max(0.,log2(led*lodk))).rgb;vec2 f=fract(g)-.5;float r=length(f);/* a lit board fills the gaps between its lamps with its own glow */float dot_=mix(1.,smoothstep(.47,.27,r)*2.02+.10,.46);c=mix(a,b*dot_,k*soft_);float se=0.;if(gap>0.){vec2 w=abs(fract(m/gap+.5)-.5)*gap;float e=min(w.x,w.y);se=(1.-smoothstep(.006,.006+foot*1.2,e))*min(1.,.012/foot);}c*=1.-.30*se;}
  vec3 sp=texture(avg,vec2(mode<.5?fract((dot(Cp+rayAt(uv,Rp,tp,as)*D-O,U)+run)/(cw*n)):.5,.5)).rgb;
- x+=mix(l*sp,c*c*full*1.0,on)*wl;vec2 sc=vec2(vw.z,vw.z);float aw=max(0.,away((vw.xy+(q*2.-1.)*vw.zw)/vw.z));x+=glw*(mode<.5?vec3(.96,.98,1.):sp)*(.26*exp(-aw*70.)+.05*exp(-aw*14.)+.010*exp(-aw*3.5))*(1.-on*.9);o=out4(x,uv);}
+ {/* the boards go out one after another */float n_=floor(m.x/cw);if(mode<.5)c*=smoothstep(dead+.5,dead-.5,n_*cw);}x+=mix(l*sp,c*c*full*1.0,on)*wl;vec2 sc=vec2(vw.z,vw.z);float aw=max(0.,away((vw.xy+(q*2.-1.)*vw.zw)/vw.z));x+=glw*(mode<.5?vec3(.96,.98,1.):sp)*(.26*exp(-aw*70.)+.05*exp(-aw*14.)+.010*exp(-aw*3.5))*(1.-on*.9);o=out4(x,uv);}
 `;
 // ------------------------------------------------------------ one head of lamps against the first light
 const LAMPS=HEAD+`
