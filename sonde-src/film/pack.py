@@ -30,10 +30,18 @@ def gain(a,cap,top=11.6,pc=99.99): t=float(np.percentile(a.max(-1),pc)); return 
 def put(name,a,g,crf,k=1.):
     h,w=a.shape[:2]; f=f'{name}.avif'; JOBS.append((name,POOL.submit(avif,a*np.float32(g),AS+f,crf,None if k==1. or w<1500 else (round(w*k/2)*2,round(h*k/2)*2)))); return f
 def base(n,src,fog=True,ids=False,mesh=960):
-    J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(lines(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
+    J=json.load(open(OUT+src+'.json')); Z=zparts(src+'_z'); z=Z['Depth'].reshape(Z['Depth'].shape[:2]); z=__import__('mend').finz(z) if src=='f1_desk0' else z; I=Z['Id'].reshape(z.shape).astype(np.uint8) if ids and 'Id' in Z else np.zeros(z.shape,np.uint8); f=max(1,round(z.shape[1]/mesh)); zz,ii=near(z,I,f); d=packz(lines(zz),ii if ii.any() else None); open(AS+n+'.z','wb').write(d); J['z']=n+'.z'; J['gain']={}; J['bytes']=len(d)
     if ids=='m' and I.any(): cv2.imwrite(AS+n+'_m.png',matte(cv2.medianBlur(I,3),2 if fog else 1),[cv2.IMWRITE_PNG_COMPRESSION,9]); J['m']=n+'_m.png'
-    if fog: q=1-np.exp(-np.minimum(z,1e5)/140.); w=min(1440,z.shape[1]); gray(cv2.resize(q.astype(np.float32),(w,round(w*J['h']/J['w'])),interpolation=cv2.INTER_AREA),AS+n+'_fog.avif'); J['fog']=n+'_fog.avif'
+    if fog: air(n,z,J)
     return J
+def air(n,z,J):
+    """how far the air reaches in every point, seen through the same lens as the picture: soft where the picture is soft"""
+    z=np.minimum(z,9000.).astype(np.float32); T=np.exp(-z/1000.); c=J['lens']**2*1e-3/J['f']/J['sensor']*z.shape[1]*(1/np.maximum(z,.5)-1/J['focus']); E=[-1e9,-40,-28,-20,-14,-10,-7,-5,-3.5,-2.2,-1.2,1.2,2.2,3.5,5,7,10,14,20,28,40,60,1e9]; C=np.zeros_like(T); A=np.zeros_like(T)
+    for lo,hi in zip(E[:-1],E[1:]):
+        m=((c>=lo)&(c<hi)).astype(np.float32)
+        if not m.any(): continue
+        r=min(40.,abs(float((c*m).sum()/m.sum()))/2); k=int(np.ceil(r+.5)); y,x=np.mgrid[-k:k+1,-k:k+1]; d=np.clip(max(r,.5)+.5-np.hypot(x,y),0,1).astype(np.float32); d/=d.sum(); a=cv2.filter2D(m,-1,d,borderType=cv2.BORDER_REPLICATE); t=cv2.filter2D(m*T,-1,d,borderType=cv2.BORDER_REPLICATE); C=C*(1-a)+t; A=A*(1-a)+a
+    zb=-1000*np.log(np.clip(C/np.maximum(A,1e-4),1e-4,1)); q=1-np.exp(-zb/140.); w=min(1440,z.shape[1]); gray(cv2.resize(q.astype(np.float32),(w,round(w*J['h']/J['w'])),interpolation=cv2.INTER_AREA),AS+n+'_fog.avif'); J['fog']=n+'_fog.avif'
 def matte(I,r=1):
     """sure inside a part, sure outside of all parts, and a thin rim between that belongs to nobody"""
     k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE if r>1 else cv2.MORPH_CROSS,(2*r+1,2*r+1)); k5=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+3,2*r+3)); o=np.full(I.shape,250,np.uint8); o[cv2.erode((I==0).astype(np.uint8),k5)>0]=0
@@ -56,7 +64,7 @@ def key(n,src,kind,**o):
         for i,f in enumerate(F): J['clip'].append(put(f'{n}_c{i:02d}',parts(f)['RGB'] if 'RGB' in parts(f) else add(parts(f),*parts(f).keys()),1/g,o.get('ccrf',CR+4)))
     elif kind=='fix': lay(add(L,'night','phone','led'),CR); lay(L['lamp'],CR+1,1.,64.); lay(add(L,'alarm','glow'),CR+3,.6667,64.)
     elif kind in('board','desk'):
-        sk=o.get('sky',1.); mixl=lambda q:add(q,'sun','led','glow')+q['sky']*sk if kind=='desk' else add(q,'sun','led')+q['sky']*sk; base_=mixl(L); base_=__import__('mend').desk(base_) if src=='f1_desk0' else base_; g=lay(base_,CR); J['C']=crop_of(o['b'],0); J['pa']=[]
+        sk=o.get('sky',1.); mixl=lambda q:add(q,'sun','led','glow')+q['sky']*sk if kind=='desk' else add(q,'sun','led')+q['sky']*sk; base_=mixl(L); base_=__import__('mend').fins(__import__('mend').desk(base_),zparts(src+'_z')['Depth'].reshape(base_.shape[:2])) if src=='f1_desk0' else base_; g=lay(base_,CR); J['C']=crop_of(o['b'],0); J['pa']=[]
         for i,f in enumerate(o['frames']): q=parts(f); a=mixl(q); a=a if a.shape[1]%2==0 else a[:,:-1]; a=a if a.shape[0]%2==0 else a[:-1]; J['pa'].append(put(f'{n}_p{i}',a,g,CR+3,o.get('pk',1.)))
     elif kind in('wall','units'): sk=o.get('sky',1.); lay(L['sun']+L['sky']*sk+L['led'],CR); lay(L['glow'],CR+4,.6667,64.)
     elif kind=='screen': lay(add(L,'sun','sky','led','glow'),CR)
