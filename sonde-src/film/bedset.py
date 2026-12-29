@@ -50,7 +50,7 @@ def make(morning=False,sim=None,near=False):
     G.add(tube([(lx-6*K,ly,lz+.8*K),(lx-9*K,ly+1*K,lz+.5*K),(lx-13*K,ly+3*K,lz-.6*K),(lx-15.2*K,ly+4*K,lz-6*K),(lx-15*K,ly+5*K,lz-30*K),(lx-17*K,ly+9*K,.6*K),(lx-60*K,ly+30*K,.5*K),(lx-130*K,ly+10*K,.5*K)],.33*K,10),'cblack')
     M=tr(39,52,lz)@rot(158,'Z') if near else tr(4.6*K,-7.4*K,lz)@rot(-17,'Z'); G.add(plate([rr(75,156,12.5,0,0,14)],8.0,1.7,5,'XY',(0,0,4.2)),'phoneback',M); G.add(plate([rr(72.4,153.4,11.4,0,0,14)],.9,.4,3,'XY',(0,0,8.35)),'phone',M); scr=(M,69.2,149.6)
     G.add(lathe([(0,.5*K),(3.0*K,.5*K),(3.2*K,.2*K),(3.5*K,.4*K),(3.9*K,11*K),(3.75*K,11.05*K),(3.35*K,.9*K),(0,.8*K)],64,'Z',(58,-66,lz) if near else (5*K,8.5*K,lz),caps=False),'glass')
-    st=G.build(angle=40); r=7.6*K; G=Group('globe'); G.add(lathe([(r*math.sin(t),-r*math.cos(t)) for t in [math.pi*i/40 for i in range(41)]],64,'Z',(lx,ly,lz+16.4*K+r),caps=False),'opal'); gl=G.build(angle=180); sc=card(scr[1],scr[2],'screen',name='screen'); sc.matrix_world=scr[0]@Matrix.Translation((0,0,8.84*U)); sc.pass_index=11; c2=move([st,gl,sc],coll('standc'))
+    st=G.build(angle=40); r=7.6*K; G=Group('globe'); G.add(lathe([(r*math.sin(t),-r*math.cos(t)) for t in [math.pi*i/40 for i in range(41)]],64,'Z',(lx,ly,lz+16.4*K+r),caps=False),'opal'); gl=G.build(angle=180); sc=rcard(scr[1],scr[2],9.8,'screen',name='screen'); sc.matrix_world=scr[0]@Matrix.Translation((0,0,8.84*U)); sc.pass_index=11; c2=move([st,gl,sc],coll('standc'))
     return c,c2,(lx,ly,lz+16.4*K+r,r)
 
 def hair(seed=3,n=9000,k=1.):

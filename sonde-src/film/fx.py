@@ -157,6 +157,13 @@ def card(w,h,mt,at=(0,0,0),name='card'):
     for l,c in zip(u.data,((0,0),(1,0),(1,1),(0,1))): l.uv=c
     me.materials.append(MATS[mt]); o=link(D.objects.new(name,me)); o.location=Vector(at)*U; return o
 
+def rcard(w,h,r,mt,name='card',n=12):
+    """a lit screen with round corners, 0..1 UV over its box, facing up"""
+    P=[(cx+r*math.cos(math.radians(a0+90*i/n)),cy+r*math.sin(math.radians(a0+90*i/n))) for cx,cy,a0 in((w/2-r,h/2-r,0),(r-w/2,h/2-r,90),(r-w/2,r-h/2,180),(w/2-r,r-h/2,270)) for i in range(n+1)]
+    me=D.meshes.new(name); me.from_pydata([(x*U,y*U,0) for x,y in P],[],[tuple(range(len(P)))]); u=me.uv_layers.new()
+    for l,(x,y) in zip(u.data,P): l.uv=(x/w+.5,y/h+.5)
+    me.materials.append(MATS[mt]); return link(D.objects.new(name,me))
+
 def clip(path,frames,pose,border,w,h,spp,obs=(),dt=1.,shutter=.6,thr=.02,t_end=0,bounces=6):
     """a run of frames, only the window where something moves. pose(t): puts everything at time t. Real motion blur"""
     import time; s=bpy.context.scene; r=s.render; shoot(None,w,h,spp,bounces=bounces,thr=thr,go=False); f=r.image_settings; f.media_type='IMAGE'; f.file_format='OPEN_EXR'; f.color_depth='16'; f.exr_codec='DWAA'; f.color_mode='RGB'; r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=border; r.use_motion_blur=shutter>0; r.motion_blur_shutter=shutter; done=0

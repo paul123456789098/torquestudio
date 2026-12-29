@@ -14,7 +14,7 @@ def mats():
     picture('screen7','phone7.png',1.4); surf('penb',(.012,.013,.015),.22,smudge=.08,scr=.2,finger=.25,tile=140); surf('horn',(.055,.026,.011),.16,smudge=.05,tile=90,var=.5); clear('glassl')
 def props(R):
     G=Group('mug'); G.add(lathe([(0,3),(30,3),(33,0),(36,1),(41.5,10),(43.5,40),(44,86),(43.4,88),(42.2,88.2),(41,87),(40.2,60),(39,9),(0,7)],96,'Z',(0,0,0),False),'glaze'); G.add(tube([(42+24*math.sin(t),0,46+26*math.cos(t)) for t in [math.pi*i/24 for i in range(25)]],5.4,18),'glaze'); o=G.build(angle=60); c=Group('cof'); c.add(lathe([(0,0),(40.6,0),(41.2,.6)],96,'Z',(0,0,0),False),'coffee'); q=c.build(); q.location=(0,0,74*U); q.parent=o; o.location=Vector((-205,-172,R[0]-1))*U; o.rotation_euler=(.012,-.02,math.radians(-142))
-    M=Matrix.Translation(Vector((176,-205,R[1]+.2))*U)@rot(9,'Z')@rot(.6,'X'); G=Group('ph'); G.add(plate([rr(75,156,12.5,0,0,16)],8.0,1.7,6,'XY',(0,0,4.2)),'phoneback',M); G.add(plate([rr(72.4,153.4,11.4,0,0,16)],.9,.4,3,'XY',(0,0,8.35)),'phone',M); G.build(angle=40); s=card(69.2,149.6,'screen7',name='screen'); s.matrix_world=M@Matrix.Translation((0,0,8.84*U))
+    M=Matrix.Translation(Vector((176,-205,R[1]+.2))*U)@rot(9,'Z')@rot(.6,'X'); G=Group('ph'); G.add(plate([rr(75,156,12.5,0,0,16)],8.0,1.7,6,'XY',(0,0,4.2)),'phoneback',M); G.add(plate([rr(72.4,153.4,11.4,0,0,16)],.9,.4,3,'XY',(0,0,8.35)),'phone',M); G.build(angle=40); s=rcard(69.2,149.6,9.8,'screen7',name='screen'); s.matrix_world=M@Matrix.Translation((0,0,8.84*U))
     M=Matrix.Translation(Vector((-72,-214,R[2]+.2))*U)@rot(24,'Z'); G=Group('spec')
     T=lambda p:(p[0],p[2]*.985-20,p[1]+6+p[2]*.10)
     for sx in(-1,1):
@@ -40,5 +40,6 @@ if g_.get('RUN',1):
     group('sun',[s]); group('sky',[sk,s2]); group('phone',[o for o in D.objects if o.name.startswith('screen')]); w.lightgroup='sky'
     c=D.cameras.new('cam'); c.sensor_width=36; c.sensor_fit='HORIZONTAL'; c.lens=36*2200/g_.get('FW',648.); c.clip_end=1000; o=link(D.objects.new('cam',c)); o.location=(0,g_.get('CY',0.)*U,2200*U); bpy.context.scene.camera=o; c.dof.use_dof=True; c.dof.focus_distance=2180*U; c.dof.aperture_fstop=.8
     out=g_.get('OUT') or (os.path.expanduser('~/claude-blend/out/re_sonde/film/') if MAC else '/home/claude/work/film/out/')
-    if g_.get('PLATE'): expose(out+TAG,W_,H_,S_,**g_.get('SH',{}))
+    if g_.get('CROP'): expose_crop(out+TAG,W_,H_,S_,g_['CROP'],**{k:v for k,v in g_.get('SH',{}).items() if k!='dw'})
+    elif g_.get('PLATE'): expose(out+TAG,W_,H_,S_,**g_.get('SH',{}))
     else: shoot(out+TAG+'.exr',W_,H_,S_,**g_.get('SH',{}))

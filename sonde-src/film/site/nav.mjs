@@ -1,0 +1,12 @@
+// logic without pictures: wheel, anchors, keys, resize, focus
+import{chromium}from'playwright';
+const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']}),p=await b.newPage({viewport:{width:1512,height:827},deviceScaleFactor:1});
+p.on('pageerror',e=>console.log('ERR',String(e.stack||e).slice(0,600)));p.on('console',m=>/error/i.test(m.type())&&console.log('>',m.text().slice(0,300)));p.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))console.log('NET',r.url())});
+await p.addInitScript(()=>{window.__hold=true});await p.goto('file:///home/claude/work/film/site/dist/sonde.html');await p.evaluate(()=>window.__S.all);
+await p.evaluate(()=>{const P=window.__S.P();P.shot=()=>{};P.front=()=>{};P.develop=()=>{};P.open=()=>{};window.__hold=false});
+const y=()=>p.evaluate(()=>[Math.round(scrollY),+((scrollY)/innerHeight).toFixed(2)]);
+await p.mouse.move(700,400);for(let i=0;i<5;i++){await p.mouse.wheel(0,120);await p.waitForTimeout(60)}await p.waitForTimeout(900);console.log('wheel 600 ->',await y());
+for(const h of['#detect','#report','#stack','#policy','#install','#pricing','#contact','#top']){await p.evaluate(h=>document.querySelector(`a[href="${h}"]`).click(),h);await p.waitForTimeout(3600);const r=await p.evaluate(h=>{const v=[...document.querySelectorAll('h1,h2')].map(e=>[e.textContent.trim().slice(0,26),e.getBoundingClientRect()]).filter(([,r])=>r.bottom>0&&r.top<innerHeight).map(([t,r])=>t+' @'+Math.round(r.top)+'..'+Math.round(r.bottom));return v},h);console.log(h,await y(),r.join(' | '))}
+await p.keyboard.press('End');await p.waitForTimeout(1500);console.log('End',await y());await p.keyboard.press('PageUp');await p.waitForTimeout(900);console.log('PageUp',await y());await p.keyboard.press('Home');await p.waitForTimeout(1500);console.log('Home',await y());
+await p.evaluate(()=>window.__S.go(4000));await p.waitForTimeout(2800);console.log('go',await y());await p.setViewportSize({width:1280,height:700});await p.waitForTimeout(500);console.log('resized',await y(),await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]));
+const f=await p.evaluate(()=>[...document.querySelectorAll('a,button,input')].filter(e=>e.tabIndex>=0).map(e=>(e.getAttribute('aria-label')||e.textContent||e.id).trim().slice(0,18)));console.log(f.length,'focusable',f.slice(0,14).join(', '));await b.close();
