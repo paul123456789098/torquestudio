@@ -20,7 +20,8 @@ def want():
     if SHOT in PL:
         TM=PL[SHOT]; lo,hi=E_('LO',-1.),E_('HI',1e9); no={float(x) for x in os.environ.get('SKIP','').split(',') if x}; rank=lambda t:(0 if t%8==0 else 1 if t%4==0 else 2 if t%2==0 else 3 if t%1==0 else 4 if t%.5==0 else 5,t); return [(j,f"{OUT_}/{PRE}{SHOT}{os.environ.get('TAG','')}@{t:07.3f}.exr") for j,t in sorted(enumerate(TM),key=lambda q:rank(q[1])) if lo<=t<hi and t not in no and not(os.environ.get('INT')=='0' and t%1==0) and not(os.environ.get('INT')=='1' and t%1)]
     fr=os.environ.get('FR'); L=[int(x) for x in fr.split(',')] if fr else order(FRN[SHOT],STEP); return [(f,f'{OUT_}/{PRE}{SHOT}_{f:03d}.exr') for f in L]
-JOB=[(f,p) for f,p in want() if not os.path.exists(p) or os.environ.get('MASK')]
+SINCE=E_('SINCE',0.)   # a frame shot before this moment is out of date and is shot again under its own name
+JOB=[(f,p) for f,p in want() if not os.path.exists(p) or os.path.getmtime(p)<SINCE or os.environ.get('MASK')]
 if os.environ.get('REV'): JOB=JOB[::-1]
 if not JOB: print(SHOT,'nothing left',flush=True)
 else:

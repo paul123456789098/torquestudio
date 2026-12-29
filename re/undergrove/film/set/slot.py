@@ -8,6 +8,7 @@ for line in open(F+'/todo.txt').read().splitlines():
     kv=dict(a.split('=',1) for a in line.split()); need=float(kv.pop('NEED','45'))
     if time.time()-T+need>LIM: print('no time for',line,flush=True); continue
     old=dict(os.environ); os.environ.update(kv); os.environ['DEADLINE']=str(T+LIM); print('>>',line,flush=True)
+    for m in [m for m,x in list(sys.modules.items()) if str(getattr(x,'__file__',None) or '').startswith(F)]: del sys.modules[m]   # every shot sets up its own world, nothing may linger from the one before
     try: exec(compile(open(F+'/takes.py').read(),'takes.py','exec'),{'__name__':'__main__','__file__':F+'/takes.py'})
     except SystemExit: pass
     except Exception: traceback.print_exc()

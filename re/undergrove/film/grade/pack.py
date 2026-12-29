@@ -98,9 +98,9 @@ def code(r,R): return np.clip(np.sign(r)*np.sqrt(np.clip(np.abs(r)/R,0,1))*.5+.5
 def avif(a,q,sub='4:2:0',sp=4): b=io.BytesIO(); Image.fromarray(a).save(b,'AVIF',quality=q,subsampling=sub,speed=sp); return b.getvalue()
 Z0,Z1=20.,60000.
 dz=lambda z:np.clip((np.log(np.clip(z,Z0,Z1))-math.log(Z0))/math.log(Z1/Z0),0,1)
-def repro(z,a,b):
+def repro(z,a,b,deep=False):
     """where a point that stands still goes when the camera moves from a to b. fractions of the frame, down is plus"""
-    h,w=z.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); x=(X+.5)/w-.5; y=.5-(Y+.5)/h; g=lambda c,n:np.array(c[n],np.float64); D=g(a,'f')+g(a,'r')*x[...,None]*36/42+g(a,'u')*y[...,None]*20.25/42; P=g(a,'p')+z[...,None]*D-g(b,'p'); q=np.maximum(P@g(b,'f'),1e-3); return np.stack([(P@g(b,'r'))/q*42/36-x,-((P@g(b,'u'))/q*42/20.25-y)],-1).astype(np.float32)
+    h,w=z.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); x=(X+.5)/w-.5; y=.5-(Y+.5)/h; g=lambda c,n:np.array(c[n],np.float64); D=g(a,'f')+g(a,'r')*x[...,None]*36/42+g(a,'u')*y[...,None]*20.25/42; P=g(a,'p')+z[...,None]*D-g(b,'p'); q=np.maximum(P@g(b,'f'),1e-3); m=np.stack([(P@g(b,'r'))/q*42/36-x,-((P@g(b,'u'))/q*42/20.25-y)],-1).astype(np.float32); return (m,q.astype(np.float32)) if deep else m
 def rays(c,w,h):
     Y,X=np.mgrid[0:h,0:w].astype(np.float32); return np.array(c['f'],np.float32)+np.array(c['r'],np.float32)*((X+.5)/w-.5)[...,None]*36/42+np.array(c['u'],np.float32)*(.5-(Y+.5)/h)[...,None]*20.25/42
 def wetland(z,c):
@@ -110,6 +110,18 @@ def wetland(z,c):
     lo=min(.86,max(.40,1-1.3*21./c['a']/max(c['p'][1],1e-3))); m=((q>lo)&(d<-1e-4)&(t0<900)).astype(np.uint8); e=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)); n=max(1,w//384); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,e,iterations=2*n); return cv2.morphologyEx(m,cv2.MORPH_OPEN,e,iterations=n)>0
 SOFTPX=7.   # spread wider than this, in pixels of a 1920 frame, a thing counts as soft
 def blurpx(z,c,w=1920.): return 42.*42./c['a']*np.abs(z-c['s'])/np.maximum(z*(c['s']-42.),1.)/36.*w
+CANS=dict(row=[((i-2)*235.,-(i-2)*190.) for i in range(5)])
+def fill(l,o,s):
+    """what is known, carried into what is not"""
+    a=cv2.GaussianBlur(l*o,(0,0),s); b=cv2.GaussianBlur(o,(0,0),s); return a/np.maximum(b,1e-4),b
+def layers(d,cam,shot='',w=960):
+    """what each point of the picture belongs to, on the grid where moves are decided. a thing in front of the plane of focus, or a can wherever it stands, is one body: it reaches as far as its blurred rim does, for the rim goes where the thing goes. gives distance, bodies, what is soft behind the plane of focus, the pool"""
+    z=np.minimum(d.get('zr',d['z']),6e4).astype(np.float32); h0,w0=z.shape; h=w*9//16; k_=w0/1920; el=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1)); s=float(cam['s']); T=(z<s)&(blurpx(z,cam)>SOFTPX)
+    if shot in CANS:
+        P=np.array(cam['p'],np.float32)+z[...,None]*rays(cam,w0,h0)
+        for X,Z in CANS[shot]: T|=(np.hypot(P[...,0]-X,P[...,2]-Z)<33.5)&(P[...,1]>1.)&(P[...,1]<161.)
+    l=np.log(np.maximum(z,1.)).astype(np.float32); t=T.astype(np.float32); lt,cov=fill(l,t,2.6*k_); lf,nf=fill(l,1-t,7.*k_); zf=np.where(T,np.where(nf>2e-3,np.exp(lf),6e4),z).astype(np.float32); z3=cv2.medianBlur(zf,3); n1,n2=max(1,int(round(1.6*k_))),max(2,int(round(3.6*k_))); a1=cv2.erode(z3,el(n1)); a2=cv2.erode(z3,el(n2)); zs=np.where((blurpx(a2,cam)>2.5)&(a2<a1*.97),a2,a1); zt=np.exp(lt); B_=cv2.morphologyEx((cov>.14).astype(np.uint8),cv2.MORPH_OPEN,el(max(1,int(round(1.6*k_)))))>0; B_=B_&~(zs<zt*.94); zs=np.where(B_,zt,zs).astype(np.float32); n=lambda a:cv2.resize(a,(w,h),interpolation=cv2.INTER_NEAREST); zs,B_=n(zs),n(B_.astype(np.uint8))>0
+    soft=(blurpx(cv2.medianBlur(zs,5),cam)>SOFTPX)&(zs>s)&~B_; soft=cv2.morphologyEx(soft.astype(np.uint8),cv2.MORPH_OPEN,el(1)); soft=(cv2.morphologyEx(soft,cv2.MORPH_CLOSE,el(1))>0)&~B_; W_=wetland(zs,cam) if shot=='cave' else np.zeros(zs.shape,bool); return zs,B_&~W_,soft&~W_,W_
 def most(z,k,q=.14):
     """how far away most of what is seen in a patch is. each point of a soft picture saw through one spot of the lens only"""
     h,w=z.shape; h-=h%k; w-=w%k; b=z[:h,:w].reshape(h//k,k,w//k,k).transpose(0,2,1,3).reshape(h//k,w//k,k*k); n=[]
@@ -125,14 +137,16 @@ def traced(v,t,ref,to):
     if abs(d-dp)<1e-6: return b
     if abs(d-dm)<1e-6: return a
     B=(b/dp-a/dm)/(dp-dm); A=a/dm-B*dm; return A*d+B*d*d
-def sweep(zc,A,B,a,b,cm,co,sg=2.6):
-    """soft things: which of the distances the lens met there makes the two pictures agree best. A, B: pictures at 960 across"""
-    H,W=A.shape[:2]; h,w=zc[0][0].shape; Y,X=np.mgrid[0:H,0:W].astype(np.float32); best=None
+def sweep(zc,A,B,a,b,cm,co,sg=2.6,ob=None,wa=None):
+    """soft things: which of the distances the lens met there makes the two pictures agree best. A, B: pictures at 960 across. ob: how far away things are in the other picture, since what is hidden there cannot be compared; wa: which points of this one count"""
+    H,W=A.shape[:2]; h,w=zc[0][0].shape; Y,X=np.mgrid[0:H,0:W].astype(np.float32); best=None; w0=np.ones((H,W),np.float32) if wa is None else wa.astype(np.float32)
     for n,(z,c0) in enumerate(zc):
-        m=cv2.resize(repro(z,cm,co),(W,H),interpolation=cv2.INTER_NEAREST); x=X+m[...,0]*W; y=Y+m[...,1]*H; e=np.abs(cv2.remap(B,x,y,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)-A).mean(-1); out=(x<0)|(x>W-1)|(y<0)|(y>H-1); e=np.where(out,.03,np.minimum(e,.25)); e=cv2.resize(cv2.GaussianBlur(e,(0,0),sg),(w,h),interpolation=cv2.INTER_AREA)+c0
-        if best is None: best,zz=e,z.copy()
-        else: q=e<best; best=np.where(q,e,best); zz=np.where(q,z,zz)
-    return zz
+        m,q=repro(z,cm,co,True); m=cv2.resize(m,(W,H),interpolation=cv2.INTER_NEAREST); x=X+m[...,0]*W; y=Y+m[...,1]*H; e=np.minimum(np.abs(cv2.remap(B,x,y,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)-A).mean(-1),.25); k=w0*((x>=0)&(x<=W-1)&(y>=0)&(y<=H-1))
+        if ob is not None: k=k*(cv2.remap(ob,x,y,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)>cv2.resize(q,(W,H),interpolation=cv2.INTER_NEAREST)*.93)
+        dn=cv2.resize(cv2.GaussianBlur(k.astype(np.float32),(0,0),sg),(w,h),interpolation=cv2.INTER_AREA); e=cv2.resize(cv2.GaussianBlur((e*k).astype(np.float32),(0,0),sg),(w,h),interpolation=cv2.INTER_AREA)/np.maximum(dn,1e-4); e=np.where(dn>.12,e,.03)+c0
+        if best is None: best,zz,cf=e,z.copy(),dn
+        else: q=e<best; best=np.where(q,e,best); zz=np.where(q,z,zz); cf=np.where(q,dn,cf)
+    return zz,cf
 def pools(zs,cm):
     """places where what is seen in the pool may stand: its surface, its bed at three depths, and upside down the root, the middle and the wall"""
     h,w=zs.shape; dr=rays(cm,w,h); dn=np.minimum(dr[...,1],-1e-4); wl=lambda zw:np.clip((zw-cm['p'][2])/np.minimum(dr[...,2],-1e-3),zs,6e4); bd=lambda y:np.clip((y-cm['p'][1])/dn,zs,3*zs); return [zs]+[bd(y) for y in(-5.,-11.,-20.)]+[wl(zw) for zw in(3.,-60.,-130.)]
@@ -149,32 +163,51 @@ def rowpick(Ea,oa,Eb,ob):
     return np.array(o[::-1])
 def mirror(zs,W_,cm,o):
     h=zs.shape[0]; L=np.log(np.stack(pools(zs,cm))); l=L[o,np.arange(h)]; M=W_.astype(np.float32); l=cv2.GaussianBlur(np.where(W_,l,0).astype(np.float32),(0,0),sigmaX=.6,sigmaY=5.)/np.maximum(cv2.GaussianBlur(M,(0,0),sigmaX=.6,sigmaY=5.),1e-3); return np.where(W_,np.exp(l),zs).astype(np.float32)
-def motion(da,db,w0,q=int(os.environ.get("MQ","78")),gw=int(os.environ.get("GW","384")),ca=None,cb=None,ta=0.,tb=1.,ra=None,rb=None,still=False,va=None,vb=None,wet=False):
+def inside(z,c):
+    """in the can of the first take"""
+    P=np.array(c['p'],np.float32)+z[...,None]*rays(c,z.shape[1],z.shape[0]); return (np.hypot(P[...,0],P[...,2])<64)&(P[...,1]>-3)&(P[...,1]<151)
+def behind(z,cam,shot=''):
+    """the distances behind the bodies, as if those were not there"""
+    T=(z<cam['s'])&(blurpx(z,cam)>SOFTPX)
+    if shot in CANS:
+        P=np.array(cam['p'],np.float32)+z[...,None]*rays(cam,z.shape[1],z.shape[0])
+        for X,Z in CANS[shot]: T|=(np.hypot(P[...,0]-X,P[...,2]-Z)<33.5)&(P[...,1]>1.)&(P[...,1]<161.)
+    if not T.any() or T.all(): return z
+    from scipy.ndimage import distance_transform_edt as edt
+    n=edt(T,return_distances=False,return_indices=True); return z[n[0],n[1]]
+def motion(da,db,w0,la=None,lb=None,q=int(os.environ.get("MQ","78")),gw=int(os.environ.get("GW","384")),ca=None,cb=None,ta=0.,tb=1.,ra=None,rb=None,still=False,va=None,vb=None,wet=False,shot=''):
     """between two neighbours. units: fractions of the frame"""
     s=[]; ims=[]; sm=lambda v:cv2.resize(v,(960,540),interpolation=cv2.INTER_AREA) if v is not None else None; va,vb=sm(va),sm(vb)
     if wet and va is not None:
         k=max(1,int(round(da['z'].shape[1]/gw))); zl=[np.minimum(d['zs'] if 'zs' in d else small(np.zeros(d['z'].shape+(2,),np.float32),d['z'],k)[1],6e4).astype(np.float32) for d in(da,db)]; pick=rowpick(*rowfit(zl[0],wetland(zl[0],ca),va,vb,ca,cb),*rowfit(zl[1],wetland(zl[1],cb),vb,va,cb,ca))
-    for d,cm,co,t,to,ref,A,B in((da,ca,cb,ta,tb,ra or(ta-1,ta+1),va,vb),(db,cb,ca,tb,ta,rb or(tb-1,tb+1),vb,va)):
+    for d,cm,co,t,to,ref,A,B,ly,lo_ in((da,ca,cb,ta,tb,ra or(ta-1,ta+1),va,vb,la,lb),(db,cb,ca,tb,ta,rb or(tb-1,tb+1),vb,va,lb,la)):
         h,w=d['z'].shape; k=max(1,int(round(w/gw))); few='vs' in d
         if few: v,z=d['vs'].astype(np.float32),d['zs']
         else: v,z=zip(*(small(d['v'][...,s_],d['z'],k) for s_ in(slice(0,2),slice(2,4)))); v,z=np.concatenate(v,-1),z[0]
         v=v*np.array([1./w,-1./h,-1./w,1./h],np.float32); v,z=traced(v,t,ref,to),z.astype(np.float32); z=np.minimum(z,6e4)
         if cm and cm is not co:
             """a thing that stands still goes where the camera path says. so does all that is out of focus, where the traced vectors are an average of what the lens saw"""
-            K=(blurpx(cv2.medianBlur(z,3),cm)>SOFTPX)&(blurpx(z,cm)>SOFTPX*.8); v0,z0=repro(z,cm,co),z
+            K=(blurpx(cv2.medianBlur(z,3),cm)>SOFTPX)&(blurpx(z,cm)>SOFTPX*.8); G_=None; ob=wa=None
+            if ly is not None:
+                # bodies with their blurred rims move as one. what lies behind is looked at without them
+                C_=lambda a:cv2.resize(a.astype(np.float32),(z.shape[1],z.shape[0]),interpolation=cv2.INTER_AREA); cb_=C_(ly[1]); G_=cb_>.5; zg=np.exp(C_(np.log(np.maximum(ly[0],1.))*ly[1])/np.maximum(cb_,1e-3)); fr=C_(~ly[1]); zb=np.exp(C_(np.log(np.maximum(ly[0],1.))*~ly[1])/np.maximum(fr,1e-3)); K=(C_(ly[2])>.5*np.maximum(fr,1e-3))&~G_; zl=cv2.resize(cv2.erode(np.where(ly[1],6e4,ly[0]).astype(np.float32),np.ones((2,2),np.uint8)),(z.shape[1],z.shape[0]),interpolation=cv2.INTER_NEAREST); zl=np.where(zl<5e4,zl,zb); z=np.where(G_,zg,zl if still else np.where(inside(z,cm)|inside(zl,cm),z,zl)).astype(np.float32); ob=np.where(lo_[2],6e4,lo_[0]).astype(np.float32); wa=ly[2]
+            v0,z0=repro(z,cm,co),z
             if not still:
                 # what moves of its own accord is all in the can: the door and the slices
-                h_,w_=z.shape; Y,X=np.mgrid[0:h_,0:w_].astype(np.float32); P=np.array(cm['p'])+z[...,None]*(np.array(cm['f'])+np.array(cm['r'])*((X+.5)/w_-.5)[...,None]*36/42+np.array(cm['u'])*(.5-(Y+.5)/h_)[...,None]*20.25/42); in_=(np.hypot(P[...,0],P[...,2])<64)&(P[...,1]>-3)&(P[...,1]<151); in_=cv2.dilate(in_.astype(np.uint8),np.ones((3,3),np.uint8))>0; vt,zt=calm(v,z,cm); v0=np.where(in_[...,None],vt,v0); z0=np.where(in_,zt,z0)
-            zf=np.minimum(d['z'],6e4); zq=[cv2.medianBlur(most(zf,k,q_).astype(np.float32),5) for q_ in(.14,.40,.04)]; zm=zq[0]
+                in_=inside(z,cm); in_=cv2.dilate(in_.astype(np.uint8),np.ones((3,3),np.uint8))>0; vt,zt=calm(v,z,cm); v0=np.where(in_[...,None],vt,v0); z0=np.where(in_,zt,z0)
+            zf=np.minimum(d.get('zr',d['z']),6e4); zf=behind(zf,cm,shot) if ly is not None else zf; zq=[cv2.medianBlur(most(zf,k,q_).astype(np.float32),5) for q_ in(.14,.40,.04)]; zm=zq[0]
             if A is not None:
                 near=zm.copy()
                 for r_ in(1,2,3,4): e_=cv2.erode(zm,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r_+1,2*r_+1))); near=np.where((e_<near*.94)&(blurpx(e_,cm)/1920.*zm.shape[1]*.45>=r_-.5),e_,near)
                 zc=[(zm,0.)]+[(zm*x,.0012+.012*abs(math.log(x))) for x in(.87,.935,1.07,1.15)]+[(near*x,.0018+.012*abs(math.log(x))) for x in(.935,1.,1.07)]+[(zq[1]*x,.0018+.012*abs(math.log(x))) for x in(.935,1.,1.07)]+[(zq[2]*x,.0022) for x in(.96,1.05)]
-                zm=sweep(zc,A,B,t,to,cm,co); zm=cv2.medianBlur(zm.astype(np.float32),3)
+                zm,cf=sweep(zc,A,B,t,to,cm,co,ob=ob,wa=wa); zm=cv2.medianBlur(zm.astype(np.float32),3)
+                if ly is not None:
+                    # what the other picture does not show takes the distance of what it does show next to it
+                    ok=(K&(cf>.12)).astype(np.float32); f_,n_=fill(np.log(np.maximum(zm,1.)).astype(np.float32),ok,5.); zm=np.where(ok>0,zm,np.where(n_>.01,np.exp(f_),zm)).astype(np.float32)
             if still and A is not None:
                 # a mirror, a lid, a jar: what is seen in it moves as if it stood elsewhere. true distance stays in the map, only the move is taken from the apparent one
                 zs=z.astype(np.float32); cz=[(zs,0.)]+[(zs*x,.0065) for x in(.93,.965,1.035,1.07)]
-                za=sweep(cz,A,B,t,to,cm,co); za=cv2.medianBlur(za.astype(np.float32),3); v0=np.where(K[...,None],v0,repro(za,cm,co))
+                za,_=sweep(cz,A,B,t,to,cm,co,ob=ob); za=cv2.medianBlur(za.astype(np.float32),3); v0=np.where(K[...,None],v0,repro(za,cm,co))
                 if wet:
                     # the pool: near the lens its bed shows, further off the root stands on its head in it. row by row the distance that fits best, passing smoothly from one to the other
                     W_=wetland(z,cm); K=K&~W_
@@ -184,12 +217,9 @@ def motion(da,db,w0,q=int(os.environ.get("MQ","78")),gw=int(os.environ.get("GW",
         else: v0,z0=calm(v,z,cm)
         P,R,r=fit(v0); ims.append(np.concatenate([code(r,R),dz(z0)[...,None]],-1)); s.append(dict(a=[round(float(x),6) for x in P.T.ravel()],r=round(R,6)))
     im=(np.concatenate(ims,0)*255+.5).astype(np.uint8); return avif(im,q,'4:4:4'),s,im.shape
-def own(d,cam,w=960,q=int(os.environ.get('DQ','68')),wet=False):
-    """how far away each point is that is in focus, at the grid on which moves are decided: says which of two things a point at a border belongs to. what is soft is all one: 255. even steps of z/(z+s), finest round the plane of focus"""
-    z=np.minimum(d['z'],6e4).astype(np.float32); h0,w0=z.shape; h=w*9//16; k_=w0/1920; el=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1)); z3=cv2.medianBlur(z,3); n1,n2=max(1,int(round(1.6*k_))),max(2,int(round(3.6*k_))); a1=cv2.erode(z3,el(n1)); a2=cv2.erode(z3,el(n2)); zs=np.where((blurpx(a2,cam)>2.5)&(a2<a1*.97),a2,a1); zs=cv2.resize(zs,(w,h),interpolation=cv2.INTER_NEAREST)
-    soft=blurpx(cv2.medianBlur(zs,5),cam)>SOFTPX; soft=cv2.morphologyEx(soft.astype(np.uint8),cv2.MORPH_OPEN,el(1)); soft=cv2.morphologyEx(soft,cv2.MORPH_CLOSE,el(1))>0
-    W_=wetland(zs,cam) if wet else np.zeros(zs.shape,bool); soft=soft&~W_
-    s=float(cam['s']); g=zs/(zs+s); f=g[~soft&~W_] if (~soft&~W_).any() else g; g0,g1=float(np.percentile(f,.1)),float(np.percentile(f,99.9)); g1=max(g1,g0+.02); a=np.where(W_,236.,np.where(soft,255.,np.clip((g-g0)/(g1-g0),0,1)*215.+.5)).astype(np.uint8); return avif(np.repeat(a[...,None],3,-1),q,'4:2:0'),[round(s,2),round(g0,5),round((g1-g0)*255/215,5)]
+def own(d,cam,w=960,q=int(os.environ.get('DQ','68')),shot=''):
+    """how far away each point is, at the grid on which moves are decided: says which of two things a point at a border belongs to. what is soft behind the plane of focus is all one: 255. even steps of z/(z+s), finest round the plane of focus"""
+    zs,B_,soft,W_=layers(d,cam,shot,w); s=float(cam['s']); g=zs/(zs+s); f=g[~soft&~W_] if (~soft&~W_).any() else g; g0,g1=float(np.percentile(f,.1)),float(np.percentile(f,99.9)); g1=max(g1,g0+.02); a=np.where(W_,236.,np.where(soft,255.,np.clip((g-g0)/(g1-g0),0,1)*215.+.5)).astype(np.uint8); return avif(np.repeat(a[...,None],3,-1),q,'4:2:0'),[round(s,2),round(g0,5),round((g1-g0)*255/215,5)]
 def soften(v,z,R=2,sz=.07,ss=4.):
     l=np.log(np.maximum(z,1.)).astype(np.float32); o=np.zeros_like(v,dtype=np.float32); w=np.zeros(z.shape,np.float32); S=(z.shape[1],z.shape[0])
     for dy in range(-R,R+1):
@@ -201,8 +231,15 @@ def ivf(p):
     while o<len(b): n,=struct.unpack('<I',b[o:o+4]); out.append(b[o+12:o+12+n]); o+=12+n
     return out
 def encode(frames,name,crf=30,g=8,preset=4):
-    h,w=frames[0].shape[:2]; p=PK+name+'.ivf'; c=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb48le','-s',f'{w}x{h}','-r','24','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p10le','-c:v','libsvtav1','-preset',str(preset),'-crf',str(crf),'-g',str(g),'-svtav1-params','tune=0:enable-overlays=0:scd=0:enable-tf=0:film-grain=0','-colorspace','bt709','-color_primaries','bt709','-color_trc','iec61966-2-1','-color_range','tv','-f','ivf',p]; r=subprocess.run(c,input=b''.join((np.clip(f,0,1)*65535+.5).astype('<u2').tobytes() for f in frames),capture_output=True); 
-    if r.returncode: raise RuntimeError(r.stderr.decode())
+    """frames may be pictures or ways to get them: they pass one by one, never all in memory"""
+    get=lambda f:f() if callable(f) else f; f0=get(frames[0]); h,w=f0.shape[:2]; p=PK+name+'.ivf'; c=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb48le','-s',f'{w}x{h}','-r','24','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p10le','-c:v','libsvtav1','-preset',str(preset),'-crf',str(crf),'-g',str(g),'-svtav1-params','tune=0:enable-overlays=0:scd=0:enable-tf=0:film-grain=0','-colorspace','bt709','-color_primaries','bt709','-color_trc','iec61966-2-1','-color_range','tv','-f','ivf',p]
+    q=subprocess.Popen(c,stdin=subprocess.PIPE,stderr=subprocess.PIPE)
+    try:
+        for f in frames: q.stdin.write((np.clip(get(f),0,1)*65535+.5).astype('<u2').tobytes())
+        q.stdin.close()
+    except BrokenPipeError: pass
+    e=q.stderr.read().decode()
+    if q.wait(): raise RuntimeError(e)
     return ivf(p)
 def keyflag(t):
     """is this temporal unit a key frame: walk its OBUs"""

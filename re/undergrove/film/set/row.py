@@ -81,7 +81,7 @@ def goods(i,c,g,r,q):
     if i==1:   # elderflower, sorrel
         lib=coll('eldl',[mesh(f'eldo{j}',B(gz(f'eld{j}_v')),gz(f'eld{j}_f'),gm_('petal'),attrs={'cv':('FLOAT_VECTOR',gz(f'eld{j}_c').astype(np.float32)),'k':('FLOAT',gz(f'eld{j}_k').astype(np.float32))}) for j in range(5)]); st=simple('elds',(.16,.24,.055),.5,.2,inst=False); P=[];Q=[];b=Bag()
         for h_ in range(5):
-            o=f+np.array([-14+h_*13+r.normal()*4,0,r.normal()*13]); o[1]=float(g.at(o[0],o[2]))+4; top=o+np.array([r.normal()*10,24+r.normal()*5,r.normal()*8]); v,fa=tube(curve([o,(o+top)/2+[2,0,1],top],22),np.linspace(1.45,1.0,22)*(1+.04*np.sin(np.arange(22)*1.1)),12); b.add(v,fa); lean=nz(np.array([[r.normal()*.22,1.,r.normal()*.22+.12]]))[0]
+            o=f+np.array([-11+h_*7.+r.normal()*2.,0,-54+r.normal()*7+(h_%2)*9]); o[1]=float(g.at(o[0],o[2]))+4; top=o+np.array([r.normal()*7+1,17+r.normal()*4,r.normal()*7]); v,fa=tube(curve([o,(o+top)/2+[2,0,1],top],22),np.linspace(1.45,1.0,22)*(1+.04*np.sin(np.arange(22)*1.1)),12); b.add(v,fa); lean=nz(np.array([[r.normal()*.22,1.,r.normal()*.22+.12]]))[0]
             for u in range(5):
                 a=u/5*6.28+r.normal()*.2; e=top+np.array([math.cos(a)*U(9,14),U(6,9),math.sin(a)*U(9,14)])*(1. if u else .8); v,fa=tube(curve([top,(top+e)/2+[0,-.8,0],e],12),np.linspace(.68,.42,12),8); b.add(v,fa)
                 for w_ in range(5):
@@ -117,7 +117,7 @@ HEAPS=[(i,x,z,hh) for i,x,z,hh in((0,-78,26,3.),(0,74,28,2.),(1,-78,16,0.),(1,68
 def H_(X,Z,H):
     D_=np.min([np.hypot(X-c[0],Z-c[2]) for c in C],0); u=sum(hh*np.exp(-((X-C[i][0]-x)**2+(Z-C[i][2]-z)**2)/(2*22.**2)) for i,x,z,hh in HEAPS); return H*.8*sm(24,80,D_)-1.0*sm(60,24,D_)+u
 def build(q=1.,dew=1.,only=None):
-    r=np.random.default_rng(15); F0.SUN=SUNR; F0.FOG=np.array([.250,.186,.112]); F0.FOGD=7500.; F0.WARM=(1.,.56,.24); os.environ.setdefault('H1','3.'); os.environ.setdefault('H2','.80'); os.environ.setdefault('H3','.34'); w=F0.world(); far(r); D.objects['treesp'].visible_shadow=False; sun(SUNR,E('RSUN',14.),1.4,(1.,.66,.36)); area((520,420,760),(150,60,-200),(700,460),E('RCARD',2.2e6),(1.,.90,.78))
+    MG.clear(); r=np.random.default_rng(15); F0.SUN=SUNR; F0.FOG=np.array([.250,.186,.112]); F0.FOGD=7500.; F0.WARM=(1.,.56,.24); os.environ.setdefault('H1','3.'); os.environ.setdefault('H2','.80'); os.environ.setdefault('H3','.34'); w=F0.world(); far(r); D.objects['treesp'].visible_shadow=False; sun(SUNR,E('RSUN',14.),1.4,(1.,.66,.36)); area((520,420,760),(150,60,-200),(700,460),E('RCARD',2.2e6),(1.,.90,.78))
     K=np.array(C); near=lambda x,z,s:np.min([np.hypot(x-c[0],z-c[2]) for c in C],0)>29+np.asarray(s)*.8
     g=Ground(1000,1500,6,H_); so=m_soil('soilI',.7); st=m_stone(); big=dress(clods('clA',9,5,100),so); mid=dress(clods('clB',12,4,160),so); fine=dress(clods('clC',10,2,260),so); peb=dress(clods('pb',7,4,300,'stone'),st); fl=dress(clods('fl',6,3,700,'flake'),so); M=None
     def lay(name,c,n,lo,hi,pw,col,emb,lift=False):
@@ -135,6 +135,11 @@ def build(q=1.,dew=1.,only=None):
         o=can(i+1,0.,True,f'can{i}',256); o.location=Vector(B(c)); o.rotation_euler=(0,0,[-.02,.03,-.03,.02,-.02][i]-.335); 
         if dew: dew_on_can(o,seed=30+i,dens=dew*.7,name=f'dw{i}')
         goods(i,c,g,r,q)
+    # sky between branches hangs over the last can. only its lid sees it, so that the lid answers like metal when the camera looks straight down
+    c=C[4]; h=E('AH',620.); m=Mat('above'); s=m.n('SeparateXYZ',{0:m.pos()}); x=m.math('DIVIDE',m.math('SUBTRACT',s.outputs[0],float(c[0])),h); y=m.math('DIVIDE',m.math('ADD',s.outputs[1],float(c[2])),h); v=m.n('CombineXYZ',{0:x,1:y,2:1.}).outputs[0]; k=m.math('ADD',m.math('ADD',m.math('MULTIPLY',x,-1.7),m.math('MULTIPLY',y,1.1)),m.math('ADD',m.math('MULTIPLY',m.noise(v,2.6,3,.5,.4).outputs[0],1.5),m.math('MULTIPLY',m.noise(v,7.,4,.55).outputs[0],.30))); m=m.done(m.n('Emission',{0:m.mix(m.ramp(k,E('G0',.52),E('G1',1.22)),(.040,.050,.028,1),(.60,.64,.70,1)),1:E('ASTR',1.)}))
+    o=mesh('above',B(np.array([[-700,150+h,-700],[700,150+h,-700],[700,150+h,700],[-700,150+h,700]],float)+[c[0],0,c[2]]),np.array([[0,1,2,3]]),m,smooth=False)
+    for n_ in('camera','diffuse','transmission','volume_scatter','shadow'): setattr(o,'visible_'+n_,False)
+    sees=D.collections.new('lidsees'); [sees.objects.link(D.objects[f'can4_{n_}']) for n_ in('panel','tab','seam','ring')]; o.light_linking.receiver_collection=sees
     return g
 far=lambda r:F0.far(r)
 def rig(i):

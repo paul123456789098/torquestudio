@@ -13,7 +13,7 @@ def load(path):
     A=[g('Denoising Albedo.'+c) for c in 'RGB']; Nn=[g('Denoising Normal.'+c) for c in 'XYZ']
     if A[0] is not None: o['alb']=np.stack(A,-1); o['nrm']=np.stack(Nn,-1)
     n=path[:-4]+'.npz'
-    if os.path.exists(n): q=np.load(n); o['vs'],o['zs']=q['v'],q['z']
+    if os.path.exists(n): q=np.load(n); o['vs'],o['zs']=q['v'].astype(np.float32),q['z'].astype(np.float32)
     i=g('Object Index.X') if g('Object Index.X') is not None else g('IndexOB.X')
     if i is not None: o['id']=i
     return o
