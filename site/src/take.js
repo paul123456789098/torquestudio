@@ -6,7 +6,7 @@ class Row {
   constructor(take, k, w, h, cap, grey, dw, dh) {
     const q = take.h[k]; this.T = take; this.k = k; this.w = w; this.h = h; this.dw = dw || w; this.dh = dh || h; this.grey = grey; this.base = 0; this.o = q.o; this.d = q.d; this.slots = []; this.has = new Map(); this.cap = cap; this.fly = new Set(); this.groups = q.k.map((u, i) => { const e = i + 1 < q.k.length ? q.k[i + 1] : q.d.length; let a = 1e9, b = -1; for (let j = u; j < e; j++) { a = Math.min(a, q.d[j]); b = Math.max(b, q.d[j]) } return { u, e, a, b } }); this.of = i => this.groups.find(g => i >= g.a && i <= g.b);
   }
-  open() { if (this.dec) return; this.dec = new VideoDecoder({ output: f => this.put(f), error: e => { console.warn('take', this.k, e.message); this.T.fail(e) } }); this.dec.configure({ codec: LV, codedWidth: this.w, codedHeight: this.h }) }
+  open() { if (this.dec) return; this.dec = new VideoDecoder({ output: f => { try { this.put(f) } catch (e) { try { f.close() } catch (x) { } this.T.fail(e) } }, error: e => { console.warn('take', this.k, e.message); this.T.fail(e) } }); this.dec.configure({ codec: LV, codedWidth: this.w, codedHeight: this.h }) }
   close() { try { this.dec?.close() } catch (e) { } this.dec = null; this.fly.clear(); this.busy = 0; const g = this.T.g; for (const s of this.slots) g.deleteTexture(s.x); this.slots = []; this.has.clear() }
   slot() {
     const g = this.T.g; if (this.slots.length < this.cap) { const x = g.createTexture(); this.T.raw(x); g.texStorage2D(g.TEXTURE_2D, 1, this.grey ? g.R8 : g.RGBA8, this.dw, this.dh); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); const t = new THREE.Texture(); const p = this.T.r.properties.get(t); p.__webglTexture = x; p.__webglInit = true; const s = { x, t, i: -1 }; this.slots.push(s); return s }
@@ -14,10 +14,11 @@ class Row {
   }
   put(f) {
     const i = Math.round(f.timestamp / 1000), c = this.T.p - this.base; this.fly.delete(i); if (this.has.has(i) || this.slots.length >= this.cap && Math.abs(i - c) > this.cap * .75) { f.close(); return }
+    if (!this.sure) for (let k = 0; k < 8 && this.T.g.getError(); k++);
     const s = this.slot(), g = this.T.g; if (!s) { f.close(); return } this.has.delete(s.i); s.i = i; this.has.set(i, s);
     if (this.dw !== this.w || this.grey && WK) { const sc = this.T.scratch(this.w, this.h); this.T.raw(sc.x); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, f); g.bindFramebuffer(g.READ_FRAMEBUFFER, sc.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, sc.o); g.framebufferTexture2D(g.DRAW_FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, s.x, 0); g.disable(g.SCISSOR_TEST); g.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.dw, this.dh, g.COLOR_BUFFER_BIT, g.LINEAR); g.bindFramebuffer(g.FRAMEBUFFER, null) }
     else { this.T.raw(s.x); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, this.grey ? g.RED : g.RGBA, g.UNSIGNED_BYTE, f) }
-    f.close(); this.T.fresh = true;
+    f.close(); this.T.fresh = true; if (!this.sure) { this.sure = true; const e = g.getError(); if (e) throw new Error('picture ' + e) }   // some browsers refuse quietly: asked once, after the first picture
   }
   /* list: the pictures wanted, most urgent first */
   ask(list) {
@@ -45,8 +46,9 @@ export class Take {
   value(p) { const a = this.at, i = Math.min(Math.max(0, Math.floor(p)), a.length - 2); return a[i] + (a[i + 1] - a[i]) * (p - i) }
   /* p: place in the row, v: where it is going. returns what to draw: two pictures, the motion between them and the share of the second */
   seek(p, v = 0) {
-    if (this.dead) { if (!this.fl) this.stills(); const k = this.fl?.[Math.min(this.fl.length - 1, Math.floor(clamp(p, 0, this.n - 1) / this.n * this.fl.length))]; return k ? { a: k, b: k, m: null, f: 0, i: Math.round(p), fm: 1, p } : null } const N = this.n - 1; p = clamp(p, 0, N); this.p = p; const i = Math.min(Math.floor(p), N - 1), f = p - i, dir = v < 0 ? -1 : 1, L = [i, i + 1]; const A = this.o.small ? 9 : 14; for (let k = 1; k <= A; k++) L.push(dir > 0 ? i + 1 + k : i - k); for (let k = 1; k <= 4; k++) L.push(dir > 0 ? i - k : i + 1 + k);
-    this.c.ask(L.filter(x => x >= 0 && x <= N)); this.m?.ask(L.filter(x => x >= 0 && x < N)); if (this.s) this.s.ask(L.map(x => x - this.h.s0).filter(x => x >= 0 && x < this.h.sn));
+    if (this.dead) { if (!this.fl) this.stills(); const k = this.fl?.[Math.min(this.fl.length - 1, Math.floor(clamp(p, 0, this.n - 1) / this.n * this.fl.length))]; return k ? { a: k, b: k, m: null, f: 0, i: Math.round(p), fm: 1, p } : null } const N = this.n - 1; p = clamp(p, 0, N); this.p = p; if (!this.c.has.size) { const t = performance.now(); if (t - (this.last || t) > 400) this.t0 = 0; this.last = t; this.t0 ||= t; if (t - this.t0 > 6000) this.fail(new Error('no picture')) }   // asked for six seconds without an answer: photographs then
+    const i = Math.min(Math.floor(p), N - 1), f = p - i, dir = v < 0 ? -1 : 1, L = [i, i + 1]; const A = this.o.small ? 9 : 14; for (let k = 1; k <= A; k++) L.push(dir > 0 ? i + 1 + k : i - k); for (let k = 1; k <= 4; k++) L.push(dir > 0 ? i - k : i + 1 + k);
+    if (this.dead) return null; this.c.ask(L.filter(x => x >= 0 && x <= N)); this.m?.ask(L.filter(x => x >= 0 && x < N)); if (this.s) this.s.ask(L.map(x => x - this.h.s0).filter(x => x >= 0 && x < this.h.sn));
     const a = this.c.has.get(i), b = this.c.has.get(i + 1), m = this.m?.has.get(i); if (a && b && (m || !this.m && f >= .01 && f <= .99)) return this.keep(a, b, m, f, i, p); if (a && f < .01) return this.keep(a, a, null, 0, i, p); if (b && f > .99) return this.keep(b, b, null, 0, i + 1, p);
     let q = null, d = 1e9; for (const [k, s] of this.c.has) { const e = Math.abs(k - p); if (e < d) { d = e; q = s } } return q ? { ...this.keep(q, q, null, 0, q.i, p), late: d } : null;
   }

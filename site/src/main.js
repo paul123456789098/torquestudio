@@ -3,7 +3,7 @@ const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [..
 $('#frames').innerHTML = DATA.map(d => `<li class="sub" data-id="${d.id}"><button type="button" data-open="${d.id}"><span><b>${d.name}.</b> ${d.kind}, ${EUR(d.price)}. </span><span>${d.mat}, ${d.g} grams.</span></button></li>`).join('');
 $('#stk').innerHTML = DATA.map(d => `<li><button type="button" data-open="${d.id}"><b>${d.name}</b> <span>${d.n}</span></button></li>`).join('');
 const words = P => $$('.gh').forEach(h => { const t = (P && h.dataset.m || h.dataset.lines).split('|'); h.innerHTML = t.map(x => `<span>${x} </span>`).join('') }); words(slim(document.documentElement.clientWidth, innerHeight));
-if (location.protocol === 'file:') $$('a[href^="/"]').forEach(a => { a.href = 'https://torquestudio.es' + a.getAttribute('href') });   // opened from the disk, the way back still leads home
+if (!/torquestudio|vercel|localhost/.test(location.hostname)) $$('a[href^="/"]').forEach(a => { a.href = 'https://torquestudio.es' + a.getAttribute('href') });   // opened from the disk or from a guest address, the way back still leads home
 async function boot() {
   const film = document.createElement('video'); film.muted = true; film.playsInline = true; film.preload = 'auto'; const small = document.documentElement.clientWidth < 820;
   const [man, bin] = await Promise.all([raw('models').then(b => JSON.parse(new TextDecoder().decode(b))), raw('bin').then(inflate), MeshoptDecoder.ready, document.fonts.load('700 40px Heros'), document.fonts.load('400 20px Heros'), document.fonts.load('700 40px "Heros Cn"')]);

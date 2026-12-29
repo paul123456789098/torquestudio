@@ -68,7 +68,7 @@ def tiles(fA,gB,zA,zB,fm):
     c=lambda f:np.clip((np.sign(f)*np.abs(f/fm)**(1/PW)*.5+.5)*255+.5,0,255).astype(np.uint8); far=max(1e-3,np.percentile(zA,99.5)); z=lambda v:np.clip(255*(1-near(v)),0,255).astype(np.uint8)
     lo=max(1e-3,min(zA.min(),zB.min())); near=lambda v:np.clip(np.log(np.clip(v,lo,lo*8)/lo)/np.log(8),0,1)
     return np.vstack([np.hstack([c(fA[...,0]),c(fA[...,1])]),np.hstack([c(gB[...,0]),c(gB[...,1])]),np.hstack([z(zA),z(zB)])]),lo
-def main(shot,crf=20,mcrf=13,src=None,W=1920,Hh=1080,flow=True,keep=False):
+def main(shot,crf=20,mcrf=13,src=None,W=1920,Hh=1080,flow=True,keep=False,fmin=0.):
     src=src or os.path.join(H,'exr',shot); fs=sorted(glob.glob(os.path.join(src,'f*.exr'))); ids=[int(os.path.basename(f)[1:5]) for f in fs]; print(shot,len(ids),'frames'); lk=LOOK[shot]; t=time.time()
     def dev():
         for f in fs:
@@ -85,9 +85,9 @@ def main(shot,crf=20,mcrf=13,src=None,W=1920,Hh=1080,flow=True,keep=False):
             h=(a+b)/2; f,zA,_=fl.go(a,h); g,zB,_=fl.go(b,h)      # where things are half-way counts: that is where the eye would catch a mistake
             if shot=='exit': f=sh.belt_flow(fl,a,h,f,at); g=sh.belt_flow(fl,b,h,g,at)
             f=f*2; g=g*2
-            R=4; f,zA=fl.spread(f,zA,a,R); g,zB=fl.spread(g,zB,b,R)
+            R=dict(exit=9).get(shot,4); f,zA=fl.spread(f,zA,a,R); g,zB=fl.spread(g,zB,b,R)
             for q in(f,g): bad=np.abs(q).max(-1)>420; q[bad]=0
-            k=float(max(4.,np.percentile(np.abs(f),99.95),np.percentile(np.abs(g),99.95))); fm.append(round(k*1.02,2)); t6,l=tiles(f,g,np.minimum(zA,1e6),np.minimum(zB,1e6),fm[-1]); lo.append(round(l,3)); T.append(t6)
+            k=float(max(4.,fmin/1.02,np.percentile(np.abs(f),99.95),np.percentile(np.abs(g),99.95))); fm.append(round(k*1.02,2)); t6,l=tiles(f,g,np.minimum(zA,1e6),np.minimum(zB,1e6),fm[-1]); lo.append(round(l,3)); T.append(t6)
         T.append(T[-1]*0+128); fm.append(1.);lo.append(1.); np.savez(f'/tmp/{shot}_tiles.npz',T=np.stack(T),fm=np.array(fm)); m,_=x264(iter(T),TW*2,TH*3,mcrf,f'/tmp/{shot}_m.h264',gray=True); meta['fm']=fm; print('motion',len(m)/1e3,'KB',round(len(m)/len(ids)/1e3,1),'a frame',round(time.time()-t))
     if shot=='drop': meta['snap']=ids.index(96)
     if shot=='fall': meta['lag']=lag()
