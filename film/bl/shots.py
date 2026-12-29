@@ -29,6 +29,7 @@ def cams(shot,t):
     if shot=='hall':
         # t 0: the first screen, a lens shifted up as for buildings. then over the ledge and through the I
         y=lerp(-31.,-.9,t**1.15); x=lerp(0.,XI,ss(.05,.62,t)); z=lerp(3.3,5.2,ss(.0,.75,t)); lz=lerp(3.3,5.5,ss(0,.8,t)); lx=lerp(0.,XI,ss(0,.55,t)); return (x,y,z),Vector((lx-x,(4.-y),lz-z)).normalized(),lerp(69.,62.,ss(0,.6,t)),.0333*(1-ss(.02,.6,t))
+    if shot=='hallf': return (0.,-26.,11.),Vector((0,7.,-11.)).normalized(),72.   # from above: the floor behind the ledge, which no frame of the flight sees
     if shot=='halle': return (0.,-31.,1.83),Vector((0,1,0)),69.
     if shot[:3]=='bay': x,z=bay(int(shot[3:])); return (x,-8.8,z+2.11),Vector((0,1,0)),59.1
     if shot=='court':

@@ -6,7 +6,7 @@ b=open(R+'dev/assets.bin','rb').read(); n=int.from_bytes(b[:4],'little'); ix=jso
 def part(k):
     p=k.split(':'); s=p[1] if len(p)>1 else ''
     if k in('mesh:hall','sdf:hall','pud') or (p[0]=='mesh' and s[0]=='w' and s!='well') or p[0]=='hall_a' or k[:6]=='hall_i' or (p[0]=='sheet' and s in('micro','lw_tall','lg','bw','fin','floor','g8')): return 0
-    if p[0]=='hall_d': return 1
+    if p[0] in('hall_d','hall_f'): return 1
     if k in('mesh:slit','sheet:sl','sheet:sf') or p[0]=='slit': return 2
     if k in('mesh:well','sky:eve','sheet:rib','sheet:ceil','sheet:sfw'): return 3
     if p[0]=='well': return 3 if float(s)<.45 else 4
