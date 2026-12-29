@@ -11,10 +11,22 @@ def sun():
     for n,a in sorted(t['frames']):
         C=[float(a['cx']),float(a['cy']),float(a['ch'])]; L=[float(a['lx']),float(a['ly']),float(a['lz'])]; z=[C[i]-L[i] for i in range(3)]; m=math.sqrt(sum(q*q for q in z)); z=[q/m for q in z]; x=[-z[1],z[0],0]; m=math.hypot(*x[:2]); x=[q/m for q in x]; y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]]; dz=-sum(D[i]*z[i] for i in range(3)); o.append([round(.5+f*sum(D[i]*x[i] for i in range(3))/dz,4),round(.5-f*sum(D[i]*y[i] for i in range(3))/dz*t['w']/t['h'],4)])
     return o
+def soft(q,qf):
+    # what is out of focus has no edge: its depth is spread as wide as the lens spreads the thing itself
+    import numpy as np
+    from scipy import ndimage as nd
+    # the slits between the four leaves go with the leaves: the sun in them would otherwise be cut by the coarse map
+    m=np.abs(q-qf)<.22*qf; yy,xx=np.mgrid[-6:7,-6:7]; m=np.pad(m,8); cl=nd.binary_closing(m,yy**2+xx**2<=38)[8:-8,8:-8]&~m[8:-8,8:-8]&(q<qf*.7); q=np.where(cl,qf,q)
+    e=[0,.05,.12,.20,.30,.42,.56,.74,1.01]; out=nd.gaussian_filter(np.where(q<.05,q,0),1.); 
+    for a,b in zip(e[1:-1],e[2:]):
+        m=((q>=a)&(q<b)).astype(np.float32)
+        if not m.any(): continue
+        c=min(9.,max(.0,(a+b)/2-qf)*15); d=nd.maximum_filter(m,int(2*round(.8+c*.6)+1)); s=.7+c*.55; w=nd.gaussian_filter(m*1.,s+1.2); v=nd.gaussian_filter(q*m,s+1.2)/np.maximum(w,1e-4); al=np.clip(nd.gaussian_filter(d,s),0,1); far=w<2e-3; v=np.where(far,(a+b)/2,v); out=out*(1-al)+np.clip(v,a,b)*al
+    return out
 def depths(ids):
     import zlib,numpy as np
     from scipy import ndimage as nd
-    z=np.load('/home/claude/film/data/zd.npz')['z'][ids]; q=np.clip(10/z/1.25,0,1); q=np.stack([nd.gaussian_filter(nd.maximum_filter(a,3),.7) for a in q]); b=(q*255+.5).astype(np.uint8); d=np.diff(b.astype(np.int16),axis=2,prepend=0).astype(np.uint8); open(MD+'dollyz.bin','wb').write(zlib.compress(d.tobytes(),9)); return [b.shape[2],b.shape[1],b.shape[0]]
+    z=np.load('/home/claude/film/data/zd.npz')['z'][ids]; q=np.clip(10/z/1.25,0,1); al=np.array(meta['dolly']['al'])[ids][:,2]/1.25; q=np.stack([soft(nd.maximum_filter(a,3),f) for a,f in zip(q,al)]); np.save('/tmp/zsoft.npy',q); b=(q*255+.5).astype(np.uint8); d=np.diff(b.astype(np.int16),axis=2,prepend=0).astype(np.uint8); open(MD+'dollyz.bin','wb').write(zlib.compress(d.tobytes(),9)); return [b.shape[2],b.shape[1],b.shape[0]]
 meta={f[:-5]:json.load(open(MD+f)) for f in sorted(os.listdir(MD)) if f.endswith('.json')}
 if 'dolly' in meta: meta['dolly']['al']=dolly(); meta['dolly']['sn']=sun(); meta['dolly']['cam']=[[float(a[k]) for k in ('cx','cy','ch','lx','ly','lz')] for n,a in sorted(json.load(open('/home/claude/film/todo/20_dolly.json'))['frames'])]; meta['dolly']['z']=depths(meta['dolly']['ids'])
 wall=json.load(open('/home/claude/film/fin/wall2.json'))

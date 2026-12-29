@@ -9,7 +9,9 @@ vec3 dev(vec3 a){vec3 y=neg(a);float l=dot(y,vec3(.2126,.7152,.0722));y=l+(y-l)*
 // silver: a new pattern 24 times a second, strongest in the middle greys
 vec3 silver(vec3 d,vec2 px){vec2 o=vec2(fract(uClock*.7548777),fract(uClock*.5698403));vec4 n=texture(uNoise,px/uGr/512.+o)*2.-1.;float l=dot(d,vec3(.333));return d+(n.rgb*.42+n.a*.9)*.0215*(.35+1.5*sqrt(clamp(l*(1.-l),0.,1.)));}`;
 export const FILM=HEAD+LAB+`
-uniform sampler2D uA,uB,uZ,uGob;uniform float uK,uNight,uFade,uHot,uT,uDark;uniform vec3 uPar;uniform vec4 uAir,uHand,uNd;uniform vec4 uXA,uXB,uFit,uEdge,uWi,uFl;uniform vec3 uMz;uniform vec2 uRes;out vec4 o;
+precision highp sampler2DArray;uniform sampler2D uA,uB,uZ,uGob;uniform sampler2DArray uZa;uniform float uLy;uniform float uK,uNight,uFade,uHot,uT,uDark;uniform vec3 uPar;uniform vec4 uAir,uHand,uNd;uniform vec4 uXA,uXB,uFit,uEdge,uWi,uFl;uniform vec3 uMz;uniform vec2 uRes;out vec4 o;
+// ten over the distance: of the first shot or of a frame on the way
+float near(vec2 u){return uLy<0.?texture(uZ,u).r:texture(uZa,vec3(u,uLy)).r*1.25;}
 // sharp enlarging: catmull-rom in five looks
 vec3 cr(sampler2D t,vec2 uv){vec2 s=vec2(textureSize(t,0)),p=uv*s,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,q0=(c-1.)/s,q3=(c+2.)/s,q12=(c+w2/w12)/s;
  vec3 r=texture(t,q12).rgb*w12.x*w12.y+texture(t,vec2(q12.x,q0.y)).rgb*w12.x*w0.y+texture(t,vec2(q12.x,q3.y)).rgb*w12.x*w3.y+texture(t,vec2(q0.x,q12.y)).rgb*w0.x*w12.y+texture(t,vec2(q3.x,q12.y)).rgb*w3.x*w12.y;return max(r/(w12.x*w12.y+w12.x*(w0.y+w3.y)+w12.y*(w0.x+w3.x)),0.);}
@@ -17,11 +19,12 @@ void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),uv=(px/uRes-.5)*u
  // the hand moves the camera a little: what is near slides more than what is far
  // the wind: stems are held at the ground, heads go their own way, the sky stays where it is
  vec2 wi=vec2(0.);if(uWi.x>0.){float g=smoothstep(.95,.28,uv.y);wi.x=((sin(uT*1.07+uv.x*5.3)+.55*sin(uT*2.31+uv.x*11.7+1.3)+.28*sin(uT*3.9+uv.x*23.+uv.y*9.))*uWi.x+uWi.y*(.75+.25*sin(uv.x*9.+uT*1.7)))*g;wi.y=abs(wi.x)*.18*g;}
- if(uPar.x!=0.||uPar.y!=0.||uWi.x>0.){vec2 u=uv;for(int i=0;i<3;i++){float z=uWi.z>.5?texture(uZ,u).r:.2488;u=uv-uPar.xy*(z-uPar.z)-wi*min(z*4.,2.2);}uv=u;}
+ if(uPar.x!=0.||uPar.y!=0.||uWi.x>0.){vec2 u=uv;for(int i=0;i<3;i++){float z=near(u);u=uv-uPar.xy*(z-uPar.z)-wi*min(z/uPar.z,2.2);}uv=u;}
  // water far away never stands still
- float wa=0.;if(uWi.w>0.){wa=uWi.w*smoothstep(.70,.77,uv.y)*smoothstep(.24,.14,texture(uZ,uv).r);if(wa>0.){vec2 q=vec2(uv.x*21.,uv.y*96.)/512.;uv+=wa*vec2(.0034,.0011)*(vec2(texture(uNoise,q+vec2(uT*.0021,uT*.0013)).r,texture(uNoise,q*1.7+vec2(-uT*.0017,uT*.0031)).g)-.5)*2.;}}
+ float wa=0.;if(uWi.w>0.){wa=uWi.w*smoothstep(.70,.77,uv.y)*smoothstep(.24,.14,near(uv));if(wa>0.){vec2 q=vec2(uv.x*21.,uv.y*96.)/512.;uv+=wa*vec2(.0034,.0011)*(vec2(texture(uNoise,q+vec2(uT*.0021,uT*.0013)).r,texture(uNoise,q*1.7+vec2(-uT*.0017,uT*.0031)).g)-.5)*2.;}}
  float hot=0.;if(uHot>0.){vec3 q=texture(uA,uv*uXA.xy+uXA.zw).rgb;hot=uHot*smoothstep(.12,.45,q.r-q.b);vec3 z=texture(uA,(uv+vec2(0.,.035))*uXA.xy+uXA.zw).rgb;float air=uHot*.6*smoothstep(.10,.5,z.r-z.b);
   uv+=vec2(sin(uv.y*62.-uT*11.+2.*sin(uv.y*23.-uT*5.)),.6*sin(uv.y*41.-uT*9.+uv.x*30.))*.00052*max(hot,air);}
+ uv=1.-abs(1.-abs(uv));// past the edge the picture turns back
  vec3 a,c;if(uMz.z>.0012){// the shutter is open for a forty-eighth of a second and the camera goes on
   c=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<6;i++){vec2 u=uMz.xy+(uv-uMz.xy)*(1.+uMz.z*((float(i)+j)/5.-.5));vec3 p=texture(uA,u*uXA.xy+uXA.zw).rgb,q=texture(uB,u*uXB.xy+uXB.zw).rgb;c+=mix(p*p,q*q,uK);}c=sqrt(c/6.);a=c;}
  else{a=cr(uA,uv*uXA.xy+uXA.zw);c=a;if(uK>.002){vec3 b=cr(uB,uv*uXB.xy+uXB.zw);c=sqrt(mix(a*a,b*b,uK));}}
