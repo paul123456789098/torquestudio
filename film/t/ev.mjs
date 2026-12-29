@@ -1,0 +1,4 @@
+// runs one expression in the finished page: node t/ev.mjs "js"
+import { createRequire } from 'module';const require=createRequire('/opt/npm-tools/node_modules/');const { chromium } = require('playwright');
+const FILE=process.env.FILE||'/home/claude/vera/dist/film.html';const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c=await b.newContext({viewport:{width:+(process.env.W||1512),height:+(process.env.H||827)}});const p=await c.newPage();p.on('console',m=>{const t=m.text();if(!/GL Driver|GPU stall/.test(t))console.log(m.type(),t.slice(0,200))});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+FILE);await p.waitForFunction(()=>window.__v&&document.fonts.status==='loaded');console.log(JSON.stringify(await p.evaluate(process.argv[2])));await b.close();
