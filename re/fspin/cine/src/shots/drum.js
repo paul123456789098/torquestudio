@@ -36,7 +36,7 @@ export class Drum{
   tick(dt,y,t){const H=this.H,s=cl(y-this.at,0,this.S3),K=this.kin(s);this.s=s;this.yc=K.yc;for(let a=0;a<2;a++)this.par[a]+=(this.pw[a]-this.par[a])*(1-Math.exp(-dt*3.5));
     // a hand can turn it either way; it comes back to the line that was being read
     if(!this.drag){const n=Math.max(1,Math.ceil(dt/.005)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.a*26-this.v*6.4)*h;this.a+=this.v*h}if(Math.abs(this.a)<.02&&Math.abs(this.v)<.5)this.a=this.v=0}
-    const roll=K.roll-this.a,th=roll/(RF*this.k),v=this.lr==null?0:(roll-this.lr)/Math.max(dt,.004);this.lr=roll;this.turn=-th/TAU;this.bl=lerp(this.bl||0,Math.min(.030,Math.abs(v)/(RF*this.k)/TAU*.012),.6);
+    const roll=K.roll-this.a,th=roll/(RF*this.k),v=this.lr==null?0:(roll-this.lr)/Math.max(dt,.004);this.lr=roll;this.turn=-th/TAU;this.bl=lerp(this.bl||0,Math.min(.030,Math.abs(v)/(RF*this.k)/TAU*.0045),.6);
     const x=this.par[0],ex=sm(seg(s,this.S2,this.S2+.6*H));this.w={W:1.0*(1-.25*Math.abs(x)),E:.30*(1+ex*.7),R:5.*(1+x*.35),Q:lerp(.10,1.5,ex),K:.42*(1-x*.6)};return true}
   draw(cx){const{hdr,W=this.W,H=this.H}=cx,J=this.J,L=this.L,k=this.k,yc=this.yc;if(yc-this.R>H||yc+this.R<0)return;const D=L.w.mix(this.w),G=L.g.mix(this.w),Hh=L.h.mix(this.w);const vp=hdr.vp||[0,0,hdr.w,hdr.h];if(!this.ms||this.ms.w!==vp[2]||this.ms.h!==vp[3]){this.ms?.free();this.ms=smooth(vp[2],vp[3])}
     // drawn by itself with smooth edges, then laid over the picture

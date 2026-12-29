@@ -11,6 +11,9 @@ export const dim=(cx,a,b)=>{D4||=new Prog(DM);gl.enable(gl.BLEND);gl.blendFunc(g
 /* a flag in front of the lamps: the side where the words stand is kept in shade, k of the light is left at x0, all of it at x1 */
 const FL=`in vec2 vU;out vec4 o;uniform vec4 e;void main(){float t=clamp((gl_FragCoord.x*e.w-e.x)/(e.y-e.x),0.,1.);o=vec4(vec3(mix(e.z,1.,t*t*(3.-2.*t))),1.);}`;let F4=null;
 export const flag=(cx,x0,x1,k)=>{F4||=new Prog(FL);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);F4.use({e:[x0,x1,k,1/cx.sc]});quad();gl.disable(gl.BLEND)};
+/* the same from top to bottom, for words that stand on a picture: at y0 all of the light, from y1 on k of it */
+const SH=`in vec2 vU;out vec4 o;uniform vec4 q;uniform vec3 e;void main(){float y=(q.w-gl_FragCoord.y)*q.z,t=clamp((y-e.x)/(e.y-e.x),0.,1.);o=vec4(vec3(mix(1.,e.z,t*t*(3.-2.*t))),1.);}`;let S4=null;
+export const shade=(cx,y0,y1,k)=>{S4||=new Prog(SH);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);S4.use({q:[0,0,1/cx.sc,cx.qh],e:[y0,y1,k]});quad();gl.disable(gl.BLEND)};
 /* a small screen does not need every pixel that was filmed */
 const LS=`in vec2 vU;out vec4 o;uniform sampler2D a;void main(){o=texture(a,vU);}`;let L4=null;
 export const less=(t,k,f='rgba8')=>{const o=rt(Math.round(t.w*k),Math.round(t.h*k),f);L4||=new Prog(LS);into(o);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);L4.use({a:t});quad();free(t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return o};
