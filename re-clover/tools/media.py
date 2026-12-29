@@ -9,9 +9,9 @@ def cool_reds(d,k):
 DAY=dict(ex=.93,co=1.32,wb=(.975,1.035,1.215)); DAWN=dict(ex=-1.15,co=1.34,wb=(1.0,1.03,.985))
 IDS=[*range(0,39,2),39]   # the camera move: every second frame is shot, the page finds the way between them by depth
 NUM=dict(ex=.60,co=1.32,wb=(.945,1.05,1.285))
-REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=len(IDS),at=lambda i:('dolly',IDS[i]),ids=IDS,g=DAWN,red=.62,crf=15,gop=8,size=(2560,1400)),'cast':dict(n=43,at=lambda i:('cast',i+6),start=6,g=DAY,crf=14,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
+REEL={'focus':dict(n=15,g=DAWN,red=.62,crf=8,gop=5,at=lambda i:('focush' if i%2 else 'focus',i//2)),'dolly':dict(n=len(IDS),at=lambda i:('dolly',IDS[i]),ids=IDS,g=DAWN,red=.62,crf=15,gop=8,size=(2560,1400)),'cast':dict(n=43,at=lambda i:('melt' if os.path.exists(f'{FIN}/melt/{i+6:03d}.exr') else 'cast',i+6),start=6,g=DAY,crf=14,gop=7),'nums':dict(n=13,g=NUM,crf=11,gop=7)}
 # big single plates for the places where the film stands still
-KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9),'kdust':('cast',[3],DAY,0,9)}; KW,KH=3072,1680
+KEY={'kfocus':('focus',[4],DAWN,.62,8),'knums':('nums',[0,3,6,9,12],NUM,0,9),'kcast':('cast',[48],DAY,0,9),'kdust':('cast',[3],DAY,0,6)}; KW,KH=3072,1680
 def src(name,i):
     for r,q in ((FIN,2),(PRX,1)):
         p=f'{r}/{name}/{i:03d}.exr'
@@ -59,7 +59,7 @@ def best(name,k):
         if os.path.exists(p): return p
     return None
 def wall():
-    N=['env']+[f's{i}' for i in range(9)]; P=[best('wall',k) for k in N]
+    N=['env']+[f's{i}' for i in range(9)]; P=[best('wallc',k) for k in N]; P=[best('wall',k) for k in N] if None in P else P
     if None in P: print('wall not ready',[n for n,p in zip(N,P) if not p]); return
     fin=all(p.startswith(FIN) for p in P[1:]); W,H=(2268,2688) if fin else (756,896); plates('wall',[(p,None) for p in P],W,H,crf=17,gop=10,preset=4 if fin else 9)
 def pair(name,W,H,w,h,crf=14):

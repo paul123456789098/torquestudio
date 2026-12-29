@@ -10,11 +10,11 @@ def ground(p):
     if c>0:
         dep=np.minimum(cav,c*DM_*1.02); rough=.010*(1-.75*ss_(.45,.49,p))*n3+.006*(1-ss_(.44,.49,p))*np.sin(R_*22); z=z-np.where(phi>0,dep+rough*np.clip(phi*6,0,1),0)
     return z.astype(np.float32),flat.astype(np.float32)
-GM_=gg[gg<29].max(); POUR=(.49,.74)
+GM_=gg[gg<29].max(); POUR=(.49,.74); FRONT=np.load(BASE+'/data/'+A['front']+'.npz')['g'].astype(np.float32)/1000 if 'front' in A else gg   # how far the melt has run
 def melt(p,z,eps=.006):
     t=(p-POUR[0])/(POUR[1]-POUR[0])
     if t<=0: return None
-    R=GM_*1.12*min(1,t)**.82; bot=z+eps; arr=np.clip(gg/(GM_*1.12),0,1)**(1/.82); nose=.36*np.sqrt(np.clip(R-gg,0,None)); lvl=-.035; bulge=.10*np.exp(-(R_/1.6)**2)*(1-ss_(.85,1.15,t)); top=np.minimum(lvl+bulge+WV_*ss_(.66,.76,p),bot+nose); men=.055*np.exp(-np.clip(phi,0,1)/.035)*(top>lvl-.02); top=np.minimum(top+men,-.004+bulge); mask=(gg<R)&(phi>.004)&(top>bot+.002); return bot,np.where(mask,top,bot),mask,arr
+    R=GM_*1.12*min(1,t)**.82; bot=z+eps; arr=np.clip(gg/(GM_*1.12),0,1)**(1/.82); nose=.36*np.sqrt(np.clip(R-FRONT,0,None)); lvl=-.035; bulge=.10*np.exp(-(R_/1.6)**2)*(1-ss_(.85,1.15,t)); top=np.minimum(lvl+bulge+WV_*ss_(.66,.76,p),bot+nose); men=.055*np.exp(-np.clip(phi,0,1)/.035)*(top>lvl-.02); top=np.minimum(top+men,-.004+bulge); mask=(FRONT<R)&(phi>.004)&(top>bot+.002); return bot,np.where(mask,top,bot),mask,arr
 def stone():
     k=NT('marble'); o_=k('ShaderNodeOutputMaterial'); geo=k('ShaderNodeNewGeometry'); P=geo.outputs['Position']; fl=k('ShaderNodeAttribute'); fl.attribute_name='flat'
     w=k('ShaderNodeTexNoise',{'Vector':P,'Scale':.16,'Detail':7,'Roughness':.62}); add=k('ShaderNodeVectorMath',{0:P,1:k('ShaderNodeVectorMath',{0:w.outputs['Color'],1:(8,8,8)},operation='MULTIPLY').outputs[0]},operation='ADD').outputs[0]

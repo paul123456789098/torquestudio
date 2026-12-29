@@ -66,6 +66,9 @@ uniform sampler2D uLf,uPm;uniform vec4 uLo,uLs,uPb;uniform float uLk;
 vec4 held(vec2 r){vec2 d=(r-uLo.xy)*vec2(1.,-1.)/uLs.y,q=vec2(d.x*uLo.z+d.y*uLo.w,d.y*uLo.z-d.x*uLo.w),t=(q-vec2(0.,-1.6))/13.+.5;if(t.x<0.||t.y<0.||t.x>1.||t.y>1.)return vec4(0.);float l=uLs.w,e=.36*exp2(l)/1536.;
  vec3 F=(textureLod(uLf,t+e*vec2(1.,.4),l).rgb+textureLod(uLf,t+e*vec2(-.4,1.),l).rgb+textureLod(uLf,t+e*vec2(-1.,-.4),l).rgb+textureLod(uLf,t+e*vec2(.4,-1.),l).rgb)*.25;vec2 b=min(t,1.-t);return vec4(F*uLs.x*smoothstep(0.,.05,min(b.x,b.y)),smoothstep(.5-uLs.z,.5+uLs.z,texture(uPm,(q-uPb.xy)/(uPb.zw-uPb.xy)).r));}
 vec3 dec(sampler2D t,vec2 u,float s){return pow(texture(t,u).rgb,vec3(2.2))*s;}
+vec3 cr(sampler2D t,vec2 uv){vec2 s=vec2(textureSize(t,0)),p=uv*s,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,q0=(c-1.)/s,q3=(c+2.)/s,q12=(c+w2/w12)/s;
+ vec3 r=texture(t,q12).rgb*w12.x*w12.y+texture(t,vec2(q12.x,q0.y)).rgb*w12.x*w0.y+texture(t,vec2(q12.x,q3.y)).rgb*w12.x*w3.y+texture(t,vec2(q0.x,q12.y)).rgb*w0.x*w12.y+texture(t,vec2(q3.x,q12.y)).rgb*w3.x*w12.y;return max(r/(w12.x*w12.y+w12.x*(w0.y+w3.y)+w12.y*(w0.x+w3.x)),0.);}
+vec3 decs(sampler2D t,vec2 u,float s){return pow(cr(t,u),vec3(2.2))*s;}
 // the shade of a clover bush moving in the wind: two depths, two softnesses
 float bush(vec2 r){float t=uT;vec2 sw=vec2(sin(t*.63)+.5*sin(t*1.37+1.),.6*sin(t*.51+2.)+.4*sin(t*1.13));
  // the sun is low: shadows are drawn out along its way
@@ -73,7 +76,7 @@ float bush(vec2 r){float t=uT;vec2 sw=vec2(sin(t*.63)+.5*sin(t*1.37+1.),.6*sin(t
  return (1.-.90*smoothstep(.12,.80,a))*(1.-.80*smoothstep(.10,.60,b));}
 float box(vec2 p,vec2 h,float s){vec2 d=smoothstep(h+s,h-s,abs(p));return d.x*d.y;}
 void main(){vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),q=(px-uR.xy)/uR.zw;if(q.y<0.||q.y>=1.)discard;vec2 r=(px-uR.xy)/uRem,t0=r*uPl.xy+uPl.zw;t0=1.-abs(mod(t0,2.)-1.);if(t0.x<uSpan.x||t0.x>uSpan.y)discard;vec2 uv=vec2((t0.x-uSpan.x)/(uSpan.y-uSpan.x)*(1.-2.*uPad)+uPad,t0.y);
- vec3 E,S;if(abs(uMb)>.00004){/* the camera slides along the table while the shutter is open */E=S=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<8;i++){vec2 u=uv+vec2(uMb*((float(i)+j)/7.-.5),0.);E+=dec(uE,u,uSc.x);S+=dec(uS,u,uSc.y);}E/=8.;S/=8.;}else{E=dec(uE,uv,uSc.x);S=dec(uS,uv,uSc.y);}if(uK>.002)S=mix(S,dec(uS2,uv,uSc.y),uK);
+ vec3 E,S;if(abs(uMb)>.00004){/* the camera slides along the table while the shutter is open */E=S=vec3(0.);float j=texture(uNoise,px/512.+fract(uClock*.618)).a-.5;for(int i=0;i<8;i++){vec2 u=uv+vec2(uMb*((float(i)+j)/7.-.5),0.);E+=dec(uE,u,uSc.x);S+=dec(uS,u,uSc.y);}E/=8.;S/=8.;}else{E=decs(uE,uv,uSc.x);S=decs(uS,uv,uSc.y);}if(uK>.002)S=mix(S,decs(uS2,uv,uSc.y),uK);
  float m=1.;if(uMode==1){// light through a tall window falls on the wall and is broken by leaves
    vec2 w=r-uWin.xy;w.x+=w.y*uWin2.x;float s=uWin2.y,f=box(w,uWin.zw,s);vec2 c=abs(mod(w/uWin.zw*vec2(1.5,1.)+vec2(.5,0.),1.)-.5)*uWin.zw/vec2(1.5,1.);f*=smoothstep(.32-s*.6,.32+s*.9,min(c.x,1e3));f*=smoothstep(.30-s*.6,.30+s*.9,abs(w.y));m=f*mix(1.,bush(r+uWin2.zw),.80);}
  else{m=mix(1.,bush(r+uWin2.zw),uWin2.x);/* the edge of a roof: above it the stone lies in open shade */if(uWin.w>.5)m*=smoothstep(-uWin.z,uWin.z,r.y-uWin.x-uWin.y*r.x+.25*sin(r.x*.9)*uWin.z);}
