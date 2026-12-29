@@ -34,7 +34,7 @@ for a,b in ('HV','VC','CG','GR','RM','MT','TF','FX'):
     while t-TN[a]>180: t-=360
     while t-TN[a]<-180: t+=360
     TN[b]=t
-W0=[1.5]+[.10]*7; W7=[.40]*7+[1.5]                                    # windows when the camera comes to the wall and when it leaves
+W0=[1.6]+[.05]*7; W7=[.45]*7+[1.6]                                    # windows when the camera comes to the wall and when it leaves
 def at(A,B,s):
     """state of the film between the places A and B"""
     k=A+B; o={}

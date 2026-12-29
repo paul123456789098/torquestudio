@@ -9,7 +9,7 @@ def go(n,f):
     except Exception: traceback.print_exc(); return
     open(D+n+'.ok','w').write('1'); print(n,'%.0fs'%(time.time()-t),flush=True)
 T=cfg['takes']
-for x in [q for q in T if q[0]=='p']:
+for x in [q for q in T if q[0]=="p"]:
     k=x[1]; go('pl_'+k,lambda: TK.plate(F,k,D+'pl_'+k,1440,810,8)); F.mode=''
     go('zp_'+k,lambda: (TK.regroup(F,k),FI.stand(F,k),TK.CN.show(F,F.coins,130 if k in 'GRMTFX' else None),F.P['arm'].__setattr__('hide_render',k in 'HVCGR'),TK.depth(F,D+'zp_'+k,2880,1620),F.P['arm'].__setattr__('hide_render',False))); F.mode=''
 O=['HV','VC','TF','MT','RM','CG','GR','FX']

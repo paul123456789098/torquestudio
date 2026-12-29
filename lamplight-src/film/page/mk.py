@@ -14,6 +14,9 @@ def layers(p):
         if k in('z.V','z') or k.startswith('z.'): o['z']=c[k].astype(np.float32)
     return o
 def near(z,r=3): return cv2.erode(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(r,r)))   # things in front keep their soft edge when the camera shifts
+def pool(z,w,h,m=2):
+    """distance for a coarser grid: the nearest thing in every cell and a little beyond, so that soft edges stay with the thing they belong to"""
+    H,W=z.shape; k=W//w; r=k+2*m+(1-(k%2)); r|=1; return pick(cv2.erode(np.minimum(z,250),np.ones((r,r),np.uint8)),w,h)
 def pick(z,w,h): H,W=z.shape; return np.minimum(z,250)[H//h//2::H//h,W//w//2::W//w][:h,:w] if H%h==0 else cv2.resize(np.minimum(z,250),(w,h),interpolation=cv2.INTER_NEAREST)
 BASE=['sky','lamps','shop','sign','drums']
 SP=dict(H=dict(base=['sky','lamps','shop','drums'],sign=['sign'],skin=['skin']),V=dict(base=BASE,bounce=['beam'],skin=['skin'],white=['white']),M=dict(base=['sky','lamps','shop','sign'],drums=['drums'],kg=['kg'],kl=['kl'],skin=['skin']),T=dict(base=BASE,candle=['candle']),F=dict(base=BASE,win=['w%d'%i for i in range(8)]),X=dict(base=['sky','lamps','shop','drums'],sign=['sign'],win=['w'],white=['white']))
@@ -25,7 +28,7 @@ MIST=dict(H=0,V=.030,C=.030,G=.030,R=.030,M=0,T=0,F=0,X=.02); LEAK=dict(X=.1)
 def beams(k,a,on=1): return [dict(yaw=y,pit=p,hw=h,k=1,th=q/4) for y,p,h,q in C['four']] if k=='X' else [dict(yaw=a[0],pit=a[1],hw=a[2],k=1)] if a[3]>0 else []
 def even(n): return int(round(n/2))*2
 def plate(k):
-    t=time.time(); L=layers(SRC+'pl_%s.exr'%k); z=layers(ZS+'zp_%s.exr'%k)['z']; H,W=next(iter(L.values())).shape[:2]; m=C['pl'][k]; o=dict(w=W,h=H,cam=m,focus=m['focus'],order=ORDER[k],layers=[],extra=[],mist=MIST[k],leak=LEAK.get(k,1),beams=beams(k,m['aim'])); zw,zh=(1440,810) if k in 'VCGRX' else (960,540); d,zn=enc.far(near(pick(z,zw,zh)),14); open(R+k+'_z.bin','wb').write(d); o['z']=dict(f=k+'_z.bin',w=zw,h=zh,bits=14,zn=zn); tot=len(d); rep='z %d'%(len(d)/1e3)
+    t=time.time(); L=layers(SRC+'pl_%s.exr'%k); z=layers(ZS+'zp_%s.exr'%k)['z']; H,W=next(iter(L.values())).shape[:2]; m=C['pl'][k]; o=dict(w=W,h=H,cam=m,focus=m['focus'],order=ORDER[k],layers=[],extra=[],mist=MIST[k],leak=LEAK.get(k,1),beams=beams(k,m['aim'])); zw,zh=(1440,810); d,zn=enc.far(pool(z,zw,zh,1 if k=='M' else 2),13); open(R+k+'_z.bin','wb').write(d); o['z']=dict(f=k+'_z.bin',w=zw,h=zh,bits=13,zn=zn); tot=len(d); rep='z %d'%(len(d)/1e3)
     for n,g in SP[k].items():
         x=sum(L[q] for q in g); s=SC[n]; w,h=even(W*s),even(H*s); 
         if s<1: x=cv2.resize(x,(w,h),interpolation=cv2.INTER_AREA)
@@ -44,24 +47,28 @@ def calm(i,X,Z,M,span=2,sg=.028):
         if abs(a)>1e-5: c,s=math.cos(a),math.sin(a); x,y=d[lan,0],d[lan,1]; Q[lan,0]=LCx[0]+x*c-y*s; Q[lan,1]=LCx[1]+x*s+y*c
         q=(Q-np.array(n['p'],np.float32))@np.array(n['m'],np.float32); z=np.maximum(-q[...,2],1e-3); s=36/n['mm']; u=((q[...,0]/z/s+.5-n['sx'])*W-.5).astype(np.float32); v=((.5-(q[...,1]/z/s-n['sy'])*W/H)*H-.5).astype(np.float32); zj=cv2.remap(Z[j],u,v,cv2.INTER_NEAREST,borderValue=-9); ok=(np.abs(zj-z)<.02*z+.01)[...,None]; c=cv2.remap(X[j],u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); w=ok*np.exp(-(np.abs(cv2.blur(c,(5,5))-cv2.blur(X[i],(5,5))).max(-1,keepdims=True)/sg)**2)*(.85 if abs(j-i)==1 else .55); out+=c*w; ws+=w
     return out/ws
+DW,DH=960,540
 def move(k,B):
     t=time.time(); M=C['mv'][k]; n=len(M); fr=[None]*n; df=[None]*n; w,h=(960,540) if PX else (1920,1080); cu_=lambda x:cv2.resize(x,(w,h),interpolation=cv2.INTER_CUBIC).clip(0) if x.shape[0]!=h else x; RE={};BE={};WH={};ZZ={}
     def load(i):
         if i in RE or i<0 or i>=n: return
-        L=layers(SRC+'cl_%s_%02d.exr'%(k,i)); z=layers(ZS+'zc_%s_%02d.exr'%(k,i))['z']; RE[i]=enc.E(cu_(L['rest'])); BE[i]=enc.E(cu_(L['beam'])) if 'beam' in L else None; WH[i]=cu_(L['white']) if 'white' in L else None; ZZ[i]=pick(z,1920,1080); df[i]=enc.mono(np.clip((np.log2(np.clip(near(pick(z,480,270)),.25,220))+2)/9.8,0,1))
+        L=layers(SRC+'cl_%s_%02d.exr'%(k,i)); z=layers(ZS+'zc_%s_%02d.exr'%(k,i))['z']; RE[i]=enc.E(cu_(L['rest'])); BE[i]=enc.E(cu_(L['beam'])) if 'beam' in L else None; WH[i]=cu_(L['white']) if 'white' in L else None; ZZ[i]=pick(z,1920,1080); df[i]=enc.mono(np.clip((np.log2(np.clip(pool(z,DW,DH,1),.25,220))+2)/9.8,0,1))
     un=lambda e:(2**(e*enc.LG)-1)/enc.K
     for i in range(n):
         for j in range(i-2,i+3): load(j)
         for D in(RE,BE,WH,ZZ):
             for j in [q for q in D if q<i-2]: del D[j]
         zl={j:ZZ[j] if ZZ[j].shape[0]==h else pick(ZZ[j],w,h) for j in ZZ}; f=lambda D:un(calm(i,[D.get(j) for j in range(n)],[zl.get(j) for j in range(n)],M)); a=M[i]['aim']; on=WH[i] is not None and a[3]>0; lay=[('rest',f(RE))]+([('beam',f(BE))] if BE[i] is not None else []); x=B.dev(k+str(i),lay,ZZ[i],M[i],beams=beams('X' if k=='FX' else k,a) if on else [],white=WH[i] if on else None,out=(w,h),mist=(MIST['X'] if k=='FX' else .030) if on else 0,leak=LEAK['X'] if k=='FX' else 1); fr[i]=enc.yuv(np.clip(x,0,1))
-    c=enc.av1(fr,30 if PX else 24,gop=12,cpu=5 if PX else 4); d=enc.av1(df,24,gop=12,cpu=5); open(R+k+'.obu','wb').write(b''.join(c)); open(R+k+'_z.obu','wb').write(b''.join(d)); F['mv'][k]=dict(n=n,w=w,h=h,gop=12,f=k+'.obu',sizes=[len(q) for q in c],df=k+'_z.obu',dsizes=[len(q) for q in d],dw=480,dh=270,cams=M); print(k,'%d frames %.0f KB + %.0f KB'%(n,sum(map(len,c))/1e3,sum(map(len,d))/1e3),'%.0fs'%(time.time()-t),flush=True)
+    c=enc.av1(fr,30 if PX else 24,gop=12,cpu=5 if PX else 4); d=enc.av1(df,24,gop=12,cpu=5); open(R+k+'.obu','wb').write(b''.join(c)); open(R+k+'_z.obu','wb').write(b''.join(d)); F['mv'][k]=dict(n=n,w=w,h=h,gop=12,f=k+'.obu',sizes=[len(q) for q in c],df=k+'_z.obu',dsizes=[len(q) for q in d],dw=DW,dh=DH,cams=M); print(k,'%d frames %.0f KB + %.0f KB'%(n,sum(map(len,c))/1e3,sum(map(len,d))/1e3),'%.0fs'%(time.time()-t),flush=True)
 XS='/tmp/rt/O2/film/' if PX else SRC
 def rgba(p):
     f=OpenEXR.File(p,separate_channels=True); c={k:v.pixels for q in f.parts for k,v in q.channels.items()}; k=[q[:-2] for q in c if q.endswith('.A') and 'all' in q][0]; return np.nan_to_num(np.stack([c[k+'.'+q] for q in 'RGBA'],-1).astype(np.float32))
 def cutout(b,W,H,align=2): x0,y0=int(b[0]*W)//align*align,int(b[1]*H)//align*align; w=int(np.ceil((b[2]*W-x0)/align))*align; h=int(np.ceil((b[3]*H-y0)/align))*align; return x0,y0,min(w,W-x0),min(h,H-y0)
 def solid(a):
     m=(a[...,3]>.35).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8); k=1+np.argmax(st[1:,4]) if n>1 else 0; keep=cv2.dilate((l==k).astype(np.uint8),np.ones((5,5),np.uint8)); return a*keep[...,None]
+def beyond(c,al):
+    """the colour goes on past the edge, so that nothing foreign shines through at the rim"""
+    bad=(al[...,0]<.6).astype(np.uint8); _,l=cv2.distanceTransformWithLabels(bad,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); y,x=np.nonzero(bad==0); m=np.zeros((l.max()+1,2),int); m[l[y,x]]=np.stack([y,x],-1); q=m[l]; e=c[q[...,0],q[...,1]]; return np.where(bad[...,None]>0,cv2.GaussianBlur(e,(0,0),2),c)
 def extras(k):
     from PIL import Image
     o=F['pl'][k]
@@ -72,7 +79,7 @@ def extras(k):
         b=json.load(open(XS+'coin_T.json'))['box']; a=solid(rgba(XS+'coin_T.exr')); H,W=a.shape[:2]; x0,y0,w,h=cutout(b,W,H); a=a[y0:y0+h,x0:x0+w]; al=np.clip(a[...,3:],0,1); c=LB.film(a[...,:3]/np.maximum(al,1e-3),2.45,(1,1,1),(1.0,1.28,1.38),0); im=Image.fromarray((np.dstack([np.clip(c,0,1),al])*255+.5).astype(np.uint8),'RGBA'); im.save(R+'coin.webp',quality=92,method=6); F['coinw']=w/W; print('coin %d KB'%(os.path.getsize(R+'coin.webp')/1e3),w,h)
     if k in 'HVCGR' and all(os.path.exists(XS+'arm_%s_%d.json'%(k,j)) for j in range(9)):
         b=json.load(open(XS+'arm_%s_0.json'%k))['box']; S=[]
-        for j in range(9): a=solid(rgba(XS+'arm_%s_%d.exr'%(k,j))); H,W=a.shape[:2]; x0,y0,w,h=cutout(b,W,H); a=a[y0:y0+h,x0:x0+w]; al=np.clip(a[...,3:],0,1); S.append(np.dstack([enc.E(a[...,:3]/np.maximum(al,1e-3))*al,al]))
+        for j in range(9): a=solid(rgba(XS+'arm_%s_%d.exr'%(k,j))); H,W=a.shape[:2]; x0,y0,w,h=cutout(b,W,H); a=a[y0:y0+h,x0:x0+w]; al=np.clip(a[...,3:],0,1); S.append(np.dstack([beyond(enc.E(a[...,:3]/np.maximum(al,1e-3)),al),al]))
         im=Image.fromarray((np.clip(np.hstack(S),0,1)*255+.5).astype(np.uint8),'RGBA'); im.save(R+k+'_arm.webp',quality=93,method=6,exact=True); o['extra']=[q for q in o['extra'] if q['n']!='arm']+[dict(n='arm',f=k+'_arm.webp')]; o['arm']=dict(r=[x0/W,y0/H,w/W,h/H],n=9); print(k,'arm %d KB'%(os.path.getsize(R+k+'_arm.webp')/1e3),im.size)
 def save():
     j=json.load(open('/home/claude/film/sign.json')) if False else None

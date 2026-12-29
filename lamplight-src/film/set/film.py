@@ -36,7 +36,7 @@ CELL=dict(H=0,V=0,C=1,G=2,R=3,M=0,T=0,F=0,X=0)
 # ---- light of every place, on top of the base strength
 MIX=dict(
  H=dict(sky=1,lamps=1,shop=1,sign=1,drums=1),V=dict(sky=.62,lamps=.60,shop=.90,sign=.5,drums=1),C=dict(sky=.60,lamps=.55,shop=.90,sign=.45,drums=1),G=dict(sky=.58,lamps=.62,shop=1,sign=.45,drums=1.1),R=dict(sky=.58,lamps=.60,shop=1,sign=.45,drums=1),
- M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.50,lamps=1.2,shop=1.2,sign=1,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.50,lamps=2.0,shop=1.7,sign=.7,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.34,lamps=.80,shop=.72,sign=1.4,drums=2.2,**{'w%d'%i:.7 for i in range(8)}))
+ M=dict(sky=.66,lamps=.9,shop=1.1,sign=.9,drums=1.1,kg=1,kl=1),T=dict(sky=.50,lamps=1.2,shop=1.2,sign=1,drums=1.1,**{'w%d'%i:.25 for i in range(8)}),F=dict(sky=.30,lamps=.80,shop=1.5,sign=.35,drums=1,**{'w%d'%i:1 for i in range(8)}),X=dict(sky=.34,lamps=.80,shop=.72,sign=1.4,drums=2.2,**{'w%d'%i:.7 for i in range(8)}))
 BASE=dict(sky=1.0,lamps=1.0,shop=1.0,sign=1.0,drums=1.0,beam=1.0)
 class Film: mode=''
 def atlas_skin(i):
@@ -102,7 +102,7 @@ def lights(F,**w):
 def keys(F):
     """two small lamps for the close look: one on the gears, one on the lever"""
     a=D2R(TURN['M']); W=lambda x,y,z: Vector((LC.x+1.6*(x*math.cos(a)-y*math.sin(a)),LC.y+1.6*(x*math.sin(a)+y*math.cos(a)),LC.z+1.6*z)); F.keys=[]
-    for g,p,t,e,sz in(('kg',(1.05,-.35,1.25),(.41,-.02,.64),95,16),('kl',(1.30,-.75,1.30),(.515,0,.84),110,21)):
+    for g,p,t,e,sz in(('kg',(.95,-1.10,.55),(.38,-.02,.63),200,17),('kl',(.20,-1.35,.45),(.545,0,1.0),420,15),('kl',(1.5,-.9,.9),(.545,0,.66),130,8)):
         l=bpy.data.lights.new(g,'SPOT'); l.energy=e; l.color=(1,.74,.46); l.spot_size=math.radians(sz); l.spot_blend=.75; l.shadow_soft_size=.03; o=bpy.data.objects.new(g,l); o.location=W(*p); o.rotation_euler=(W(*t)-W(*p)).to_track_quat('-Z','Y').to_euler(); o.lightgroup=g; bpy.context.scene.collection.objects.link(o); F.keys.append(o)
 def open_set(tex=None,kill_more=(),rain=9000,inside=False,sign=True,coins=False,table=False,faq=False):
     F=Film(); t=time.time(); S.start(); kill('Vespa','paris_streetlight_01c','paris_streetlight_01d','Street_Barriers','Paris_Bollard','Liquorbottle','paris_bistrofront','Banner','Menusign_Large','Conifer','forest_ground','geomcache_01c6','geomcache_01c5','stringlights_hook5/',*([] if inside else ['Props_Interior']),*kill_more)

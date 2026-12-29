@@ -16,7 +16,7 @@ if prod:
     for k in 'HVCGRMTFX':
         if k in F['pl']: p=F['pl'][k]; L+=[p['z']['f']]+[q['f'] for q in p['layers']]+[q['f'] for q in p.get('extra',[])]
         for m in F['mv']:
-            if m[0]==k: L+=[F['mv'][m]['f'],F['mv'][m]['df']]
+            if m[0]==k and F['mv'][m].get('f'): L+=[F['mv'][m]['f'],F['mv'][m]['df']]
     files=''.join('<script type="text/plain" id="f:%s">%s</script>\n'%(f,b64(R+'/raw/'+f)) for f in L)
 h=h.replace('<!--files-->',lambda m:files) if False else h.replace('<!--files-->',files)
 h=h.replace('/*main*/',js.replace('</script','<\\/script')); out=R+('/dist/lamplight.html' if prod else '/index.dev.html'); os.makedirs(R+'/dist',exist_ok=True); open(out,'w').write(h); print(out,round(len(h.encode())/1e6,2),'MB')

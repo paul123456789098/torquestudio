@@ -2,7 +2,7 @@
 import {gl,tex,fbo,bind,use,U,full,target} from './gl.js';
 import {T} from './look.js';
 const un64=s=>{ if(Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b=atob(s),n=b.length,o=new Uint8Array(n); for(let i=0;i<n;i++) o[i]=b.charCodeAt(i); return o };
-export async function bytes(n){ const e=document.getElementById('f:'+n); if(e){ const s=e.textContent; e.remove(); return un64(s) } const r=await fetch('raw/'+n); if(!r.ok) throw new Error(n+' '+r.status); return new Uint8Array(await r.arrayBuffer()) }
+const got=new Map(); export const bytes=n=>{ let p=got.get(n); if(!p){ p=(async()=>{ const e=document.getElementById('f:'+n); if(e){ const s=e.textContent; e.remove(); return un64(s) } const r=await fetch('raw/'+n); if(!r.ok) throw new Error(n+' '+r.status); return new Uint8Array(await r.arrayBuffer()) })(); got.set(n,p); p.catch(()=>got.delete(n)) } return p }
 export const json=async n=>JSON.parse(new TextDecoder().decode(await bytes(n)));
 const LV=(w,h)=>{ const a=w*h; return a<=1100000?'05':a<=2400000?'08':'12' };
 export const can=()=>typeof VideoDecoder!=='undefined'&&typeof DecompressionStream!=='undefined';
