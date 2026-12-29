@@ -105,7 +105,7 @@ mark{color:inherit;background:linear-gradient(rgba(255,214,20,.86),rgba(255,214,
 .foot{height:100vh;z-index:8}.f0{position:absolute;left:calc(var(--f)*88);top:calc(50vh - var(--f)*190);width:calc(var(--f)*400)}.f0 h2{font-size:calc(var(--f)*56)}.f0 p{display:flex;flex-wrap:wrap;gap:12px;margin-top:calc(var(--f)*32)}
 .fr{position:absolute;right:calc(var(--f)*88);top:calc(50vh - var(--f)*190);width:calc(var(--f)*330);display:grid;grid-template-columns:1fr 1.5fr;gap:calc(var(--f)*34) calc(var(--f)*20);font-size:calc(var(--f)*16)}.fr nav,.f4{display:flex;flex-direction:column;gap:calc(var(--f)*10)}.fr a:hover{color:var(--sky)}.f3{display:flex;align-items:center;gap:10px;align-self:end}.f3 img{height:calc(var(--f)*19);width:auto}.f5{position:absolute;left:calc(var(--f)*88);bottom:calc(var(--f)*28);font-size:calc(var(--f)*13.5);color:#a9bdd3}
 .w{font-style:normal;transition:color .5s}.w.on{color:#ffdf58}
-.drag,.drag *{cursor:grabbing!important}.body .stage{cursor:grab}.hero,.beat{cursor:default}
+.drag,.drag *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}.body .stage{cursor:grab}.hero,.beat{cursor:default}
 /* without film the same page stands on stills: phones, old browsers */
 .pl{display:none}
 .nogl{--f:.94px;background:#070f1d}.nogl body{background:#070f1d;font-size:16px}
