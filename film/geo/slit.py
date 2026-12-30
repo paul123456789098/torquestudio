@@ -18,3 +18,7 @@ slab(s,'water','water',box(rl[0]-.01,-6,rl[1]+.01,Y-2.99),(0,0,-.045),(1,0,0),(0
 door=box(-1.25,0,1.25,5.2); slab(s,'end','lw2',box(-X-.0,0,X,H).difference(door),(0,Y,0),(1,0,0),(0,0,1),3.2,uv0=(-X-9,0),side='reveal',back=False)
 slab(s,'near','lw2',box(-X-20,0,X+20,H).difference(box(-X,0,X,H)),(0,0,0),(1,0,0),(0,0,1),.6,uv0=(-X-9,0),back=False)
 s.save('/home/claude/og/film/geo/slit.npz')
+# the floor inside the doorway, for the page only: the wall of the end is three metres thick, and the well is cut away for its first half metre
+import numpy as np
+_y=np.linspace(46,49.66,9); _V=np.array([(x,q,0.) for q in _y for x in(-1.25,1.25)],np.float32); _F=np.array([t for i in range(8) for t in((i*2,i*2+1,i*2+3),(i*2,i*2+3,i*2+2))],np.int32)
+np.savez('/home/claude/og/film/geo/sill.npz',names=np.array(['sill|sf|0|0.0|']),V0=_V,F0=_F,U0=np.stack([_V[:,0]+2.6,_V[:,1]+6.],-1).astype(np.float32))

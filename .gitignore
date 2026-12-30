@@ -44,3 +44,8 @@ film/tmp/
 film/geo/*.jpg
 film/geo/*.png
 film/web/tools/__pycache__/
+film/final4/
+film/scans3/
+film/tex/out3/
+film/todo_tmp.json
+film/bl/todo_proof.json

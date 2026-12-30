@@ -2,7 +2,7 @@
 import sys,os,json,zlib,io,math,pickle,numpy as np,cv2; sys.path[:0]=['/home/claude/og/film/lab','/home/claude/og/film/geo','/home/claude/og/film/web/tools']
 import exr,haze
 from PIL import Image
-F='/home/claude/og/film/'; SRC=[F+'final3/',F+'draft3/']; OUT=F+'web/dev/assets.bin'; Q=int(os.environ.get('Q','72')); CACHE=F+'web/dev/cache3/'; os.makedirs(CACHE,exist_ok=True)
+F='/home/claude/og/film/'; SRC=[F+'final4/',F+'final3/',F+'draft3/']; OUT=F+'web/dev/assets.bin'; Q=int(os.environ.get('Q','72')); CACHE=F+'web/dev/cache3/'; os.makedirs(CACHE,exist_ok=True)
 D=bytearray(); ix={}; size={}
 def put(k_,b,**m):
     global D; D+=b'\0'*((-len(D))%4); ix[k_]=dict(m,o=len(D),n=len(b)); D+=b; g=k_.split(':')[0]; size[g]=size.get(g,0)+len(b)
@@ -12,7 +12,7 @@ def enc(L): return np.log2(1+np.clip(L,0,LM)*S0)/np.log2(1+LM*S0)
 def lum(c): return c@np.array([.2126,.7152,.0722],np.float32)
 def find(n,k):
     for s in SRC:
-        if os.path.exists(s+n+'/'+k+'.exr') and os.path.exists(s+n+'/'+k+'.npy'): return s+n+'/'+k
+        if (os.path.exists(s+n+'/'+k+'.exr') or os.path.exists(s+n+'/'+k+'.npz')) and os.path.exists(s+n+'/'+k+'.npy'): return s+n+'/'+k
 K2=8.; BW,BH=160,88
 def grey_(a,q): s=io.BytesIO(); Image.fromarray(a).save(s,'AVIF',quality=q,speed=int(os.environ.get('SP','6')),subsampling='4:0:0'); return s.getvalue()
 def frame(F_,q,size=None):
@@ -25,11 +25,13 @@ def putframe(name,F_,q,size=None,**m): c,p=frame(F_,q,size); put(name,c+p,a=len(
 def key(name,n,k,q_=Q,w=None,exp=None,pas='Combined'):
     f=find(n,k)
     if not f: return None
-    cf=CACHE+name.replace(':','_')+'_%d_%d_%s_%s.npz'%(os.path.getmtime(f+'.exr'),q_,w,pas[:3])
+    src_=f+('.npz' if os.path.exists(f+'.npz') else '.exr'); cf=CACHE+name.replace(':','_')+'_%d_%d_%s_%s.npz'%(os.path.getmtime(src_),q_,w,pas[:3])
     if os.path.exists(cf): d=np.load(cf,allow_pickle=True)
     else:
-        e=exr.read(f+'.exr'); c=np.nan_to_num(exr.rgb(e,'Combined' if pas in('IND','INF') else pas)).astype(np.float32); M=np.load(f+'.npy'); mk=b''
-        if n=='bay' and k=='6': import pool; c=pool.water(c)
+        if src_[-3:]=='npz': z_=np.load(src_); e={'ViewLayer.con.X':z_['con']}; c=np.nan_to_num(z_['c']).astype(np.float32)
+        else: e=exr.read(src_); c=np.nan_to_num(exr.rgb(e,'Combined' if pas in('IND','INF') else pas)).astype(np.float32)
+        M=np.load(f+'.npy'); mk=b''
+        if n=='bay' and k=='6' and 'final4' not in f: import pool; c=pool.water(c)
         if pas in('IND','INF'):
             al=np.nan_to_num(exr.rgb(e,'Diffuse Color')).astype(np.float32); a=(al.sum(-1)>1e-3).astype(np.float32); al=al+(1-a[...,None]); s_=c.shape[1]/480.; B=lambda x: cv2.GaussianBlur(x,(0,0),1.5*s_); c=B(c*a[...,None])/np.maximum(B(al*a[...,None]),1e-3); c=cv2.bilateralFilter(c.astype(np.float32),0,.35*float(np.median(c)+1e-4),2.5*s_)
         if pas=='INF': c=fill(c)
@@ -49,6 +51,7 @@ def fill(c):
     for r_ in(3,7,15,31,60):
         A_=cv2.GaussianBlur(o_,(0,0),r_*s_); W_=cv2.GaussianBlur(w_,(0,0),r_*s_); k_=(done<.5)&(W_>.12); x_[k_]=(A_/np.maximum(W_,1e-4)[...,None])[k_]; done[k_]=1
     B_=cv2.GaussianBlur(x_,(0,0),5*s_); f_=cv2.GaussianBlur(1-m_,(0,0),2*s_)[...,None]; return x_*(1-f_)+B_*f_
+put('field',open(F+'tex/out3/field.avif','rb').read())   # the skin of the walls, see tex/real.py
 # ---- sets. colour of the concrete as in Blender; panels: width, height, how much they differ, tie holes
 exec([l for l in open(F+'bl/fl.py').read().split('\n') if l.startswith('CLEAN=')][0]); CLEAN['soil']=(.075,.060,.046); CLEAN['water']=(.105,.112,.100)
 IDS=dict(lw=1,reveal=2,floor=3,water=4,bw=5,fin=5,ceil=5,sl=6,sr=5,rib=7,ribd=7,drum=8,cap=5,sf=9,sfw=9,ceilw=5,fa=10,fas=10,bk=11,cf=9,rf=5,lw2=5,plate=12,stand=13,ledge=14,soil=15)
@@ -77,6 +80,7 @@ def meshset(k,fn,skip=(),bay=False,add=()):
             if nm in skip or (only and nm not in only): continue
             v=d['V%d'%i]+np.array(ox,np.float32); f=d['F%d'%i]; u=d['U%d'%i]; t=IDS.get(mt,5) if nm[:4]!='tray' else 12
             if nm[:9]=='ribbon_in': mt='ribd'
+            t=17 if nm=='ribbon_side' else 18 if nm=='left_side' else t   # the sides of pressed letters are thin: their light is taken from the middle of their depth
             if bay and nm[:-2] in('back','num','side','fl','cl'): t=100+int(nm[-2:])
             if bay and nm.endswith('_side') and nm[:4]=='back': t=100+int(nm[4:6])
             if only: t=13
@@ -85,7 +89,7 @@ def meshset(k,fn,skip=(),bay=False,add=()):
     for mt,g in G.items():
         V=np.concatenate(g[0]); I=np.concatenate(g[1]).astype(np.uint32); T_=np.concatenate(g[2]); U=np.concatenate(g[3]).astype(np.float64); ul,uh=U.min(0),U.max(0); us=np.maximum(uh-ul,1e-3)
         a=np.concatenate([np.round((V-lo)/(hi-lo)*65535).astype(np.uint16),T_[:,None].astype(np.uint16),np.round((U-ul)/us*65535).astype(np.uint16)],1); u,inv=np.unique(a,axis=0,return_inverse=True); I=inv.ravel()[I].astype(np.uint32); t=I.reshape(-1,3); t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; I=t.ravel()
-        _,first=np.unique(I,return_index=True); order=I[np.sort(first)]; rm=np.empty(len(u),np.uint32); rm[order]=np.arange(len(order)); VV.append(u[order]); II.append(rm[I]+n); p=dict(i=ni,n=len(I),ul=[round(float(x),5) for x in ul],us=[round(float(x),5) for x in us],c=[round(float(v),4) for v in CLEAN.get(mt,(.5,.5,.48))])
+        _,first=np.unique(I,return_index=True); order=I[np.sort(first)]; rm=np.empty(len(u),np.uint32); rm[order]=np.arange(len(order)); VV.append(u[order]); II.append(rm[I]+n); p=dict(k=mt,i=ni,n=len(I),ul=[round(float(x),5) for x in ul],us=[round(float(x),5) for x in us],c=[round(float(v),4) for v in CLEAN.get(mt,(.5,.5,.48))])
         if mt in PAN: p['pan']=list(PAN[mt])
         P_.append(p); n+=len(order); ni+=len(I)
     V=np.concatenate(VV); I=np.concatenate(II); dv=np.diff(V.astype(np.int32),axis=0,prepend=0).astype(np.int16).T; di=np.diff(I.astype(np.int64),prepend=0).astype(np.int32); b=z(dv)+b''; c=z(di)
@@ -94,7 +98,7 @@ def solid(fn):
     d=dict(np.load(fn)); nm=[str(x) for x in d['names']]; keep=[i for i,n in enumerate(nm) if n.split('|')[0] not in('letters','letters_side')]; o={}; o['names']=np.array([nm[i] for i in keep]+['solid|lw|0|0.0|'])
     for j,i in enumerate(keep): o['U%d'%j]=d['U%d'%i]; o['V%d'%j]=d['V%d'%i]; o['F%d'%j]=d['F%d'%i]
     j=len(keep); o['U%d'%j]=np.array([(0,0),(30,0),(30,17.4),(0,17.4)],np.float32); o['V%d'%j]=np.array([(-15,0,0),(15,0,0),(15,0,17.4),(-15,0,17.4)],np.float32); o['F%d'%j]=np.array([(0,1,2),(0,2,3)],np.int32); np.savez(F+'geo/hero_solid.npz',**o)
-meshset('hall','hero_tall.npz'); solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz',skip=('near',)); meshset('well','well.npz'); PJ=json.load(open(F+'web/src/paths.json')); _c=PJ['bay']['c'][16]; _n=PJ['lan']; meshset('court','court.npz',bay=True,add=[('lantern.npz',('stand','stand_side'),(_c[0]+_n[0],_n[1],_c[1]+_n[2]))]); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
+meshset('hall','hero_tall.npz'); solid(F+'geo/hero_tall.npz'); meshset('hallS','hero_solid.npz'); meshset('slit','slit.npz',skip=('near',),add=[('sill.npz',None,(0,0,0))]); meshset('well','well.npz'); PJ=json.load(open(F+'web/src/paths.json')); _c=PJ['bay']['c'][16]; _n=PJ['lan']; meshset('court','court.npz',bay=True,add=[('lantern.npz',('stand','stand_side'),(_c[0]+_n[0],_n[1],_c[1]+_n[2]))]); meshset('lantern','lantern.npz',skip=('stand','stand_side'))
 # the person in the hall: twelve frames of half a step, and standing
 p=np.load(F+'geo/walk.npz')
 for q in [str(i) for i in range(12)]+['s']:
@@ -114,6 +118,23 @@ def flex(k,n,P,kd):
     z_=P[:,2]; h=hangtop(k,P); hang=np.clip((h-z_)/3.2,.02,1)**1.2; foot={'hall':.3,'court':24.35,'slit':4.3}.get(k,0.); tr=np.clip((z_-foot-.5)/4.5,0,1)**1.4; g0=np.where(z_>20,24.35,-.1); gr=np.clip((z_-g0)/1.3,0,1)**1.5*1.2
     if kd is None: return tr if (n in('hall1','hall2','slit_t')) else np.where(z_>24.45,tr,hang) if k=='court' else hang
     return np.where((kd==0)|(kd==5),tr,np.where((kd==4)|(kd==6),np.minimum(gr,1),hang))
+def chains(k,n,L,kd):
+    """which piece of which blade a leaf of grass is: place in the chain + 8 x number of pieces + 128 where a plume sits on the end; and how far the wind moves its end"""
+    from scipy.spatial import cKDTree
+    sg=np.zeros(len(L),np.uint8); fe=np.zeros(len(L),np.uint8); i=np.nonzero(kd==4)[0]
+    ch=[]
+    if not len(i): return sg,fe,ch
+    P=L[i,:3].astype(np.float64); E=P+L[i,3:6].astype(np.float64)*(L[i,9:10]/1.10); T=cKDTree(P); d,q=T.query(E,k=3,distance_upper_bound=3e-3); nx=np.full(len(i),-1)
+    for c in range(3): ok=(nx<0)&np.isfinite(d[:,c]); qq=np.where(ok,q[:,c],0); ok&=(np.abs(L[i][qq,11]-L[i,11])<1e-5)&(qq!=np.arange(len(i))); nx[ok]=qq[ok]
+    J=np.zeros(len(i),int); N=np.ones(len(i),int);
+    for h in np.setdiff1d(np.arange(len(i)),nx[nx>=0]):
+        c=[h]
+        while nx[c[-1]]>=0 and len(c)<8: c.append(nx[c[-1]])
+        J[c]=np.arange(len(c)); N[c]=len(c)
+        if len(c)>1: ch.append(i[c])
+    pl=np.nonzero(kd==6)[0]; f=np.zeros(len(i),bool)
+    if len(pl): dd,_=cKDTree(L[pl,:3]).query(E); f=(dd<.03)&(nx<0)
+    m=N>1; sg[i[m]]=(J+8*N+128*f)[m].astype(np.uint8); fe[i]=u8(flex(k,n,E.astype(np.float32),kd[i])*255); print('  blades',n,int((J==0).sum()),'pieces',np.unique(N),'with a plume',int(f.sum())); return sg,fe,ch
 def octa(v): v=v/np.abs(v).sum(1,keepdims=True); x,y=v[:,0],v[:,1]; s=lambda a: np.where(a>=0,1.,-1.); n=v[:,2]<0; return np.stack([np.where(n,(1-np.abs(y))*s(x),x),np.where(n,(1-np.abs(x))*s(y),y)],1)*.5+.5
 def deocta(e): e=e*2-1; v=np.stack([e[:,0],e[:,1],1-np.abs(e[:,0])-np.abs(e[:,1])],1); t=np.maximum(-v[:,2],0); v[:,0]+=np.where(v[:,0]>=0,-t,t); v[:,1]+=np.where(v[:,1]>=0,-t,t); return v/np.linalg.norm(v,axis=1,keepdims=True)
 def morton(q):
@@ -137,9 +158,12 @@ def plants():
             P=L[:,:3]; lo,hi=P.min(0),P.max(0); q=np.round((P-lo)/(hi-lo)*65535).astype(np.int64); od=np.lexsort((morton(q),kd)); D_=octa(L[:,3:6]); dq=u8(D_*255); Dd=deocta(dq.astype(np.float64)/255); a=np.where(np.abs(Dd[:,2:3])<.9,np.array([[0,0,1.]]),np.array([[1.,0,0]])); s0=np.cross(Dd,a); s0/=np.linalg.norm(s0,axis=1,keepdims=True); n0=np.cross(s0,Dd); N=L[:,6:9]; an=np.mod(np.arctan2((N*s0).sum(1),(N*n0).sum(1))/(2*math.pi),1); ln=float(L[:,9].max())
             planes=[]; qs=q[od]
             for c in range(3): d=np.diff(qs[:,c],prepend=0)&65535; planes+= [(d&255).astype(np.uint8),(d>>8).astype(np.uint8)]
-            R=np.concatenate([co(rf),co(rb)],1); oth=[(np.round(an*256).astype(int)%256).astype(np.uint8),u8(L[:,9]/ln*255),dq[:,0],dq[:,1],u8(flex(k,n,P,kd)*255),u8(tn*255)]+[R[:,j] for j in range(6)]; planes+=[x[od] for x in oth]; b=zlib.compress(np.concatenate(planes).tobytes(),9); K=[]; ks=kd[od]
-            for c in np.unique(ks): i=int(np.argmax(ks==c)); m_=int((ks==c).sum()); K.append(dict(i=i,n=m_,w=round(float(np.median(L[kd==c][:,10])),3),c=[[round(float(v),4) for v in LEAF[int(c)][j]] for j in range(6)]))
-            e=dict(nl=len(L),lo=[round(float(v),4) for v in lo],hi=[round(float(v),4) for v in hi],ln=round(ln,4),g=round(g,5),k=K,a=len(b)); w=b''
+            sg,fe,ch=chains(k,n,L,kd); R=np.concatenate([co(rf),co(rb)],1); RE=np.zeros_like(R)
+            for c in ch: # the light runs along a blade without steps: at a joint both pieces have the same
+                q_=R[c].astype(np.float32); md=.5*(q_[:-1]+q_[1:]); R[c]=u8(np.concatenate([q_[:1]*.6+md[:1]*.4,md])); RE[c]=u8(np.concatenate([md,q_[-1:]]))
+            oth=[(np.round(an*256).astype(int)%256).astype(np.uint8),u8(L[:,9]/ln*255),dq[:,0],dq[:,1],u8(flex(k,n,P,kd)*255),u8(tn*255)]+[R[:,j] for j in range(6)]+[sg,fe]+([RE[:,j] for j in range(6)] if ch else []); planes+=[x[od] for x in oth]; b=zlib.compress(np.concatenate(planes).tobytes(),9); K=[]; ks=kd[od]
+            for c in np.unique(ks): i=int(np.argmax(ks==c)); m_=int((ks==c).sum()); K.append(dict(d=int(c),i=i,n=m_,w=round(float(np.median(L[kd==c][:,10])),3),c=[[round(float(v),4) for v in LEAF[int(c)][j]] for j in range(6)]))
+            e=dict(**(dict(rb=1) if ch else {}),nl=len(L),lo=[round(float(v),4) for v in lo],hi=[round(float(v),4) for v in hi],ln=round(ln,4),g=round(g,5),k=K,a=len(b)); w=b''
             if len(V):
                 wl,wh=V.min(0),V.max(0); q=np.round((V-wl)/np.maximum(wh-wl,1e-4)*65535).astype(np.int64); t=Fc.ravel(); _,fi=np.unique(t,return_index=True); o2=t[np.sort(fi)]; rm=np.zeros(len(V),np.int64); rm[o2]=np.arange(len(o2)); q=q[o2]; I=rm[t]; pl=[]
                 for c in range(3): d=np.diff(q[:,c],prepend=0)&65535; pl+=[(d&255).astype(np.uint8),(d>>8).astype(np.uint8)]

@@ -64,7 +64,7 @@ def path(K,t):
     return out
 _P={}
 def reset():
-    import fl; fl._im.clear(); _M2.clear(); _P.clear()
+    import fl,green; fl._im.clear(); _M2.clear(); _P.clear(); _S.clear(); green._l2.clear(); green._b2.clear(); green._lm.clear()
     for b in (bpy.data.meshes,bpy.data.materials,bpy.data.lights,bpy.data.cameras,bpy.data.images):
         for q in list(b):
             if q.users==0: b.remove(q)
@@ -97,13 +97,63 @@ def pm(k):
         bulb=lambda: glow((1,.62,.30),BULB[0]),bulb2=lambda: glow((1.,.66,.34),L_('bulb2',4.)),flame=lambda: glow((1.,.50,.16),L_('flame',30.)),fridgel=lambda: glow((.84,.94,1.),L_('fridge',7.)),paperlamp=lambda: glow((1.,.70,.40),L_('paper',5.)) if L_('paper') else sheer((.86,.84,.78),0.,.45))[k]()
     _M2[k]=r; return r
 BULB=[60.]; LIT={}; LAN=(-1.15,1.2,1.0,10.); _mt={}
+_S={}
+def stuff_(p,k,ext,sm):
+    """the substance of a painted part of a thing; the lights and the clear glass stay what they were"""
+    import stuff; q=(p,k,sm)
+    if q in _S:
+        try: _S[q].name; return _S[q]
+        except Exception: pass
+    if p=='pages': m=stuff.paper('s_pages',(.74,.68,.56))
+    elif p=='paperlamp': m=stuff.ricepaper('s_lamp',(.86,.84,.78),LIT.get('paper',0.))
+    elif k=='shelf' and sm: m=stuff.clay('s_sh_t',stuff.COL['terra'],.2) if p=='terra' else stuff.ball('s_sh_'+p,stuff.COL[p],.065) if p in('lemon','coral') else stuff.glaze('s_sh_'+p,stuff.COL[p])
+    elif p in('bulb','bulb2','flame','fridgel','cglass','gglass','sage' if k=='zz' else 'zz'): m=pm(p)
+    else: m=stuff.make(p,k,ext) or pm(p)
+    _S[q]=m; return m
+def weld(me,smooth):
+    if len(me.vertices)<260000: import bmesh; b=bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b,verts=b.verts,dist=6e-5); b.to_mesh(me); b.free()
+    if smooth: me.set_sharp_from_angle(angle=math.radians(42))
+    return me
 def put(k,loc,turn=0.,sc=1.,tilt=0.,cam=True,shadow=True,paint={}):
-    d=_P.setdefault('q',np.load(GEO+'props.npz')); out=[]
+    if k in WOOL: return wool(k,loc,turn,sc)
+    d=_P.setdefault('q',np.load(GEO+'props6.npz')); out=[]
     for i,q in enumerate(d['names']):
         n,m,sm=str(q).split('|')
         if n!=k: continue
-        o=obj('q_%s_%s'%(k,m),mesh('q_'+k,d['V%d'%i],d['F%d'%i],d['U%d'%i],sm=='1'),pm(paint.get(m,m))); o.location=loc; o.rotation_euler=(tilt,0,math.radians(turn)); o.scale=(sc,)*3; o.visible_camera=cam; o.visible_shadow=shadow; out.append(o)
+        V,F,U=d['V%d'%i],d['F%d'%i],d['U%d'%i]; ext=(float(U[:,0].min()),float(U[:,1].min()),float(U[:,0].max()),float(U[:,1].max())); me=mesh('q_'+k,V,F,U,sm=='1'); k in('sheetA','sheetB','sheetC','cloth','cloth1','curtainA','curtainB') or weld(me,sm=='1'); o=obj('q_%s_%s'%(k,m),me,stuff_(paint.get(m,m),k,ext,sm=='1')); o.location=loc; o.rotation_euler=(tilt,0,math.radians(turn)); o.scale=(sc,)*3; o.visible_camera=cam; o.visible_shadow=shadow; out.append(o)
     return out
+# rugs and towels are made strand by strand
+WOOL=dict(rugA=(2.9,1.9,.0125,.0040),rugB=(3.1,2.1,.0125,.0040),rugC=(2.5,2.5,.0130,.0040),towel=(1.7,.85,.0065,.0032))
+def dyed(k,x,y,r):
+    import stuff; C=stuff.COL; w,dp,_,_=WOOL[k]; n=len(x); wob=lambda a,s: .0055*np.sin(a*7.+s*3.1)+.0035*np.sin(a*19.+s*5.7)+.0025*r.normal(size=n)
+    if k=='rugA': m=['coral','cotton','coral','cotton','lemon','cotton','coral','cotton','coral']; i=np.floor((x+w/2)/w*9.+0.); i=np.floor((x+w/2+wob(y,np.round((x+w/2)/w*9.)))/w*9.); T=np.array([C[q] for q in m]); c=T[np.clip(i,0,8).astype(int)]
+    elif k=='rugC': m=['terra','cotton','terra','mustard','cotton','terra']; q=np.hypot(x,y); a=np.arctan2(y,x); i=np.floor((w/2-(q+wob(a*1.,1.)))/(w/2/6.)); T=np.array([C[z] for z in m]); c=T[np.clip(i,0,5).astype(int)]
+    elif k=='rugB':
+        c=np.tile(np.array(C['navy']),(n,1)); m=['cotton','coral','lemon','sage','sky']
+        for i,(a,b,e,g) in enumerate([(-.72,-.32,.42,.34),(.0,-.32,.36,.52),(.72,.10,.40,.36),(-.55,.42,.52,.34),(.55,-.52,.36,.22),(.22,.55,.44,.26)]): X=x+wob(y,i); Y=y+wob(x,i+3); s_=(X>a*w/2-e*w/4)&(X<a*w/2+e*w/4)&(Y>b*dp/2-g*dp/3)&(Y<b*dp/2+g*dp/3); c[s_]=C[m[i%5]]
+    else: s_=((x*6.+.06*wob(y,1)*20)%1.)>.5; c=np.where(s_[:,None],np.array([(.80,.78,.73)]),np.array([(.72,.15,.09)]))
+    return np.asarray(c,np.float32)
+def wool(k,loc,turn,sc):
+    import stuff; w,dp,h,st=WOOL[k]; r=np.random.default_rng(len(k)*7+ord(k[-1])); rnd=k=='rugC'; bump=lambda x,y: .0045*np.sin(x*2.3+1.)*np.sin(y*2.9+.4)+.0030*np.sin(x*5.1+y*3.7)+.0045+(.0035*np.sin(x*3.+y*6.)+.0035 if k=='towel' else 0)
+    ex=lambda x,y: ((x/(w/2+.006*np.sin(y*5.+1.)+.004*np.sin(y*13.)))**2<1)&((y/(dp/2+.006*np.sin(x*4.)+.004*np.sin(x*11.+2.)))**2<1) if not rnd else np.hypot(x,y)<w/2+.006*np.sin(np.arctan2(y,x)*5)+.004*np.sin(np.arctan2(y,x)*13)
+    X,Y=np.meshgrid(np.arange(-w/2-.02,w/2+.02,st),np.arange(-dp/2-.02,dp/2+.02,st)); x=X.ravel()+r.uniform(-.45,.45,X.size)*st; y=Y.ravel()+r.uniform(-.45,.45,X.size)*st; q=ex(x,y); x,y=x[q].astype(np.float32),y[q].astype(np.float32); n=len(x); z=bump(x,y); C=dyed(k,x,y,r)
+    # nap, tufts that stick together, and every strand a will of its own
+    a=.9*np.sin(x*3.1+y*1.7)+.7*np.sin(x*1.3-y*4.1+2.)+r.normal(0,.55,n); lean=.42+.20*np.sin(x*2.2+y*2.6)+r.normal(0,.16,n); L=h*r.uniform(.72,1.12,n)*(1+.10*np.sin(x*11.)*np.sin(y*12.)); P_=np.zeros((n,4,3),np.float32); t=np.array([0,.34,.68,1.]); P_[:,:,0]=x[:,None]+(np.cos(a)*lean*L)[:,None]*t**1.5; P_[:,:,1]=y[:,None]+(np.sin(a)*lean*L)[:,None]*t**1.5; P_[:,:,2]=z[:,None]+.001+(L*np.sqrt(np.clip(1-lean**2*.7,.2,1)))[:,None]*t; P_[:,1:]+=r.normal(0,.0006,(n,3,3)); C=C*r.uniform(.86,1.12,n)[:,None]*(1+.05*np.sin(x*1.9+y*2.3))[:,None]; R_=np.tile(np.array([.0017,.0018,.0016,.0010]),(n,1))*(.8 if k=='towel' else 1.)
+    if k in('rugA','rugB'):
+        # fringe at both ends, in small bundles
+        f=[];c=[]
+        for s_ in(-1,1):
+            for y0 in np.arange(-dp/2+.01,dp/2-.005,.0165):
+                d=np.array([s_*1.,r.normal(0,.30)]); e=r.uniform(.055,.080); o=r.normal(0,.35)
+                for j in range(9): q=np.array([s_*(w/2-.004),y0+r.uniform(-.0045,.0045)]); g=r.normal(0,.16); p=np.stack([q+d*e*t_+np.array([0,(o+g)*e*.35*t_*t_]) for t_ in t]); f.append(np.c_[p,np.array([.006,.0075,.0045,.0025])+r.uniform(0,.003)]); c.append(np.array(stuff.COL['cotton'])*r.uniform(.78,1.0))
+        P_=np.concatenate([P_,np.array(f,np.float32)]); C=np.concatenate([C,np.array(c)]); R_=np.concatenate([R_,np.full((len(f),4),.0011)])
+    n=len(P_); hc=bpy.data.hair_curves.new('wool_'+k); hc.add_curves([4]*n); hc.attributes['position'].data.foreach_set('vector',P_.astype(np.float32).ravel()) if 'position' in hc.attributes else hc.points.foreach_set('position',P_.ravel()); ra=hc.attributes.get('radius') or hc.attributes.new('radius','FLOAT','POINT'); ra.data.foreach_set('value',R_.astype(np.float32).ravel()); ca=hc.attributes.new('col','FLOAT_COLOR','CURVE'); ca.data.foreach_set('color',np.c_[C,np.ones(n)].astype(np.float32).ravel()); m=stuff.pile('wool'); hc.materials.append(m); o=bpy.data.objects.new('wool_'+k,hc); bpy.context.scene.collection.objects.link(o)
+    # the back it is knotted into
+    if rnd: g_=np.linspace(0,1,40); a_=np.linspace(0,2*math.pi,121); G_,A_=np.meshgrid(g_,a_,indexing='ij'); bx,by=G_*(w/2-.003)*np.cos(A_),G_*(w/2-.003)*np.sin(A_)
+    else: bx,by=np.meshgrid(np.linspace(-w/2+.002,w/2-.002,220),np.linspace(-dp/2+.002,dp/2-.002,150),indexing='ij')
+    i=np.arange(bx.size).reshape(bx.shape); F=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); me=mesh('back',np.stack([bx,by,bump(bx,by)+.0012],-1).reshape(-1,3),F,None,True); ca=me.attributes.new('col','FLOAT_COLOR','POINT'); ca.data.foreach_set('color',np.c_[dyed(k,bx.ravel(),by.ravel(),r),np.ones(bx.size)].astype(np.float32).ravel()); b=obj('back',me,m)
+    for q in(o,b): q.location=loc; q.rotation_euler=(0,0,math.radians(turn)); q.scale=(sc,)*3
+    return [o,b]
 def lamp(loc,power,col=(1.,.60,.30),r=.035,spot=None,look=None,blend=.3):
     l=bpy.data.lights.new('l','SPOT' if spot else 'POINT'); l.energy=power; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('l',l); bpy.context.scene.collection.objects.link(o); o.location=loc
     if spot: l.spot_size=math.radians(spot); l.spot_blend=blend; o.rotation_euler=(Vector(look)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
@@ -121,10 +171,32 @@ def block(x,z,top,y=-14.,x0=-40,x1=40):
     o=obj('block',mesh('block',[(x+x0,y,z-20),(x+x1,y,z-20),(x+x1,y,z+top),(x+x0,y,z+top)],[(0,1,2,3)]),flat('blk',(.1,.1,.1))); o.visible_camera=False; o.visible_glossy=False; o.visible_diffuse=False; return o
 def sprout(k,loc,turn=0.,sc=1.):
     """a plant out of the garden file, in a room"""
-    import green; d=_P.setdefault('g',np.load(GEO+'garden.npz')); L,V,F=[d['room|%s|%s'%(k,a)] for a in 'LVF']; c,q=math.cos(math.radians(turn)),math.sin(math.radians(turn)); M_=np.array([[c,q,0],[-q,c,0],[0,0,1]],np.float32); L=L.copy(); t=np.array(loc,np.float32); L[:,:3]=L[:,:3]@M_*sc+t; L[:,3:6]=L[:,3:6]@M_; L[:,6:9]=L[:,6:9]@M_; L[:,9]*=sc; green.plant('r_'+k,(L,(V@M_*sc+t).astype(np.float32),F),'stalk' if k in('big1','big2','big3','fern') else 'olive' if k=='olive' else 'vine',True)
+    import green; d=_P.setdefault('g',np.load(GEO+'garden.npz')); L,V,F=[d['room|%s|%s'%(k,a)] for a in 'LVF']; c,q=math.cos(math.radians(turn)),math.sin(math.radians(turn)); M_=np.array([[c,q,0],[-q,c,0],[0,0,1]],np.float32); L=L.copy(); t=np.array(loc,np.float32); L[:,:3]=L[:,:3]@M_*sc+t; L[:,3:6]=L[:,3:6]@M_; L[:,6:9]=L[:,6:9]@M_; L[:,9]*=sc; green.plant2('r_'+k,(L,(V@M_*sc+t).astype(np.float32),F),'stalk' if k in('big1','big2','big3','fern') else 'olive' if k in('olive','lemon') else 'vine')
     if k=='lemon':
         r=np.random.default_rng(5); P=L[r.choice(len(L),24,replace=False),:3]
-        for p in P: bpy.ops.mesh.primitive_uv_sphere_add(segments=18,ring_count=10,radius=.036*sc,location=(float(p[0]),float(p[1]),float(p[2])-.04)); o=bpy.context.object; o.scale=(1,1,1.28); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.data.materials.append(pm('lemon'))
+        for p in P: bpy.ops.mesh.primitive_uv_sphere_add(segments=28,ring_count=18,radius=.036*sc,location=(float(p[0]),float(p[1]),float(p[2])-.04)); o=bpy.context.object; o.scale=(1,1,1.28); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.data.materials.append(stuff_('lemon','lemontree',None,True))
+def cord(P,r,m=None):
+    cv=bpy.data.curves.new('cord','CURVE'); cv.dimensions='3D'; cv.bevel_depth=r; cv.bevel_resolution=2; sp=cv.splines.new('POLY'); sp.points.add(len(P)-1)
+    for q,p in zip(sp.points,P): q.co=(*[float(v) for v in p],1.)
+    c=bpy.data.objects.new('cord',cv); bpy.context.scene.collection.objects.link(c); c.data.materials.append(m or flat('cord',(.50,.42,.31),.9,.15)); return c
+def stand_(loc,turn,tilt,sc):
+    """what a bicycle in the middle of a room leans on"""
+    from mathutils import Euler; R=np.array(Euler((tilt,0,math.radians(turn))).to_matrix()); p=np.array(loc)+R@(np.array([-.155,.035,.262])*sc); q0=np.array(loc)+R@(np.array([-.235,.060,.03])*sc); d=R@np.array([0,1.,0]); d[2]=0; q=q0+d*.150*sc; q[2]=loc[2]+.006; m=flat('kick',(.55,.55,.54),.3,.6); cord([p,q],.0072,m); cord([q-R@np.array([.022,0,0]),q+R@np.array([.022,0,0])],.0075,m)
+def tie(loc,turn,sc,cam,yw,L=3.6):
+    """the far end of the hammock goes back to a hook in the wall: from the lens it lies where it always lay"""
+    c,s=math.cos(math.radians(turn)),math.sin(math.radians(turn)); W=lambda p: np.array([loc[0]+sc*(c*p[0]-s*p[1]),loc[1]+sc*(s*p[0]+c*p[1]),loc[2]+sc*p[2]]); E=W((L/2+.75,0,.42)); cam=np.array(cam); A=cam+(E-cam)*((yw-cam[1])/(E[1]-cam[1])); H=W((L/2,0,0)); R=H+(A-H)*(.62/np.linalg.norm(A-H)); m=flat('cord',(.50,.42,.31),.9,.15)
+    for j in range(-3,4): cord([W((L/2,j*.016,abs(j)*.004)),R],.0041,m)
+    cord([R,A],.0075,m); cord([A+[0,.004,0],A-[0,.03,0]],.013,flat('hook',(.45,.45,.44),.35,.5))
+def hanger(loc,top,sc=1.):
+    """what a hanging plant hangs in: a clay bowl on three cords that meet and go up to a hook"""
+    pr=[(0,-.165),(.088,-.165),(.104,-.156),(.150,-.030),(.158,-.004),(.166,.0),(.167,.010),(.160,.015),(.150,.010),(.142,-.030),(0,-.034)]; n=72; V=[];F=[];U=[]; L=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(np.array(pr),axis=0).T))])
+    for j,(r,zz) in enumerate(pr):
+        for i in range(n+1): a=i/n*2*math.pi; V.append((r*sc*math.cos(a),r*sc*math.sin(a),zz*sc)); U.append((a*.15,float(L[j])))
+    for j in range(len(pr)-1):
+        for i in range(n): a=j*(n+1)+i; F.append((a,a+1,a+n+2,a+n+1))
+    o=obj('bowl',mesh('bowl',np.array(V),F,U,True),stuff_('terra','potM',None,True)); o.location=loc; hy=min(.72*sc,(top-loc[2])*.8); m=flat('cord',(.50,.42,.31),.9,.15)
+    for i in range(3): a=i*2*math.pi/3+.5; cord([(loc[0]+.160*sc*math.cos(a),loc[1]+.160*sc*math.sin(a),loc[2]-.02*sc),(loc[0]+.163*sc*math.cos(a),loc[1]+.163*sc*math.sin(a),loc[2]+.012*sc),(loc[0],loc[1],loc[2]+hy)],.0036,m)
+    cord([(loc[0],loc[1],loc[2]+hy-.01),(loc[0],loc[1],top-.001)],.0042,m); cord([(loc[0]-.0001,loc[1],top-.03),(loc[0],loc[1],top)],.010,m)
 def picture(loc,w,h,fn,k=1.,noise=True):
     """a film thrown on the wall"""
     o=obj('pic',mesh('pic',[(loc[0]-w/2,loc[1],loc[2]-h/2),(loc[0]+w/2,loc[1],loc[2]-h/2),(loc[0]+w/2,loc[1],loc[2]+h/2),(loc[0]-w/2,loc[1],loc[2]+h/2)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)])); m=M('pic'); t=m.tex(img(fn,False,GEO),m.uv(),ext='EXTEND'); e=m.n('ShaderNodeEmission'); m.l(t,e.inputs[0]); e.inputs[1].default_value=k; m.l(e.outputs[0],m.o.inputs['Surface']); o.data.materials.append(m.m); return o
@@ -149,22 +221,26 @@ def room(i,h,kind='full'):
         T('bike',-1.75,5.38,0,2,tilt=-.12); P('g_run',1.6,-.5,-80); P('k_run',2.6,-.9,-80); T('ball',-.05,3.0,0); T('crateB',-3.35,4.95,0,8); G('olive',.65,5.0,'potL',60); T('books',.1,4.1,0,-30); T('umb0',-3.3,2.6,.36,30,tilt=1.15); G('fern',3.45,4.9,'potW')
     if h==10:
         for k,dx,c in (('sheetA',-2.35,'cotton'),('sheetB',-.05,'sky'),('sheetC',1.85,'lemon')): T(k,dx,2.6,2.35,paint={'linen':c} if c!='cotton' else {})
-        ly,lz=at(0,2.6,2.43)[1:]; a,b=(x-OW/2,ly,lz),(x+OW/2,ly,lz); obj('line',mesh('line',np.array([(a[0],a[1]-.004,a[2]),(b[0],b[1]-.004,b[2]),(b[0],b[1]+.004,b[2]),(a[0],a[1]+.004,a[2]),(a[0],a[1],a[2]+.007),(b[0],b[1],b[2]+.007)]),[(0,1,2),(0,2,3),(0,5,1),(0,4,5)]),pm('rope'))
+        q0=[at(0,2.6,2.35)]; rp=[(x-OW/2,q0[0][1],q0[0][2]+.055)]
+        for k,dx,w in (('sheetA',-2.35,2.3),('sheetB',-.05,1.9),('sheetC',1.85,1.5)): c=at(dx,2.6,2.35); rp+=[(c[0]+(t-.5)*w*1.06,c[1],c[2]+(.0035-.05*math.sin(math.pi*t))*1.06) for t in (.03,.35,.66,.97)]
+        rp.append((x+OW/2,q0[0][1],q0[0][2]+.055)); cv=bpy.data.curves.new('line','CURVE'); cv.dimensions='3D'; cv.bevel_depth=.0042; cv.bevel_resolution=3; sp=cv.splines.new('POLY'); sp.points.add(len(rp)-1)
+        for n_,p_ in enumerate(rp): sp.points[n_].co=(*p_,1.)
+        lo=bpy.data.objects.new('line',cv); bpy.context.scene.collection.objects.link(lo); lo.data.materials.append(flat('line',(.55,.50,.42),.9,.2)) # the line gives under the washing and runs through every peg
         T('basket',-.95,2.2,0,0); T('basket',2.9,3.2,0,40,sc=.9); G('boug',-3.35,4.95,'potL',0); G('big1',3.4,5.1,'potW',70)
     if h==11:
-        r=np.random.default_rng(4); w0,w1,t=-3.55,-.15,3.35; U=np.linspace(0,1,34); top=[(w0+(w1-w0)*u,t-.10*r.random()-(.55 if u>.62 else 0)*(1 if u<.93 else .4)) for u in U]; rt=[(w1-.13*r.random(),t*.72*(1-u)) for u in np.linspace(0,1,16)]; pt=[(w0,0.)]+top+rt; pt=pt[::-1]; V=[(x+a,5.794,z+b) for a,b in pt]; me=bpy.data.meshes.new('blue'); me.from_pydata(V,[],[list(range(len(V)))[::-1]]); obj('blue',me,flat('blue',(.012,.075,.46),.55,.3))
+        import stuff; obj('blue',mesh('blue',[(x-3.70,5.795,z),(x,5.795,z),(x,5.795,z+3.60),(x-3.70,5.795,z+3.60)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]),stuff.bluewall('bluewall',None))
         T('ladder',-1.05,4.95,0,0,tilt=-.20); P('w_reach',1.2,-.14,-160); T('bucketA',-2.0,4.35,0,20); T('bucketB',-1.65,4.7,0,-40); T('roller',-2.55,4.2,0,30); T('towel',-2.2,4.2,.0,8,sc=1.7,paint={'stripe':'cotton'}); G('lemon',3.35,4.9,'potL',0); T('stool',.55,3.2,0); T('cup',.55,3.2,.617,20)
     if h==12: T('pool',-1.55,2.85,0); T('ball',-1.1,2.6,.36); T('parasol',.45,3.9,0,0); T('towel',.75,2.2,0,-14); T('deck',2.0,3.1,0,-155); G('big2',-3.4,5.0,'potL',10); G('boug',3.45,5.05,'potL',90); T('lemons',1.25,2.35,0,0)
     if h==13:
         T('table',-1.45,3.0,0,0); T('table',.90,3.0,0,0); T('cloth',-.27,3.0,0,0)
         for j,(dx,y,t) in enumerate(((-2.0,2.1,176),(-.85,2.05,188),(.30,2.1,172),(1.45,2.12,184),(-2.0,3.92,-4),(-.85,3.88,9),(.30,3.95,-12),(1.45,3.9,3))): T('chair',dx,y,0,t)
         T('plates',-.27,3.0,.749); T('glasses',-.27,3.0,.749); T('bottles',-.27,3.0,.749); T('oranges',-1.35,2.98,.749); T('vase',.45,3.02,.749); T('loaf',1.55,3.05,.749,20); T('lemons',.95,2.95,.749,0,sc=.8); G('boug',-3.45,5.0,'potL',0); G('olive',3.4,4.95,'potL',30); T('plampA',-1.5,3.0,OH); T('plampA',.95,3.0,OH)
-    if h==14: T('hammock',-1.0,3.2,1.75,8); G('big2',-3.3,4.7,'potL',0); G('big2',-2.2,5.15,'potL',130,1.); G('fern',-3.35,2.2,'potW'); G('big1',-.6,5.2,'potM',60); G('olive',3.35,4.7,'potL',0); G('fern',.75,4.9,'potW'); sprout('hang',(x-1.7,5.0,z+OH-1.0),0,1.15); sprout('hang',(x+2.5,2.2,z+OH-.9),50,.95); T('books',-.3,2.6,0,30); T('cup',.0,2.45,0)
+    if h==14: T('hammock',-1.0,3.2,1.75,8); tie(at(-1.0,3.2,1.75),8,K,(x,-8.8,z+2.11),5.795); G('big2',-3.3,4.7,'potL',0); G('big2',-2.2,5.15,'potL',130,1.); G('fern',-3.35,2.2,'potW'); G('big1',-.6,5.2,'potM',60); G('olive',3.35,4.7,'potL',0); G('fern',.75,4.9,'potW'); sprout('hang',(x-1.7,5.0,z+OH-1.0),0,1.15); hanger((x-1.7,5.0,z+OH-1.0),z+OH,1.15); sprout('hang',(x+2.5,2.2,z+OH-.9),50,.95); hanger((x+2.5,2.2,z+OH-.9),z+OH,.95); T('books',-.3,2.6,0,30); T('cup',.0,2.45,0)
     if h==15:
         for k,dx,y,t,q in (('umb0',-2.75,2.35,30,1.15),('umb1',-1.55,3.35,-20,1.05),('umb2',-.35,2.45,65,1.2),('umb',-2.95,4.35,-60,1.1),('umb3',.75,3.55,10,1.12),('umb4',-1.0,4.75,140,1.0),('umb5',2.35,2.75,-40,1.18)): T(k,dx,y,.34,t,tilt=q,sc=1.08)
         G('big1',3.4,5.0,'potL',0); G('lemon',-3.5,5.15,'potM',0)
     if h==16: T('balloons',-.55,3.4,0); T('garland',0.,2.0,OH-.12); T('table',-1.55,4.2,0,2); T('cloth1',-1.55,4.2,0,2); T('cake',-1.55,4.15,.749); T('swing2',1.55,2.7,0,8); T('stool',-3.1,3.3,0); T('crateL',.55,5.05,0,-12); G('fern',3.45,5.0,'potW'); T('ball',-.1,2.3,0); T('rugC',-1.6,2.6,0,0,sc=.8)
-    if h==17: P('w_walk',-2.9,-.8,95); P('g_run',-1.9,-.5,100); P('m_walk',-4.1,-1.0,95); T('bike',2.0,2.2,0,-24,tilt=-.10); T('crateA',-1.9,3.6,0,12); T('crateB',-2.5,4.0,0,-20); T('crateA',-2.2,3.85,.30,30); T('scatter',-.6,3.0,0,0); T('oranges',-3.0,2.6,0,0); G('lemon',.45,5.0,'potL',0)
+    if h==17: P('w_walk',-2.9,-.8,95); P('g_run',-1.9,-.5,100); P('m_walk',-4.1,-1.0,95); T('bike',2.0,2.2,0,-24,tilt=-.10); stand_(at(2.0,2.2,0),-24,-.10,K); T('crateA',-1.9,3.6,0,12); T('crateB',-2.5,4.0,0,-20); T('crateA',-2.2,3.85,.30,30); T('scatter',-.6,3.0,0,0); T('oranges',-3.0,2.6,0,0); G('lemon',.45,5.0,'potL',0)
     if h==18: P('w_dance',-2.45,-.75,-95); P('m_dance',-1.78,-.75,95); T('rugC',-1.2,3.2,0,0,sc=1.05); T('stool',-3.2,4.6,0); T('player',-3.2,4.6,.617,10); T('records',-1.9,4.5,0,0); LIT['bulb2']=9.; T('strings',0.,2.3,OH-.10); G('olive',.55,5.0,'potL',90); T('bottles',2.6,3.0,0,0,sc=.8)
     if h==19: block(x,z,1.25); T('deck',-1.35,2.9,0,-150); G('lemon',-3.1,4.6,'potL',0); G('lemon',-2.05,5.05,'potM',120); G('lemon',.55,4.85,'potL',240); T('crateL',-.35,4.1,0,18); T('lemons',-.65,2.7,0,0); T('rugA',-1.2,2.9,0,-6,sc=.85); G('boug',3.45,4.95,'potL',0)
     if h==20: BULB[0]=160.; T('pend',-1.35,3.0,OH); T('table',-1.35,3.0,0,3); T('chair',-1.95,2.2,0,170); T('chair',-.6,3.8,0,6); T('chair',-1.95,3.85,0,-12); T('plates',-1.30,3.0,.744,3,sc=.55); T('bottles',-1.6,3.02,.744); T('oranges',-1.05,3.05,.744,0,sc=.9); T('glasses',-1.35,3.0,.744,3,sc=.55); lamp((*at(-1.35,3.0)[:2],z+OH-2.3-.20),620.,r=.03); T('shelf',-2.42,5.62,0,0); G('big2',.45,5.05,'potL',0); T('armchair',2.75,3.5,0,-60)
@@ -176,10 +252,10 @@ def room(i,h,kind='full'):
             dark(); l=lamp((x+LAN[0],LAN[1],z+LAN[2]+.13),900.,(1.,.70,.42),.006); l.data.use_nodes=True; t=l.data.node_tree; e=[n for n in t.nodes if n.type=='EMISSION'][0]; p=t.nodes.new('ShaderNodeLightPath'); m=t.nodes.new('ShaderNodeMath'); m.operation='GREATER_THAN'; m.inputs[1].default_value=1.5; t.links.new(p.outputs['Ray Depth'],m.inputs[0]); t.links.new(m.outputs[0],e.inputs['Strength'])
     if h==23: BULB[0]=200.; T('shelf',-2.42,5.62,0,0); T('flamp',-2.75,4.3,0,20); T('armchair',-1.75,3.9,0,-24); T('rugA',-1.2,3.2,0,4); T('books',-.75,3.6,.016); T('stool',-.85,4.35,0); T('cup',-.85,4.35,.617,0); fx,fy=at(-2.75,4.3)[:2]; lamp((fx+.18*K,fy+.06*K,z+1.44*K),420.,(1.,.56,.26),.028); G('olive',.55,5.05,'potL',0); G('fern',3.4,4.9,'potW')
     if h==0: sun(27,180+24,1.9,(.62,.78,1.),.009); T('piano',-1.35,2.75,0,14); T('pstool',-1.15,2.1,0,14); T('plampC',-2.9,4.8,OH); G('big2',.75,5.1,'potL',0)
-    if h==1: picture((x-1.75,5.780,z+1.95),3.35,1.832,'late.jpg',1.25); T('sofa',-1.65,2.75,0,180); T('rugB',-1.6,3.6,0,0); T('stool',.75,2.6,0); T('oranges',.75,2.6,.617,0,sc=.8); G('big2',-3.55,4.6,'potL',0); G('fern',3.35,4.8,'potW')
+    if h==1: picture((x-1.75,5.780,z+1.95),3.35,1.832,'late2.jpg',1.25); T('sofa',-1.65,2.75,0,180); T('rugB',-1.6,3.6,0,0); T('stool',.75,2.6,0); T('oranges',.75,2.6,.617,0,sc=.8); G('big2',-3.55,4.6,'potL',0); G('fern',3.35,4.8,'potW')
     if h==2: sun(5.5,180-30,.9,(1.,.80,.52),.004); LIT['fridge']=3.2; T('fridge',-2.15,4.95,0,-8); T('stool',-.55,3.7,0,20); T('milk' if 0 else 'cup',-.55,3.7,.617,0); T('rugC',-1.5,3.4,0,0,sc=.7); G('big1',.65,5.0,'potL',0); T('chair',2.9,4.2,0,-50); T('ball',.6,2.9,0)
     if h==3:
-        T('tub',-1.5,3.1,0,14,sc=1.22); LIT['flame']=55.; T('candles',-1.5,3.1,0,0); sun(36,180-14,1.6,(.62,.78,1.),.009); G('fern',-3.4,4.9,'potW'); G('big2',.6,5.0,'potL',0); T('towel',.35,2.6,0,20); sprout('hang',(x-2.9,3.6,z+OH-.85),0,1.05)
+        T('tub',-1.5,3.1,0,14,sc=1.22); LIT['flame']=55.; T('candles',-1.5,3.1,0,0); sun(36,180-14,1.6,(.62,.78,1.),.009); G('fern',-3.4,4.9,'potW'); G('big2',.6,5.0,'potL',0); T('towel',.35,2.6,0,20); sprout('hang',(x-2.9,3.6,z+OH-.85),0,1.05); hanger((x-2.9,3.6,z+OH-.85),z+OH,1.05)
         cx,cy=at(-1.5,3.1)[:2]
         for q in np.load(GEO+'candles.npy')[::4]: lamp((cx+q[0]*K,cy+q[1]*K,z+.34),5.5,(1.,.52,.20),.02)
     if h==4: strip((x-OW/2+.02,3.9,z+1.06),320.,(1.,.72,.45),.16,2.1); T('cartons',-1.65,3.9,0,0); T('rolled',.55,5.05,0,0); G('olive',-3.3,5.0,'potL',0); T('chair',.35,3.3,0,160); T('player',.35,3.3,.47,10); BULB[0]=110.; T('flamp',2.7,4.6,0,170); fx,fy=at(2.7,4.6)[:2]; lamp((fx-.18*K,fy-.04*K,z+1.44*K),150.,(1.,.56,.26),.028); T('ball',-2.9,2.6,0)
