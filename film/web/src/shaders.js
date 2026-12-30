@@ -57,7 +57,9 @@ export const WIDE_FS='uniform highp sampler2D uD;void main(){ivec2 p=ivec2(gl_Fr
 export const WALL=`uniform sampler2D uF;uniform vec4 uFr;uniform float uFk,uD;uniform vec3 uS;uniform vec4 uMan;
 float sdf(vec2 q){vec2 u=(q-uFr.xy)/uFr.zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return -1.;return (textureLod(uF,u,0.).r-.5)*uFk;}
 float manS(vec3 p){if(uMan.w<=0.)return 1.;float q=dot(uS.xy,uS.xy),t=dot(uMan.xy-p.xy,uS.xy)/q;if(t<=0.)return 1.;vec2 d=p.xy+uS.xy*t-uMan.xy;float z=p.z+uS.z*t,b=.004*t+.012,r=mix(.20,.135,smoothstep(1.32,1.48,z));return 1.-smoothstep(b,-b,length(d)-r)*smoothstep(uMan.w+b,uMan.w-b,z);}
-float sunV(vec3 p){if(p.y>=uD)return 1.;float t0=max(0.,-p.y/uS.y),t1=(uD-p.y)/uS.y,r=1e3,w=.0046*(t0+.35*(t1-t0))+.007,s=0.;vec2 a=p.xz+uS.xz*t0,d=uS.xz*(t1-t0);float L=max(length(d),1e-4);d/=L;for(int k=0;k<16;k++){float q=sdf(a+d*s);r=min(r,q);if(q<-w||s>=L)break;s=min(L,s+max(q*.92,L*.055));}return smoothstep(-w,w,r)*manS(p);}
+// between the pillars at the sides of the hall the next pillar stands in the sun's way
+float finV(vec3 p){float h=abs(p.x)-13.87;if(h<=0.||p.y>=0.)return 1.;float sx=-sign(p.x)*uS.x,t1=sx>1e-4?h/sx:1e3,u=(p.y+2.6)/4.9,n=ceil(u+.043);return n<=0.&&(n-.049-u)*4.9<uS.y*t1?0.:1.;}
+float sunV(vec3 p){if(p.y>=uD)return 1.;if(finV(p)<=0.)return 0.;float t0=max(0.,-p.y/uS.y),t1=(uD-p.y)/uS.y,r=1e3,w=.0046*(t0+.35*(t1-t0))+.007,s=0.;vec2 a=p.xz+uS.xz*t0,d=uS.xz*(t1-t0);float L=max(length(d),1e-4);d/=L;for(int k=0;k<16;k++){float q=sdf(a+d*s);r=min(r,q);if(q<-w||s>=L)break;s=min(L,s+max(q*.92,L*.055));}return smoothstep(-w,w,r)*manS(p);}
 // the same for the air: a few steps through the wall are enough
 float sunA(vec3 p){if(p.y>=uD)return 1.;float t0=max(0.,-p.y/uS.y),t1=(uD-p.y)/uS.y,r=1e3;for(int k=0;k<4;k++){float t=mix(t0,t1,float(k)/3.);r=min(r,sdf(p.xz+uS.xz*t));}float w=.0046*(t0+.35*(t1-t0))+.007;return smoothstep(-w,w,r)*manS(p);}
 `;
