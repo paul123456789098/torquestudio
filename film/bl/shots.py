@@ -40,6 +40,7 @@ def cams(shot,t):
         y=lerp(-1.3,50.,t); t=min(1.,max(0.,t)); z=lerp(2.2,1.75,ss(.1,1.,t)); x=lerp(.20,.0,ss(.55,.92,t)); up=.0207+.10*math.sin(math.pi*min(1,t*1.12)); return (x,y,z),Vector((-.13*math.sin(math.pi*min(1,t*1.08)),1,up)).normalized(),66.
     if shot=='wellx': return (0.,0.,31.5),Vector((0.,-.001,1.)).normalized(),98.   # straight up on the axis: the whole edge of the middle opening
     if shot=='welld': return (0.,-8.5,3.2),Vector((0.,math.cos(-.92),math.sin(-.92))).normalized(),90.   # down from the door: the floor that is seen from outside
+    if shot=='wellv': return (.03,-17.5,1.80),Vector((0.,math.cos(.19),math.sin(.19))).normalized(),44.   # through the door, from where one stands before going in
     if shot=='wellu': return (0.,-8.5,1.95),Vector((0.,math.cos(.56),math.sin(.56))).normalized(),92.   # up from the door: the turns of the ribbon that are seen from outside
     if shot=='well':
         W=[(.33+.105*k,5.2,4.92+4.872*k,.24-.13*k,.085) for k in range(6)]
@@ -117,7 +118,7 @@ def weld(me,smooth):
     return me
 def put(k,loc,turn=0.,sc=1.,tilt=0.,cam=True,shadow=True,paint={}):
     if k in WOOL: return wool(k,loc,turn,sc)
-    d=_P.setdefault('q',np.load(GEO+'props6.npz')); out=[]
+    d=_P.setdefault('fr',np.load(GEO+'fridge.npz')) if k=='fridge' else _P.setdefault('q',np.load(GEO+'props6.npz')); out=[]
     for i,q in enumerate(d['names']):
         n,m,sm=str(q).split('|')
         if n!=k: continue
@@ -265,7 +266,7 @@ def room(i,h,kind='full'):
     if h==23: BULB[0]=200.; T('shelf',-2.42,5.62,0,0); T('flamp',-2.75,4.3,0,20); T('armchair',-1.75,3.9,0,-24); T('rugA',-1.2,3.2,0,4); T('books',-.75,3.6,.016); T('stool',-.85,4.35,0); T('cup',-.85,4.35,.617,0); fx,fy=at(-2.75,4.3)[:2]; lamp((fx+.18*K,fy+.06*K,z+1.44*K),420.,(1.,.56,.26),.028); G('olive',.55,5.05,'potL',0); G('fern',3.4,4.9,'potW')
     if h==0: sun(27,180+24,1.9,(.62,.78,1.),.009); T('piano',-1.35,2.75,0,14); T('pstool',-1.15,2.1,0,14); T('plampC',-2.9,4.8,OH); G('big2',.75,5.1,'potL',0)
     if h==1: picture((x-1.75,5.780,z+1.95),3.35,1.832,'late2.jpg',1.25); T('sofa',-1.65,2.75,0,180); T('rugB',-1.6,3.6,0,0); T('stool',.75,2.6,0); T('oranges',.75,2.6,.617,0,sc=.8); G('big2',-3.55,4.6,'potL',0); G('fern',3.35,4.8,'potW')
-    if h==2: sun(5.5,180-30,.9,(1.,.80,.52),.004); LIT['fridge']=3.2; T('fridge',-2.15,4.95,0,-8); T('stool',-.55,3.7,0,20); T('milk' if 0 else 'cup',-.55,3.7,.617,0); T('rugC',-1.5,3.4,0,0,sc=.7); G('big1',.65,5.0,'potL',0); T('chair',2.9,4.2,0,-50); T('ball',.6,2.9,0)
+    if h==2: sun(5.5,180-30,.9,(1.,.80,.52),.004); LIT['fridge']=120.; T('fridge',-2.15,4.95,0,-8); T('stool',-.55,3.7,0,20); T('milk' if 0 else 'cup',-.55,3.7,.617,0); T('rugC',-1.5,3.4,0,0,sc=.7); G('big1',.65,5.0,'potL',0); T('chair',2.9,4.2,0,-50); T('ball',.6,2.9,0)
     if h==3:
         T('tub',-1.5,3.1,0,14,sc=1.22); LIT['flame']=55.; T('candles',-1.5,3.1,0,0); sun(36,180-14,1.6,(.62,.78,1.),.009); G('fern',-3.4,4.9,'potW'); G('big2',.6,5.0,'potL',0); T('towel',.35,2.6,0,20); sprout('hang',(x-2.9,3.6,z+OH-.85),0,1.05); hanger((x-2.9,3.6,z+OH-.85),z+OH,1.05)
         cx,cy=at(-1.5,3.1)[:2]

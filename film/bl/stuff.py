@@ -91,6 +91,19 @@ def dropcloth(n,ext):
     tone=m.sub(m.add(m.add(1.,m.mul(fine,.7)),m.add(m.rng(wv,.3,.7,-.07,.06),m.mul(m.sub(cr,.5),.10))),m.add(m.mul(st,.12),m.mul(e,.05))); c=m.sc((.770,.745,.690),tone); near=m.rng(m.noise(u,1.1,2.),.44,.60,0.,1.)
     for sc_,lo,hi in((58.,.735,.750),(150.,.755,.775)): k=m.mul(m.rng(m.noise(u,sc_,1.,.4,.25),lo,hi,0.,1.),near); c=m.mx(k,c,m.sc((.014,.080,.46),1.))
     n0=m.bump(m.add(m.mul(cr,.006),m.mul(e,.0016)),1.); return m.end(m.pr(c,.93,m.bump(fine,.0016,n0),spec=.22,sheen=.12,sheenr=.4,dr=.6))
+def gloss(n,col):
+    """stoved enamel on pressed steel: even, a little wavy, a few faint wipes"""
+    m=N(n); o=m.obj(); w=m.noise(o,2.3,2.); v=m.noise(m.map(o,(1,1,.35)),9.,4.,.6); return m.end(m.pr(m.sc(col,m.rng(w,.3,.7,.975,1.02)),m.add(.17,m.rng(v,.52,.80,0.,.07)),m.bump(w,.0016),spec=.5,coat=.9,coatr=.045))
+def frost(n):
+    """milky plastic: what is inside shows as a colour, not as a thing"""
+    m=N(n); o=m.obj(); f=m.noise(o,9.,3.); t_=m.n('ShaderNodeBsdfTransparent'); t_.inputs[0].default_value=(.93,.95,.94,1); return m.end(m.mixs(m.rng(f,.3,.7,.50,.60),m.pr((.80,.83,.81),.32,m.bump(f,.0008),spec=.5),t_.outputs[0]))
+def tinted(n,col):
+    """bottle glass that also lets the light of the lamp through"""
+    m=N(n); g=m.n('ShaderNodeBsdfGlass'); g.inputs['Color'].default_value=(*[q**.55 for q in col],1); g.inputs['Roughness'].default_value=.02; g.inputs['IOR'].default_value=1.48; t_=m.n('ShaderNodeBsdfTransparent'); t_.inputs[0].default_value=(*[min(1,q*1.6) for q in col],1); lp=m.n('ShaderNodeLightPath'); return m.end(m.mixs(m.math('MAXIMUM',lp.outputs['Is Shadow Ray'],lp.outputs['Is Diffuse Ray']),g.outputs[0],t_.outputs[0]))
+def shell(n,col): m=N(n); o=m.obj(); f=m.noise(o,60.,3.); g=m.vor(o,420.); r=m.rnd(); return m.end(m.pr(m.sc(col,m.mul(m.rng(f,.3,.7,.92,1.05),m.rng(r,0,1,.9,1.08,False))),.48,m.bump(m.add(m.mul(f,.0010),m.mul(g,.0006)),1.),spec=.35,sss=.10,sssr=(1.,.6,.4),ssss=.004))
+def curd(n,col): m=N(n); o=m.obj(); f=m.noise(o,22.,5.,.6); h=m.rng(m.vor(o,46.),.10,.20,1.,0.); c=m.mx(m.mul(h,.55),m.sc(col,m.rng(f,.3,.7,.92,1.06)),m.sc(col,.55)); return m.end(m.pr(c,.46,m.bump(m.add(m.mul(f,.0022),m.mul(h,-.0045)),1.),spec=.4,sss=.18,sssr=(1.,.6,.25),ssss=.006))
+def sauce(n,col,ro=.3): m=N(n); o=m.obj(); f=m.noise(o,34.,5.,.65); g=m.noise(o,120.,3.,.6); c=m.sc(col,m.mul(m.rng(f,.3,.7,.62,1.35),m.rng(g,.3,.7,.8,1.2))); return m.end(m.pr(c,m.rng(f,.3,.7,ro*.7,ro*1.5),m.bump(m.add(m.mul(f,.006),m.mul(g,.0018)),1.),spec=.5,sss=.10,sssr=(1.,.4,.2),ssss=.004))
+def leafy(n): m=N(n); o=m.obj(); f=m.noise(o,30.,4.,.6); g=m.noise(o,8.,2.); c=m.mx(m.rng(g,.36,.64),(.115,.260,.035),(.36,.50,.13)); nr=m.bump(f,.004); return m.end(m.mixs(.35,m.pr(c,.46,nr,spec=.4),m.tl((.30,.52,.08),nr)))
 def velvet(n,col):
     m=N(n); o=m.obj(); a=m.det('velvet',m.map(o,1/.42),.3); nap=m.noise(o,2.6,3.,.55,1.8); nap2=m.noise(o,17.,2.,.5,.6); k=m.add(m.rng(nap,.30,.70,.93,1.06),m.mul(m.sub(nap2,.5),.07)); c=m.sc([q*.86 for q in col],m.mul(k,m.add(1.,m.mul(m.sub(a,1.),1.2)))); cr=m.noise(o,7.5,2.,.5,1.2,'RIDGED_MULTIFRACTAL'); h=m.add(m.mul(cr,.0050),m.mul(nap2,.0030)); return m.end(m.pr(c,.78,m.bump(a,.0012,m.bump(h,1.)),spec=.2,sheen=.85,sheenr=.32,sheent=[min(1,.25+q*1.25) for q in col],dr=.5))
 def terry(n,col):
@@ -177,6 +190,10 @@ COL=dict(cotton=(.80,.785,.75),linen=(.80,.78,.74),white=(.82,.81,.79),sage=(.23
 def make(k,prop,ext=None):
     """paint k of a thing, or None where the old glass and lights stay"""
     c=COL.get(k); n='s_%s_%s'%(prop,k); b=prop.rstrip('0123456789')
+    if b=='fridge':
+        f=dict(liner=lambda: plain(n,(.80,.815,.805),.30,.5,.004,.02),mint=lambda: gloss(n,COL['mint']),mintp=lambda: plain(n,(.40,.655,.56),.26,.5,.004,.03),gasket=lambda: plain(n,(.52,.54,.52),.5,.4),frost=lambda: frost(n),gold=lambda: metal(n,(.74,.56,.26),.24,.4),foil=lambda: metal(n,(.72,.70,.64),.34,.6),egg=lambda: shell(n,(.70,.44,.27)),egg2=lambda: shell(n,(.80,.72,.62)),butter=lambda: cream(n,(.90,.72,.30)),cheese=lambda: curd(n,(.86,.60,.17)),rind=lambda: plain(n,(.50,.21,.030),.42,.4,.002,.14),
+            jam=lambda: sauce(n,(.30,.012,.010),.16),mustard=lambda: sauce(n,(.72,.42,.035),.30),pesto=lambda: sauce(n,(.105,.165,.030),.34),lentil=lambda: sauce(n,(.62,.335,.060),.42),tomato=lambda: fruit(n,(.56,.035,.014),(.60,.16,.02),.20,20.),citrus=lambda: fruit(n,COL['lemon'],(.36,.44,.05),.38,150.),orange=lambda: fruit(n,COL['orange']),salad=lambda: leafy(n),label=lambda: paper(n,(.80,.765,.67),0.),board=lambda: plain(n,(.80,.80,.775),.36,.45,.0015,.03),print1=lambda: plain(n,(.52,.060,.030),.38,.45,.0,.05),print2=lambda: plain(n,(.045,.085,.045),.38,.45,.0,.05),print3=lambda: plain(n,(.055,.170,.40),.36,.45,.0,.05),lidY=lambda: plain(n,(.80,.46,.022),.28,.5,.0015,.04),lidR=lambda: plain(n,(.55,.040,.022),.28,.5,.0015,.04),redpan=lambda: gloss(n,(.50,.030,.018)),bglass=lambda: tinted(n,(.10,.30,.085)),wine=lambda: plain(n,(.020,.030,.010),.08,.5))
+        if k in f: return f[k]()
     if k=='oak': return wood(n,'oak',(1.,.88,.84),.48)
     if k=='walnut': return wood(n,'walnut',(.60,.50,.40),.36,coat=.3)
     if k=='pine': return wood(n,'oak',(1.34,1.16,1.12),.66,.7,1.6)
