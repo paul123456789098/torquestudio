@@ -1,12 +1,13 @@
 # silkscreen, screws and seams of the studio camera. Three plain channels: ink, height, bare metal
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import numpy as np, cv2, math, sys
 from PIL import Image, ImageDraw, ImageFont
-S=2048; Q=4; FD='/home/claude/w/fonts/'
+S=2048; Q=4; FD=ROOT+'/fonts/'
 class Panel:                                       # millimetres, origin at the lower left corner, y up
     def __init__(s,w,h,k): s.w,s.h,s.k=w,h,k; W,H=round(w*k*Q),round(h*k*Q); s.ink=Image.new('L',(W,H),0); s.hi=Image.new('F',(W,H),0.); s.me=Image.new('L',(W,H),0); s.di=ImageDraw.Draw(s.ink); s.dm=ImageDraw.Draw(s.me); s.H=np.zeros((H,W),np.float32); s.W_,s.H_=W,H
     def p(s,x,y): return x*s.k*Q,(s.h-y)*s.k*Q
     def text(s,x,y,t,cap,w=600,a='mm',v=255,sp=0.):
-        f=ImageFont.truetype(f'{FD}Jost-{w}.ttf',round(cap/.70*s.k*Q)); X,Y=s.p(x,y)
+        f=ImageFont.truetype(f'{FD}jost{w}.ttf',round(cap/.70*s.k*Q)); X,Y=s.p(x,y)
         if sp:
             L=[f.getlength(c) for c in t]; g=sp*s.k*Q; T=sum(L)+g*(len(t)-1); X0=X-(T/2 if a[0]=='m' else T if a[0]=='r' else 0)
             for c,l in zip(t,L): s.di.text((X0,Y),c,font=f,fill=v,anchor='l'+a[1]); X0+=l+g
@@ -52,6 +53,6 @@ for x,y in ((15.5,15),(274.5,15),(15.5,153),(274.5,153)): p.screw(x,y,3.0,'hex',
 for x,y in ((36,26),(36,134),(254,26),(254,134)): p.screw(x,y,2.4,'ph',x*.31+y)        # they hold the raised plate
 p.text(222,84,'AIR',4.2,700); p.text(30,150,'SDI 1     SDI 2     GENLOCK     TC IN',3.0,600,'lm'); put('side',p,582,990)
 h=np.clip(H/2.0+.5,0,1); im=np.dstack([M,(h*255+.5).astype(np.uint8),I])[::-1]              # bgr: metal, height, ink; bottom row first
-D='/home/claude/re-lucky/web/data/tex/decals.png'; cv2.imwrite(D,im,[cv2.IMWRITE_PNG_COMPRESSION,9]); import os; print(os.path.getsize(D)//1024,'KB')
+D=ROOT+'/web/data/tex/decals.png'; cv2.imwrite(D,im,[cv2.IMWRITE_PNG_COMPRESSION,9]); import os; print(os.path.getsize(D)//1024,'KB')
 for k,(x,y,w,q) in T.items(): print(k,'vec4(%.5f,%.5f,%.5f,%.5f)'%(x,1-y-q,w,q))      # x, y of the lower left corner, size
-cv2.imwrite('/home/claude/w/c0.jpg',cv2.resize(im[::-1],None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA))
+cv2.imwrite(TMP+'/decals.jpg',cv2.resize(im[::-1],None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA))

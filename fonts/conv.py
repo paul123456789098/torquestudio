@@ -1,7 +1,7 @@
 import glob,os
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
-B='/home/claude/re-lucky/web/node_modules/'
+B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../web/node_modules/')
 def conv(src,dst,**ax):
     f=TTFont(src); f.flavor=None
     if ax and 'fvar' in f:

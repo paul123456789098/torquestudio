@@ -2,7 +2,7 @@ import bpy, os, sys, math, numpy as np, time
 from mathutils import Vector, Matrix
 ROOT=os.path.expanduser('~/claude-blend') if os.path.isdir(os.path.expanduser('~/claude-blend')) else None
 SRC=(ROOT+'/assets/re_lucky') if ROOT else os.path.dirname(os.path.abspath(__file__))
-OUT=(ROOT+'/out/re_lucky') if ROOT else '/home/claude/w/out'
+OUT=(ROOT+'/out/re_lucky') if ROOT else os.path.join(os.path.dirname(os.path.abspath(__file__)),'../bakes')
 os.makedirs(OUT,exist_ok=True)
 MM=.001; TAU=2*math.pi
 def gpu(spp):

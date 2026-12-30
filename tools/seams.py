@@ -1,4 +1,5 @@
 # the picture one pixel before and after every change of scene: nothing may jump
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import asyncio, cv2, numpy as np
 from playwright.async_api import async_playwright
 async def main():
@@ -12,6 +13,6 @@ async def main():
                 await g.evaluate('async y=>{scrollTo(0,y);for(let i=0;i<8;i++)app.flow.live(.5,scrollY,0);app.frame(0);await new Promise(r=>requestAnimationFrame(r));}',s+d); I.append(cv2.imdecode(np.frombuffer(await g.screenshot(type='png'),np.uint8),1))
             d=cv2.absdiff(I[0],I[1]).max(-1); y=await g.evaluate('scrollY'); print('%-14s s=%7.0f mean %.2f  over40 %.3f%%'%(n,y,d.mean(),(d>40).mean()*100)); O.append((n,I,d))
         w=[n for n in O if (n[2]>40).mean()>.004 or n[2].mean()>2.5]
-        for i,(n,I,d) in enumerate(w[:8]): cv2.imwrite('/home/claude/w/seam%d.jpg'%i,np.hstack([cv2.resize(I[0],(756,413)),cv2.resize(I[1],(756,413)),cv2.applyColorMap(np.clip(cv2.resize(d,(756,413))*3.,0,255).astype(np.uint8),cv2.COLORMAP_INFERNO)])); print('look',i,n)
+        for i,(n,I,d) in enumerate(w[:8]): cv2.imwrite(TMP+'/seam%d.jpg'%i,np.hstack([cv2.resize(I[0],(756,413)),cv2.resize(I[1],(756,413)),cv2.applyColorMap(np.clip(cv2.resize(d,(756,413))*3.,0,255).astype(np.uint8),cv2.COLORMAP_INFERNO)])); print('look',i,n)
         await b.close()
 asyncio.run(main())

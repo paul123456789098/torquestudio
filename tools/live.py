@@ -1,4 +1,5 @@
 # the page used like a person would: wheel, anchors, clicks, keys, resize. Real loop, small window
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import asyncio, cv2, numpy as np, sys
 from playwright.async_api import async_playwright
 async def main():
@@ -18,5 +19,5 @@ async def main():
         await g.keyboard.press('End'); await g.wait_for_timeout(4000); await shot('End key'); await g.keyboard.press('Home'); await g.wait_for_timeout(4000); await shot('Home key')
         await g.evaluate("document.querySelector('nav a[href=\"#faq\"]').click()"); await g.wait_for_timeout(9000); await g.evaluate("document.querySelector('[data-q=\"3\"]').click()"); await g.wait_for_timeout(3500); await shot('answer 4')
         await g.set_viewport_size(dict(width=1100,height=560)); await g.wait_for_timeout(5000); await shot('resized'); print('errors',E)
-        h=min(x.shape[0] for x in R); cv2.imwrite('/home/claude/w/live.jpg',np.vstack([np.hstack([cv2.resize(x,(640,350),interpolation=cv2.INTER_AREA) for x in (R+[np.zeros((350,640,3),np.uint8)]*3)[k:k+3]]) for k in range(0,len(R),3)])); await b.close()
+        h=min(x.shape[0] for x in R); cv2.imwrite(TMP+'/live.jpg',np.vstack([np.hstack([cv2.resize(x,(640,350),interpolation=cv2.INTER_AREA) for x in (R+[np.zeros((350,640,3),np.uint8)]*3)[k:k+3]]) for k in range(0,len(R),3)])); await b.close()
 asyncio.run(main())

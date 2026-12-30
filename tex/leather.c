@@ -1,5 +1,5 @@
 // full grain hide, 160 x 160 mm: soft domes between creases of uneven depth, finer creases inside them, folds and pores. 8 bit relief.
-// gcc -O3 -march=native -ffast-math leather.c -lm
+// gcc -O3 -march=native -ffast-math leather.c -lm   (run in tex/, then python3 pack.py)
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -22,4 +22,4 @@ int main(){ noise(A1,52,52);noise(A2,52,52);noise(B1,13,13);noise(B2,13,13); con
   noise(F,85,20); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float r=1-fabsf(F[y][x])*1.7f; H[y][x]-=.34f*(r>0?r*r:0);} noise(F,24,95); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float r=1-fabsf(F[y][x])*2.2f; H[y][x]-=.20f*(r>0?r*r:0);}
   for(int k=0;k<30000;k++){ int x=(int)(R()*N),y=(int)(R()*N); if(H[y][x]>.35f&&R()<.7f)continue; float v=.25f+.5f*R(),w=.9f+.7f*R(); for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){float q=v*expf(-(i*i+j*j)/(w*w));float*p=&P[(y+j)&(N-1)][(x+i)&(N-1)];if(q>*p)*p=q;} }
   noise(F,1.1f,1.1f); for(int y=0;y<N;y++)for(int x=0;x<N;x++)H[y][x]+=-.42f*P[y][x]+.028f*F[y][x]; blur2(H,H,.95f,.95f);
-  double m=0,v=0; for(int y=0;y<N;y++)for(int x=0;x<N;x++)m+=H[y][x]; m/=(double)N*N; for(int y=0;y<N;y++)for(int x=0;x<N;x++)v+=(H[y][x]-m)*(H[y][x]-m); v=sqrt(v/((double)N*N)); unsigned char*o=malloc(N*N); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float h=.60f+.165f*(H[y][x]-m)/v;h=h<0?0:h>1?1:h;o[y*N+x]=(unsigned char)(h*255+.5f);} FILE*f=fopen("/home/claude/w/tx/leather_h.raw","wb");fwrite(o,1,N*N,f);fclose(f);return 0; }
+  double m=0,v=0; for(int y=0;y<N;y++)for(int x=0;x<N;x++)m+=H[y][x]; m/=(double)N*N; for(int y=0;y<N;y++)for(int x=0;x<N;x++)v+=(H[y][x]-m)*(H[y][x]-m); v=sqrt(v/((double)N*N)); unsigned char*o=malloc(N*N); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float h=.60f+.165f*(H[y][x]-m)/v;h=h<0?0:h>1?1:h;o[y*N+x]=(unsigned char)(h*255+.5f);} FILE*f=fopen("tiles/leather_h.raw","wb");fwrite(o,1,N*N,f);fclose(f);return 0; }

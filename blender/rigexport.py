@@ -1,5 +1,5 @@
 import numpy as np, json, zlib, sys, cv2
-S='/home/claude/w/out/'; z=np.load(S+'rig.npz'); v,n,m,li,uv=z['v'],z['n'],z['m'],z['li'],z['uv']
+S='../bakes/'; z=np.load(S+'rig.npz'); v,n,m,li,uv=z['v'],z['n'],z['m'],z['li'],z['uv']
 k=np.concatenate([li[:,None].astype(np.int64),np.round(uv*4096).astype(np.int64)],1); u,ix,inv=np.unique(k,axis=0,return_index=True,return_inverse=True); V=v[li[ix]]; N=n[li[ix]]; M=m[li[ix]]; U=uv[ix]; F=inv.reshape(-1,3)
 lo,hi=V.min(0),V.max(0); q=np.round((V-lo)/(hi-lo)*65535).astype(np.uint16); nn=np.round(N*127).astype(np.int8); uu=np.round(np.clip(U,0,1)*65535).astype(np.uint16); print(len(V),'verts',len(F),'tris',lo,hi)
 # order vertices by first use, delta-code

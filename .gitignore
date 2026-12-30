@@ -10,3 +10,7 @@ web/data/tex/weave.png
 bakes/*.png
 sim/a.bin
 sim/ya
+tex/tiles/
+bakes/page/
+web/lossless/
+out/

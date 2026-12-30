@@ -1,5 +1,5 @@
 // casino cloth spun and woven fibre by fibre: 128 x 128 worsted yarns in a 2/2 twill, then a brushed nap over them.
-// writes raw 8 bit: relief, and dye times light lost between the fibres.   gcc -O3 -march=native -ffast-math cloth.c -lm
+// writes raw 8 bit: relief, and dye times light lost between the fibres.   gcc -O3 -march=native -ffast-math cloth.c -lm   (run in tex/, then python3 pack.py)
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -31,6 +31,6 @@ int main(int c,char**v){ const float p=(float)N/Y; const int F=46; float nap=c>1
   { static float my[N],mx[N],sy[N],sx[N]; memset(my,0,sizeof my); memset(mx,0,sizeof mx); double g=0; for(int y=0;y<N;y++)for(int x=0;x<N;x++){my[y]+=Z[y][x]/N;mx[x]+=Z[y][x]/N;g+=Z[y][x];} g/=(double)N*N; int h=(int)(p/2); for(int i=0;i<N;i++){sy[i]=sx[i]=0;for(int k=-h;k<h;k++){sy[i]+=my[(i+k)&(N-1)]/(2*h);sx[i]+=mx[(i+k)&(N-1)]/(2*h);}} for(int y=0;y<N;y++)for(int x=0;x<N;x++)Z[y][x]-=(sy[y]-g)+(sx[x]-g); blur(Z,B2,26.f); for(int y=0;y<N;y++)for(int x=0;x<N;x++)Z[y][x]-=.8f*(B2[y][x]-g); }
   // light that does not reach the bottom
   blur(Z,B1,3.2f); blur(Z,B2,9.f); double me=0,md=0; for(int y=0;y<N;y++)for(int x=0;x<N;x++)me+=Z[y][x]; me/=(double)N*N; for(int y=0;y<N;y++)for(int x=0;x<N;x++)md+=(Z[y][x]-me)*(Z[y][x]-me); md=sqrt(md/((double)N*N));
-  unsigned char*o=malloc(N*N); FILE*f=fopen("/home/claude/w/tx/cloth_h.raw","wb"); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float h=.56f+.155f*(Z[y][x]-me)/md;h=h<0?0:h>1?1:h;o[y*N+x]=(unsigned char)(h*255+.5f);} fwrite(o,1,N*N,f);fclose(f);
+  unsigned char*o=malloc(N*N); FILE*f=fopen("tiles/cloth_h.raw","wb"); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float h=.56f+.155f*(Z[y][x]-me)/md;h=h<0?0:h>1?1:h;o[y*N+x]=(unsigned char)(h*255+.5f);} fwrite(o,1,N*N,f);fclose(f);
   double ma=0; for(int y=0;y<N;y++)for(int x=0;x<N;x++){float a=(B1[y][x]-Z[y][x])/p,b=(B2[y][x]-Z[y][x])/p; float ao=expf(-1.75f*(a>0?a:0)-1.05f*(b>0?b:0)); S[y][x]=T[y][x]*ao*(1+.10f*(a<0?-a:0)); ma+=S[y][x];} ma/=(double)N*N;
-  f=fopen("/home/claude/w/tx/cloth_a.raw","wb"); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float a=.55f*S[y][x]/ma;a=a<0?0:a>1?1:a;o[y*N+x]=(unsigned char)(a*255+.5f);} fwrite(o,1,N*N,f);fclose(f); printf("sd %f mean %f\n",md,ma); return 0; }
+  f=fopen("tiles/cloth_a.raw","wb"); for(int y=0;y<N;y++)for(int x=0;x<N;x++){float a=.55f*S[y][x]/ma;a=a<0?0:a>1?1:a;o[y*N+x]=(unsigned char)(a*255+.5f);} fwrite(o,1,N*N,f);fclose(f); printf("sd %f mean %f\n",md,ma); return 0; }

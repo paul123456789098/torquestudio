@@ -1,5 +1,5 @@
 // what years of hands do to lacquer, brass and glass, 200 x 200 mm. Three 8 bit maps: hairline scratches, smears with fingerprints, dust with lint.
-// gcc -O3 -march=native -ffast-math wear.c -lm
+// gcc -O3 -march=native -ffast-math wear.c -lm   (run in tex/, then python3 pack.py)
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -35,4 +35,4 @@ int main(){ const float pm=N/200.f;
   // dust and lint
   noise(U,120); for(int k=0;k<9000;k++){ float x=R()*N,y=R()*N; if(R()>.35f+.3f*U[(int)y][(int)x])continue; float q=R(); dot_(D,x,y,.50f+.75f*q*q*q,.35f+.65f*R(),1); }
   for(int k=0;k<210;k++){ float x=R()*N,y=R()*N,a=R()*TAU,cv=G()*.045f,L=(.6f+3.4f*R()*R())*pm,v=.35f+.5f*R(); int n=(int)(L/.4f); for(int i=0;i<n;i++){ a+=cv*.4f+G()*.03f; x+=cosf(a)*.4f;y+=sinf(a)*.4f; dot_(D,x,y,.55f,v,1); } }
-  unsigned char*o=malloc(N*N); float(*A[3])[N]={S,M,D}; const char*nm[3]={"wear_s","wear_m","wear_d"}; for(int c=0;c<3;c++){ for(int y=0;y<N;y++)for(int x=0;x<N;x++){float v=A[c][y][x];if(c==0)v=.92f-.86f*v;v=v<0?0:v>1?1:v;o[y*N+x]=(unsigned char)(v*255+.5f);} char f[99];sprintf(f,"/home/claude/w/tx/%s.raw",nm[c]);FILE*h=fopen(f,"wb");fwrite(o,1,N*N,h);fclose(h);} return 0; }
+  unsigned char*o=malloc(N*N); float(*A[3])[N]={S,M,D}; const char*nm[3]={"wear_s","wear_m","wear_d"}; for(int c=0;c<3;c++){ for(int y=0;y<N;y++)for(int x=0;x<N;x++){float v=A[c][y][x];if(c==0)v=.92f-.86f*v;v=v<0?0:v>1?1:v;o[y*N+x]=(unsigned char)(v*255+.5f);} char f[99];sprintf(f,"tiles/%s.raw",nm[c]);FILE*h=fopen(f,"wb");fwrite(o,1,N*N,h);fclose(h);} return 0; }

@@ -1,7 +1,8 @@
 # gpu.py : one page for the Mac. It draws the same places of the site on the real graphics chip, compares them with the frames made here and times them
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import asyncio, json, base64
 from playwright.async_api import async_playwright
-D='/home/claude/re-lucky/web/dist/'; P=[0,.2,.45,.8,1.2,1.65,2.1,2.75,3.0,3.75,4.85,5.25,5.55,5.8,6.1,6.6,7.1,7.6,8.0,8.6,9.2,9.6,10.1,10.4,10.7,11.4,12.3,13.2,13.8,14.05,14.3,15.3,16.3,17.3,18.3,19.0]
+D=ROOT+'/web/dist/'; P=[0,.2,.45,.8,1.2,1.65,2.1,2.75,3.0,3.75,4.85,5.25,5.55,5.8,6.1,6.6,7.1,7.6,8.0,8.6,9.2,9.6,10.1,10.4,10.7,11.4,12.3,13.2,13.8,14.05,14.3,15.3,16.3,17.3,18.3,19.0]
 SHOT='''async(y,W)=>{const w=W||window,a=w.app;w.scrollTo(0,y*w.innerHeight);for(let i=0;i<8;i++){a.pins.live(.04,w.scrollY);a.flow.live(.5,w.scrollY,0);}const g=a.G.gl,px=new Uint8Array(4),fin=()=>{g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);};a.frame(0);fin();const T=[];if(W)for(let i=0;i<7;i++){const t=performance.now();a.frame(0);fin();T.push(performance.now()-t);}for(let i=1;i<=6;i++)a.frame(i);const c=w.document.createElement('canvas');c.width=504;c.height=276;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(w.document.querySelector('#gl'),0,0,504,276);return [c,T.sort((p,q)=>p-q)[3]||0];}'''
 async def main():
     html=open(D+'LuckyStreak.html').read(); R=[]

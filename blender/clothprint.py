@@ -26,4 +26,4 @@ if __name__=='__main__':
     M=np.maximum(M,arc('LIVE TO PLAY LIVE','jost700.ttf',598,122,104,track=.012))
     M=np.maximum(M,arcline(452,3,116)); M=np.maximum(M,arcline(622,3,101))
     cv2.imwrite('print_live.png',(M*255).astype(np.uint8)); print(M.shape)
-    cv2.imwrite('/home/claude/w/print.jpg',cv2.resize((M[:int(1500*PX)]*255).astype(np.uint8),(1320,1500)))
+    cv2.imwrite('print.jpg',cv2.resize((M[:int(1500*PX)]*255).astype(np.uint8),(1320,1500)))

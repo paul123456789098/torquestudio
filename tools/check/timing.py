@@ -1,0 +1,13 @@
+# timing.py old=path.html new=path.html … [--pos=0,1.1,…] [--n=12] [--rounds=2]: pages that time themselves on a real graphics chip, one build after another in one tab.
+# Copy out/timing/ to the computer, open the first page, read the tab title: best/usual milliseconds a frame at every place, full size, no cap by the screen.
+# Works in a tab that is not in front (its own timers, no animation frames). Other programs on the chip distort it: compare builds with each other, take the best of several rounds
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP+'/timing',exist_ok=True)
+import sys, json
+Q="<script>{const c=new MessageChannel(),q=[];c.port1.onmessage=()=>{const n=performance.now();for(let i=0;i<q.length;){if(q[i][0]<=n){const f=q.splice(i,1)[0][1];f()}else i++}if(q.length)c.port2.postMessage(0)};window.setTimeout=(f,t=0,...a)=>{q.push([performance.now()+t,()=>f(...a)]);c.port2.postMessage(0);return 0}}</script>"
+JS=r"""<script>addEventListener('unload',()=>{});(async()=>{const S=@SEQ,P=@POS,T=decodeURIComponent(location.hash.slice(1)),K=+(T.match(/^(\d+)/)||[0,0])[1],me=S[K];let out;document.title='AB '+T+' running '+me;try{await app.boot;if(!app.G)throw 'flat';app.todo=null;app.lockq=1;app.q=1;app.gone=true;const g=app.G.gl,px=new Uint8Array(4),R=[],sync=()=>{g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px)};
+for(const p of P){scrollTo(0,p*innerHeight);for(let i=0;i<3;i++)app.flow.live(.5,scrollY,0);app.frame(0);sync();const M=[];for(let k=0;k<@N;k++){const t=performance.now();app.frame(0);g.flush();app.frame(0);g.flush();app.frame(0);sync();M.push((performance.now()-t)/3)}M.sort((x,y)=>x-y);R.push(M[0].toFixed(1)+'/'+M[@N>>1].toFixed(1))}out=R.join(' ')}catch(e){out='ERR '+String(e).slice(0,120)}
+const N=(K+1)+T.replace(/^\d+/,'')+' ['+me+' '+out+']';if(K+1>=S.length){document.title='AB '+N+' END';return}location.replace('t_'+S[K+1]+'.html#'+encodeURIComponent(N))})()</script>"""
+A=[a for a in sys.argv[1:] if '=' in a and not a.startswith('--')]; O=dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--')); F=dict(a.split('=',1) for a in A); seq=list(F)*int(O.get('rounds',2)); pos=[float(x) for x in O.get('pos','0,.4,1.1,1.65,2.75,3.76,4.88,6.05,7.1,7.7,9.6,10.9,12.1,13.7,14.3,15.3,17.3').split(',')]
+for n,p in F.items():
+    s=open(p,encoding='utf-8').read(); k=s.index('<head>')+6; s=s[:k]+Q+s[k:]; e=s.rindex('</body>'); open(f'{TMP}/timing/t_{n}.html','w',encoding='utf-8').write(s[:e]+JS.replace('@SEQ',json.dumps(seq)).replace('@POS',json.dumps(pos)).replace('@N',O.get('n','12'))+s[e:])
+print('open',f'{TMP}/timing/t_{seq[0]}.html','order',seq,'places',pos)

@@ -1,7 +1,8 @@
 # page.py out W H y1 y2 ...  : frames of the page at scroll positions (fractions of a screen), software WebGL, one drawn frame each
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-OUT='/home/claude/w/'
+OUT=TMP+'/'
 async def main(name,W,H,ys,dsf=1.0,rest=0,settle=.5,url='http://localhost:8802/dist/dev.html',js=None):
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

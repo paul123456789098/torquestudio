@@ -1,7 +1,8 @@
 # film.py name W H from to speed frames cols [--d=1] : the page scrolled at a steady speed (screens a second), clock stepped, only the wanted frames are drawn
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import asyncio, sys, numpy as np, cv2
 from playwright.async_api import async_playwright
-OUT='/home/claude/w/'
+OUT=TMP+'/'
 async def main(name,W,H,a,b,v,n,cols,d=1.,pre=1.5,tw=0):
     async with async_playwright() as p:
         br=await p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

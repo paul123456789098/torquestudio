@@ -1,4 +1,5 @@
 # mould of a clay chip seen from above, 40 x 40 mm: a ring of suits with real bevels, rules, a rolled edge, and the skin of pressed clay. 8 bit relief
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import numpy as np, cv2, sys
 N=1024; S=4; M=N*S; pm=M/40.0; rng=np.random.default_rng(9)
 im=np.zeros((M,M),np.uint8); c=M/2
@@ -30,4 +31,4 @@ for k in range(150):
     X,Y=rng.random(2)*N; a=rng.random()*6.28; l=6+60*rng.random()**2; q=cv2.line(np.zeros((N,N),np.uint8),(int(X),int(Y)),(int(X+l*np.cos(a)),int(Y+l*np.sin(a))),255,1,cv2.LINE_AA); L=np.maximum(L,q/255*(.2+.8*rng.random()**2))
 H-=.012*bl(L,.6)
 lin=np.sin(np.arange(N)*2*np.pi/(N/40*.42)); H+=np.where(np.hypot(*np.mgrid[-N/2:N/2,-N/2:N/2])/(N/40)<.60*19.5,.0032*(lin[:,None]*lin[None,:]),0)
-o=np.clip(.62+H/.24,0,1); (o*255+.5).astype(np.uint8).tofile('/home/claude/w/tx/chip_h.raw'); print(o.min(),o.max())
+o=np.clip(.62+H/.24,0,1); (o*255+.5).astype(np.uint8).tofile(ROOT+'/tex/tiles/chip_h.raw'); print(o.min(),o.max())
