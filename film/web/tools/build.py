@@ -8,7 +8,7 @@ def part(k):
     if k in('mesh:hall','sdf:hall','plant:hall1','plant:hall2') or (p[0]=='mesh' and s[0]=='w' and s!='well') or p[0]=='hall_a' or k[:6]=='hall_i': return 0
     if p[0]=='hall_d': return 1
     if k=='mesh:slit' or p[0]=='slit' or k[:10]=='plant:slit': return 2
-    if k in('mesh:well','plant:well_g') or p[0]=='well_d': return 3
+    if k in('mesh:well','plant:well_g') or p[0] in('well_d','well_u','well_v'): return 3
     if p[0] in('well','well_w','well_x'): return 3 if p[0]=='well' and float(s)<.45 else 4
     if k in('mesh:court','plant:court_t') or p[0]=='court' and s not in('o','t'): return 5
     if p[0] in('bay','mask'): return 6 if int(s)<9 else 7
