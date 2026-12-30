@@ -190,7 +190,7 @@ fl=np.load(F+'geo/lantern_sdf.npy'); put('sdf:lantern',z(np.clip(np.round((fl/.1
 # coloured glass in the windows of the six sheets; the sky over them stays open
 PAL=np.array([(1,.50,.10),(1,.20,.12),(1,.22,.46),(.16,.50,1.),(.06,.66,.62),(1,.80,.16),(.50,.30,1.),(.28,.78,.26)],np.float32); T=[]; r=np.random.default_rng(8); wht=(1/1.35)**.5
 gz=np.load(F+'geo/lantern_glass.npz'); gz=np.unpackbits(gz['open'],axis=1)[:,:fl[0].size].reshape(fl.shape) # where the glazier found his windows. crowns of trees carry no glass
-CROWN={2:(.25,.62,.60,1.1),3:(-.185,.50,.185,1.1),4:(.26,.16,.64,.6),5:(.0,.56,.62,1.1)}
+CROWN={2:(.25,.62,.60,1.1),3:(-.185,.50,.185,1.1),4:(.30,.03,.64,.6),5:(.0,.56,.62,1.1)}
 for k in range(6):
     op=gz[k].astype(np.uint8); n,lb,st,ce=cv2.connectedComponentsWithStats(op,connectivity=4); hz_,wz_=op.shape; tiny=[i for i in range(1,n) if st[i,4]<=40]; op[np.isin(lb,tiny)]=0; cw=CROWN.get(k,(9,9,9,9)); free=lambda i: cw[0]<ce[i,0]/wz_*1.32-.66<cw[2] and cw[1]<ce[i,1]/hz_*1.09-.05<cw[3]; C=np.full((*op.shape,3),wht,np.float32); m=np.zeros(op.shape,bool)
     for i in range(1,n):
@@ -217,7 +217,7 @@ for it in L:
     else:
         ks=[]
         for k in it['keys']:
-            if key('%s:%s'%(n,k),n,k,q_=Q+(6 if n=='bay' else 0),w=FW if n not in('well_w','well_x','well_u') else 1920): ks.append(k)
+            if key('%s:%s'%(n,k),n,k,q_=Q+(14 if n=='bay' else 0),w=FW if n not in('well_w','well_x','well_u') else 1920): ks.append(k)
         film[n]=ks
         if n=='bay' and find('bay16a','0.000') and find('bay16l','0.000'): # ten in the evening as one picture, for the whole house and for the way there
             cf=CACHE+'b16_%d_%d.npz'%(os.path.getmtime(find('bay16a','0.000')+'.exr'),Q)
