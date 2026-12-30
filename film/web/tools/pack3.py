@@ -57,8 +57,8 @@ exec([l for l in open(F+'bl/fl.py').read().split('\n') if l.startswith('CLEAN=')
 IDS=dict(lw=1,reveal=2,floor=3,water=4,bw=5,fin=5,ceil=5,sl=6,sr=5,rib=7,ribd=7,drum=8,cap=5,sf=9,sfw=9,ceilw=5,fa=10,fas=10,bk=11,cf=9,rf=5,lw2=5,plate=12,stand=13,ledge=14,soil=15)
 PAN=dict(lw=(1.8,.9,.011,.9),lw2=(1.8,.9,.011,.9),bw=(2.0,2.9,.010,.0),sr=(2.4,1.2,.010,.9),fin=(9.,2.9,.008,0),ceil=(2.4,1.2,.010,0),sl=(1.8,.9,.011,.9),rib=(2.6,9.,.008,0),drum=(1.885,1.4,.010,.9),sf=(2.6,2.6,.008,0),sfw=(0,0,0,0),cf=(3.5,3.5,.008,0),fa=(2.4,1.2,.011,.9),fas=(2.4,9.,.0,0),bk=(1.8,.9,.011,.9),floor=(0,0,0,0),reveal=(0,0,0,0),cap=(0,0,0,0),ceilw=(0,0,0,0),stand=(0,0,0,0),plate=(0,0,0,0))
 # in the house every joint has its place: under the middle of the wall between two windows, and through back wall, ceiling and floor of a room in one line
-for a_,b_ in dict(rw='bw',rc='ceil',rs='sf',rw2='fas',rc2='fas').items(): CLEAN[a_]=CLEAN[b_]; IDS[a_]=IDS[b_]
-PAN.update(bk=(2.,1.15,.011,.9),rw=(2.9,1.15,.010,0),rc=(2.,2.9,.010,0),rs=(2.,2.9,.008,0),rw2=(2.9,1.15,.010,0),rc2=(2.,2.9,.010,0),fa=(2.25,1.4,.011,.9))
+for a_,b_ in dict(jamb='reveal',jambt='reveal',rw='bw',rc='ceil',rs='sf',rw2='fas',rc2='fas').items(): CLEAN[a_]=CLEAN[b_]; IDS[a_]=IDS[b_]
+PAN.update(jamb=(1.6,.9,.011,.9),jambt=(1.8,1.6,.011,.9),bk=(2.,1.15,.011,.9),rw=(2.9,1.15,.010,0),rc=(2.,2.9,.010,0),rs=(2.,2.9,.008,0),rw2=(2.9,1.15,.010,0),rc2=(2.,2.9,.010,0),fa=(2.25,1.4,.011,.9))
 def house(nm,mt,v,f,u):
     c=np.clip(np.floor((v[:,0]+27.)/9.),0,5); r=np.clip(np.floor((v[:,2]-.5)/5.6),0,3); a=-27.+9.*c+.5; z_=1.+5.6*r; flatp=lambda q: np.stack([v[:,0]-a,q],1)
     if nm in('front','wing'): return [(mt,v,f,np.stack([v[:,0]+27.,v[:,2]-.36],1))]
@@ -71,6 +71,12 @@ def house(nm,mt,v,f,u):
             F_=f[q].ravel(); V_=v[F_]; c_=np.repeat(m[q],3,0); a_=-27.+9.*np.clip(np.floor((c_[:,0]+27.)/9.),0,5)+.5; z0=1.+5.6*np.clip(np.floor((c_[:,2]-.5)/5.6),0,3); U_=np.stack([V_[:,0]-a_,V_[:,1]],1) if k_=='rc2' else np.stack([V_[:,1],V_[:,2]-z0],1); o.append((k_,V_,np.arange(len(V_)).reshape(-1,3),U_))
         return o
     return [(mt,v,f,u)]
+def jamb(v,f):
+    """the way through the wall at the end of the canyon was cast in panels like the wall itself: its joints go round the corner"""
+    n=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); h=np.abs(n[:,2])>np.abs(n[:,0]); o=[]
+    for q,k_ in((h,'jambt'),(~h,'jamb')):
+        V_=v[f[q].ravel()]; o.append((k_,V_,np.arange(len(V_)).reshape(-1,3),np.stack([V_[:,0]+2.6,V_[:,1]-46.],1) if k_=='jambt' else np.stack([V_[:,1]-46.,V_[:,2]],1)))
+    return o
 def meshset(k,fn,skip=(),bay=False,add=()):
     G={}
     for src,only,ox in [(fn,None,(0,0,0))]+list(add):
@@ -84,7 +90,7 @@ def meshset(k,fn,skip=(),bay=False,add=()):
             if bay and nm[:-2] in('back','num','side','fl','cl'): t=100+int(nm[-2:])
             if bay and nm.endswith('_side') and nm[:4]=='back': t=100+int(nm[4:6])
             if only: t=13
-            for mt,v,f,u in (house(nm,mt,v,f,u) if bay and not only else [(mt,v,f,u)]): g=G.setdefault(mt,[[],[],[],[],0]); g[0].append(v); g[1].append(f.ravel()+g[4]); g[2].append(np.full(len(v),t)); g[3].append(u); g[4]+=len(v)
+            for mt,v,f,u in (house(nm,mt,v,f,u) if bay and not only else jamb(v,f) if nm=='end_side' else [(mt,v,f,u)]): g=G.setdefault(mt,[[],[],[],[],0]); g[0].append(v); g[1].append(f.ravel()+g[4]); g[2].append(np.full(len(v),t)); g[3].append(u); g[4]+=len(v)
     A=np.concatenate([np.concatenate(g[0]) for g in G.values()]); lo,hi=A.min(0),A.max(0); VV=[];II=[];P_=[];n=0;ni=0
     for mt,g in G.items():
         V=np.concatenate(g[0]); I=np.concatenate(g[1]).astype(np.uint32); T_=np.concatenate(g[2]); U=np.concatenate(g[3]).astype(np.float64); ul,uh=U.min(0),U.max(0); us=np.maximum(uh-ul,1e-3)
@@ -155,7 +161,7 @@ def thick(k,n,L,E,V,Fc,W,NN):
         T=cKDTree(np.concatenate([np.stack([np.cos(an)*R,np.sin(an)*R,A[:,2]*.55],1)])); S_,G_=26,44; zz=np.linspace(z0-.12,z1-.02,G_); aa=np.arange(S_)/S_*2*math.pi; gz,ga=[x.ravel() for x in np.meshgrid(zz,aa,indexing='ij')]; _,nb=T.query(np.stack([np.cos(ga)*R,np.sin(ga)*R,gz*.55],1),k=22); rc=np.quantile(rr[nb],.45,axis=1)*.80; cv=np.stack([ax[0]+np.cos(ga)*rc,ax[1]+np.sin(ga)*rc,gz],1); cv=np.concatenate([cv,[[*ax,z1+.02]]]).astype(np.float32); i=np.arange((G_-1)*S_); j=(i//S_)*S_+(i+1)%S_; f=np.concatenate([np.stack([i,j,j+S_],1),np.stack([i,j+S_,i+S_],1)]); top=(G_-1)*S_; s=np.arange(S_); f=np.concatenate([f,np.stack([top+s,top+(s+1)%S_,np.full(S_,len(cv)-1)],1)]).astype(np.int32)
         li=np.concatenate([Ea[nb].mean(1),Ea[nb[-1:]].mean(1)]); lt=(li[:,0]*.75+li[:,1]*.25)[:,:]*.34*base/wc; cn=np.concatenate([np.stack([np.cos(ga),np.sin(ga),0*ga+.15],1),[[0,0,1.]]]); nv.append(cv); nf.append(f+o0); o0+=len(cv); nw.append(lt.astype(np.float32)); nn_.append(cn.astype(np.float32))
         m=int(sz*.85); p_=r.integers(0,sz,m); B=A[p_].copy(); out=np.stack([np.cos(an[p_]),np.sin(an[p_]),0*p_],1); B[:,:3]+=r.normal(0,.42*sl,(m,3))*np.array([1,1,1.3])+out*r.uniform(-.05,.05,(m,1)); D=B[:,3:6]+r.normal(0,.20,(m,3)); B[:,3:6]=D/np.linalg.norm(D,axis=1,keepdims=True); N=B[:,6:9]+r.normal(0,.30,(m,3)); N-=B[:,3:6]*(N*B[:,3:6]).sum(1,keepdims=True); B[:,6:9]=N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6); B[:,9]*=r.uniform(.55,.90,m); B[:,11]=np.clip(B[:,11]+r.normal(.04,.08,m),0,1); nl.append(B); ne.append(Ea[p_]*np.exp(r.normal(0,.13,(m,1,1))).astype(np.float32))
-        m=16; p_=np.argsort(-A[:,2])[:m]; B=A[p_].copy(); u=np.linspace(0,1,m); B[:,:2]=ax+r.normal(0,.030,(m,2))*(1.2-u)[:,None]; B[:,2]=z1-.16+u*.42; D=np.stack([r.normal(0,.22,m)*(1.1-u),r.normal(0,.22,m)*(1.1-u),np.ones(m)],1); B[:,3:6]=D/np.linalg.norm(D,axis=1,keepdims=True); N=np.cross(B[:,3:6],r.normal(0,1,(m,3))); B[:,6:9]=N/np.linalg.norm(N,axis=1,keepdims=True); B[:,9]=sl*(1.05-.35*u); nl.append(B); ne.append(Ea[p_])
+        m=84; p_=np.argsort(-A[:,2])[:60][r.integers(0,60,m)]; B=A[p_].copy(); u=np.sort(r.random(m))**.9; rt=np.quantile(rr[A[:,2]>z1-.55],.80); a_=r.uniform(0,6.283,m); rs=rt*(1-u)**1.25*r.uniform(.35,1.,m); B[:,0]=ax[0]+np.cos(a_)*rs; B[:,1]=ax[1]+np.sin(a_)*rs; B[:,2]=z1-.50+u*(.62+.085*H); D=np.stack([np.cos(a_)*.35*(1-u)+r.normal(0,.16,m),np.sin(a_)*.35*(1-u)+r.normal(0,.16,m),np.ones(m)],1); B[:,3:6]=D/np.linalg.norm(D,axis=1,keepdims=True); N=np.stack([np.cos(a_),np.sin(a_),0*a_],1)+r.normal(0,.35,(m,3)); N-=B[:,3:6]*(N*B[:,3:6]).sum(1,keepdims=True); B[:,6:9]=N/np.linalg.norm(N,axis=1,keepdims=True); B[:,9]=sl*(1.05-.35*u); nl.append(B); ne.append(Ea[p_])
     return np.concatenate(nl).astype(np.float32),np.concatenate(ne),np.concatenate(nv),np.concatenate(nf),np.concatenate(nw),np.concatenate(nn_)
 def plants():
     G=np.load(F+'geo/garden.npz')
