@@ -1,4 +1,4 @@
-import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True); os.makedirs(ROOT+'/bakes/page',exist_ok=True)
 import asyncio, base64, cv2, numpy as np
 from playwright.async_api import async_playwright
 D=ROOT+'/web/data/tex/'

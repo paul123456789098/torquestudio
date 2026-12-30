@@ -1,5 +1,5 @@
 # the first picture for tall windows, a little wider than a phone so that a tablet is covered too. Shown while everything loads, the live frame lands on it exactly
-import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True); os.makedirs(ROOT+'/bakes/page',exist_ok=True)
 import asyncio, cv2, numpy as np
 from playwright.async_api import async_playwright
 async def main(W=504,H=888,n=20,q=84):

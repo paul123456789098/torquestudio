@@ -1,5 +1,5 @@
 # lab.py top | ground | shot name w h  -> uses headless Chromium with software WebGL
-import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
+import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True); os.makedirs(ROOT+'/bakes/page',exist_ok=True)
 import asyncio, sys, base64, json, os, math, cv2, numpy as np
 from playwright.async_api import async_playwright
 OUT=TMP; WEB=ROOT+'/web'
