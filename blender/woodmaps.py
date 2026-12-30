@@ -1,6 +1,7 @@
 # unwrapped (angle x profile) colour maps of the wooden parts, for the Cycles reference; the page computes the same mapping in the shader
 import numpy as np, cv2, math
 from wheelgeo import *
+import os, sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools')); import originals; originals.need('wood_alb')
 sheet=cv2.imread('../tex/wood_alb.png').astype(np.float32); N=sheet.shape[0]; K=N/320.0
 def samp(X,Y): return cv2.remap(sheet,np.mod(X*K,N).astype(np.float32),np.mod(Y*K,N).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
 P=profiles()
