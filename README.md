@@ -1,36 +1,37 @@
-# Obra Gris, rebuilt twice
+# Obra Gris, rebuilt three times
 
-`film/` is the second version, the one to build: a film that the visitor winds by hand. `site/`, `bl/`, `src/` and `tex/` belong to the first one and stay for reference.
+`film/` is the one to build: a film that the visitor winds by hand. The branch holds its third version; the second is in the history (up to 74bb967). `site/`, `bl/`, `src/` and `tex/` belong to the first one and stay for reference.
 
 ## How the picture is made
 
-Frames are counted by a path tracer (Cycles) at points along the camera's way. The page keeps the sets as small meshes and throws every frame back on the walls it was taken of, so the lens moves freely between them. The sun of the first and the last scene, the lamp of 22:00, the air, water, lens and film are worked out live.
+Frames are counted by a path tracer (Cycles, on the graphics card of a Mac) at points along the camera's way. The page keeps the sets as small meshes and throws every frame back on the walls it was taken of, so the lens moves freely between them. The sun of the hall and of the well, the lamp of 22:00, the air, water, lens and film are worked out live.
 
-**Skin and light travel apart.** A frame carries only the light that falls on the concrete. The concrete itself is a set of tone sheets (`film/tex/ship/`, 10 mm to 1.6 mm a pixel plus a fine tile) that the page lays back on the walls at the full sharpness of the screen. Blender writes the tone of the sheet and the share of concrete as two extra passes (`aov()` in `film/bl/fl.py`), `pack.py` divides the frame by them, the shader multiplies again. So a frame of 1500 pixels gives a wall that stays sharp on a retina screen, and compression has no texture left to ruin.
+**No grain, by construction.** A frame holds light only, on walls of one plain colour: smooth, free of noise, small to pack. Joints, tie holes and the tone of the concrete are drawn by the page at the sharpness of the screen (`skin()` in `shaders.js`). Nowhere is chance used: the haze is counted at sixteen fixed depths and averaged, dither is a fixed 8x8 table at the very last step.
 
-**A frame is one grey picture**: brightness on a log curve on top, warm and blue under it at half size. Read by `lay()` in `shaders.js`.
+**A frame travels in two parts**: a calm one with sixteen bits at 160x88 and a sharp one as a picture over it (`frame()` in `pack3.py`, `join()` in `engine.js`).
 
-**Light can be moved while the wall stays.** `LIFE` in `story.js` says what is alive in every room: sheets in the wind, a swing, dancers, a passing car. The page bends the light there and the concrete keeps still.
+**Everything green is alive.** Trees, creepers, reeds and bougainvillea are instances with the light of each side of each leaf counted beforehand (`film/bl/bake.py`, `film/geo/plants.py`, `garden.py`), moved by wind and lit by the live sun.
 
-**A person walks to the light** as the page is wound: twelve phases of half a step (`film/geo/walk.py`), the feet hold their place on the floor.
+**An opening shows the next set.** The letter I, the door, the oculus and one window of the house are cut out of the present scene and the next one is drawn through them, so there is one take from the first screen to the address.
+
+**Nothing empty while it loads.** What has not arrived is never shown as a blank: the film waits on its last frame, a link jumps when its place is ready.
 
 ```
-film/geo/        the sets, as code: hero.py (hall), slit.py, well.py, court.py, lantern.py, ivy.py, people.py, walk.py, props.py -> *.npz
-film/tex/        concrete: conc.py makes it, mk_hero.py lists the sheets, ship.py turns them into the tone sheets of the page
-film/bl/         Blender: fl.py (materials, light, passes), shots.py (sets, cameras, the 24 hours), job.py (one item of todo.json), run.py (the film at working size here), skin.py (tone pass for frames that have none), paths.py (cameras for the page), cams_out.py (the exact camera of every key), wide.py (one key through a wider lens)
-film/todo.json   the shooting list
-film/lab/        looking at frames: see.py, film.py (lens and print, reference for the shader); take.py takes finished frames into final/, letters.py lays re-rendered parts (rendered inside a border) into the full frames
-film/web/src/    the page: story.js (the film as numbers along the scroll), engine.js, shaders.js, main.js (hand, inertia), dom.js, paint.js (text on the building), words.js, type.js (typed word -> openings)
-film/web/tools/  pack.py (frames, meshes, sheets -> dev/assets.bin), dev_html.py, shot.py and strip.py (stills from the page), build.py (-> dist/obra-gris.html), final.py (a visitor's walk through the finished file)
+film/geo/        the sets and what stands in them, as code: hero.py (hall), slit.py, well.py, court.py, lantern.py, plants.py, garden.py, grow.py, props.py, props3.py, cloths.py, people.py, walk.py -> *.npz
+film/bl/         Blender: fl.py (materials, light, passes), shots.py (sets, cameras, the 24 hours), job.py (one item of the shooting list), slot3.py (the list in slots of ten minutes), bake.py and green.py (light of the leaves), sunwell.py (the sun of the well), paths.py (cameras for the page), cams_out.py (the exact camera of every frame)
+film/todo3.json  the shooting list
+film/lab/        looking at frames; take3.sh takes finished ones into final3/
+film/web/src/    the page: story.js (the film as numbers along the scroll), engine.js, shaders.js, main.js (hand, keys, inertia), dom.js, paint.js (text on the building), words.js, type.js (typed word -> openings)
+film/web/tools/  pack3.py (frames, meshes, plants -> dev/assets.bin), pool.py, dev_html.py, poster.py (the still of the first moment), strip.py (stills in motion), build.py (-> dist/obra-gris.html), final.py (a visitor's walk through the finished file)
 ```
 
 ## Build
 
 ```
 cd film/web && npm i esbuild
-FW=2560 Q=86 SQ=58 python3 tools/pack.py   # takes final/ first, then mid/, then draft/; FW=1536 for frames made here
+FW=2560 Q=64 SP=5 python3 tools/pack3.py
 npx esbuild src/main.js --bundle --format=esm --outfile=dev/app.js && python3 tools/dev_html.py    # dev page, serve dev/ and open index.html?dev
-python3 tools/build.py                     # dist/obra-gris.html, everything inside
+python3 tools/poster.py && python3 tools/build.py                                                  # dist/obra-gris.html, everything inside
 ```
 
-Scanned plaster, wood and the evening sky under `film/scans/` are CC0 (Poly Haven) and are not kept here.
+Frames, meshes and the finished file are not kept here.

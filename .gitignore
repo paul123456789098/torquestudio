@@ -32,3 +32,15 @@ film/web/node_modules/
 film/mid/
 film/final_0/
 film/try/
+film/draft3/
+film/final3/
+film/bake/
+film/cams3/
+film/mid_old/
+film/test/
+film/tex/out2/
+film/final_w/
+film/tmp/
+film/geo/*.jpg
+film/geo/*.png
+film/web/tools/__pycache__/

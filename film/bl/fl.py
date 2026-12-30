@@ -2,7 +2,7 @@
 import bpy, os, sys, math, time, json, numpy as np
 from mathutils import Vector, Matrix
 MAC=sys.platform=='darwin'
-ROOT=os.path.expanduser('~/claude-blend/assets/re_obragris/film/') if MAC else '/home/claude/og/film/'
+ROOT=os.path.expanduser('~/claude-blend/assets/re_obragris/film3/') if MAC else '/home/claude/og/film/'
 TEX=ROOT+('tex/' if MAC else 'tex/out/'); GEO=ROOT+'geo/'; SCAN=ROOT+'scans/'
 T0=time.time()
 def log(*a): print('[%.1f]'%(time.time()-T0),*a,flush=True)
@@ -57,26 +57,16 @@ def aout(m,name,src,kind='Value'):
     try: o.aov_name=name
     except Exception: o.name=name
     m.v([i for i in o.inputs if i.name==kind][0],src)
+# version 3: the light alone. a wall in Blender is one calm colour; joints, tie holes and the breath of tone are laid on by the page at the sharpness of the screen
+CLEAN={'lw': (0.6, 0.5922, 0.576), 'lw2': (0.6, 0.5922, 0.576), 'bw': (0.6, 0.5922, 0.576), 'sr': (0.6, 0.5922, 0.576), 'fin': (0.6, 0.5922, 0.576), 'ceil': (0.6, 0.5922, 0.576), 'reveal': (0.6, 0.5922, 0.576), 'cap': (0.6, 0.5922, 0.576), 'floor': (0.26, 0.2566, 0.2496), 'sl': (0.62, 0.6119, 0.5952), 'sf': (0.5, 0.4935, 0.48), 'sfw': (0.56, 0.5527, 0.5376), 'plate': (0.52, 0.5132, 0.4992), 'stand': (0.56, 0.5527, 0.5376), 'ledge': (0.42, 0.4145, 0.4032), 'drum': (0.64, 0.6317, 0.6144), 'fa': (0.62, 0.6119, 0.5952), 'fas': (0.62, 0.6119, 0.5952), 'bk': (0.66, 0.6514, 0.6336), 'cf': (0.44, 0.4343, 0.4224), 'rf': (0.56, 0.5527, 0.5376), 'rib': (0.66, 0.6514, 0.6336), 'ribd': (0.13, 0.1283, 0.1248), 'ribd2': (0.13, 0.1283, 0.1248), 'ceilw': (0.62, 0.6119, 0.5952)}
 def concrete(name,sheet,W,H,off=(0,0),mirror=False,micro=1.,hscale=.024,ext='MIRROR',tint=(1,1,1),water=False,rscale=1.,rmin=0.):
-    """sheet: name of the maps made by conc.py that cover W x H metres"""
-    m=M(name); sx=-1/W if mirror else 1/W; uv=m.uv((sx,1/H),(off[0]/W,off[1]/H)); a=m.tex(img(sheet+'_a.jpg'),uv,ext=ext); h=m.tex(img(sheet+'_h.png',True),uv,ext=ext); r=m.tex(img(sheet+'_r.jpg',True),uv,ext=ext)
-    # near the lens the photo of a real surface takes over
-    u2=m.uv((1/1.7,1/1.7),(.13,.41)); p=m.tex(img('painted_plaster_wall_diff.jpg',False,SCAN),u2); g=m.n('ShaderNodeHueSaturation'); m.l(p,g.inputs['Color']); g.inputs['Saturation'].default_value=.4; u3=m.uv((1/1.1,1/1.1),(.63,.17),.2); q=m.tex(img('grey_plaster_03_disp_2k.jpg',True,SCAN),u3)
-    k=m.mix(.55*micro,(1,1,1,1),m.mix(1.,g.outputs[0],(1/.40,1/.385,1/.355,1),'MULTIPLY')); col=m.mix(1.,a,k,'MULTIPLY')
-    # the skin of the wall as a ratio to its own mean, so that the page can take the light off the frame and lay it on the sheet itself
-    if not _mean: _mean.update(json.load(open(TEX+'means.json')))
-    aov('tex','COLOR'); aov('con','VALUE'); aout(m,'tex',m.mix(1.,m.mix(1.,a,(*[1/c for c in _mean[sheet]],1),'MULTIPLY'),k,'MULTIPLY'),'Color'); aout(m,'con',1.)
-    if tint!=(1,1,1): col=m.mix(1.,col,(*tint,1),'MULTIPLY')
-    nz=m.n('ShaderNodeTexNoise',noise_dimensions='3D'); m.l(m.uv((1,1)),nz.inputs['Vector']); nz.inputs['Scale'].default_value=260.; nz.inputs['Detail'].default_value=3.
-    b0=m.n('ShaderNodeBump'); b0.inputs['Strength'].default_value=1.; b0.inputs['Distance'].default_value=.00045*micro; m.l(nz.outputs[0],b0.inputs['Height'])
-    b1=m.n('ShaderNodeBump'); b1.inputs['Strength'].default_value=1.; b1.inputs['Distance'].default_value=hscale; m.l(h,b1.inputs['Height']); m.l(b0.outputs[0],b1.inputs['Normal'])
-    s=m.n('ShaderNodeBsdfPrincipled'); m.l(col,s.inputs['Base Color']); s.inputs['Specular IOR Level'].default_value=.24; rr=r if rscale==1. else m.math('MULTIPLY',r,rscale); rr=m.math('MAXIMUM',rr,rmin) if rmin else rr; m.l(rr,s.inputs['Roughness']); m.l(b1.outputs[0],s.inputs['Normal'])
-    try: s.inputs['Diffuse Roughness'].default_value=.35
+    m=M(name); c=CLEAN[name]; aov('con','VALUE'); aout(m,'con',1.); s=m.n('ShaderNodeBsdfPrincipled'); s.inputs['Base Color'].default_value=(*c,1); s.inputs['Specular IOR Level'].default_value=.22; s.inputs['Roughness'].default_value=.62
+    try: s.inputs['Diffuse Roughness'].default_value=.30
     except Exception: pass
-    if water:
-        w=m.tex(img(sheet+'_w.png',True),uv,ext=ext); w=m.math('SMOOTHSTEP',w,.45,.55) if False else m.math('MULTIPLY_ADD',w,8.,-3.5,clamp=True); g=m.n('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.0; g.inputs['Color'].default_value=(1,1,1,1); fr=m.n('ShaderNodeFresnel'); fr.inputs['IOR'].default_value=1.33; mx=m.n('ShaderNodeMixShader'); m.l(m.math('MULTIPLY',fr.outputs[0],w),mx.inputs[0]); m.l(s.outputs[0],mx.inputs[1]); m.l(g.outputs[0],mx.inputs[2]); m.l(mx.outputs[0],m.o.inputs['Surface'])
-    else: m.l(s.outputs[0],m.o.inputs['Surface'])
-    return m.m
+    m.l(s.outputs[0],m.o.inputs['Surface']); return m.m
+def mirror(name,c,deep=1.):
+    """dark stone under a finger of still water"""
+    m=M(name); aov('con','VALUE'); aout(m,'con',1.); s=m.n('ShaderNodeBsdfDiffuse'); s.inputs[0].default_value=(*c,1); g=m.n('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.0; f=m.n('ShaderNodeFresnel'); f.inputs['IOR'].default_value=1.33; x=m.n('ShaderNodeMixShader'); m.l(f.outputs[0],x.inputs[0]); m.l(s.outputs[0],x.inputs[1]); m.l(g.outputs[0],x.inputs[2]); m.l(x.outputs[0],m.o.inputs['Surface']); return m.m
 def flat(name,col,rough=.9,spec=.3):
     m=M(name); s=m.n('ShaderNodeBsdfPrincipled'); s.inputs['Base Color'].default_value=(*col,1); s.inputs['Roughness'].default_value=rough; s.inputs['Specular IOR Level'].default_value=spec; m.l(s.outputs[0],m.o.inputs['Surface']); return m.m
 def mesh(name,V,F,uv=None,smooth=False):

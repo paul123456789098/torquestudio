@@ -33,7 +33,7 @@ def slab(s,name,mat,shape,o,u,v,th,uv0=(0,0),side=None,sideuv=None,back=True,bev
 def rect(x0,y0,x1,y1): return box(x0,y0,x1,y1)
 def boxm(s,name,mat,a,b,bevel=.012,faces='xXyYzZ',uv0=(0,0),hide=''):
     """axis box from corner a to corner b; uv in metres, run and height"""
-    a=np.minimum(a,b).astype(float) if False else np.array([min(p,q) for p,q in zip(a,b)],float); b=np.array([max(p,q) for p,q in zip(a,b)],float) if False else np.array(b,float); x0,y0,z0=a; x1,y1,z1=np.maximum(a,b); V=[];F=[];U=[]
+    p_,q_=np.array(a,float),np.array(b,float); x0,y0,z0=np.minimum(p_,q_); x1,y1,z1=np.maximum(p_,q_); V=[];F=[];U=[]
     def f(p,uv): j=len(V); V.extend(p); U.extend([(q[0]-uv0[0],q[1]-uv0[1]) for q in uv]); F.extend([(j,j+1,j+2),(j,j+2,j+3)])
     if 'x' in faces: f([(x0,y1,z0),(x0,y0,z0),(x0,y0,z1),(x0,y1,z1)],[(-y1,z0),(-y0,z0),(-y0,z1),(-y1,z1)])
     if 'X' in faces: f([(x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)],[(y0,z0),(y1,z0),(y1,z1),(y0,z1)])

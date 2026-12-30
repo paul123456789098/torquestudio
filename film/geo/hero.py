@@ -22,8 +22,13 @@ r=box(-X+1.15,0,X-1.15,46); slab(s,'roof','ceil',r,(0,0,H-.0),(1,0,0),(0,-1,0),.
 for i in range(9):
     y=-2.6-i*4.9; boxm(s,'beam','fin',(-X,y-.24,H-1.3),(X,y+.24,H+.0),bevel=.018)
 slab(s,'floor','floor',box(-X,Y-30,X,0),(0,0,0),(1,0,0),(0,1,0),.4,uv0=(-X,-46))
-# the ledge of the gallery we stand on: words sit on it
-boxm(s,'ledge','ledge',(-X,-28.6,0),(X,-28.17,2.755),faces='yYZ')
+# two olive trees stand in low round basins in the water
+TREES=[(-10.6,-14.5,1.55),(11.95,-7.6,1.15)]
+def cyl(name,mat,cx,cy,r,z0,z1,n=96):
+    a=np.linspace(0,2*math.pi,n+1); c=np.stack([cx+r*np.cos(a),cy+r*np.sin(a)],1); V=np.concatenate([np.c_[c,np.full(n+1,z0)],np.c_[c,np.full(n+1,z1)]]); i=np.arange(n); s.add(name,mat,V,np.concatenate([np.stack([i,i+1,i+n+2],1),np.stack([i,i+n+2,i+n+1],1)]),np.concatenate([np.c_[a*r,np.zeros(n+1)],np.c_[a*r,np.full(n+1,z1-z0)]]),smooth=True)
+def ringf(name,mat,cx,cy,r0,r1,z,n=96):
+    a=np.linspace(0,2*math.pi,n+1); V=np.concatenate([np.c_[cx+r*np.cos(a),cy+r*np.sin(a),np.full(n+1,z)] for r in (r0,r1)]); i=np.arange(n); s.add(name,mat,V,np.concatenate([np.stack([i,i+n+1,i+n+2],1),np.stack([i,i+n+2,i+1],1)]),V[:,:2])
+for cx,cy,r in TREES: cyl('pot','cap',cx,cy,r,0,.42); ringf('pot_top','cap',cx,cy,r-.16,r,.42); ringf('soil','soil',cx,cy,.001,r-.16,.36)
 # what lies outside
 if 0: slab(s,'ground','sand',box(-300,-200,300,400).difference(box(-X,Y-30,X,D)),(0,0,-.02),(1,0,0),(0,1,0),.1,back=False)
 s.save('/home/claude/og/film/geo/hero_%s.npz'%MODE)
