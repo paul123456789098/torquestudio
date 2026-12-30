@@ -2,7 +2,7 @@
 import os; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); TMP=os.environ.get('OUT',ROOT+'/out'); os.makedirs(TMP,exist_ok=True)
 import os; os.environ['OPENCV_IO_ENABLE_OPENEXR']='1'
 import numpy as np, cv2, sys
-p=sys.argv[1]; D=ROOT+'/web/data/tex'; K=6.0
+p=sys.argv[1] if len(sys.argv)>1 else ROOT+'/bakes/env3.exr'; D=ROOT+'/web/data/tex'; K=6.0
 try: a=cv2.imread(p,cv2.IMREAD_UNCHANGED)[...,:3][...,::-1].astype(np.float32)
 except Exception:
     import OpenEXR; a=OpenEXR.File(p).channels()['RGB'].pixels.astype(np.float32)

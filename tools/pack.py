@@ -1,7 +1,7 @@
 # bakes -> web textures. row 0 of every file is v=0 (textures are uploaded without flipping)
 import os; os.environ['OPENCV_IO_ENABLE_OPENEXR']='1'
 import numpy as np, cv2, json, sys
-SRC=sys.argv[1]; D='web/data/tex'; os.makedirs(D,exist_ok=True)
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC=sys.argv[1] if len(sys.argv)>1 else ROOT+'/bakes'; D=ROOT+'/web/data/tex'; os.makedirs(D,exist_ok=True)
 def wr(n,a,q=None):
     a=np.clip(a*255+.5,0,255).astype(np.uint8)
     if a.ndim==3: a=a[...,::-1]
