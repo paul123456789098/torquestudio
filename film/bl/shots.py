@@ -40,6 +40,7 @@ def cams(shot,t):
         y=lerp(-1.3,50.,t); t=min(1.,max(0.,t)); z=lerp(2.2,1.75,ss(.1,1.,t)); x=lerp(.20,.0,ss(.55,.92,t)); up=.0207+.10*math.sin(math.pi*min(1,t*1.12)); return (x,y,z),Vector((-.13*math.sin(math.pi*min(1,t*1.08)),1,up)).normalized(),66.
     if shot=='wellx': return (0.,0.,31.5),Vector((0.,-.001,1.)).normalized(),98.   # straight up on the axis: the whole edge of the middle opening
     if shot=='welld': return (0.,-8.5,3.2),Vector((0.,math.cos(-.92),math.sin(-.92))).normalized(),90.   # down from the door: the floor that is seen from outside
+    if shot=='wellu': return (0.,-8.5,1.95),Vector((0.,math.cos(.56),math.sin(.56))).normalized(),92.   # up from the door: the turns of the ribbon that are seen from outside
     if shot=='well':
         W=[(.33+.105*k,5.2,4.92+4.872*k,.24-.13*k,.085) for k in range(6)]
         r,z,yaw,tilt=path([(0,8.2,1.75,0,.0207),(.075,4.6,1.75,0,.20),(.135,.9,1.8,.0,1.36),(.19,.3,2.3,.05,1.50),(.265,3.2,3.9,.19,.62)]+W+[(.905,4.2,31.3,-.47,.50),(.935,2.6,32.6,-.495,.86),(.965,1.2,33.9,-.5,.98),(1.,0,35.9,-.5,1.0)],t); a=yaw*2*math.pi
@@ -124,6 +125,17 @@ def put(k,loc,turn=0.,sc=1.,tilt=0.,cam=True,shadow=True,paint={}):
     return out
 # rugs and towels are made strand by strand
 WOOL=dict(rugA=(2.9,1.9,.0125,.0040),rugB=(3.1,2.1,.0125,.0040),rugC=(2.5,2.5,.0130,.0040),towel=(1.7,.85,.0065,.0032))
+def spread(loc,turn,w,d,seed=6):
+    """a painter's cloth on the floor: still square from its folds, pushed together a little where somebody walked"""
+    import stuff; r=np.random.default_rng(seed); nx,ny=360,180; u,v=np.meshgrid(np.linspace(0,1,nx),np.linspace(0,1,ny)); x,y=(u-.5)*w,(v-.5)*d
+    def nz(f,s): g=np.random.default_rng(s).random((40,40)); a=(x/f+7.3)%39; b=(y/f+11.1)%39; i,j=np.floor(a).astype(int),np.floor(b).astype(int); p,q=a-i,b-j; p,q=p*p*(3-2*p),q*q*(3-2*q); i2,j2=(i+1)%40,(j+1)%40; return (g[j,i]*(1-p)+g[j,i2]*p)*(1-q)+(g[j2,i]*(1-p)+g[j2,i2]*p)*q
+    h=.0030+.0016*nz(.30,1); X=x+.10*(nz(.5,2)-.5); Y=y+.10*(nz(.45,3)-.5)
+    for k in(1,2,3): q=X*.12+x*.88-(k/4-.5)*w; h+=(.0060 if k%2 else .0042)*np.exp(-(q/.010)**2)+.0050*np.exp(-(q/.055)**2)
+    q=Y*.12+y*.88; h+=.0055*np.exp(-(q/.010)**2)+.0045*np.exp(-(q/.05)**2)
+    for i in range(9): # short ridges, lying as the feet have pushed them
+        cx,cy,a,L,H=r.uniform(-.46,.46)*w,r.uniform(-.42,.42)*d,r.uniform(-.7,.7)+(math.pi/2 if r.random()<.55 else 0),r.uniform(.16,.42),r.uniform(.009,.021); s,c=math.sin(a),math.cos(a); p=(X-cx)*c+(Y-cy)*s; q=-(X-cx)*s+(Y-cy)*c+.05*np.sin(p*5.+i); wd=r.uniform(.018,.034); h+=H*np.exp(-(q/wd)**2)*np.exp(-(p/L)**4)
+    e=np.minimum(np.minimum(u,1-u)*w,np.minimum(v,1-v)*d); h=h*(.35+.65*np.clip(e/.07,0,1))+.004*np.exp(-((u-1)*w/.20)**2-((v-0)*d/.18)**2); x=x+.012*np.sin(y*3.+1.)*(u-.5)*2+.006*np.sin(y*9.); y=y+.014*np.sin(x*2.3+.4)*(v-.5)*2+.006*np.sin(x*7.+2.)
+    V=np.stack([x.ravel(),y.ravel(),h.ravel()],1); i=(np.arange(ny-1)[:,None]*nx+np.arange(nx-1)[None]).ravel(); F=np.stack([i,i+1,i+nx+1,i+nx],1); o=obj('drop',mesh('drop',V,F,np.stack([(u*w).ravel(),(v*d).ravel()],1),True),stuff.dropcloth('dropcloth',(0.,0.,w,d))); o.location=loc; o.rotation_euler=(0,0,math.radians(turn)); return o
 def dyed(k,x,y,r):
     import stuff; C=stuff.COL; w,dp,_,_=WOOL[k]; n=len(x); wob=lambda a,s: .0055*np.sin(a*7.+s*3.1)+.0035*np.sin(a*19.+s*5.7)+.0025*r.normal(size=n)
     if k=='rugA': m=['coral','cotton','coral','cotton','lemon','cotton','coral','cotton','coral']; i=np.floor((x+w/2)/w*9.+0.); i=np.floor((x+w/2+wob(y,np.round((x+w/2)/w*9.)))/w*9.); T=np.array([C[q] for q in m]); c=T[np.clip(i,0,8).astype(int)]
@@ -228,8 +240,8 @@ def room(i,h,kind='full'):
         lo=bpy.data.objects.new('line',cv); bpy.context.scene.collection.objects.link(lo); lo.data.materials.append(flat('line',(.55,.50,.42),.9,.2)) # the line gives under the washing and runs through every peg
         T('basket',-.95,2.2,0,0); T('basket',2.9,3.2,0,40,sc=.9); G('boug',-3.35,4.95,'potL',0); G('big1',3.4,5.1,'potW',70)
     if h==11:
-        import stuff; obj('blue',mesh('blue',[(x-3.70,5.795,z),(x,5.795,z),(x,5.795,z+3.60),(x-3.70,5.795,z+3.60)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]),stuff.bluewall('bluewall',None))
-        T('ladder',-1.05,4.95,0,0,tilt=-.20); P('w_reach',1.2,-.14,-160); T('bucketA',-2.0,4.35,0,20); T('bucketB',-1.65,4.7,0,-40); T('roller',-2.55,4.2,0,30); T('towel',-2.2,4.2,.0,8,sc=1.7,paint={'stripe':'cotton'}); G('lemon',3.35,4.9,'potL',0); T('stool',.55,3.2,0); T('cup',.55,3.2,.617,20)
+        import stuff; obj('blue',mesh('blue',[(x-3.70,5.795,z),(x+.30,5.795,z),(x+.30,5.795,z+3.60),(x-3.70,5.795,z+3.60)],[(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)]),stuff.bluewall('bluewall',None))
+        T('ladder',-1.05,4.95,0,0,tilt=-.20); P('w_reach',1.2,-.14,-160); T('bucketA',-2.0,4.35,0,20); T('bucketB',-1.65,4.7,0,-40); T('roller',-2.55,4.2,0,30); spread(at(-2.2,4.2),8.,1.7*1.7*K,.85*1.7*K); G('lemon',3.35,4.9,'potL',0); T('stool',.55,3.2,0); T('cup',.55,3.2,.617,20)
     if h==12: T('pool',-1.55,2.85,0); T('ball',-1.1,2.6,.36); T('parasol',.45,3.9,0,0); T('towel',.75,2.2,0,-14); T('deck',2.0,3.1,0,-155); G('big2',-3.4,5.0,'potL',10); G('boug',3.45,5.05,'potL',90); T('lemons',1.25,2.35,0,0)
     if h==13:
         T('table',-1.45,3.0,0,0); T('table',.90,3.0,0,0); T('cloth',-.27,3.0,0,0)

@@ -20,5 +20,8 @@ slab(s,'near','lw2',box(-X-20,0,X+20,H).difference(box(-X,0,X,H)),(0,0,0),(1,0,0
 s.save('/home/claude/og/film/geo/slit.npz')
 # the floor inside the doorway, for the page only: the wall of the end is three metres thick, and the well is cut away for its first half metre
 import numpy as np
-_y=np.linspace(46,49.66,9); _V=np.array([(x,q,0.) for q in _y for x in(-1.25,1.25)],np.float32); _F=np.array([t for i in range(8) for t in((i*2,i*2+1,i*2+3),(i*2,i*2+3,i*2+2))],np.int32)
+_V=[];_F=[]
+for x_,y0,y1,n in ((1.25,46.,49.2,8),(2.1,49.2,49.66,2)):
+    k=len(_V); _V+=[(x,q,0.) for q in np.linspace(y0,y1,n+1) for x in(-x_,x_)]; _F+=[t for i in range(n) for t in((k+i*2,k+i*2+1,k+i*2+3),(k+i*2,k+i*2+3,k+i*2+2))]
+_V=np.array(_V,np.float32); _F=np.array(_F,np.int32)
 np.savez('/home/claude/og/film/geo/sill.npz',names=np.array(['sill|sf|0|0.0|']),V0=_V,F0=_F,U0=np.stack([_V[:,0]+2.6,_V[:,1]+6.],-1).astype(np.float32))

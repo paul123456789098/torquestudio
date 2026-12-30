@@ -144,6 +144,19 @@ def morton(q):
     return m
 u8=lambda a: np.clip(np.round(a),0,255).astype(np.uint8)
 def dcode(q): o=[]; 
+def thick(k,n,L,E,V,Fc,W,NN):
+    """a cypress is dense: a dark heart that no sky is seen through, more and smaller sprays over it, and a leader at the top. light and tone come from the sprays that were counted in Blender"""
+    from scipy.spatial import cKDTree
+    kd=L[:,12].astype(int); ci=np.nonzero(kd==8)[0]
+    if not len(ci): return L,E,V,Fc,W,NN
+    sizes={'slit_t':(5000,5000,4500),'court_t':(4200,)*9}[n]; assert sum(sizes)==len(ci); r=np.random.default_rng(4); nl=[L]; ne=[E]; nv=[V]; nf=[Fc]; nw=[W]; nn_=[NN]; o0=len(V); at=0; base=np.array(LEAF[8][0],np.float32)*.55+np.array(LEAF[8][1],np.float32)*.45; wc=np.array(WOOD['olive'],np.float32); q0=[]
+    for sz in sizes:
+        I=ci[at:at+sz]; at+=sz; A=L[I]; Ea=E[I]; ax=A[:,:2].mean(0); d=A[:,:2]-ax; rr=np.hypot(d[:,0],d[:,1]); an=np.arctan2(d[:,1],d[:,0]); z0,z1=A[:,2].min(),A[:,2].max(); H=z1-z0; R=float(np.quantile(rr,.95)); sl=float(np.median(A[:,9]))
+        T=cKDTree(np.concatenate([np.stack([np.cos(an)*R,np.sin(an)*R,A[:,2]*.55],1)])); S_,G_=26,44; zz=np.linspace(z0-.12,z1-.02,G_); aa=np.arange(S_)/S_*2*math.pi; gz,ga=[x.ravel() for x in np.meshgrid(zz,aa,indexing='ij')]; _,nb=T.query(np.stack([np.cos(ga)*R,np.sin(ga)*R,gz*.55],1),k=22); rc=np.quantile(rr[nb],.45,axis=1)*.80; cv=np.stack([ax[0]+np.cos(ga)*rc,ax[1]+np.sin(ga)*rc,gz],1); cv=np.concatenate([cv,[[*ax,z1+.02]]]).astype(np.float32); i=np.arange((G_-1)*S_); j=(i//S_)*S_+(i+1)%S_; f=np.concatenate([np.stack([i,j,j+S_],1),np.stack([i,j+S_,i+S_],1)]); top=(G_-1)*S_; s=np.arange(S_); f=np.concatenate([f,np.stack([top+s,top+(s+1)%S_,np.full(S_,len(cv)-1)],1)]).astype(np.int32)
+        li=np.concatenate([Ea[nb].mean(1),Ea[nb[-1:]].mean(1)]); lt=(li[:,0]*.75+li[:,1]*.25)[:,:]*.34*base/wc; cn=np.concatenate([np.stack([np.cos(ga),np.sin(ga),0*ga+.15],1),[[0,0,1.]]]); nv.append(cv); nf.append(f+o0); o0+=len(cv); nw.append(lt.astype(np.float32)); nn_.append(cn.astype(np.float32))
+        m=int(sz*.85); p_=r.integers(0,sz,m); B=A[p_].copy(); out=np.stack([np.cos(an[p_]),np.sin(an[p_]),0*p_],1); B[:,:3]+=r.normal(0,.42*sl,(m,3))*np.array([1,1,1.3])+out*r.uniform(-.05,.05,(m,1)); D=B[:,3:6]+r.normal(0,.20,(m,3)); B[:,3:6]=D/np.linalg.norm(D,axis=1,keepdims=True); N=B[:,6:9]+r.normal(0,.30,(m,3)); N-=B[:,3:6]*(N*B[:,3:6]).sum(1,keepdims=True); B[:,6:9]=N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6); B[:,9]*=r.uniform(.55,.90,m); B[:,11]=np.clip(B[:,11]+r.normal(.04,.08,m),0,1); nl.append(B); ne.append(Ea[p_]*np.exp(r.normal(0,.13,(m,1,1))).astype(np.float32))
+        m=16; p_=np.argsort(-A[:,2])[:m]; B=A[p_].copy(); u=np.linspace(0,1,m); B[:,:2]=ax+r.normal(0,.030,(m,2))*(1.2-u)[:,None]; B[:,2]=z1-.16+u*.42; D=np.stack([r.normal(0,.22,m)*(1.1-u),r.normal(0,.22,m)*(1.1-u),np.ones(m)],1); B[:,3:6]=D/np.linalg.norm(D,axis=1,keepdims=True); N=np.cross(B[:,3:6],r.normal(0,1,(m,3))); B[:,6:9]=N/np.linalg.norm(N,axis=1,keepdims=True); B[:,9]=sl*(1.05-.35*u); nl.append(B); ne.append(Ea[p_])
+    return np.concatenate(nl).astype(np.float32),np.concatenate(ne),np.concatenate(nv),np.concatenate(nf),np.concatenate(nw),np.concatenate(nn_)
 def plants():
     G=np.load(F+'geo/garden.npz')
     for k in('hall','slit','well','court'):
@@ -153,7 +166,7 @@ def plants():
         for n in sorted({q.split('|')[1] for q in G.files if q.split('|')[0]==k}):
             L,V,Fc=[G['%s|%s|%s'%(k,n,a)] for a in 'LVF']
             if n+'|E' not in B.files or len(B[n+'|E'])!=len(L): print('light is of another garden:',n); continue
-            E=B[n+'|E'].astype(np.float32); kd=L[:,12].astype(int); tn=L[:,11]; f0,f1,b0,b1,t0,t1=[np.array([LEAF[q][j] for q in range(9)],np.float32) for j in range(6)]; mx=lambda a,b: a[kd]+(b[kd]-a[kd])*tn[:,None]
+            L,E,V,Fc,VW,VN=thick(k,n,L,B[n+'|E'].astype(np.float32),V,Fc,B[n+'|W'].astype(np.float32),B[n+'|N'].astype(np.float64)) if n in('slit_t','court_t') else (L,B[n+'|E'].astype(np.float32),V,Fc,B[n+'|W'].astype(np.float32) if len(V) else None,B[n+'|N'].astype(np.float64) if len(V) else None); kd=L[:,12].astype(int); tn=L[:,11]; f0,f1,b0,b1,t0,t1=[np.array([LEAF[q][j] for q in range(9)],np.float32) for j in range(6)]; mx=lambda a,b: a[kd]+(b[kd]-a[kd])*tn[:,None]
             rf=mx(f0,f1)*E[:,0]+mx(t0,t1)*E[:,1]; rb=mx(b0,b1)*E[:,1]+mx(t0,t1)*E[:,0]; g=float(max(np.quantile(rf,.998),np.quantile(rb,.998))); co=lambda x: u8(np.log2(1+63*np.clip(x/g,0,1))/6*255)
             P=L[:,:3]; lo,hi=P.min(0),P.max(0); q=np.round((P-lo)/(hi-lo)*65535).astype(np.int64); od=np.lexsort((morton(q),kd)); D_=octa(L[:,3:6]); dq=u8(D_*255); Dd=deocta(dq.astype(np.float64)/255); a=np.where(np.abs(Dd[:,2:3])<.9,np.array([[0,0,1.]]),np.array([[1.,0,0]])); s0=np.cross(Dd,a); s0/=np.linalg.norm(s0,axis=1,keepdims=True); n0=np.cross(s0,Dd); N=L[:,6:9]; an=np.mod(np.arctan2((N*s0).sum(1),(N*n0).sum(1))/(2*math.pi),1); ln=float(L[:,9].max())
             planes=[]; qs=q[od]
@@ -162,12 +175,12 @@ def plants():
             for c in ch: # the light runs along a blade without steps: at a joint both pieces have the same
                 q_=R[c].astype(np.float32); md=.5*(q_[:-1]+q_[1:]); R[c]=u8(np.concatenate([q_[:1]*.6+md[:1]*.4,md])); RE[c]=u8(np.concatenate([md,q_[-1:]]))
             oth=[(np.round(an*256).astype(int)%256).astype(np.uint8),u8(L[:,9]/ln*255),dq[:,0],dq[:,1],u8(flex(k,n,P,kd)*255),u8(tn*255)]+[R[:,j] for j in range(6)]+[sg,fe]+([RE[:,j] for j in range(6)] if ch else []); planes+=[x[od] for x in oth]; b=zlib.compress(np.concatenate(planes).tobytes(),9); K=[]; ks=kd[od]
-            for c in np.unique(ks): i=int(np.argmax(ks==c)); m_=int((ks==c).sum()); K.append(dict(d=int(c),i=i,n=m_,w=round(float(np.median(L[kd==c][:,10])),3),c=[[round(float(v),4) for v in LEAF[int(c)][j]] for j in range(6)]))
+            for c in np.unique(ks): i=int(np.argmax(ks==c)); m_=int((ks==c).sum()); K.append(dict(d=int(c),i=i,n=m_,w=round(float(np.median(L[kd==c][:,10]))*(2.3 if c==8 else 1),3),c=[[round(float(v),4) for v in LEAF[int(c)][j]] for j in range(6)]))
             e=dict(**(dict(rb=1) if ch else {}),nl=len(L),lo=[round(float(v),4) for v in lo],hi=[round(float(v),4) for v in hi],ln=round(ln,4),g=round(g,5),k=K,a=len(b)); w=b''
             if len(V):
                 wl,wh=V.min(0),V.max(0); q=np.round((V-wl)/np.maximum(wh-wl,1e-4)*65535).astype(np.int64); t=Fc.ravel(); _,fi=np.unique(t,return_index=True); o2=t[np.sort(fi)]; rm=np.zeros(len(V),np.int64); rm[o2]=np.arange(len(o2)); q=q[o2]; I=rm[t]; pl=[]
                 for c in range(3): d=np.diff(q[:,c],prepend=0)&65535; pl+=[(d&255).astype(np.uint8),(d>>8).astype(np.uint8)]
-                Wc=np.array(WOOD['vine' if n in('slit_b','slit_g','well_g') else 'olive'],np.float32); W_=B[n+'|W'].astype(np.float32)[o2]*Wc; nn=B[n+'|N'].astype(np.float64)[o2]; nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6); oc=u8(octa(nn+1e-9)*255); r=np.random.default_rng(1); tone=np.full(len(o2),.5); C_=np.log2(1+63*np.clip(W_*(tone*2)[:,None]/g,0,1))/6*255; pl+=[u8(flex(k,n,V[o2],None)*255),u8(C_[:,0]),u8(C_[:,1]),u8(C_[:,2]),u8(tone*255),oc[:,0],oc[:,1]]
+                Wc=np.array(WOOD['vine' if n in('slit_b','slit_g','well_g') else 'olive'],np.float32); W_=VW[o2]*Wc; nn=VN[o2]; nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6); oc=u8(octa(nn+1e-9)*255); r=np.random.default_rng(1); tone=np.full(len(o2),.5); C_=np.log2(1+63*np.clip(W_*(tone*2)[:,None]/g,0,1))/6*255; pl+=[u8(flex(k,n,V[o2],None)*255),u8(C_[:,0]),u8(C_[:,1]),u8(C_[:,2]),u8(tone*255),oc[:,0],oc[:,1]]
                 nv=len(o2); pad=np.zeros((-13*nv)%4,np.uint8); w=zlib.compress(np.concatenate(pl).tobytes()+np.diff(I,prepend=0).astype(np.int32).tobytes(),9); e.update(nv=nv,wlo=[round(float(v),4) for v in wl],whi=[round(float(v),4) for v in wh],wr=[float(v) for v in Wc])
             put('plant:'+n,b+w,**e); print('plant',n,len(L),len(V),len(b)//1024,len(w)//1024,'KB gain %.3f'%g)
 plants()
@@ -202,7 +215,7 @@ for it in L:
     else:
         ks=[]
         for k in it['keys']:
-            if key('%s:%s'%(n,k),n,k,q_=Q+(6 if n=='bay' else 0),w=FW if n not in('well_w','well_x') else 1920): ks.append(k)
+            if key('%s:%s'%(n,k),n,k,q_=Q+(6 if n=='bay' else 0),w=FW if n not in('well_w','well_x','well_u') else 1920): ks.append(k)
         film[n]=ks
         if n=='bay' and find('bay16a','0.000') and find('bay16l','0.000'): # ten in the evening as one picture, for the whole house and for the way there
             cf=CACHE+'b16_%d_%d.npz'%(os.path.getmtime(find('bay16a','0.000')+'.exr'),Q)
