@@ -16,7 +16,7 @@ def one(cfg):
                 if hasattr(vl,'use_pass_'+q): setattr(vl,'use_pass_'+q,q=='combined')   # what the item before has asked for is not carried along
             pf=bool(cfg.get('proof')); build(shot,not pf,kind,cfg); built=shot if 'shot' in cfg else k; g_='hall' if shot[:4]=='hall' else 'well' if shot[:4]=='well' else shot
             if g_ in('hall','slit','well','court') and not cfg.get('bare'): garden(g_,pf)
-        cs,ct=(k.split('@') if '@' in k else (shot,t)); p,d,f,*sv=cams(cs,float(ct)); cs[:4]=='well' and aim(*sunw(.96 if cs=='wellx' else float(ct))); ov=cfg.get('ov',1.); f=2*math.degrees(math.atan(math.tan(math.radians(f)/2)*ov)); sv=[(sv[0] if sv else 0)/ov]; o=cam(p,Vector(p)+d,f,0.,(0,sv[0]))
+        cs,ct=(k.split('@') if '@' in k else (shot,t)); p,d,f,*sv=cams(cs,float(ct)); cs[:4]=='well' and aim(*sunw(.96 if cs=='wellx' else float(ct))); ov=cfg.get('ov',1.); f=2*math.degrees(math.atan(math.tan(math.radians(f)/2)*ov)); sv=[(sv[0] if sv else 0)/ov]; o=cam(p,Vector(p)+d,f,0.,(0,sv[0])); o.data.clip_start=13.5 if cs=='wellv' else o.data.clip_start   # the wall of the well has no door here, the page cuts it
         b=cfg.get('border',{}).get(k); sc.render.use_border=bool(b)
         if b: sc.render.use_crop_to_border=False; sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=b
         if cfg.get('gbuf'): passes('normal','diffuse_color')

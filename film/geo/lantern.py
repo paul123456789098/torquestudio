@@ -4,7 +4,7 @@ from kit import *; import elev, cv2
 UN=.40; WD=1.32*UN; AP=WD/2/math.tan(math.pi/6); TH=.018; LZ=.13
 s=Set()
 for k,f in enumerate(elev.E6):
-    g=U_=elev.U([f(),box(-.66,-.05,.66,.012),box(-.66,-.05,-.645,1.0),box(.645,-.05,.66,1.0)]) ; g=scale(g,UN,UN,origin=(0,0)).simplify(.0006); a=k*math.pi/3
+    g=U_=elev.U([f(),box(-.66,-.05,.66,.012),box(-.66,-.05,-.645,1.0),box(.645,-.05,.66,1.0)]) ; g=elev.U([Polygon(p.exterior,[i for i in p.interiors if Polygon(i).area>.00012]) for p in polys(g.buffer(.0022).buffer(-.0022))]); g=scale(g,UN,UN,origin=(0,0)).simplify(.0007); a=k*math.pi/3
     # outer face looks away from the bulb. sheet x runs to the right for someone who sees the picture on the wall from inside the room
     n=np.array([math.sin(a),math.cos(a),0]); u=np.array([math.cos(a),-math.sin(a),0]); v=np.array([0,0,1.])
     slab(s,'plate%d'%k,'plate',g,n*AP,-u,v,TH,uv0=(-k*.6,-.1)) if False else slab(s,'plate%d'%k,'plate',scale(g,-1,1,origin=(0,0)),n*AP,-u,v,TH,uv0=(-k*.6-.3,-.1))

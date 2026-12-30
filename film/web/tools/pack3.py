@@ -189,11 +189,13 @@ g=pickle.load(open(F+'geo/hero_tall.pkl','rb')); fl=haze.field(g,-15,0,15,17.4,.
 fl=np.load(F+'geo/lantern_sdf.npy'); put('sdf:lantern',z(np.clip(np.round((fl/.12*.5+.5)*255),0,255).astype(np.uint8)),w=fl.shape[2],h=fl.shape[1],d=6,r=.12)
 # coloured glass in the windows of the six sheets; the sky over them stays open
 PAL=np.array([(1,.50,.10),(1,.20,.12),(1,.22,.46),(.16,.50,1.),(.06,.66,.62),(1,.80,.16),(.50,.30,1.),(.28,.78,.26)],np.float32); T=[]; r=np.random.default_rng(8); wht=(1/1.35)**.5
+gz=np.load(F+'geo/lantern_glass.npz'); gz=np.unpackbits(gz['open'],axis=1)[:,:fl[0].size].reshape(fl.shape) # where the glazier found his windows. crowns of trees carry no glass
+CROWN={2:(.25,.62,.60,1.1),3:(-.185,.50,.185,1.1),4:(.26,.16,.64,.6),5:(.0,.56,.62,1.1)}
 for k in range(6):
-    op=(fl[k]>0).astype(np.uint8); n,lb,st,_=cv2.connectedComponentsWithStats(op,connectivity=4); C=np.full((*op.shape,3),wht,np.float32); m=np.zeros(op.shape,bool)
+    op=gz[k].astype(np.uint8); n,lb,st,ce=cv2.connectedComponentsWithStats(op,connectivity=4); hz_,wz_=op.shape; tiny=[i for i in range(1,n) if st[i,4]<=40]; op[np.isin(lb,tiny)]=0; cw=CROWN.get(k,(9,9,9,9)); free=lambda i: cw[0]<ce[i,0]/wz_*1.32-.66<cw[2] and cw[1]<ce[i,1]/hz_*1.09-.05<cw[3]; C=np.full((*op.shape,3),wht,np.float32); m=np.zeros(op.shape,bool)
     for i in range(1,n):
         if 40<st[i,4]<.05*op.size:
-            c=PAL[r.integers(0,8)] if r.random()<.62 else np.array([1,.92,.78]); C[lb==i]=np.sqrt(np.clip(c,0,1)/1.35*(1.25 if c.min()<.5 else 1)).clip(0,1); m|=lb==i
+            c=PAL[r.integers(0,8)] if r.random()<.62 else np.array([1,.92,.78]); C[lb==i]=wht if free(i) else np.sqrt(np.clip(c,0,1)/1.35*(1.25 if c.min()<.5 else 1)).clip(0,1); m|=lb==i
     src=(op==0)|0>1; sh=np.where(op>0,0,1).astype(np.uint8); _,near=cv2.distanceTransformWithLabels(sh,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); ys,xs=np.nonzero(op); lut=np.zeros(near.max()+1,np.int64); lut[near[ys,xs]]=ys*op.shape[1]+xs; C=C.reshape(-1,3)[lut[near]]; T.append(cv2.resize(C,(op.shape[1]//2,op.shape[0]//2),interpolation=cv2.INTER_AREA))
 G_=np.vstack(T); o=io.BytesIO(); Image.fromarray((np.clip(G_,0,1)*255+.5).astype(np.uint8)).save(o,'AVIF',quality=82,speed=4,subsampling='4:4:4'); put('glass',o.getvalue(),w=G_.shape[1],h=G_.shape[0])
 # ---- frames
